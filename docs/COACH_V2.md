@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N0 done** (1.3.0+19, 2026-12-10) on `feature/coach-v2` off `main` (1.2.1+18). Next: N1. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N1 done** (1.3.0+20, 2026-12-10) on `feature/coach-v2` off `main` (1.2.1+18), **paused for the owner to review the backtest** (open questions 6–8). Next: N2. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -53,6 +53,14 @@ Rules:
 - **Never repeat a failed target.** If the last set missed the target by more than 1 rep and the new advice equals the old target, the engine must lower reps or weight; this is a property test.
 - Weight only goes **down** within a session (never up), except when a working set was clearly easy and the plan was a conservative "step back"/"welcome back" cut; then one step up is allowed once. Keeps the first version predictable.
 - The session-level suggestion for the **next workout** also learns: if the lifter had to step down mid-session, the v1 engine already sees the lighter sets next time (the top set is still the heaviest weight, so the plan stays; add a "needed a drop-set" signal as an implicit "too hard" with weight 0.5, same as the logged signal in COACH.md § 8b, and gate it behind the same backtest guard).
+
+**As built (N1):** `docs/COACH.md` § 10 holds the rules as implemented and their validation. The `--sets` backtest on the owner's logs changed four things in the table above. Each is a `NextSetConfig` switch, and the table as first written is one config away.
+- **Targets are honest:** `p`, not `max(lo, p)`.
+- **The prediction decides:** a set inside the range goes lighter when `p < lo − 1`.
+- **A failed set after a good one holds the weight** (an off set) instead of going 2 steps lighter.
+- **RPE is read against the lifter's own usual per set** (easy ≤ usual − 2, hard ≥ usual + 1). The absolute "RPE ≤ 7 / RPE 10" thresholds are now just the fallback for a lifter with no RPE history (usual 9).
+
+The "optional back-off after the planned sets" became "the advice continues for an optional extra set": templates carry no set count, so "planned" is the learned count.
 
 ### A4. UI in the workout screen
 - The existing `CoachSuggestionRow` becomes **live**: after each working set it animates to the new target ("Set 2 · 27.5 kg × 6–8"). "Use" keeps being the only way the form is filled (SetInputForm stays no-prefill).
@@ -142,7 +150,7 @@ Italian Play listing text (short/full description) goes in `~/platelog-store/` a
 ---
 
 ## Architecture and files (new or touched)
-- `lib/coach/next_set.dart` (new, pure): `NextSetAdvice`, fatigue model, A3 table. `coach_models.dart` gains `NextSetAdvice`, new `CoachReasonCode`s (`setTooHard`, `setFatigueExpected`, `setStepDown`, `setFailedLongerRest`, `plannedSetsDone`, `readinessEasier`, …). `progression_engine.dart` gets a thin `nextSet` entry; it must not alter `analyze`.
+- `lib/coach/next_set.dart` (new, pure): `NextSetConfig`, `FatigueModel`, `NextSetPlanner` (the A3 table). `coach_models.dart` gains `NextSetAdvice` and a separate `SetReasonCode` enum (`setOnPlan`, `setFatigueExpected`, `setFeltEasy`, `setFeltHard`, `setTooHard`, `setFailed`, `setStepDown`, `setStepUp`, `plannedSetsDone`; built in N1). New `CoachReasonCode`s would have broken the v1 UI's exhaustive switches before N2 has their strings. `readinessEasier` comes with N6. `progression_engine.dart` gets a thin `nextSet` entry; it must not alter `analyze`.
 - `lib/coach/weekly_review.dart`, `lib/coach/readiness.dart` (pure): review suggestions, deload-week detection, readiness shift.
 - `lib/providers/coach_provider.dart`: tracks today's logged sets per exercise and recomputes `nextSet` after each `addSet`/edit/delete (listen to `WorkoutProvider`), caches per workout + exercise.
 - `lib/widgets/coach/`: live suggestion row (extends `coach_suggestion_row.dart`), RPE chip, rest suggestion, plus the tab's `coach_tab.dart`, `today_hub.dart`, `lift_board.dart`, `weekly_review_card.dart`, `deload_planner.dart`.
@@ -182,9 +190,17 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
 ## Progress log
 - **N0 (2026-12-10, 1.3.0+19):** `app_it.arb` (all 76 coach strings + 4 language-picker strings), Settings → Appearance → Language (System / English / Italiano, `showSelectedIcon: false` so "Italiano" fits), `user_profiles.languageCode` (schema v11, its own migration; readiness moved to v12), `MaterialApp.locale` from `UserProvider.locale`, ARB parity test (`test/l10n/arb_parity_test.dart`). The context-free locale holder from C1 is deferred to N7, where notifications/widget/PDF first need it. Checked on the a16 emulator (owner's choice for now, phone not connected): v10 → v11 upgrade of the real data, restore of the owner's 2026-12-10 v10 backup (86 workouts, 1450 sets, 29 ratings), coach card, Why sheet, workout row and rating in Italian, live switch back to System.
 
+- **N1 (2026-12-10, 1.3.0+20):** the `nextSet` engine (`lib/coach/next_set.dart`): fatigue model, A3 table, relative RPE, reasons. 34 table and detail tests and 6 fatigue-model tests, plus 4 properties on 600 seeded random histories under 3 configs (never repeats a missed target, loadable weights, never heavier except the cautious step, monotone in reps). The `--sets` backtest is in `tool/coach_backtest_sets.dart`, with the backup loader moved to `tool/backtest_data.dart`. Reports: `~/scratch/coach-v2/sets-tune.md` (12 Aug–11 Nov, 470 transitions) and `sets-holdout.md` (12 Nov–10 Dec, 64).
+  - Against the v1 row, decision agreement goes from 42% to 83% (unseen: 41% to 84%) and exact weight from 40% to 75% (38% to 83%). Repeated missed targets go from 62 to 0 (5 to 0).
+  - The session reports stay byte-identical on all three backups. A third baseline, `~/scratch/coach-v2/base-2026-12-10.md`, was added before any change.
+  - No screen changes in N1 (the app doesn't call `nextSet` yet). The phone wasn't reachable over adb at wrap-up, so there has been no device pass yet.
+
 ## Open questions (defaults applied, tell me to change)
 1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).
 2. Exercise names stay English in Italian; only UI labels are translated.
 3. Readiness check-in is off by default and strictly opt-in.
 4. Weight only moves **down** mid-session in v2 (never up), to keep the first version predictable.
 5. Goals/mesocycles (N9) are optional and only done if time remains.
+6. **N1 review:** keep the four backtest-driven changes to the A3 table (see "As built" under A3, and `docs/COACH.md` § 10)? Default: keep. `sets-tune.md` and `sets-holdout.md` list every disagreement for spot checks. The biggest remaining miss is advice to stay after which the lifter went lighter (47 of 470).
+7. **Next-session signals (A3 last bullet, A5):** not applied. "Had to go lighter" as an implicit "too hard" would fire on routine back-off sets (50 times in 3 months, mostly Delts Machine, Hammer/Bayesian/Preacher curls), and the next session usually repeats the weight, so it would mostly make the coach timid. "Easy RPE on a hit target" never fires for the owner. Default: leave both out.
+8. **"Planned sets done" without a back-off offer:** templates have no set count, so the advice simply continues for an optional extra set. Default: as built.

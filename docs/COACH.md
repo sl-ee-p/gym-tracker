@@ -2,7 +2,7 @@
 
 The coach reads an exercise's logged history and does four things. It estimates the 1RM trend and suggests the next session's weight and reps. It also flags stalls and recommends a deload. All of it is pure maths on existing data. The only state is the lifter's optional ratings (§ 8b, schema v10).
 
-Status: built on `feature/coach` (C0–C5) and extended on `feature/coach-feedback` (F1–F5: Settings switch, ratings, explanations; 1.2.0+17), merged into `main` on 2026-11-13 (1.2.1+18). Free for now; see Free vs Pro for the gating follow-up.
+Status: built on `feature/coach` (C0–C5) and extended on `feature/coach-feedback` (F1–F5: Settings switch, ratings, explanations; 1.2.0+17), merged into `main` on 2026-11-13 (1.2.1+18). Free for now; see Free vs Pro for the gating follow-up. Coach v2 (`docs/COACH_V2.md`) is in progress on `feature/coach-v2`; its in-workout layer is § 10.
 
 ## Progression rules (v1, tunable by the backtest)
 All maths works on **completed** workouts only. A **working set** is non-warm-up, weight > 0, reps ≥ 1; partial reps are ignored. Sessions with an exercise = "exposures". Weights are computed in kg and rounded in the **display unit**.
@@ -81,7 +81,7 @@ Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd 
 | Not weight × reps (time-based, unweighted, reps off) | Card says the coach covers weight × reps exercises only; no workout row |
 | Working weights all below 1 kg (bodyweight logged as 0.1 kg) | Status `unsupported`, same as above |
 | Sets of deleted exercises, in-progress workout | Ignored |
-| RPE | Not used in v1 (only 200 sets). Listed as an extra |
+| RPE | Not used by the session rules. The in-workout layer reads it against the lifter's usual (§ 10) |
 
 ### 8b. Feedback (v1.2, `feature/coach-feedback`)
 After logging sets, the lifter can rate the suggestion: **Too easy / About right / Too hard** (+1 / 0 / −1). Ratings live in the `coach_feedback` table (schema v10, one row per workout and exercise, included in backups). Deload sessions are never rated.
@@ -101,6 +101,79 @@ After logging sets, the lifter can rate the suggestion: **Too easy / About right
 
 ### 9. "Why" explanations
 The engine returns **reason codes + numbers** (e.g. `hitTopOfRange{w, r, hi, step}`), never text. The UI maps them to ARB strings, so the pure layer stays text-free and translatable later.
+
+### 10. In-workout adaptation (coach v2, N1)
+After each working set the coach re-plans the next one from what the set actually got. Plan and milestones: `docs/COACH_V2.md` (Part A). Built in N1 as a pure engine and backtest; the workout-screen UI comes in N2.
+
+- **Entry point:** `ProgressionEngine.nextSet(report, today:, history:, equipment:, rating:)` → `NextSetAdvice?` (`lib/coach/next_set.dart`).
+  - `report` is `analyze`'s result for the same history.
+  - `today` holds today's sets of the exercise in logged order, with warm-ups dropped. Sets with no weight or no reps are ignored.
+  - `rating` is today's rating, if the lifter gave one.
+  - It returns null before the first working set (the session suggestion applies), on deload plans, and when there is no suggestion (no data, unsupported).
+  - **`analyze` is untouched.** The session backtest reports are byte-identical.
+- **Stateless replay:** the advice for set k+1 is replayed from the session plan through every set logged so far. It always knows what each set was asked for, and edits and deletes just re-plan.
+- **Fatigue model** (`FatigueModel.learn`, last 12 sessions):
+  - **typical drop per set position:** the median of `reps(k) − reps(k+1)` for consecutive sets at the same weight.
+    - Fragments (rule 2) and weight changes don't count. Gains count as no drop.
+    - A position needs 3 samples; otherwise it borrows the nearest learned position before it, else 1 rep (2 above 12 reps).
+  - **usual RPE per set position:** the median, needing 3 samples; otherwise the exercise's overall median, else 9.
+  - **usual number of sets:** the median of the last 8 sessions, rounded; 3 without history.
+- **Range:** the learned `lo`–`hi`. A big-step plan's extended `hi` counts. A baseline plan (range not learned yet) anchors on its own target: `hi` = target, `lo` = `hi − max(2, round(0.2·hi))`.
+- **Effort** is RPE against the lifter's *own* usual for that set: easy at ≤ usual − 2, hard at ≥ usual + 1. Someone who logs RPE 10 on every set isn't grinding at RPE 10. With no RPE, today's rating stands in ("too easy" = easy, "too hard" = hard).
+- **Prediction:** `p = a − drop`, minus 1 more when hard, rounded with ties going down. `a` = the reps the set got.
+
+| After a set of `a` reps at weight W | Next set |
+|---|---|
+| Failed (`2a < lo`, or hard and `a ≤ lo − 4`) **after a good set today** | **Hold W**, rest longer. Target from the last good set (its `p`, moved to W by Epley): it was an off set (short rest, lost groove) |
+| Failed as the first set (or after only failed sets) | **2 steps lighter**, rest longer |
+| `a < lo`, `p ≥ lo − 1` | **Hold W**, target `p`, rest longer |
+| `a < lo`, `p < lo − 1` | **1 step lighter** (2 if `a ≤ lo − 4` or hard), target = Epley reps at the new weight (≤ `hi`), range up to `hi` |
+| `a ≥ hi` and easy | **Hold W**, target `hi`, short rest. After a cautious plan (step back, resume after deload, welcome back): **one step up**, once per workout |
+| Set 1 hit the plan, and the plan has a 2nd-set target (rule 4) | **Hold W**, target `max(2nd-set target, p)` |
+| `a ≥ lo`, but `p < lo − 1` | **1 step lighter**: the next set would land under the range |
+| Otherwise | **Hold W**, target `p` ("× 7+", the usual drop) |
+
+- **Guards** (all property-tested on 600 seeded random histories, for three configs):
+  - **Never repeats a missed target:** at the same weight, a target missed by more than one rep is never asked again; it is capped at the miss minus 1.
+  - **Weights:** they come from the load grid (rule 5). Today's weights and the plan's weight join the ladder. When the grid ends (empty bar, lightest dumbbell) the advice takes fewer steps or holds.
+  - **Never up** within a workout, except the cautious step.
+  - **More reps never earn a lighter or easier next set.** The one exception is the off-set rule above.
+- **Sets past the usual count:** a `plannedSetsDone` reason comes first, and the advice continues for an optional extra set. There is no separate "−10% × hi" back-off: templates have no set count, so "planned" is the learned count.
+- **Rest category:** short (easy), normal, or long (short of the plan, lighter, hard, failed). N2 turns it into seconds for the exercise.
+- **Reasons:**
+  - The set-level codes are `SetReasonCode`: `setOnPlan`, `setFatigueExpected`, `setFeltEasy`, `setFeltHard`, `setTooHard`, `setFailed`, `setStepDown`, `setStepUp`, `plannedSetsDone`.
+  - They are kept apart from `CoachReasonCode`, so the v1 UI's exhaustive switches stay untouched until N2 adds strings.
+  - `NextSetAdvice` also carries `typicalDrop`, `dropLearned` and `plannedSets` for the Why sheet.
+- **Tunable:** `NextSetConfig`, reached as `CoachConfig.nextSet`. Three defaults depart from the first A3 table in `COACH_V2.md`; the backtest chose them (Validation N1). Setting `honestTargets`, `decideOnPrediction` and `failedHolds` to false gives the table exactly as first written.
+  - **Honest targets:** a hold asks for `p` even when it is under the range. The first table used `max(lo, p)` after a set in the range.
+  - **The prediction decides:** a set inside the range still leads to a lighter weight when the next one is predicted more than a rep under it. The first table held whenever `a ≥ lo`.
+  - **A failed set after a good one is an off set:** the weight holds. The first table went 2 steps lighter. In the owner's logs the next set after such a set was at the same weight 15 times out of 15, with normal reps.
+  - **RPE is relative** (see Effort above). Absolute thresholds would call most of the owner's sets "RPE 10 = failure".
+  - **Fixed steps, not Epley-sized ones:** sizing by Epley lost exact-weight agreement on both windows, because the lifter steps one increment almost every time. It stays a config option (`epleySteps`).
+
+**Not applied:** `COACH_V2.md` A3/A5 also propose two next-session signals: going lighter mid-workout as an implicit "too hard", and an easy RPE on a hit target as a push. Either would change the session suggestions. The `--sets` report only measures them. On the owner's logs the first fires on routine back-off sets (50 times in 3 months), and the second never fires.
+
+### Validation (N1)
+Run: `dart run tool/coach_backtest.dart --sets <backup.json> <report.md> [from] [to]`.
+- It replays each scored workout set by set, starting from the plan the app would have shown that day (earlier history and ratings).
+- After every working set it asks `nextSet`, and compares the advice with the set lifted next.
+- Its baseline is the v1 row: the plan's weight and reps for every set.
+- Reports go to `~/scratch/coach-v2/`.
+
+| Window (backup of 10 Dec) | Transitions | Advice | Decision agrees | Weight exact | Weight ±1 step | Reps ±1 | Repeated misses |
+|---|---|---|---|---|---|---|---|
+| Tuning: 12 Aug–11 Nov | 470 | v1 row | 42% | 40% | 80% | 53% | 62 |
+| | | A3 as first written | 79% | 73% | 90% | 71% | 0 |
+| | | **default** | **83%** | **75%** | **93%** | **75%** | **0** |
+| Unseen: 12 Nov–10 Dec | 64 | v1 row | 41% | 38% | 89% | 71% | 5 |
+| | | A3 as first written | 78% | 77% | 97% | 80% | 0 |
+| | | **default** | **84%** | **83%** | **97%** | **83%** | **0** |
+
+- "Decision" means lighter, same or heavier than the set before. "Reps ±1" is measured at the exact weight only. "Repeated misses" counts asking again, at the same weight, for a target just missed by more than a rep.
+- On the tuning window, 73 sets landed 2+ reps short of their target. The v1 row asked for the same target again 35 times; the new advice never did.
+- **The learned fatigue model**, against the fixed fallback, adds 2 (tuning) to 6 (unseen) points of decision agreement and 3 to 12 points of reps ±1.
+- **RPE** moves the numbers by 1–3 points, in both directions. "Hard" sets came almost only from the first weeks of RPE logging, while the exercise still had under 3 RPEs and the usual defaulted to 9.
+- **A learned back-off habit** ("you usually go lighter for set 2") was measured and not built. Only 14 tuning transitions had such a habit, and the advice already agreed with 93% of them.
 
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
@@ -131,7 +204,8 @@ The engine returns **reason codes + numbers** (e.g. `hitTopOfRange{w, r, hi, ste
 - **`lib/coach/`** (pure Dart, no Flutter imports):
   - `coach_models.dart`: `CoachSet`, `CoachExposure`, `CoachSuggestion`, `CoachStatus`, `CoachReason`.
   - `load_grid.dart`: learned step, snapping, plate rounding via `PlateCalculator`.
-  - `progression_engine.dart`: `CoachReport analyze(exposures, CoachConfig, {required DateTime now, required String unit})`.
+  - `progression_engine.dart`: `CoachReport analyze(exposures, CoachConfig, {required DateTime now, required String unit})`, plus the thin `nextSet` entry (§ 10).
+  - `next_set.dart`: `NextSetConfig`, `FatigueModel`, `NextSetPlanner` (§ 10).
   - All thresholds go in `CoachConfig`, so the backtest can tune them.
 - **`lib/services/coach_service.dart`:** maps `getExerciseProgressData` rows → exposures and returns a `CoachReport` per exercise.
 - **`lib/providers/coach_provider.dart`:**

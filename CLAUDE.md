@@ -48,6 +48,7 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 
 - Strings for new UI go into `lib/l10n/app_en.arb` **and** `lib/l10n/app_it.arb` (gen-l10n, `l10n.yaml`; `AppLocalizations.of(context)`); `test/l10n/arb_parity_test.dart` fails if a key or placeholder is missing from Italian. The language is `user_profiles.languageCode` (null = follow the system), applied via `MaterialApp.locale`. Older screens are still hard-coded English until milestone N7 of `docs/COACH_V2.md`. Don't migrate them as a side effect of other work.
 - The progressive-overload coach (`docs/COACH.md`) keeps its maths in `lib/coach/`, which is pure Dart with no Flutter imports, so `tool/coach_backtest.dart` can run it with `dart run`. The engine returns reason codes, never text. Its only stored state is the lifter's optional ratings (`coach_feedback`, schema v10), passed to `ProgressionEngine.analyze` like the history; with no ratings the rules are exactly the stateless ones, so `tool/coach_backtest.dart` output must not change. The Settings switch is `user_profiles.coachEnabled`, read through `CoachProvider.enabled`.
+- The in-workout layer (`ProgressionEngine.nextSet`, `lib/coach/next_set.dart`, `docs/COACH.md` § 10) re-plans the next set from today's sets. It must never change `analyze`. `tool/coach_backtest.dart --sets` scores it set by set (`tool/coach_backtest_sets.dart`). Like every backtest report, its output holds personal data and goes outside the repo.
 
 ## Existing documentation
 
