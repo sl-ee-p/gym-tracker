@@ -139,4 +139,75 @@ class CoachText {
         .firstOrNull;
     return reason(back ?? rated ?? s.reasons.last);
   }
+
+  /// "27.5 kg × 6–8", "27.5 kg × 7+" or "27.5 kg × 8".
+  String nextSet(NextSetAdvice a) => l10n.coachWeightTimesReps(
+    weight(a.weight),
+    a.repsMax == null
+        ? l10n.coachRepsAtLeast(a.repsMin)
+        : a.repsMax! <= a.repsMin
+        ? '${a.repsMin}'
+        : l10n.coachRepsRange(a.repsMin, a.repsMax!),
+  );
+
+  /// The one-line reason under the live target: why the next set is what
+  /// it is, worded for the action it led to.
+  String setHeadline(NextSetAdvice a) {
+    final set = a.setNumber - 1;
+    SetReason? find(SetReasonCode code) =>
+        a.reasons.where((r) => r.code == code).firstOrNull;
+    final lighter = a.action == NextSetAction.stepDown;
+    final failed = find(SetReasonCode.setFailed);
+    if (failed != null) {
+      return lighter
+          ? l10n.coachSetFailedLighter(set, failed.reps ?? 0)
+          : l10n.coachSetFailedHold(set, failed.reps ?? 0);
+    }
+    final short = find(SetReasonCode.setTooHard);
+    if (short != null) {
+      return lighter
+          ? l10n.coachSetShortLighter(set, short.reps ?? 0, short.target ?? 0)
+          : l10n.coachSetShortHold(set, short.reps ?? 0, short.target ?? 0);
+    }
+    if (a.action == NextSetAction.stepUp) return l10n.coachSetStepUp(set);
+    if (find(SetReasonCode.setFeltEasy) != null) {
+      return l10n.coachSetFeltEasy(set);
+    }
+    if (find(SetReasonCode.setFeltHard) != null) {
+      return l10n.coachSetFeltHard(set);
+    }
+    final fatigue = find(SetReasonCode.setFatigueExpected);
+    if (fatigue != null) {
+      return lighter
+          ? l10n.coachSetFatigueLighter(fatigue.target ?? 0)
+          : l10n.coachSetFatigue(set, fatigue.reps ?? 0);
+    }
+    return l10n.coachSetOnPlan(set);
+  }
+
+  /// The Why sheet's extra lines for the live set: the weight change and
+  /// the usual set count, when they apply.
+  List<String> setDetails(NextSetAdvice a) => [
+    for (final r in a.reasons)
+      if (r.code == SetReasonCode.setStepDown)
+        l10n.coachSetStepDownWhy(weight(r.step ?? 0), weight(r.weight ?? 0))
+      else if (r.code == SetReasonCode.setStepUp)
+        l10n.coachSetStepUpWhy(weight(r.weight ?? 0))
+      else if (r.code == SetReasonCode.plannedSetsDone)
+        l10n.coachSetsDoneWhy(r.sets ?? a.plannedSets),
+  ];
+
+  /// "You usually lose about 1.5 reps from one set to the next."
+  String fatigue(NextSetAdvice a) {
+    final drop = a.typicalDrop;
+    final count = (drop - 1).abs() < 0.001 ? 1 : 2;
+    final text = formatDecimal(drop);
+    return a.dropLearned
+        ? l10n.coachFatigueLearned(count, text)
+        : l10n.coachFatigueDefault(count, text);
+  }
+
+  /// A rest as "2:30".
+  static String restTime(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }

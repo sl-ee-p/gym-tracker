@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/rest.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
+import '../../models/exercise_set.dart';
 import '../../providers/coach_provider.dart';
+import '../../providers/rest_timer_controller.dart';
+import '../../providers/user_provider.dart';
 import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
+import '../rpe_picker_sheet.dart';
 import 'coach_text.dart';
 import 'coach_why_sheet.dart';
 
@@ -16,23 +21,36 @@ import 'coach_why_sheet.dart';
 /// Shows the target for the next working set; "Use" fills the form (the
 /// only way the form is ever filled), "Not now" hides it for this workout,
 /// and a stall shows a deload banner with "Start deload" / "Not now".
+///
+/// From the second working set on the target is live: the coach re-plans
+/// it from the sets logged so far (docs/COACH.md § 10), with a one-line
+/// reason, a suggested rest that starts the timer, and an RPE chip for the
+/// set just logged.
 class CoachSuggestionRow extends StatelessWidget {
   const CoachSuggestionRow({
     super.key,
     required this.exercise,
     required this.workoutId,
-    required this.workingSetsLogged,
+    required this.workingSets,
     required this.apply,
+    this.onSetRpe,
   });
 
   final Exercise exercise;
   final int? workoutId;
 
-  /// Non-warm-up sets already logged for this exercise in this workout.
-  final int workingSetsLogged;
+  /// Non-warm-up sets already logged for this exercise in this workout, in
+  /// logged order.
+  final List<ExerciseSet> workingSets;
 
   /// Fills the set form with a weight in kilograms and a rep count.
   final void Function(double weightKg, int reps) apply;
+
+  /// Saves a new RPE (null clears it) on a logged set. Without it, or with
+  /// RPE logging off in Settings, there is no RPE chip.
+  final Future<void> Function(ExerciseSet set, double? rpe)? onSetRpe;
+
+  int get workingSetsLogged => workingSets.length;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +78,32 @@ class CoachSuggestionRow extends StatelessWidget {
         !coach.isDeloadDeclined(workoutId, id) &&
         workingSetsLogged == 0;
     final target = _target(report, deloadStarted);
+    final live = target.deload || workoutId == null
+        ? null
+        : coach.nextSetFor(
+            exercise,
+            today: [
+              for (final set in workingSets)
+                CoachSet(
+                  weightKg: set.weight ?? 0,
+                  reps: set.reps ?? 0,
+                  rpe: set.rpe,
+                ),
+            ],
+            rating: workingSetsLogged >= 1
+                ? coach.ratingFor(workoutId!, id)
+                : null,
+          );
+    final compound = isCompoundLift(
+      name: exercise.name,
+      muscleGroups: exercise.muscleGroups,
+      plateLoaded: exercise.usesPlateCalculator,
+    );
+    final restSeconds = live == null
+        ? null
+        : suggestedRestSeconds(live.rest, compound: compound);
+    final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
+    final lastSet = workingSets.isEmpty ? null : workingSets.last;
     // Once a set is in, ask how the top-set suggestion felt. Deloads are
     // meant to feel easy, so they are never rated.
     final rateable =
@@ -85,32 +129,54 @@ class CoachSuggestionRow extends StatelessWidget {
           _TargetRow(
             label: target.deload
                 ? l10n.coachRowDeload
+                : live != null
+                ? live.setsDone
+                      ? l10n.coachRowSetOptional(live.setNumber)
+                      : l10n.coachRowSet(live.setNumber)
                 : workingSetsLogged == 0
                 ? l10n.coachRowTopSet
                 : l10n.coachRowSet(workingSetsLogged + 1),
-            value: l10n.coachWeightTimesReps(
-              text.weight(target.weight),
-              target.repsMin == target.repsMax
-                  ? '${target.repsMin}'
-                  : l10n.coachRepsRange(target.repsMin, target.repsMax),
-            ),
+            value: live != null
+                ? text.nextSet(live)
+                : l10n.coachWeightTimesReps(
+                    text.weight(target.weight),
+                    target.repsMin == target.repsMax
+                        ? '${target.repsMin}'
+                        : l10n.coachRepsRange(target.repsMin, target.repsMax),
+                  ),
+            reason: live == null ? null : text.setHeadline(live),
             deload: target.deload,
-            useSemantics: l10n.coachUseSemantics(
-              text.weight(target.weight),
-              target.repsMin,
-            ),
-            onUse: () => apply(
-              report.unit == 'lbs'
-                  ? target.weight / coachLbsPerKg
-                  : target.weight,
-              target.repsMin,
-            ),
+            useSemantics: live != null
+                ? l10n.coachUseSemantics(text.weight(live.weight), live.repsMin)
+                : l10n.coachUseSemantics(
+                    text.weight(target.weight),
+                    target.repsMin,
+                  ),
+            onUse: () => live != null
+                ? apply(live.weightKg, live.repsMin)
+                : apply(
+                    report.unit == 'lbs'
+                        ? target.weight / coachLbsPerKg
+                        : target.weight,
+                    target.repsMin,
+                  ),
             onWhy: () => showCoachWhySheet(
               context,
               report: report,
               plateLoaded: exercise.usesPlateCalculator,
+              live: live,
+              restSeconds: restSeconds,
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
+            extras: [
+              if (restSeconds != null) _RestChip(seconds: restSeconds),
+              if (rpeEnabled && onSetRpe != null && lastSet != null)
+                _RpeChip(
+                  setNumber: workingSetsLogged,
+                  rpe: lastSet.rpe,
+                  onPicked: (rpe) => onSetRpe!(lastSet, rpe),
+                ),
+            ],
           ),
           if (rateable) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -158,6 +224,8 @@ class _TargetRow extends StatelessWidget {
   const _TargetRow({
     required this.label,
     required this.value,
+    this.reason,
+    this.extras = const [],
     required this.deload,
     required this.useSemantics,
     required this.onUse,
@@ -167,6 +235,12 @@ class _TargetRow extends StatelessWidget {
 
   final String label;
   final String value;
+
+  /// The live set's one-line reason.
+  final String? reason;
+
+  /// Chips under the target (suggested rest, RPE).
+  final List<Widget> extras;
   final bool deload;
   final String useSemantics;
   final VoidCallback onUse;
@@ -213,22 +287,53 @@ class _TargetRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: muted,
+                // Animates to each new target as sets are logged.
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: AlignmentDirectional.topStart,
+                    children: [...previous, ?current],
+                  ),
+                  child: Column(
+                    key: ValueKey('$label|$value|$reason'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: muted,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(value, style: NumericTextStyles.body(color: fg)),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(value, style: NumericTextStyles.body(color: fg)),
+                      if (reason != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          reason!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
+          if (extras.isNotEmpty)
+            Padding(
+              // Lined up with the text, past the icon.
+              padding: const EdgeInsetsDirectional.only(
+                start: 18 + AppSpacing.sm,
+                top: AppSpacing.sm,
+              ),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: extras,
+              ),
+            ),
           // Actions on their own line so they never squeeze the target at
           // large font sizes.
           Align(
@@ -261,6 +366,70 @@ class _TargetRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The suggested rest; a tap starts the rest timer with it, without
+/// changing the duration the timer's own picker remembers.
+class _RestChip extends StatelessWidget {
+  const _RestChip({required this.seconds});
+
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final time = CoachText.restTime(seconds);
+    // Null without a timer above (widget tests): the chip is then inert.
+    final busy = context.select<RestTimerController?, bool?>(
+      (t) => t == null ? null : t.isRunning || t.isPaused,
+    );
+    return ActionChip(
+      avatar: const Icon(Icons.timer_outlined, size: 18),
+      label: Text(
+        l10n.coachRestButton(time),
+        semanticsLabel: l10n.coachRestSemantics(time),
+      ),
+      onPressed: busy == false
+          ? () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              context.read<RestTimerController>().start(
+                Duration(seconds: seconds),
+                remember: false,
+              );
+            }
+          : null,
+    );
+  }
+}
+
+/// The RPE of the set just logged: one tap opens the RPE picker.
+class _RpeChip extends StatelessWidget {
+  const _RpeChip({
+    required this.setNumber,
+    required this.rpe,
+    required this.onPicked,
+  });
+
+  final int setNumber;
+  final double? rpe;
+  final ValueChanged<double?> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ActionChip(
+      avatar: const Icon(Icons.speed, size: 18),
+      label: Text(
+        rpe == null
+            ? l10n.coachRpeChip(setNumber)
+            : l10n.coachRpeChipValue(setNumber, formatRpe(rpe!)),
+      ),
+      onPressed: () async {
+        final choice = await showRpePicker(context, current: rpe);
+        if (choice != null) onPicked(choice.rpe);
+      },
     );
   }
 }

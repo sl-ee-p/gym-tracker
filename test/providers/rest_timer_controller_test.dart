@@ -485,5 +485,15 @@ void main() {
       controller.start(const Duration(hours: 1));
       expect(settings.stored, RestTimerController.maxDuration);
     });
+
+    test('a rest that is not remembered (the coach\'s) leaves it alone', () {
+      settings.stored = const Duration(minutes: 2);
+      controller.start(const Duration(seconds: 150), remember: false);
+
+      expect(controller.isRunning, isTrue);
+      expect(controller.totalDuration, const Duration(seconds: 150));
+      expect(settings.writes, 0);
+      expect(controller.lastUsedDuration, const Duration(minutes: 2));
+    });
   });
 }

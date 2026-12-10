@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/providers/coach_provider.dart';
+import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/theme/app_theme.dart';
@@ -16,8 +18,9 @@ import 'package:gym_app/widgets/set_input_form.dart';
 import 'package:provider/provider.dart';
 
 class _FakeService extends CoachService {
-  _FakeService(this.report, {this.stored});
+  _FakeService(this.report, {this.stored, this.history = const []});
   final CoachReport report;
+  final List<CoachExposure> history;
 
   /// The rating "in the database".
   CoachRating? stored;
@@ -37,15 +40,44 @@ class _FakeService extends CoachService {
   }
 
   @override
-  Future<CoachReport> reportFor(
+  Future<CoachAnalysis> analyse(
     Exercise exercise, {
     required String unit,
     required double defaultBarWeightKg,
     DateTime? now,
-  }) async => report;
+  }) async => CoachAnalysis(report: report, history: history);
 }
 
 final _exercise = Exercise(id: 7, name: 'Chest Press', categoryId: 1);
+
+/// Four sessions of 90 × 8 then 92.5 × 8, 7, 6: the lifter loses a rep per
+/// set and usually does four sets.
+final _history = [
+  for (var i = 0; i < 4; i++)
+    CoachExposure(
+      date: DateTime(2026, 11, 1 + 7 * i),
+      sets: const [
+        CoachSet(weightKg: 90, reps: 8),
+        CoachSet(weightKg: 92.5, reps: 8),
+        CoachSet(weightKg: 92.5, reps: 7),
+        CoachSet(weightKg: 92.5, reps: 6),
+      ],
+    ),
+];
+
+class _RpeUser extends UserProvider {
+  @override
+  bool get rpeEnabled => true;
+}
+
+class _SilentAlerts implements RestTimerAlerts {
+  @override
+  Future<void> chime() async {}
+  @override
+  void haptic() {}
+  @override
+  void dispose() {}
+}
 
 CoachReport _report({
   DeloadAdvice? deload,
@@ -75,12 +107,27 @@ const _deload = DeloadAdvice(
   trigger: CoachReason(CoachReasonCode.stalled, sessions: 5),
 );
 
+ExerciseSet _set(double weight, int reps, {double? rpe}) => ExerciseSet(
+  workoutSessionId: 1,
+  exerciseId: 7,
+  setNumber: 1,
+  weight: weight,
+  reps: reps,
+  timestamp: DateTime(2026, 12, 10),
+  rpe: rpe,
+);
+
 Future<void> _pump(
   WidgetTester tester,
   CoachReport report, {
   int logged = 0,
+  List<ExerciseSet>? sets,
   bool enabled = true,
   _FakeService? service,
+  Future<void> Function(ExerciseSet, double?)? onSetRpe,
+  UserProvider? user,
+  RestTimerController? timer,
+  Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.5;
@@ -88,7 +135,8 @@ Future<void> _pump(
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => user ?? UserProvider()),
+        if (timer != null) ChangeNotifierProvider.value(value: timer),
         ChangeNotifierProvider(
           create: (_) =>
               CoachProvider(service: service ?? _FakeService(report))
@@ -97,6 +145,7 @@ Future<void> _pump(
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -107,7 +156,9 @@ Future<void> _pump(
               suggestionBuilder: (apply) => CoachSuggestionRow(
                 exercise: _exercise,
                 workoutId: 1,
-                workingSetsLogged: logged,
+                workingSets:
+                    sets ?? [for (var i = 0; i < logged; i++) _set(92.5, 8)],
+                onSetRpe: onSetRpe,
                 apply: apply,
               ),
             ),
@@ -236,6 +287,162 @@ void main() {
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
       expect(find.textContaining('feel?'), findsNothing);
+    });
+  });
+
+  group('live next set', () {
+    _FakeService live() => _FakeService(_report(), history: _history);
+
+    testWidgets('re-plans after each set; Use fills the new target', (
+      tester,
+    ) async {
+      final service = live();
+      await _pump(tester, _report(), sets: [_set(92.5, 8)], service: service);
+      expect(find.text('Coach · set 2'), findsOneWidget);
+      expect(find.text('92.5 kg × 7+'), findsOneWidget);
+      expect(find.text('Set 1 went to plan, so keep going.'), findsOneWidget);
+      expect(_field(tester, 0), isEmpty);
+
+      // The owner's example: 8 planned, 5 done. Never 92.5 × 8 again.
+      await _pump(tester, _report(), sets: [_set(92.5, 5)], service: service);
+      expect(find.text('90 kg × 5–8'), findsOneWidget);
+      expect(find.text('Set 1 got 5 of 8, so go lighter.'), findsOneWidget);
+      expect(find.text('92.5 kg × 7+'), findsNothing);
+
+      await tester.tap(find.text('Use'));
+      await tester.pump();
+      expect(_field(tester, 0), '90');
+      expect(_field(tester, 1), '5');
+    });
+
+    testWidgets('after the usual sets, the extra set is optional', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 8), _set(92.5, 7), _set(92.5, 6), _set(92.5, 6)],
+        service: live(),
+      );
+      expect(find.text('Coach · set 5 (optional)'), findsOneWidget);
+      expect(find.text('92.5 kg × 5+'), findsOneWidget);
+    });
+
+    testWidgets('without history the session target stays', (tester) async {
+      await _pump(tester, _report(), logged: 1);
+      expect(find.text('Coach · set 2'), findsOneWidget);
+      expect(find.text('92.5 kg × 7'), findsOneWidget);
+      expect(find.textContaining('Rest'), findsNothing);
+    });
+
+    testWidgets('the rest chip starts the timer without changing its default', (
+      tester,
+    ) async {
+      final timer = RestTimerController(alerts: _SilentAlerts());
+      addTearDown(timer.dispose);
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 5)],
+        service: live(),
+        timer: timer,
+      );
+      // A step down on a compound lift: the long rest.
+      await tester.tap(find.text('Rest 3:00'));
+      await tester.pump();
+      expect(timer.isRunning, isTrue);
+      expect(timer.totalDuration, const Duration(minutes: 3));
+      expect(timer.lastUsedDuration, RestTimerController.defaultDuration);
+      // While resting, the chip can't restart it.
+      final chip = tester.widget<ActionChip>(
+        find.ancestor(
+          of: find.text('Rest 3:00'),
+          matching: find.byType(ActionChip),
+        ),
+      );
+      expect(chip.onPressed, isNull);
+      timer.stop();
+    });
+
+    testWidgets('no RPE chip while RPE logging is off', (tester) async {
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 8)],
+        service: live(),
+        onSetRpe: (_, _) async {},
+      );
+      expect(find.text('Set 1 RPE'), findsNothing);
+    });
+
+    testWidgets('RPE chip saves the RPE of the set just logged', (
+      tester,
+    ) async {
+      (ExerciseSet, double?)? saved;
+      final last = _set(92.5, 7);
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 8), last],
+        service: live(),
+        user: _RpeUser(),
+        onSetRpe: (set, rpe) async => saved = (set, rpe),
+      );
+      await tester.tap(find.text('Set 2 RPE'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9.5'));
+      await tester.pumpAndSettle();
+      expect(saved?.$1, same(last));
+      expect(saved?.$2, 9.5);
+
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 8), _set(92.5, 7, rpe: 9.5)],
+        service: live(),
+        user: _RpeUser(),
+        onSetRpe: (set, rpe) async => saved = (set, rpe),
+      );
+      expect(find.text('Set 2 · RPE 9.5'), findsOneWidget);
+    });
+
+    testWidgets('Why opens on the live set with the fatigue numbers', (
+      tester,
+    ) async {
+      await _pump(tester, _report(), sets: [_set(92.5, 5)], service: live());
+      await tester.tap(find.text('Why?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why this set'), findsOneWidget);
+      expect(find.text('2.5 kg lighter, to 90 kg.'), findsOneWidget);
+      expect(
+        find.text(
+          'Not enough history yet, so the coach assumes you lose about 1 '
+          'rep per set.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('You usually do 4 working sets on this lift.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Suggested rest: 3:00'), findsOneWidget);
+      expect(find.text("Today's plan"), findsOneWidget);
+    });
+
+    testWidgets('Italian', (tester) async {
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 5)],
+        service: live(),
+        locale: const Locale('it'),
+      );
+      expect(find.text('Coach · serie 2'), findsOneWidget);
+      expect(
+        find.text('La serie 1 ha fatto 5 su 8, quindi alleggerisci.'),
+        findsOneWidget,
+      );
+      expect(find.text('Recupero 3:00'), findsOneWidget);
     });
   });
 }

@@ -375,4 +375,173 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get languageItalian => 'Italiano';
+
+  @override
+  String coachRowSetOptional(int number) {
+    return 'Coach · serie $number (facoltativa)';
+  }
+
+  @override
+  String coachRepsAtLeast(int reps) {
+    return '$reps+';
+  }
+
+  @override
+  String coachSetOnPlan(int set) {
+    return 'La serie $set è andata come previsto: continua così.';
+  }
+
+  @override
+  String coachSetFatigue(int set, int reps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps ripetizioni',
+      one: '1 ripetizione',
+    );
+    return 'Serie $set: $_temp0. Stesso carico, meno il tuo calo abituale.';
+  }
+
+  @override
+  String coachSetFatigueLighter(int target) {
+    String _temp0 = intl.Intl.pluralLogic(
+      target,
+      locale: localeName,
+      other: '$target ripetizioni',
+      one: '1 ripetizione',
+    );
+    return 'Con questo carico la prossima serie arriverebbe a circa $_temp0, quindi alleggerisci.';
+  }
+
+  @override
+  String coachSetFeltEasy(int set) {
+    return 'La serie $set è stata facile: resta qui e punta al massimo dell\'intervallo.';
+  }
+
+  @override
+  String coachSetStepUp(int set) {
+    return 'La serie $set è stata facile, quindi annulla la riduzione prudente di oggi.';
+  }
+
+  @override
+  String coachSetFeltHard(int set) {
+    return 'La serie $set è stata più dura del solito, quindi prevedi una ripetizione in meno.';
+  }
+
+  @override
+  String coachSetShortHold(int set, int reps, int target) {
+    return 'La serie $set ha fatto $reps su $target: stesso carico, obiettivo realistico.';
+  }
+
+  @override
+  String coachSetShortLighter(int set, int reps, int target) {
+    return 'La serie $set ha fatto $reps su $target, quindi alleggerisci.';
+  }
+
+  @override
+  String coachSetFailedHold(int set, int reps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps ripetizioni',
+      one: '1 ripetizione',
+    );
+    return 'La serie $set si è fermata a $_temp0. Recupera di più e tieni il carico.';
+  }
+
+  @override
+  String coachSetFailedLighter(int set, int reps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps ripetizioni',
+      one: '1 ripetizione',
+    );
+    return 'La serie $set si è fermata a $_temp0, quindi alleggerisci e recupera di più.';
+  }
+
+  @override
+  String get coachWhySetTitle => 'Perché questa serie';
+
+  @override
+  String get coachSessionPlanTitle => 'Piano di oggi';
+
+  @override
+  String coachSetStepDownWhy(String step, String weight) {
+    return '$step in meno, a $weight.';
+  }
+
+  @override
+  String coachSetStepUpWhy(String weight) {
+    return 'Torna a $weight.';
+  }
+
+  @override
+  String coachFatigueLearned(int count, String drop) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'circa $drop ripetizioni',
+      one: 'circa 1 ripetizione',
+    );
+    return 'In questo esercizio di solito perdi $_temp0 da una serie all\'altra.';
+  }
+
+  @override
+  String coachFatigueDefault(int count, String drop) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'circa $drop ripetizioni',
+      one: 'circa 1 ripetizione',
+    );
+    return 'Lo storico non basta ancora, quindi il coach presume un calo di $_temp0 per serie.';
+  }
+
+  @override
+  String coachUsualSets(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets serie allenanti',
+      one: '1 serie allenante',
+    );
+    return 'Di solito fai $_temp0 in questo esercizio.';
+  }
+
+  @override
+  String coachSetsDoneWhy(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: 'Hai fatto le tue solite $sets serie',
+      one: 'Hai fatto la tua solita serie',
+    );
+    return '$_temp0: un\'altra è facoltativa.';
+  }
+
+  @override
+  String coachRestWhy(String time) {
+    return 'Recupero consigliato: $time. Esercizi multiarticolari e serie dure ne richiedono di più.';
+  }
+
+  @override
+  String coachRestButton(String time) {
+    return 'Recupero $time';
+  }
+
+  @override
+  String coachRestSemantics(String time) {
+    return 'Avvia un recupero di $time';
+  }
+
+  @override
+  String coachRpeChip(int set) {
+    return 'RPE serie $set';
+  }
+
+  @override
+  String coachRpeChipValue(int set, String rpe) {
+    return 'Serie $set · RPE $rpe';
+  }
 }

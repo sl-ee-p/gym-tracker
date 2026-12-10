@@ -234,10 +234,14 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     return duration;
   }
 
-  void start(Duration duration) {
+  /// With [remember] false (the coach's suggested rest), the duration the
+  /// picker opens on stays what the user last chose.
+  void start(Duration duration, {bool remember = true}) {
     final clamped = clampDuration(duration);
-    _lastUsed = clamped;
-    unawaited(_settings.write(clamped));
+    if (remember) {
+      _lastUsed = clamped;
+      unawaited(_settings.write(clamped));
+    }
     // Fire and forget: a permission dialog must never delay the countdown,
     // and denial only costs the backgrounded alert, not the timer.
     unawaited(_scheduler.ensurePermissions());

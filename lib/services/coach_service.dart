@@ -29,14 +29,30 @@ class CoachService {
     required String unit,
     required double defaultBarWeightKg,
     DateTime? now,
+  }) async => (await analyse(
+    exercise,
+    unit: unit,
+    defaultBarWeightKg: defaultBarWeightKg,
+    now: now,
+  )).report;
+
+  /// The report plus what [ProgressionEngine.nextSet] needs to re-plan the
+  /// sets of the workout in progress: the history and the equipment.
+  Future<CoachAnalysis> analyse(
+    Exercise exercise, {
+    required String unit,
+    required double defaultBarWeightKg,
+    DateTime? now,
   }) async {
     if (!supports(exercise) || exercise.id == null) {
-      return CoachReport(
-        status: CoachStatus.unsupported,
-        range: engine.config.defaultRange,
-        step: unit == 'lbs' ? 5 : 2.5,
-        unit: unit,
-        exposures: 0,
+      return CoachAnalysis(
+        report: CoachReport(
+          status: CoachStatus.unsupported,
+          range: engine.config.defaultRange,
+          step: unit == 'lbs' ? 5 : 2.5,
+          unit: unit,
+          exposures: 0,
+        ),
       );
     }
     final rows = await _repository.getExerciseProgressData(exercise.id!);
@@ -44,17 +60,23 @@ class CoachService {
     final others = await _repository.getRecentCoachRatings(
       excludeExerciseId: exercise.id!,
     );
-    return engine.analyze(
-      exposuresFromRows(rows),
-      now: now ?? DateTime.now(),
-      unit: unit,
-      equipment: exercise.usesPlateCalculator
-          ? CoachEquipment.plates(
-              barWeightKg: exercise.barWeightKg ?? defaultBarWeightKg,
-            )
-          : const CoachEquipment.stack(),
-      feedback: feedback,
-      prior: priorFrom(others, engine.config),
+    final history = exposuresFromRows(rows);
+    final equipment = exercise.usesPlateCalculator
+        ? CoachEquipment.plates(
+            barWeightKg: exercise.barWeightKg ?? defaultBarWeightKg,
+          )
+        : const CoachEquipment.stack();
+    return CoachAnalysis(
+      report: engine.analyze(
+        history,
+        now: now ?? DateTime.now(),
+        unit: unit,
+        equipment: equipment,
+        feedback: feedback,
+        prior: priorFrom(others, engine.config),
+      ),
+      history: history,
+      equipment: equipment,
     );
   }
 
@@ -99,6 +121,7 @@ class CoachService {
             CoachSet(
               weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
               reps: (row['reps'] as num?)?.toInt() ?? 0,
+              rpe: (row['rpe'] as num?)?.toDouble(),
             ),
           );
     }
@@ -107,4 +130,19 @@ class CoachService {
         CoachExposure(date: dates[entry.key]!, sets: entry.value),
     ];
   }
+}
+
+/// What [CoachService.analyse] found for one exercise.
+class CoachAnalysis {
+  const CoachAnalysis({
+    required this.report,
+    this.history = const [],
+    this.equipment = const CoachEquipment.stack(),
+  });
+
+  final CoachReport report;
+
+  /// Completed workouts only, warm-ups dropped.
+  final List<CoachExposure> history;
+  final CoachEquipment equipment;
 }

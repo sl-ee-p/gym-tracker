@@ -587,5 +587,253 @@
   "languageItalian": "Italiano",
   "@languageItalian": {
     "description": "Language picker option, written in its own language. Same in every locale."
+  },
+  "coachRowSetOptional": "Coach · set {number} (optional)",
+  "@coachRowSetOptional": {
+    "description": "Label of the workout-screen suggestion for an extra set after the usual number.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coachRepsAtLeast": "{reps}+",
+  "@coachRepsAtLeast": {
+    "description": "An open rep target: at least this many.",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetOnPlan": "Set {set} went to plan, so keep going.",
+  "@coachSetOnPlan": {
+    "description": "Live reason: the set hit the plan.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetFatigue": "Set {set}: {reps, plural, =1{1 rep} other{{reps} reps}}. Same weight, minus your usual drop.",
+  "@coachSetFatigue": {
+    "description": "Live reason: hold the weight, target after the usual rep drop.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetFatigueLighter": "At this weight the next set would only reach about {target, plural, =1{1 rep} other{{target} reps}}, so go lighter.",
+  "@coachSetFatigueLighter": {
+    "description": "Live reason: predicted reps too low, so step down.",
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetFeltEasy": "Set {set} felt easy: stay here and go for the top of the range.",
+  "@coachSetFeltEasy": {
+    "description": "Live reason: an easy set at the top of the range.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetStepUp": "Set {set} felt easy, so undo today's cautious cut.",
+  "@coachSetStepUp": {
+    "description": "Live reason: one step back up after a cautious plan.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetFeltHard": "Set {set} felt harder than usual, so expect one rep less.",
+  "@coachSetFeltHard": {
+    "description": "Live reason: RPE or rating above the lifter's usual.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetShortHold": "Set {set} got {reps} of {target}: same weight, a realistic target.",
+  "@coachSetShortHold": {
+    "description": "Live reason: short of the target, weight holds.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetShortLighter": "Set {set} got {reps} of {target}, so go lighter.",
+  "@coachSetShortLighter": {
+    "description": "Live reason: short of the target, step down.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetFailedHold": "Set {set} stopped at {reps, plural, =1{1 rep} other{{reps} reps}}. Rest longer and keep the weight.",
+  "@coachSetFailedHold": {
+    "description": "Live reason: an off set after a good one.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetFailedLighter": "Set {set} stopped at {reps, plural, =1{1 rep} other{{reps} reps}}, so go lighter and rest longer.",
+  "@coachSetFailedLighter": {
+    "description": "Live reason: a failed set, step down.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "coachWhySetTitle": "Why this set",
+  "@coachWhySetTitle": {
+    "description": "Title of the live section of the explanation sheet."
+  },
+  "coachSessionPlanTitle": "Today's plan",
+  "@coachSessionPlanTitle": {
+    "description": "Heading of the session plan in the explanation sheet, under the live set."
+  },
+  "coachSetStepDownWhy": "{step} lighter, to {weight}.",
+  "@coachSetStepDownWhy": {
+    "description": "Explanation sheet: how much lighter the next set is.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "coachSetStepUpWhy": "Back up to {weight}.",
+  "@coachSetStepUpWhy": {
+    "description": "Explanation sheet: the weight after a step up.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "coachFatigueLearned": "On this lift you usually lose {count, plural, =1{about 1 rep} other{about {drop} reps}} from one set to the next.",
+  "@coachFatigueLearned": {
+    "description": "Explanation sheet: the learned rep drop. count is 1 when drop is exactly 1, else 2.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "drop": {
+        "type": "String"
+      }
+    }
+  },
+  "coachFatigueDefault": "Not enough history yet, so the coach assumes you lose {count, plural, =1{about 1 rep} other{about {drop} reps}} per set.",
+  "@coachFatigueDefault": {
+    "description": "Explanation sheet: the default rep drop. count is 1 when drop is exactly 1, else 2.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "drop": {
+        "type": "String"
+      }
+    }
+  },
+  "coachUsualSets": "You usually do {sets, plural, =1{1 working set} other{{sets} working sets}} on this lift.",
+  "@coachUsualSets": {
+    "description": "Explanation sheet: the learned set count.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetsDoneWhy": "{sets, plural, =1{That was your usual set} other{That makes your usual {sets} sets}}; one more is optional.",
+  "@coachSetsDoneWhy": {
+    "description": "Explanation sheet: the usual number of sets is done.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "coachRestWhy": "Suggested rest: {time}. Multi-joint lifts and hard sets get longer.",
+  "@coachRestWhy": {
+    "description": "Explanation sheet: the suggested rest, e.g. 2:30.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "coachRestButton": "Rest {time}",
+  "@coachRestButton": {
+    "description": "Button on the live suggestion that starts the suggested rest, e.g. Rest 2:30.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "coachRestSemantics": "Start a {time} rest timer",
+  "@coachRestSemantics": {
+    "description": "Screen-reader label of the rest button.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "coachRpeChip": "Set {set} RPE",
+  "@coachRpeChip": {
+    "description": "Chip that sets the RPE of the set just logged.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      }
+    }
+  },
+  "coachRpeChipValue": "Set {set} · RPE {rpe}",
+  "@coachRpeChipValue": {
+    "description": "The RPE chip once the set has an RPE, e.g. Set 1 · RPE 9.5.",
+    "placeholders": {
+      "set": {
+        "type": "int"
+      },
+      "rpe": {
+        "type": "String"
+      }
+    }
   }
 }

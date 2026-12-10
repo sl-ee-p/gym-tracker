@@ -8,18 +8,26 @@ import 'coach_sparkline.dart';
 import 'coach_text.dart';
 
 /// "Why this suggestion": every reason the engine gave, the trend with its
-/// axis, and where the rep range and weight step come from.
+/// axis, and where the rep range and weight step come from. With [live],
+/// it opens on the re-planned set: its reason, the fatigue numbers behind
+/// it and the suggested rest.
 Future<void> showCoachWhySheet(
   BuildContext context, {
   required CoachReport report,
   required bool plateLoaded,
+  NextSetAdvice? live,
+  int? restSeconds,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) =>
-        CoachWhySheet(report: report, plateLoaded: plateLoaded),
+    builder: (context) => CoachWhySheet(
+      report: report,
+      plateLoaded: plateLoaded,
+      live: live,
+      restSeconds: restSeconds,
+    ),
   );
 }
 
@@ -28,10 +36,14 @@ class CoachWhySheet extends StatelessWidget {
     super.key,
     required this.report,
     required this.plateLoaded,
+    this.live,
+    this.restSeconds,
   });
 
   final CoachReport report;
   final bool plateLoaded;
+  final NextSetAdvice? live;
+  final int? restSeconds;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +69,35 @@ class CoachWhySheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.coachWhyTitle, style: theme.textTheme.titleLarge),
+            if (live != null) ...[
+              Text(l10n.coachWhySetTitle, style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                text.nextSet(live!),
+                style: NumericTextStyles.title(color: scheme.primary),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              _Line(icon: Icons.auto_graph, text: text.setHeadline(live!)),
+              for (final line in text.setDetails(live!))
+                _Line(icon: Icons.south_east, text: line),
+              _Line(icon: Icons.trending_down, text: text.fatigue(live!)),
+              _Line(
+                icon: Icons.repeat,
+                text: l10n.coachUsualSets(live!.plannedSets),
+              ),
+              if (restSeconds != null)
+                _Line(
+                  icon: Icons.timer_outlined,
+                  text: l10n.coachRestWhy(CoachText.restTime(restSeconds!)),
+                ),
+              const Divider(height: AppSpacing.xl),
+            ],
+            Text(
+              live != null ? l10n.coachSessionPlanTitle : l10n.coachWhyTitle,
+              style: live != null
+                  ? theme.textTheme.titleMedium
+                  : theme.textTheme.titleLarge,
+            ),
             if (s != null) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -184,6 +224,33 @@ class _ReasonLine extends StatelessWidget {
           Expanded(
             child: Text(text.reason(reason), style: theme.textTheme.bodyMedium),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A reason-style line for the live set.
+class _Line extends StatelessWidget {
+  const _Line({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
         ],
       ),
     );

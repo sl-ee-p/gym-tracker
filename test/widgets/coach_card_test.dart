@@ -20,12 +20,12 @@ class _FakeService extends CoachService {
   final Future<CoachReport> result;
 
   @override
-  Future<CoachReport> reportFor(
+  Future<CoachAnalysis> analyse(
     Exercise exercise, {
     required String unit,
     required double defaultBarWeightKg,
     DateTime? now,
-  }) => result;
+  }) async => CoachAnalysis(report: await result);
 }
 
 final _exercise = Exercise(id: 1, name: 'Chest Press', categoryId: 1);

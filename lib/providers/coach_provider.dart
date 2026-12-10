@@ -6,7 +6,7 @@ import '../coach/coach_models.dart';
 import '../models/exercise.dart';
 import '../services/coach_service.dart';
 
-/// Caches one [CoachReport] per exercise and holds the coach's in-memory
+/// Caches one [CoachReport] (with its history) per exercise and holds the coach's in-memory
 /// choices for the workout in progress ("Not now", "Start deload").
 ///
 /// Reports go stale whenever [WorkoutProvider] notifies (wired with a proxy
@@ -16,7 +16,7 @@ class CoachProvider extends ChangeNotifier {
   CoachProvider({CoachService? service}) : _service = service ?? CoachService();
 
   final CoachService _service;
-  final Map<String, CoachReport> _reports = {};
+  final Map<String, CoachAnalysis> _analyses = {};
   final Map<String, int> _loadedGeneration = {};
   final Set<String> _loading = {};
   final Map<String, Exercise> _exercises = {};
@@ -58,7 +58,7 @@ class CoachProvider extends ChangeNotifier {
     _unit = unit;
     _defaultBarWeightKg = defaultBarWeightKg;
     _enabled = enabled;
-    if (settingsChanged) _reports.clear();
+    if (settingsChanged) _analyses.clear();
     _generation++;
     if (!enabled) return;
     // Reload what is on screen after the current build, never during it.
@@ -80,7 +80,31 @@ class CoachProvider extends ChangeNotifier {
     if (_loadedGeneration[key] != _generation && !_loading.contains(key)) {
       scheduleMicrotask(() => _load(key, exercise));
     }
-    return _reports[key];
+    return _analyses[key]?.report;
+  }
+
+  /// The re-planned next working set of [exercise] after [today]'s working
+  /// sets (warm-ups already dropped), or null when the session suggestion
+  /// still applies (no set yet, a deload, nothing loaded yet). [rating] is
+  /// today's rating of the plan. Pure maths on the cached history, so it is
+  /// cheap enough to run on every build.
+  NextSetAdvice? nextSetFor(
+    Exercise exercise, {
+    required List<CoachSet> today,
+    CoachRating? rating,
+  }) {
+    if (!_enabled || today.isEmpty) return null;
+    final analysis = _analyses[_key(exercise)];
+    if (analysis == null || analysis.report.status == CoachStatus.unsupported) {
+      return null;
+    }
+    return _service.engine.nextSet(
+      analysis.report,
+      today: today,
+      history: analysis.history,
+      equipment: analysis.equipment,
+      rating: rating,
+    );
   }
 
   Future<void> _load(String key, Exercise exercise) async {
@@ -88,13 +112,13 @@ class CoachProvider extends ChangeNotifier {
     _loading.add(key);
     final generation = _generation;
     try {
-      final report = await _service.reportFor(
+      final analysis = await _service.analyse(
         exercise,
         unit: _unit,
         defaultBarWeightKg: _defaultBarWeightKg,
       );
       if (_disposed) return;
-      _reports[key] = report;
+      _analyses[key] = analysis;
       _loadedGeneration[key] = generation;
       notifyListeners();
     } catch (e) {

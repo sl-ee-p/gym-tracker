@@ -577,6 +577,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Italiano'**
   String get languageItalian;
+
+  /// Label of the workout-screen suggestion for an extra set after the usual number.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach · set {number} (optional)'**
+  String coachRowSetOptional(int number);
+
+  /// An open rep target: at least this many.
+  ///
+  /// In en, this message translates to:
+  /// **'{reps}+'**
+  String coachRepsAtLeast(int reps);
+
+  /// Live reason: the set hit the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} went to plan, so keep going.'**
+  String coachSetOnPlan(int set);
+
+  /// Live reason: hold the weight, target after the usual rep drop.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set}: {reps, plural, =1{1 rep} other{{reps} reps}}. Same weight, minus your usual drop.'**
+  String coachSetFatigue(int set, int reps);
+
+  /// Live reason: predicted reps too low, so step down.
+  ///
+  /// In en, this message translates to:
+  /// **'At this weight the next set would only reach about {target, plural, =1{1 rep} other{{target} reps}}, so go lighter.'**
+  String coachSetFatigueLighter(int target);
+
+  /// Live reason: an easy set at the top of the range.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} felt easy: stay here and go for the top of the range.'**
+  String coachSetFeltEasy(int set);
+
+  /// Live reason: one step back up after a cautious plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} felt easy, so undo today\'s cautious cut.'**
+  String coachSetStepUp(int set);
+
+  /// Live reason: RPE or rating above the lifter's usual.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} felt harder than usual, so expect one rep less.'**
+  String coachSetFeltHard(int set);
+
+  /// Live reason: short of the target, weight holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} got {reps} of {target}: same weight, a realistic target.'**
+  String coachSetShortHold(int set, int reps, int target);
+
+  /// Live reason: short of the target, step down.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} got {reps} of {target}, so go lighter.'**
+  String coachSetShortLighter(int set, int reps, int target);
+
+  /// Live reason: an off set after a good one.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} stopped at {reps, plural, =1{1 rep} other{{reps} reps}}. Rest longer and keep the weight.'**
+  String coachSetFailedHold(int set, int reps);
+
+  /// Live reason: a failed set, step down.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} stopped at {reps, plural, =1{1 rep} other{{reps} reps}}, so go lighter and rest longer.'**
+  String coachSetFailedLighter(int set, int reps);
+
+  /// Title of the live section of the explanation sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this set'**
+  String get coachWhySetTitle;
+
+  /// Heading of the session plan in the explanation sheet, under the live set.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s plan'**
+  String get coachSessionPlanTitle;
+
+  /// Explanation sheet: how much lighter the next set is.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} lighter, to {weight}.'**
+  String coachSetStepDownWhy(String step, String weight);
+
+  /// Explanation sheet: the weight after a step up.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up to {weight}.'**
+  String coachSetStepUpWhy(String weight);
+
+  /// Explanation sheet: the learned rep drop. count is 1 when drop is exactly 1, else 2.
+  ///
+  /// In en, this message translates to:
+  /// **'On this lift you usually lose {count, plural, =1{about 1 rep} other{about {drop} reps}} from one set to the next.'**
+  String coachFatigueLearned(int count, String drop);
+
+  /// Explanation sheet: the default rep drop. count is 1 when drop is exactly 1, else 2.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough history yet, so the coach assumes you lose {count, plural, =1{about 1 rep} other{about {drop} reps}} per set.'**
+  String coachFatigueDefault(int count, String drop);
+
+  /// Explanation sheet: the learned set count.
+  ///
+  /// In en, this message translates to:
+  /// **'You usually do {sets, plural, =1{1 working set} other{{sets} working sets}} on this lift.'**
+  String coachUsualSets(int sets);
+
+  /// Explanation sheet: the usual number of sets is done.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets, plural, =1{That was your usual set} other{That makes your usual {sets} sets}}; one more is optional.'**
+  String coachSetsDoneWhy(int sets);
+
+  /// Explanation sheet: the suggested rest, e.g. 2:30.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested rest: {time}. Multi-joint lifts and hard sets get longer.'**
+  String coachRestWhy(String time);
+
+  /// Button on the live suggestion that starts the suggested rest, e.g. Rest 2:30.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest {time}'**
+  String coachRestButton(String time);
+
+  /// Screen-reader label of the rest button.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a {time} rest timer'**
+  String coachRestSemantics(String time);
+
+  /// Chip that sets the RPE of the set just logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} RPE'**
+  String coachRpeChip(int set);
+
+  /// The RPE chip once the set has an RPE, e.g. Set 1 · RPE 9.5.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {set} · RPE {rpe}'**
+  String coachRpeChipValue(int set, String rpe);
 }
 
 class _AppLocalizationsDelegate

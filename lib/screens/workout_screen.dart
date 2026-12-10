@@ -755,9 +755,23 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 suggestionBuilder: (apply) => CoachSuggestionRow(
                   exercise: exercise,
                   workoutId: workoutProvider.activeWorkout?.id,
-                  workingSetsLogged:
-                      sets.where((set) => !set.isWarmup).length,
+                  workingSets: [
+                    for (final set in sets)
+                      if (!set.isWarmup) set,
+                  ],
                   apply: apply,
+                  onSetRpe: (set, rpe) async {
+                    try {
+                      await workoutProvider.updateSet(
+                        rpe == null
+                            ? set.copyWith(clearRpe: true)
+                            : set.copyWith(rpe: rpe),
+                      );
+                    } catch (_) {
+                      // updateSet already logged it; the chip keeps the
+                      // old value, which is what is stored.
+                    }
+                  },
                 ),
               ),
             ],

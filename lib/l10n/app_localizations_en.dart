@@ -374,4 +374,173 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageItalian => 'Italiano';
+
+  @override
+  String coachRowSetOptional(int number) {
+    return 'Coach · set $number (optional)';
+  }
+
+  @override
+  String coachRepsAtLeast(int reps) {
+    return '$reps+';
+  }
+
+  @override
+  String coachSetOnPlan(int set) {
+    return 'Set $set went to plan, so keep going.';
+  }
+
+  @override
+  String coachSetFatigue(int set, int reps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps reps',
+      one: '1 rep',
+    );
+    return 'Set $set: $_temp0. Same weight, minus your usual drop.';
+  }
+
+  @override
+  String coachSetFatigueLighter(int target) {
+    String _temp0 = intl.Intl.pluralLogic(
+      target,
+      locale: localeName,
+      other: '$target reps',
+      one: '1 rep',
+    );
+    return 'At this weight the next set would only reach about $_temp0, so go lighter.';
+  }
+
+  @override
+  String coachSetFeltEasy(int set) {
+    return 'Set $set felt easy: stay here and go for the top of the range.';
+  }
+
+  @override
+  String coachSetStepUp(int set) {
+    return 'Set $set felt easy, so undo today\'s cautious cut.';
+  }
+
+  @override
+  String coachSetFeltHard(int set) {
+    return 'Set $set felt harder than usual, so expect one rep less.';
+  }
+
+  @override
+  String coachSetShortHold(int set, int reps, int target) {
+    return 'Set $set got $reps of $target: same weight, a realistic target.';
+  }
+
+  @override
+  String coachSetShortLighter(int set, int reps, int target) {
+    return 'Set $set got $reps of $target, so go lighter.';
+  }
+
+  @override
+  String coachSetFailedHold(int set, int reps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps reps',
+      one: '1 rep',
+    );
+    return 'Set $set stopped at $_temp0. Rest longer and keep the weight.';
+  }
+
+  @override
+  String coachSetFailedLighter(int set, int reps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps reps',
+      one: '1 rep',
+    );
+    return 'Set $set stopped at $_temp0, so go lighter and rest longer.';
+  }
+
+  @override
+  String get coachWhySetTitle => 'Why this set';
+
+  @override
+  String get coachSessionPlanTitle => 'Today\'s plan';
+
+  @override
+  String coachSetStepDownWhy(String step, String weight) {
+    return '$step lighter, to $weight.';
+  }
+
+  @override
+  String coachSetStepUpWhy(String weight) {
+    return 'Back up to $weight.';
+  }
+
+  @override
+  String coachFatigueLearned(int count, String drop) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'about $drop reps',
+      one: 'about 1 rep',
+    );
+    return 'On this lift you usually lose $_temp0 from one set to the next.';
+  }
+
+  @override
+  String coachFatigueDefault(int count, String drop) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'about $drop reps',
+      one: 'about 1 rep',
+    );
+    return 'Not enough history yet, so the coach assumes you lose $_temp0 per set.';
+  }
+
+  @override
+  String coachUsualSets(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets working sets',
+      one: '1 working set',
+    );
+    return 'You usually do $_temp0 on this lift.';
+  }
+
+  @override
+  String coachSetsDoneWhy(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: 'That makes your usual $sets sets',
+      one: 'That was your usual set',
+    );
+    return '$_temp0; one more is optional.';
+  }
+
+  @override
+  String coachRestWhy(String time) {
+    return 'Suggested rest: $time. Multi-joint lifts and hard sets get longer.';
+  }
+
+  @override
+  String coachRestButton(String time) {
+    return 'Rest $time';
+  }
+
+  @override
+  String coachRestSemantics(String time) {
+    return 'Start a $time rest timer';
+  }
+
+  @override
+  String coachRpeChip(int set) {
+    return 'Set $set RPE';
+  }
+
+  @override
+  String coachRpeChipValue(int set, String rpe) {
+    return 'Set $set · RPE $rpe';
+  }
 }
