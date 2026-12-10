@@ -2,22 +2,20 @@
 // with what was actually lifted next.
 //
 //   dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]
+//   dart run tool/coach_backtest.dart --sets <backup.json> <report.md> [from] [to]
 //
+// The first form scores the next-session suggestion; --sets scores the
+// in-workout advice set by set (tool/coach_backtest_sets.dart).
 // from/to are ISO dates bounding the scored sessions (default: the last 92
 // days of the backup). Older sessions are used as history only. Write the
 // report outside the repository: it contains personal training data.
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/progression_engine.dart';
 
-class _Exercise {
-  _Exercise(this.name, this.equipment);
-  final String name;
-  final CoachEquipment equipment;
-  final List<CoachExposure> exposures = [];
-}
+import 'backtest_data.dart';
+import 'coach_backtest_sets.dart';
 
 enum _Decision { up, hold, down }
 
@@ -76,70 +74,20 @@ const _variants = [
 ];
 
 void main(List<String> args) {
+  if (args.isNotEmpty && args.first == '--sets') {
+    runSetsBacktest(args.sublist(1));
+    return;
+  }
   if (args.length < 2) {
     stderr.writeln(
-      'usage: dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]',
+      'usage: dart run tool/coach_backtest.dart [--sets] <backup.json> <report.md> [from] [to]',
     );
     exit(64);
   }
-  final backup = jsonDecode(File(args[0]).readAsStringSync()) as Map;
-  final tables = backup['tables'] as Map;
-  final profile = (tables['user_profiles'] as List).cast<Map>().firstOrNull;
-  final defaultBar = (profile?['defaultBarWeightKg'] as num?)?.toDouble() ?? 20;
-
-  final exercises = <int, _Exercise>{};
-  for (final e in (tables['exercises'] as List).cast<Map>()) {
-    final weighted =
-        e['isWeightBased'] == 1 &&
-        e['isRepsBased'] == 1 &&
-        e['isTimeBased'] != 1;
-    if (!weighted) continue;
-    exercises[e['id'] as int] = _Exercise(
-      e['name'] as String,
-      e['usesPlateCalculator'] == 1
-          ? CoachEquipment.plates(
-              barWeightKg: (e['barWeightKg'] as num?)?.toDouble() ?? defaultBar,
-            )
-          : const CoachEquipment.stack(),
-    );
-  }
-  final sessions = <int, DateTime>{
-    for (final w in (tables['workout_sessions'] as List).cast<Map>())
-      if (w['isCompleted'] == 1) w['id'] as int: DateTime.parse(w['date']),
-  };
-
-  // Group working sets by (exercise, session), in logged order.
-  final grouped = <int, Map<int, List<Map>>>{};
-  final sets = (tables['exercise_sets'] as List).cast<Map>()
-    ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp']));
-  for (final s in sets) {
-    final ex = s['exerciseId'] as int, ws = s['workoutSessionId'] as int;
-    if (!exercises.containsKey(ex) || !sessions.containsKey(ws)) continue;
-    if (s['isWarmup'] == 1) continue;
-    grouped.putIfAbsent(ex, () => {}).putIfAbsent(ws, () => []).add(s);
-  }
-  DateTime last = DateTime(1970);
-  for (final MapEntry(key: ex, value: bySession) in grouped.entries) {
-    for (final MapEntry(key: ws, value: list) in bySession.entries) {
-      final date = sessions[ws]!;
-      if (date.isAfter(last)) last = date;
-      exercises[ex]!.exposures.add(
-        CoachExposure(
-          date: date,
-          sets: [
-            for (final s in list)
-              CoachSet(
-                weightKg: (s['weight'] as num?)?.toDouble() ?? 0,
-                reps: (s['reps'] as int?) ?? 0,
-              ),
-          ],
-        ),
-      );
-    }
-  }
-  for (final e in exercises.values) {
-    e.exposures.sort((a, b) => a.date.compareTo(b.date));
-  }
+  final data = BacktestData.load(args[0]);
+  final backup = data.backup;
+  final exercises = data.exercises;
+  final last = data.last;
 
   final to = args.length > 3 ? DateTime.parse(args[3]) : last;
   final from = args.length > 2

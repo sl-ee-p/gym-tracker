@@ -17,7 +17,9 @@ class NextSetConfig {
     this.bigMiss = 4,
     this.epleySteps = false,
     this.maxDropFraction = 0.2,
-    this.honestTargets = false,
+    this.honestTargets = true,
+    this.decideOnPrediction = true,
+    this.failedHolds = true,
     this.useRpe = true,
     this.defaultRpe = 9,
     this.easyRpeGap = 2,
@@ -55,8 +57,19 @@ class NextSetConfig {
   final double maxDropFraction;
 
   /// Targets are the predicted reps even when that is under the bottom of
-  /// the range (otherwise they never ask for less than the bottom).
+  /// the range; off, they never ask for less than the bottom (the A3 table
+  /// as first written).
   final bool honestTargets;
+
+  /// Go lighter whenever the next set is predicted to fall under the range
+  /// (by more than [predictedSlack]), even after a set inside it; off, only
+  /// a set under the range can lead to a lighter weight.
+  final bool decideOnPrediction;
+
+  /// A failed set after a good one today is taken as an off set (a short
+  /// rest, a lost groove): the weight holds, the rest is longer, and the
+  /// target comes from the last good set. Off, it is two steps lighter.
+  final bool failedHolds;
   final bool useRpe;
 
   /// The lifter's usual RPE when they have logged too few.
@@ -262,7 +275,7 @@ class NextSetPlanner {
     var steppedUp = false;
     late NextSetAdvice advice;
     for (var k = 0; k < sets.length; k++) {
-      advice = session.advise(k, sets[k], target, steppedUp: steppedUp);
+      advice = session.advise(k, sets, target, steppedUp: steppedUp);
       steppedUp = steppedUp || advice.action == NextSetAction.stepUp;
       target = (weight: advice.weight, reps: advice.repsMin, second: null);
     }
@@ -293,14 +306,15 @@ class _Session {
   /// The plan was a cautious cut (step back, after a deload, welcome back).
   final bool cautious;
 
-  /// The advice for the set after [set], the (0-based) [k]th of the day,
-  /// which was asked for [target].
+  /// The advice for the set after today's (0-based) [k]th of [sets], which
+  /// was asked for [target].
   NextSetAdvice advise(
     int k,
-    CoachSet set,
+    List<CoachSet> sets,
     _Target target, {
     required bool steppedUp,
   }) {
+    final set = sets[k];
     final w0 = _toUnit(set.weightKg, unit);
     final a = set.reps;
     // What this set was asked for, if it was done at the advised weight.
@@ -363,6 +377,14 @@ class _Session {
       reasons
         ..add(tooHard)
         ..add(SetReason(SetReasonCode.setFailed, reps: a));
+      final good = config.failedHolds ? _lastGood(sets, k) : null;
+      if (good != null) {
+        final (j, g) = good;
+        final pj = _roundDown(g.reps - model.dropAfter(j, g.reps));
+        final at = _repsAt(_toUnit(g.weightKg, unit), pj, w0);
+        final t = config.honestTargets ? at : math.max(lo, at);
+        return make(NextSetAction.hold, w0, held(t), null, NextSetRest.long);
+      }
       return lighter(2);
     }
     if (a < lo) {
@@ -393,6 +415,14 @@ class _Session {
       reasons.add(SetReason(SetReasonCode.setOnPlan, target: t));
       return make(NextSetAction.hold, w0, t, null, NextSetRest.normal);
     }
+    if (config.decideOnPrediction && p < lo - config.predictedSlack) {
+      if (!missed) {
+        reasons.add(
+          SetReason(SetReasonCode.setFatigueExpected, reps: a, target: p),
+        );
+      }
+      return lighter(1);
+    }
     t = held(t);
     final hard = effort == _Effort.hard;
     reasons.add(
@@ -409,6 +439,14 @@ class _Session {
       null,
       hard || missed ? NextSetRest.long : NextSetRest.normal,
     );
+  }
+
+  /// The last set before [k] that didn't fail, with its index.
+  (int, CoachSet)? _lastGood(List<CoachSet> sets, int k) {
+    for (var j = k - 1; j >= 0; j--) {
+      if (2 * sets[j].reps >= lo) return (j, sets[j]);
+    }
+    return null;
   }
 
   /// RPE against the lifter's own usual for that set: someone who always

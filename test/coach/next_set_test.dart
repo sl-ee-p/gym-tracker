@@ -87,7 +87,7 @@ final _cases = <_Case>[
     planWeight: 30,
     action: NextSetAction.stepDown,
     weight: 27.5,
-    repsMin: 8,
+    repsMin: 7,
     repsMax: 10,
     reasons: [SetReasonCode.setTooHard, SetReasonCode.setStepDown],
     rest: NextSetRest.long,
@@ -169,6 +169,34 @@ final _cases = <_Case>[
     reasons: [SetReasonCode.setTooHard, SetReasonCode.setStepDown],
   ),
   _Case(
+    'in the range, but the next set is predicted under it: lighter',
+    [
+      ...weekly(2, [s(30, 10), s(30, 7)]),
+      for (var i = 2; i < 6; i++) ex(i * 7, [s(30, 9), s(30, 6)]),
+    ],
+    [s(30, 9)],
+    planWeight: 30,
+    action: NextSetAction.stepDown,
+    weight: 27.5,
+    repsMin: 9,
+    repsMax: 10,
+    reasons: [SetReasonCode.setFatigueExpected, SetReasonCode.setStepDown],
+  ),
+  _Case(
+    'a failed set after a good one is an off set: same weight, rest longer',
+    _steady,
+    [s(30, 9), s(30, 3)],
+    action: NextSetAction.hold,
+    weight: 30,
+    repsMin: 7,
+    reasons: [
+      SetReasonCode.plannedSetsDone,
+      SetReasonCode.setTooHard,
+      SetReasonCode.setFailed,
+    ],
+    rest: NextSetRest.long,
+  ),
+  _Case(
     'one under the range with no usual drop: hold, honest target',
     _noDrop,
     [s(30, 7)],
@@ -195,7 +223,7 @@ final _cases = <_Case>[
     [s(30, 9), s(30, 8)],
     action: NextSetAction.hold,
     weight: 30,
-    repsMin: 8,
+    repsMin: 7,
     reasons: [SetReasonCode.plannedSetsDone, SetReasonCode.setFatigueExpected],
     setNumber: 3,
   ),
@@ -205,7 +233,7 @@ final _cases = <_Case>[
     [s(30, 5), s(27.5, 8)],
     action: NextSetAction.hold,
     weight: 27.5,
-    repsMin: 8,
+    repsMin: 7,
     reasons: [SetReasonCode.plannedSetsDone, SetReasonCode.setFatigueExpected],
   ),
   _Case(
@@ -284,7 +312,7 @@ final _cases = <_Case>[
     planWeight: 105,
     action: NextSetAction.stepDown,
     weight: 100,
-    repsMin: 8,
+    repsMin: 6,
     repsMax: 10,
   ),
   _Case(
@@ -295,7 +323,7 @@ final _cases = <_Case>[
     planWeight: 62.5,
     action: NextSetAction.stepDown,
     weight: 57.5,
-    repsMin: 8,
+    repsMin: 6,
     repsMax: 10,
   ),
   _Case(
@@ -413,18 +441,40 @@ void main() {
       expect(advice.repsMin, 10);
     });
 
-    test('honest targets may sit under the range', () {
-      final advice = _advise(
+    test('targets may sit under the range unless honestTargets is off', () {
+      expect(_advise(_steady, [s(30, 8)])!.repsMin, 7);
+      final floored = _advise(
         _steady,
         [s(30, 8)],
-        config: const CoachConfig(nextSet: NextSetConfig(honestTargets: true)),
+        config: const CoachConfig(nextSet: NextSetConfig(honestTargets: false)),
       )!;
-      expect(advice.repsMin, 7);
-      expect(
-        _advise(_steady, [s(30, 8)])!.repsMin,
-        8,
-        reason: 'by default a hold never asks for less than the range',
-      );
+      expect(floored.repsMin, 8);
+    });
+
+    test('the A3 table as first written: a failed set goes two steps off', () {
+      final advice = _advise(
+        _steady,
+        [s(30, 9), s(30, 3)],
+        config: const CoachConfig(nextSet: NextSetConfig(failedHolds: false)),
+      )!;
+      expect(advice.action, NextSetAction.stepDown);
+      expect(advice.weight, 25);
+    });
+
+    test('without decideOnPrediction a set in the range always holds', () {
+      final history = [
+        ...weekly(2, [s(30, 10), s(30, 7)]),
+        for (var i = 2; i < 6; i++) ex(i * 7, [s(30, 9), s(30, 6)]),
+      ];
+      final advice = _advise(
+        history,
+        [s(30, 9)],
+        config: const CoachConfig(
+          nextSet: NextSetConfig(decideOnPrediction: false),
+        ),
+      )!;
+      expect(advice.action, NextSetAction.hold);
+      expect(advice.repsMin, 6);
     });
 
     test('ignoring RPE makes an easy set a normal one', () {
@@ -560,10 +610,18 @@ void main() {
   for (final (name, config) in [
     ('default', const CoachConfig()),
     (
-      'Epley steps, honest targets',
+      'A3 as first written',
       const CoachConfig(
-        nextSet: NextSetConfig(epleySteps: true, honestTargets: true),
+        nextSet: NextSetConfig(
+          honestTargets: false,
+          decideOnPrediction: false,
+          failedHolds: false,
+        ),
       ),
+    ),
+    (
+      'Epley steps',
+      const CoachConfig(nextSet: NextSetConfig(epleySteps: true)),
     ),
   ]) {
     _properties(name, config);
@@ -642,10 +700,14 @@ void _properties(String name, CoachConfig config) {
       }
     });
 
+    // A failed set after a good one is an off set and holds the weight
+    // (NextSetConfig.failedHolds), so across that boundary a few more reps
+    // can mean a lighter next set; on either side of it, never.
     test('more reps never earn a lighter or easier next set', () {
       for (final x in scenarios) {
         final last = x.today.length - 1;
         NextSetAdvice? previous;
+        var previousFailed = false;
         for (var reps = 1; reps <= 25; reps++) {
           final today = [
             ...x.today.take(last),
@@ -662,7 +724,15 @@ void _properties(String name, CoachConfig config) {
             equipment: x.equipment,
             rating: x.rating,
           )!;
-          if (previous != null) {
+          final failed = a.reasons.any(
+            (r) => r.code == SetReasonCode.setFailed,
+          );
+          final offSetBoundary =
+              previousFailed &&
+              !failed &&
+              x.engine.config.nextSet.failedHolds &&
+              last > 0;
+          if (previous != null && !offSetBoundary) {
             final heavier = a.weight > previous.weight + 0.001;
             final same = (a.weight - previous.weight).abs() <= 0.001;
             expect(
@@ -674,6 +744,7 @@ void _properties(String name, CoachConfig config) {
             );
           }
           previous = a;
+          previousFailed = failed;
         }
       }
     });
