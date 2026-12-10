@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **plan only, nothing built.** Branch to create: `feature/coach-v2` off `main` (1.2.1+18). Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N0 done** (1.3.0+19, 2026-12-10) on `feature/coach-v2` off `main` (1.2.1+18). Next: N1. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -100,7 +100,7 @@ Computed on demand from existing tables, no new state:
 
 ### B4. Readiness check-in (optional)
 A 10-second, skippable prompt when starting a workout: sleep / soreness / energy (3 taps, 1–3 each) producing a score −2…+2.
-- Stored in a new `readiness` table (date, score, three raw values), schema v11, included in backups.
+- Stored in a new `readiness` table (date, score, three raw values), schema v12, included in backups.
 - Effect: shifts the *first-set* target by at most one step down on a bad day, never up; shown plainly ("Slept badly, so start one step lighter"). Calibrated by the same logged-vs-rated mechanism as v1 ratings: with no check-ins the output is identical.
 - Settings → Coach: "Ask how I feel before workouts" (off by default).
 
@@ -116,11 +116,11 @@ A goal setting (strength / size / maintain) that only tunes `CoachConfig`: rep-r
 
 ### C1. Infrastructure
 - `app_it.arb` next to `app_en.arb`; `supportedLocales` becomes `[en, it]`.
-- Settings → **Language**: System (default) / English / Italiano, stored in the user profile (schema v11 shares the migration with B4: `languageCode` nullable text; null = follow system). Applied through `MaterialApp.locale`, so it flips live.
+- Settings → **Language**: System (default) / English / Italiano, stored in the user profile (schema v11, N0: `languageCode` nullable text; null = follow system). Applied through `MaterialApp.locale`, so it flips live.
 - A context-free fallback for non-widget code (notifications, home widget, PDF report) that reads the current locale from a small holder updated by `UserProvider`, since those have no `BuildContext`.
 - `intl` `DateFormat`/`NumberFormat` everywhere dates and decimals are shown (Italian uses a decimal comma: weights and rep inputs must accept both `82,5` and `82.5`; check `weight_format.dart` and every `TextField` that parses numbers).
 
-### C2. Existing ARB strings (about 190)
+### C2. Existing ARB strings (76, done in N0)
 Translate the current `app_en.arb` (coach and F-series strings) into Italian first. Plural forms for Italian (one/other, no "few"); gendered phrases ("pronto/a") worded neutrally.
 
 ### C3. Retrofit the rest of the app
@@ -147,7 +147,7 @@ Italian Play listing text (short/full description) goes in `~/platelog-store/` a
 - `lib/providers/coach_provider.dart`: tracks today's logged sets per exercise and recomputes `nextSet` after each `addSet`/edit/delete (listen to `WorkoutProvider`), caches per workout + exercise.
 - `lib/widgets/coach/`: live suggestion row (extends `coach_suggestion_row.dart`), RPE chip, rest suggestion, plus the tab's `coach_tab.dart`, `today_hub.dart`, `lift_board.dart`, `weekly_review_card.dart`, `deload_planner.dart`.
 - `lib/screens/home_screen.dart`: the nav change in B0.
-- `lib/services/database_helper.dart`: schema v11 (`readiness` table, `user_profiles.languageCode`, and `user_profiles.readinessPrompt`), migration test frozen, backup/restore, Clear All Data.
+- `lib/services/database_helper.dart`: schema v11 (`user_profiles.languageCode`, N0) and v12 (`readiness` table and `user_profiles.readinessPrompt`, N6), migration test frozen, backup/restore, Clear All Data.
 - `lib/l10n/app_it.arb`, `l10n.yaml` unchanged, language setting UI in Settings.
 - Docs: extend `docs/COACH.md` (new § 10 in-workout adaptation, § 11 tab, § 12 readiness), keep this file as the milestone tracker, short note in `CLAUDE.md` (Italian now ships, so remove "Only English ships"), `HANDOFF.md` at the end of each session.
 
@@ -156,7 +156,7 @@ Italian Play listing text (short/full description) goes in `~/platelog-store/` a
 - The user's own example as a named case: target 30 kg × 8, achieved 5 → next advice is lighter or fewer reps, and the reason is `setTooHard`.
 - Table cases for each A3 row, RPE variants, lb users, plate vs dumbbell grids, sparse history fallback.
 - Widget tests: live row updates after logging, Use fills the form, rating + RPE chips, Today hub states, Coach-off state.
-- Service/DB tests on real SQLite (ffi): v10 → v11 migration, backup round trip with `readiness`.
+- Service/DB tests on real SQLite (ffi): v10 → v11 and v11 → v12 migrations, backup round trip with `readiness`.
 - The ARB parity test and the Italian smoke test (C4).
 
 ## Milestones
@@ -164,13 +164,13 @@ Effort is the recommendation for **Opus** implementing it. Per working agreement
 
 | # | Content | Effort |
 |---|---|---|
-| N0 | Branch, this doc, language setting + `app_it.arb` scaffold, translate the existing ~190 coach strings, parity test, schema v11 migration (languageCode only) | medium |
+| N0 | Branch, this doc, language setting + `app_it.arb` scaffold, translate the existing 76 coach strings, parity test, schema v11 migration (languageCode only) | medium |
 | N1 | `nextSet` engine: fatigue model, A3 table, RPE, property tests, `--sets` backtest and report. **Pause for the owner to review the backtest** | **xhigh** |
 | N2 | Live suggestion row in the workout screen, RPE chip, suggested rest, "Why", IT strings, device check | medium |
 | N3 | Coach tab shell (nav change), Today hub, lift board | medium |
 | N4 | Weekly review and its suggestions | high |
 | N5 | Deload planner (cross-lift), banner, calendar strip | high |
-| N6 | Readiness check-in (schema v11 `readiness`), coach reset | high |
+| N6 | Readiness check-in (schema v12 `readiness`), coach reset | high |
 | N7 | Retrofit Italian across the old screens (script + hand review + decimal comma + native strings) | high (long, mechanical but fussy) |
 | N8 | Italian device pass, store listing text, docs, CLAUDE.md, final DoD wrap-up | low |
 | N9 (optional) | Goals and mesocycles | high |
@@ -178,6 +178,9 @@ Effort is the recommendation for **Opus** implementing it. Per working agreement
 Order rationale: N1 first because it is the owner's top ask and the riskiest maths; N0 before it so no new string is ever English-only; N7 late so the UI it touches has stopped changing. Release 1.3.0 after N2 would already be shippable; 1.4.0 after N6; 1.5.0 with full Italian.
 
 Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbers continue from +18).
+
+## Progress log
+- **N0 (2026-12-10, 1.3.0+19):** `app_it.arb` (all 76 coach strings + 4 language-picker strings), Settings → Appearance → Language (System / English / Italiano, `showSelectedIcon: false` so "Italiano" fits), `user_profiles.languageCode` (schema v11, its own migration; readiness moved to v12), `MaterialApp.locale` from `UserProvider.locale`, ARB parity test (`test/l10n/arb_parity_test.dart`). The context-free locale holder from C1 is deferred to N7, where notifications/widget/PDF first need it. Checked on the a16 emulator (owner's choice for now, phone not connected): v10 → v11 upgrade of the real data, restore of the owner's 2026-12-10 v10 backup (86 workouts, 1450 sets, 29 ratings), coach card, Why sheet, workout row and rating in Italian, live switch back to System.
 
 ## Open questions (defaults applied, tell me to change)
 1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).

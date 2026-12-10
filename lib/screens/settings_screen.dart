@@ -533,7 +533,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.language),
                         title: Text(l10n.settingsLanguage),
+                        // No check icon: it wraps "Italiano" on a phone,
+                        // and the fill already marks the choice.
                         subtitle: SegmentedButton<String>(
+                          showSelectedIcon: false,
                           segments: [
                             ButtonSegment(
                               value: '',
