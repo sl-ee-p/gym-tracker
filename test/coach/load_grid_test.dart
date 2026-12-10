@@ -94,4 +94,17 @@ void main() {
       expect(g.down(230, 225), closeTo(224.09, 0.001));
     });
   });
+
+  test('including adds weights to the ladder, keeping the step', () {
+    final g = LoadGrid.learn(
+      usedWeights: const [20, 25, 30],
+      unit: 'kg',
+      equipment: const CoachEquipment.stack(),
+    );
+    final today = g.including(const [26.5]);
+    expect(today.step, g.step);
+    expect(today.ladder, [20, 25, 26.5, 30]);
+    expect(today.down(30, 27), 26.5);
+    expect(g.down(30, 27), 25);
+  });
 }

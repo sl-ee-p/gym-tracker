@@ -12,10 +12,14 @@ const double coachLbsPerKg = 2.20462;
 
 /// One working set: never a warm-up, and partial reps are not counted.
 class CoachSet {
-  const CoachSet({required this.weightKg, required this.reps});
+  const CoachSet({required this.weightKg, required this.reps, this.rpe});
 
   final double weightKg;
   final int reps;
+
+  /// The lifter's RPE for the set, when they logged one. Only the in-workout
+  /// layer reads it ([NextSetAdvice]); the session rules ignore it.
+  final double? rpe;
 
   @override
   String toString() => '${weightKg}x$reps';
@@ -325,4 +329,121 @@ class CoachReport {
   final int feedbackCount;
 
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
+}
+
+/// Why the in-workout layer said what it said (docs/COACH.md § 10). Kept
+/// apart from [CoachReasonCode], which explains the session suggestion.
+enum SetReasonCode {
+  /// Set 1 went as planned, so set 2 keeps the session plan's own target.
+  /// target = set 2's reps.
+  setOnPlan,
+
+  /// reps = what the set got, target = the next set's reps after the
+  /// lifter's usual drop from set to set.
+  setFatigueExpected,
+
+  /// reps, target: the set reached the top of the range and felt easy (RPE
+  /// well under the lifter's usual, or rated "too easy").
+  setFeltEasy,
+
+  /// reps, target: the set felt harder than usual (RPE above the lifter's
+  /// usual, or rated "too hard"), so the target allows one more rep of drop.
+  setFeltHard,
+
+  /// reps = what the set got, target = what it was meant to get (the plan,
+  /// or the bottom of the range when the lifter chose another weight).
+  setTooHard,
+
+  /// reps: a failed set (under half the bottom of the range), so the next
+  /// one goes lighter and the rest longer.
+  setFailed,
+
+  /// weight = the lighter weight, step = how much lighter.
+  setStepDown,
+
+  /// weight = the heavier weight: the plan was a cautious cut and the set
+  /// felt easy, so it goes back up once.
+  setStepUp,
+
+  /// sets = the lifter's usual number of working sets, now done. The rest of
+  /// the advice is for an optional extra set.
+  plannedSetsDone,
+}
+
+class SetReason {
+  const SetReason(
+    this.code, {
+    this.weight,
+    this.step,
+    this.reps,
+    this.target,
+    this.sets,
+  });
+
+  final SetReasonCode code;
+
+  /// Weights are in the display unit.
+  final double? weight;
+  final double? step;
+  final int? reps;
+  final int? target;
+  final int? sets;
+
+  @override
+  String toString() => 'SetReason(${code.name})';
+}
+
+enum NextSetAction { hold, stepDown, stepUp }
+
+/// How long to rest before the next set, as a category: the UI turns it
+/// into seconds for the exercise (docs/COACH_V2.md A6).
+enum NextSetRest { short, normal, long }
+
+/// The coach's advice for the next working set of an exercise, re-planned
+/// from the sets logged so far today.
+class NextSetAdvice {
+  const NextSetAdvice({
+    required this.setNumber,
+    required this.action,
+    required this.weight,
+    required this.weightKg,
+    required this.repsMin,
+    this.repsMax,
+    required this.rest,
+    required this.plannedSets,
+    required this.typicalDrop,
+    required this.dropLearned,
+    this.reasons = const [],
+  });
+
+  /// 1-based number of the working set this advice is for.
+  final int setNumber;
+  final NextSetAction action;
+
+  /// In the display unit, always something loadable.
+  final double weight;
+  final double weightKg;
+  final int repsMin;
+
+  /// Null for an open target: at least [repsMin] ("× 7+").
+  final int? repsMax;
+  final NextSetRest rest;
+
+  /// The lifter's usual number of working sets for this exercise.
+  final int plannedSets;
+
+  /// The rep drop expected from the last set to this one, at the same
+  /// weight; [dropLearned] is false when it is the default.
+  final double typicalDrop;
+  final bool dropLearned;
+  final List<SetReason> reasons;
+
+  /// True once the usual number of sets is done: this advice is then for
+  /// an optional extra set.
+  bool get setsDone => setNumber > plannedSets;
+
+  @override
+  String toString() =>
+      'NextSetAdvice(set $setNumber ${action.name} $weight x $repsMin'
+      '${repsMax == null ? '+' : '-$repsMax'})';
 }

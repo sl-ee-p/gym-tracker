@@ -69,6 +69,15 @@ class LoadGrid {
     );
   }
 
+  /// The same grid with [weights] (display unit) added to the ladder, e.g.
+  /// what was loaded today. The step stays the one learned from history.
+  LoadGrid including(Iterable<double> weights) => LoadGrid._(
+    unit: unit,
+    step: step,
+    ladder: {...ladder, ...weights.map(_round2)}.toList()..sort(),
+    equipment: equipment,
+  );
+
   /// [steps] increments above [from].
   double up(double from, {int steps = 1}) {
     final target = from + steps * step;

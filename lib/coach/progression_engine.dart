@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../models/analytics.dart';
 import 'coach_models.dart';
 import 'load_grid.dart';
+import 'next_set.dart';
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
@@ -40,6 +41,7 @@ class CoachConfig {
     this.feedbackFullCount = 3,
     this.feedbackThreshold = 1,
     this.loggedSignalWeight = 0.5,
+    this.nextSet = const NextSetConfig(),
   });
 
   /// Sessions needed before trend, stall and the learned rep range apply.
@@ -108,6 +110,9 @@ class CoachConfig {
   /// How much what was actually logged at the rated weight (top set above
   /// or below the target) adds to a rating.
   final double loggedSignalWeight;
+
+  /// The in-workout layer ([ProgressionEngine.nextSet]).
+  final NextSetConfig nextSet;
 }
 
 /// The result of [ProgressionEngine]'s feedback calibration.
@@ -221,16 +226,7 @@ class ProgressionEngine {
 
     final range = _learnRange(sessions);
     final last = sessions.last;
-    final ladderFrom = last.date.subtract(Duration(days: c.ladderWindowDays));
-    final grid = LoadGrid.learn(
-      usedWeights: [
-        for (final s in sessions)
-          if (!s.date.isBefore(ladderFrom))
-            for (final set in s.working) toUnit(set.weightKg),
-      ],
-      unit: unit,
-      equipment: equipment,
-    );
+    final grid = _grid(sessions, unit, equipment);
 
     final showsOneRepMax = range.hi <= 12;
     final repCap = showsOneRepMax ? 12 : 20;
@@ -607,6 +603,58 @@ class ProgressionEngine {
       stalledSessions: last.light ? 0 : last.stallCount,
       calibration: calibration.value,
       feedbackCount: calibration.counted,
+    );
+  }
+
+  /// Re-plans the next working set from today's sets (docs/COACH.md § 10).
+  /// [report] is [analyze]'s result for the same [history] and [equipment];
+  /// [today] are today's sets of the exercise in logged order, warm-ups
+  /// already dropped; [rating] is today's rating, if the lifter gave one.
+  /// Null before the first working set (the session suggestion applies), on
+  /// deloads, and for exercises the coach doesn't steer. It never changes
+  /// what [analyze] suggests for the next session.
+  NextSetAdvice? nextSet(
+    CoachReport report, {
+    required List<CoachSet> today,
+    required List<CoachExposure> history,
+    CoachEquipment equipment = const CoachEquipment.stack(),
+    CoachRating? rating,
+  }) {
+    final sessions = <_Session>[];
+    for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date))) {
+      final s = _summarise(e);
+      if (s != null) sessions.add(s);
+    }
+    if (sessions.isEmpty) return null;
+    return NextSetPlanner(config.nextSet).plan(
+      report: report,
+      today: today,
+      history: history,
+      grid: _grid(sessions, report.unit, equipment),
+      rating: rating,
+    );
+  }
+
+  /// The load grid of the weights used in the last
+  /// [CoachConfig.ladderWindowDays] before the latest of [sessions] (sorted).
+  LoadGrid _grid(
+    List<_Session> sessions,
+    String unit,
+    CoachEquipment equipment,
+  ) {
+    double toUnit(double kg) =>
+        _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg);
+    final ladderFrom = sessions.last.date.subtract(
+      Duration(days: config.ladderWindowDays),
+    );
+    return LoadGrid.learn(
+      usedWeights: [
+        for (final s in sessions)
+          if (!s.date.isBefore(ladderFrom))
+            for (final set in s.working) toUnit(set.weightKg),
+      ],
+      unit: unit,
+      equipment: equipment,
     );
   }
 
