@@ -78,10 +78,11 @@ class MyApp extends StatelessWidget {
         builder: (context, userProvider, child) {
           return MaterialApp(
             title: 'PlateLog',
-            // Generated from lib/l10n/*.arb. Only English ships today, so
-            // supportedLocales is just [en]; a new ARB file adds a language.
+            // Generated from lib/l10n/*.arb (English and Italian). A null
+            // locale follows the system, falling back to English.
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            locale: userProvider.locale,
             // Custom colours are stored per brightness, so light and dark can
             // be tuned independently — the same accent rarely works in both.
             // Null values fall through to AppTheme's built-in palette.

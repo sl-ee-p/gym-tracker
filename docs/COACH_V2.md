@@ -1,0 +1,187 @@
+# Coach v2: adaptive sets, a Coach tab, Italian
+
+Status: **plan only, nothing built.** Branch to create: `feature/coach-v2` off `main` (1.2.1+18). Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+
+Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
+
+## Goals
+1. **Set-by-set adaptation.** After each logged set the coach re-plans the next one from what actually happened. Example: the target for set 1 was 30 kg × 8, the lifter got 5. The coach must not say "30 kg × 8" again.
+2. **A Coach tab**: today's plan, a status board for every lift, a weekly review, a deload planner.
+3. **Better inputs** that make suggestions sharper with almost no extra effort from the lifter.
+4. **Italian** across the whole app (not only the coach), with a language setting.
+
+## Guardrails (apply to every milestone)
+- `lib/coach/` stays pure Dart, text-free: reason codes plus numbers, UI maps them to ARB strings.
+- **Regression guard:** `tool/coach_backtest.dart` output for the existing session-level rules must stay byte-identical (baselines in `~/scratch/coach-feedback/base-*.md`, personal data, never in the repo). New in-workout logic must not change the "next session" suggestion unless a milestone says so explicitly.
+- Every new string goes into `app_en.arb` **and** `app_it.arb` when written, with `@key` placeholder metadata, ICU plurals, no concatenation. Tests stay English.
+- Schema changes follow the `database_helper.dart` checklist (append-only `_upgradeToVN`, frozen migration test, `_createTables` current, backup import/export, Clear All Data).
+- Pushed screens use `SystemNavBarSpacer`; sheets pad by `MediaQuery.paddingOf(context).bottom`.
+- Definition of done per milestone: `flutter analyze` clean, **full** suite green, fresh debug APK on the real phone with the changed screens exercised (screenshots; if the phone is unreachable, ask the owner to unlock/reconnect), version bumped, docs updated, commit and push. Italian layouts checked on the device. 2× font checks only if asked.
+- No release AAB unless asked.
+
+---
+
+## Part A: adaptive next set (the headline feature)
+
+### A1. What the coach knows mid-workout
+For the exercise being logged: the **plan** (today's suggestion: weight, `lo`–`hi`, set-2 target, planned set count), the **sets logged so far today** (weight, reps, partial reps, optional RPE, warm-up flag), and **history** (every earlier exposure). New pure function, next to `analyze`:
+
+`ProgressionEngine.nextSet(report, today: List<CoachSet + rpe>, exposures, feedback, config) → NextSetAdvice`
+
+It is only used from the 2nd working set on; set 1 keeps the v1 suggestion.
+
+### A2. Fatigue model (learned, per exercise)
+From history, compute the **typical rep drop** between consecutive working sets at the same weight: median of `reps(set k) − reps(set k+1)` per position (set 1→2, 2→3, …), ignoring fragments (the v1 rule: sets under half the session's best reps). Fewer than 3 exposures with that many sets → fallback of −1 rep per set, −2 once reps are above 12.
+
+Together with Epley, this predicts the reps the lifter can do on the next set at any weight: `predictedReps(w) = repsFromE1RM(currentSetE1RM × fatigueFactor, w)`, where `currentSetE1RM` is the Epley value of the set just done (RPE-corrected when present, see A5).
+
+### A3. Decision table for the next set
+Let `t` = the target set k had (weight W, reps `lo`–`hi`), `a` = reps actually done at weight W, `p` = predicted reps for set k+1 at W given `a`.
+
+| Situation | Next-set advice |
+|---|---|
+| `a` in range or above, normal drop | **Hold W**, target = `max(lo, a − typicalDrop)`, e.g. "30 kg × 7+" |
+| `a` ≥ `hi` and last set felt easy (RPE ≤ 7 or "too easy") | **Hold W**, target `hi` (don't chase weight mid-session; the next *session* adds it) |
+| `a` < `lo` but `p` ≥ `lo − 1` | **Hold W**, target = `p` (a realistic number, shown honestly: "30 kg × 5+") |
+| `a` < `lo` and `p` < `lo − 1` (the "too hard" case: 30 × 8 → got 5) | **Step down** the load grid by 1 step (2 if `a` ≤ `lo − 4` or RPE 10) and set the target to the reps the lifter should reach there (`predictedReps` at the lower weight, clamped to `lo`–`hi`). Reason: "Set 1 was harder than planned; 27.5 kg × 6–8 keeps the set productive" |
+| Failed set (reps < 3, or marked failure via RPE 10 and `a` < `lo − 3`) | Step down 2 steps **and** suggest a longer rest (A6) |
+| Set ≥ planned set count | Row shows "Planned sets done"; offers one **optional** back-off ("−10%, × `hi`") only if the lifter is below the learned set count for this exercise |
+| Warm-up set | Never changes the advice |
+
+Rules:
+- Steps and rounding always use the existing load grid (`load_grid.dart`: plate calculator or learned stack step, kg/lb aware, anchored to weights actually used). A dumbbell lifter never gets a weight that doesn't exist.
+- **Never repeat a failed target.** If the last set missed the target by more than 1 rep and the new advice equals the old target, the engine must lower reps or weight; this is a property test.
+- Weight only goes **down** within a session (never up), except when a working set was clearly easy and the plan was a conservative "step back"/"welcome back" cut; then one step up is allowed once. Keeps the first version predictable.
+- The session-level suggestion for the **next workout** also learns: if the lifter had to step down mid-session, the v1 engine already sees the lighter sets next time (the top set is still the heaviest weight, so the plan stays; add a "needed a drop-set" signal as an implicit "too hard" with weight 0.5, same as the logged signal in COACH.md § 8b, and gate it behind the same backtest guard).
+
+### A4. UI in the workout screen
+- The existing `CoachSuggestionRow` becomes **live**: after each working set it animates to the new target ("Set 2 · 27.5 kg × 6–8"). "Use" keeps being the only way the form is filled (SetInputForm stays no-prefill).
+- Under the target a one-line reason from reason codes, e.g. `setTooHard{done 5, planned 8}` → "Set 1 landed 3 reps short, so go lighter". The Why sheet shows the fatigue model numbers ("You usually drop 1–2 reps per set").
+- The rating chips (Too easy / About right / Too hard) stay the post-set-1 feedback; a quick **RPE** control (1 tap, optional, existing `rpe` field on sets, no schema change) sits next to them.
+- Rest-timer hook: suggested rest shown on the row (A6); one tap starts the timer.
+- Deload workouts and unsupported exercises (time-based, bodyweight) keep their current behaviour.
+
+### A5. RPE and partial reps
+RPE already exists on sets (`ExerciseSet.rpe`). v2 uses it:
+- RPE 9.5–10 on a hit target → treat as "grinder": next-set weight holds with reps `a − typicalDrop − 1`.
+- RPE ≤ 7 on a hit target → "easy": hold weight, target `hi`; and it counts as a +0.25 push signal for next session.
+- RPE is never required. With no RPE anywhere, behaviour is driven by reps alone.
+- Partial reps stay ignored (v1 rule).
+
+### A6. Suggested rest
+Pure function of the set outcome and exercise type (compound vs isolation from the exercise's muscle groups/equipment): easy → 60–90 s, normal → 90–150 s, near-failure or step-down → +30–60 s. Shown as a suggestion only; the rest-timer default is untouched. Open item: whether to expose per-lifter defaults (no, defer).
+
+### A7. Backtest for the new layer
+Extend `tool/coach_backtest.dart` with a second mode (`--sets`): replay every logged workout set by set, ask `nextSet` after each working set, and compare with what the lifter really did next. Metrics: weight agreement (exact / within 1 step), reps within ±1, **"repeated a failed target" count (must be 0)**, and the share of step-downs the lifter actually followed. Reports go to `~/scratch/coach-v2/`, outside the repo. The existing session-level report must stay identical.
+
+---
+
+## Part B: the Coach tab
+
+### B0. Navigation
+The shell has five destinations (Home, Workout, Exercises, Progress, Weight); Material allows 3–5. **Default applied:** the Coach tab replaces **Weight**, because Progress already has a Body Weight tab and Weight stays reachable from Home and Progress. To verify at the start of B1: nothing else deep-links to the Weight tab index. If that turns out wrong, the fallback is to move the Coach entry into Home as a card plus a pushed screen. Open question for the owner, default stands unless they say otherwise.
+
+### B1. Today hub (tab home)
+- **Next workout** card: the coach picks from the owner's templates using days since each muscle group was last trained, recent frequency and the weekly volume gap (B2). Shows exercises with the *first set's* target from the v1 engine. "Start workout" opens an active workout pre-filled with those exercises (targets arrive through the same Use path; no pre-filled inputs).
+- **Lift board:** every supported exercise trained in the last 8 weeks, sorted by what needs attention: deload due, stalled, welcome back, progressing, holding. Each row: status chip, e1RM trend, next target. Tap → Exercise details (existing coach card).
+- **Empty / loading states** with same-height placeholders so nothing jumps. Respects Settings → Coach switch (off = tab shows a short "Coach is off" with a button to Settings, tab stays).
+
+### B2. Weekly review
+Computed on demand from existing tables, no new state:
+- Sets per muscle group this week vs the owner's own 4-week average (and vs a simple 10–20 sets/week guideline band, shown as a hint, never as a rule).
+- New PRs (existing `personal_records.dart` rule), sessions done vs the usual count, stalled lifts.
+- **Up to three suggestions**, each with one tap to act: e.g. "Back is at 6 sets this week (usual 12): add rows to Pull day" → opens the template editor with the exercise appended. Suggestions are ranked, deduplicated and capped; never nag (a dismissed suggestion stays hidden for the week, kept in SharedPreferences).
+- Week boundaries and day names respect the locale (Monday start in Italian).
+
+### B3. Deload planner
+- **Cross-lift deload:** if ≥ 3 of the owner's main lifts (most-trained 6) are stalled or regressing in the same window, recommend a **whole-body deload week** (−10% load, same exercises, −1/3 sets). A banner on the Today hub; "Start deload week" flags the next workouts in the workout row as deload targets using v1's existing deload advice per exercise.
+- The state is stateless like v1 (derived from light sessions), so it survives backup/restore and needs no schema change.
+- Calendar strip showing the deload week and when normal progression resumes.
+
+### B4. Readiness check-in (optional)
+A 10-second, skippable prompt when starting a workout: sleep / soreness / energy (3 taps, 1–3 each) producing a score −2…+2.
+- Stored in a new `readiness` table (date, score, three raw values), schema v11, included in backups.
+- Effect: shifts the *first-set* target by at most one step down on a bad day, never up; shown plainly ("Slept badly, so start one step lighter"). Calibrated by the same logged-vs-rated mechanism as v1 ratings: with no check-ins the output is identical.
+- Settings → Coach: "Ask how I feel before workouts" (off by default).
+
+### B5. Coach reset
+Per-exercise "Reset what the coach learned" (deletes that exercise's `coach_feedback` rows, with a confirm dialog), and a global one in Settings. This was already listed in `HANDOFF.md` as a possible extra.
+
+### B6. Goals and mesocycles (later, lowest priority)
+A goal setting (strength / size / maintain) that only tunes `CoachConfig`: rep-range bias, progression speed, deload frequency. Optional 4–6 week block that ends in a deload week, built on B3. Skipped if earlier milestones eat the time.
+
+---
+
+## Part C: Italian
+
+### C1. Infrastructure
+- `app_it.arb` next to `app_en.arb`; `supportedLocales` becomes `[en, it]`.
+- Settings → **Language**: System (default) / English / Italiano, stored in the user profile (schema v11 shares the migration with B4: `languageCode` nullable text; null = follow system). Applied through `MaterialApp.locale`, so it flips live.
+- A context-free fallback for non-widget code (notifications, home widget, PDF report) that reads the current locale from a small holder updated by `UserProvider`, since those have no `BuildContext`.
+- `intl` `DateFormat`/`NumberFormat` everywhere dates and decimals are shown (Italian uses a decimal comma: weights and rep inputs must accept both `82,5` and `82.5`; check `weight_format.dart` and every `TextField` that parses numbers).
+
+### C2. Existing ARB strings (about 190)
+Translate the current `app_en.arb` (coach and F-series strings) into Italian first. Plural forms for Italian (one/other, no "few"); gendered phrases ("pronto/a") worded neutrally.
+
+### C3. Retrofit the rest of the app
+About 250 hard-coded `Text('…')` literals in 34 files, plus SnackBars, dialogs, tooltips, tab labels (Home/Workout/Exercises/Progress, Progress's four sub-tabs), validators and notification text. Use a one-off extraction script (`tool/extract_l10n.py` style, not committed to the repo's long-term tooling) that **must preserve `@key` placeholder metadata**, then hand-review. Rules:
+- No concatenated sentences; ICU placeholders and plurals instead.
+- Strings in `const` contexts get fixed rather than skipped.
+- Do not touch palette or typography names.
+- **Content that lives in the database** (default exercise names, categories, muscle groups): default applied is **keep exercise names in English** (it's user data and how Italian gym-goers often name lifts), but translate the **UI labels** for muscle groups and categories shown in the muscle map and filters through a lookup keyed by the stored English name. Open question for the owner.
+- Home-screen widget labels (Kotlin side), notification channel names, PDF report headings, JSON export field names (**unchanged**, the format must stay importable).
+
+### C4. Verification
+- A test that every key in `app_en.arb` exists in `app_it.arb` with the same placeholders (fails the build if not).
+- A smoke test pumping the main screens under the `it` locale to catch overflow.
+- On the phone: every tab and the workout screen in Italian (longer strings wrap), decimal comma input, a workout logged end-to-end, notification and widget text.
+
+### C5. Store listing
+Italian Play listing text (short/full description) goes in `~/platelog-store/` as a new file; no screenshots regenerated unless asked. The privacy policy page gets an Italian version only if the owner asks.
+
+---
+
+## Architecture and files (new or touched)
+- `lib/coach/next_set.dart` (new, pure): `NextSetAdvice`, fatigue model, A3 table. `coach_models.dart` gains `NextSetAdvice`, new `CoachReasonCode`s (`setTooHard`, `setFatigueExpected`, `setStepDown`, `setFailedLongerRest`, `plannedSetsDone`, `readinessEasier`, …). `progression_engine.dart` gets a thin `nextSet` entry; it must not alter `analyze`.
+- `lib/coach/weekly_review.dart`, `lib/coach/readiness.dart` (pure): review suggestions, deload-week detection, readiness shift.
+- `lib/providers/coach_provider.dart`: tracks today's logged sets per exercise and recomputes `nextSet` after each `addSet`/edit/delete (listen to `WorkoutProvider`), caches per workout + exercise.
+- `lib/widgets/coach/`: live suggestion row (extends `coach_suggestion_row.dart`), RPE chip, rest suggestion, plus the tab's `coach_tab.dart`, `today_hub.dart`, `lift_board.dart`, `weekly_review_card.dart`, `deload_planner.dart`.
+- `lib/screens/home_screen.dart`: the nav change in B0.
+- `lib/services/database_helper.dart`: schema v11 (`readiness` table, `user_profiles.languageCode`, and `user_profiles.readinessPrompt`), migration test frozen, backup/restore, Clear All Data.
+- `lib/l10n/app_it.arb`, `l10n.yaml` unchanged, language setting UI in Settings.
+- Docs: extend `docs/COACH.md` (new § 10 in-workout adaptation, § 11 tab, § 12 readiness), keep this file as the milestone tracker, short note in `CLAUDE.md` (Italian now ships, so remove "Only English ships"), `HANDOFF.md` at the end of each session.
+
+## Tests
+- **Property tests** for `nextSet` (table-driven plus randomized): never repeats a failed target; never suggests a weight outside the load grid; never exceeds the previous set's weight; monotone in reps (doing more reps at the same weight never produces a lower next-set target than doing fewer).
+- The user's own example as a named case: target 30 kg × 8, achieved 5 → next advice is lighter or fewer reps, and the reason is `setTooHard`.
+- Table cases for each A3 row, RPE variants, lb users, plate vs dumbbell grids, sparse history fallback.
+- Widget tests: live row updates after logging, Use fills the form, rating + RPE chips, Today hub states, Coach-off state.
+- Service/DB tests on real SQLite (ffi): v10 → v11 migration, backup round trip with `readiness`.
+- The ARB parity test and the Italian smoke test (C4).
+
+## Milestones
+Effort is the recommendation for **Opus** implementing it. Per working agreement, state it again before starting each one.
+
+| # | Content | Effort |
+|---|---|---|
+| N0 | Branch, this doc, language setting + `app_it.arb` scaffold, translate the existing ~190 coach strings, parity test, schema v11 migration (languageCode only) | medium |
+| N1 | `nextSet` engine: fatigue model, A3 table, RPE, property tests, `--sets` backtest and report. **Pause for the owner to review the backtest** | **xhigh** |
+| N2 | Live suggestion row in the workout screen, RPE chip, suggested rest, "Why", IT strings, device check | medium |
+| N3 | Coach tab shell (nav change), Today hub, lift board | medium |
+| N4 | Weekly review and its suggestions | high |
+| N5 | Deload planner (cross-lift), banner, calendar strip | high |
+| N6 | Readiness check-in (schema v11 `readiness`), coach reset | high |
+| N7 | Retrofit Italian across the old screens (script + hand review + decimal comma + native strings) | high (long, mechanical but fussy) |
+| N8 | Italian device pass, store listing text, docs, CLAUDE.md, final DoD wrap-up | low |
+| N9 (optional) | Goals and mesocycles | high |
+
+Order rationale: N1 first because it is the owner's top ask and the riskiest maths; N0 before it so no new string is ever English-only; N7 late so the UI it touches has stopped changing. Release 1.3.0 after N2 would already be shippable; 1.4.0 after N6; 1.5.0 with full Italian.
+
+Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbers continue from +18).
+
+## Open questions (defaults applied, tell me to change)
+1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).
+2. Exercise names stay English in Italian; only UI labels are translated.
+3. Readiness check-in is off by default and strictly opt-in.
+4. Weight only moves **down** mid-session in v2 (never up), to keep the first version predictable.
+5. Goals/mesocycles (N9) are optional and only done if time remains.

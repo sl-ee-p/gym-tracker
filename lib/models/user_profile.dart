@@ -63,6 +63,10 @@ class UserProfile {
   /// Whether the progressive-overload coach shows its card and workout row.
   bool coachEnabled;
 
+  /// The app's language as an ISO 639-1 code ('en', 'it'). Null means
+  /// "follow the system language".
+  String? languageCode;
+
   /// Goal body weight in kg. Null means no goal.
   double? targetWeight;
 
@@ -106,6 +110,7 @@ class UserProfile {
     this.rpeEnabled = false,
     this.notificationSoundEnabled = true,
     this.coachEnabled = true,
+    this.languageCode,
     this.targetWeight,
     this.targetWeightStart,
     this.workoutReminderDays,
@@ -138,6 +143,7 @@ class UserProfile {
       'rpeEnabled': rpeEnabled ? 1 : 0,
       'notificationSoundEnabled': notificationSoundEnabled ? 1 : 0,
       'coachEnabled': coachEnabled ? 1 : 0,
+      'languageCode': languageCode,
       'targetWeight': targetWeight,
       'targetWeightStart': targetWeightStart,
       'workoutReminderDays': workoutReminderDays,
@@ -176,6 +182,7 @@ class UserProfile {
       notificationSoundEnabled: map['notificationSoundEnabled'] != 0,
       // Defaults to on: rows written before v10 have the column's DEFAULT 1.
       coachEnabled: map['coachEnabled'] != 0,
+      languageCode: map['languageCode'],
       targetWeight: map['targetWeight']?.toDouble(),
       targetWeightStart: map['targetWeightStart']?.toDouble(),
       workoutReminderDays: map['workoutReminderDays'],
@@ -212,6 +219,7 @@ class UserProfile {
     bool? rpeEnabled,
     bool? notificationSoundEnabled,
     bool? coachEnabled,
+    String? languageCode,
     double? targetWeight,
     double? targetWeightStart,
     String? workoutReminderDays,
@@ -226,6 +234,7 @@ class UserProfile {
     bool clearTargetWeightStart = false,
     bool clearWorkoutReminder = false,
     bool clearWeighInReminder = false,
+    bool clearLanguageCode = false,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -262,6 +271,9 @@ class UserProfile {
       notificationSoundEnabled:
           notificationSoundEnabled ?? this.notificationSoundEnabled,
       coachEnabled: coachEnabled ?? this.coachEnabled,
+      // Clearable: null is a real choice here ("follow the system").
+      languageCode:
+          clearLanguageCode ? null : (languageCode ?? this.languageCode),
       // Clearing the goal clears its starting point too: a start without a
       // target means nothing.
       targetWeight:

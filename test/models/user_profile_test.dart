@@ -94,6 +94,25 @@ void main() {
     });
   });
 
+  group('v11 settings', () {
+    test('the language defaults to following the system', () {
+      expect(profile().languageCode, isNull);
+      expect(
+        UserProfile.fromMap(profile().toMap()..remove('languageCode'))
+            .languageCode,
+        isNull,
+      );
+    });
+
+    test('the language round-trips and can be cleared back to system', () {
+      final italian = profile().copyWith(languageCode: 'it');
+
+      expect(UserProfile.fromMap(italian.toMap()).languageCode, 'it');
+      expect(italian.copyWith(name: 'Sam').languageCode, 'it');
+      expect(italian.copyWith(clearLanguageCode: true).languageCode, isNull);
+    });
+  });
+
   group('v8 settings', () {
     test('default to off, no goal and the stock reminder times', () {
       final fresh = profile();

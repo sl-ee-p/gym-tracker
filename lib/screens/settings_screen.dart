@@ -522,6 +522,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
 
+                  const SizedBox(height: 8),
+
+                  Consumer<UserProvider>(
+                    builder: (context, userProvider, child) {
+                      final l10n = AppLocalizations.of(context);
+                      // '' stands for "follow the system": SegmentedButton
+                      // needs a non-null value per segment.
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.language),
+                        title: Text(l10n.settingsLanguage),
+                        subtitle: SegmentedButton<String>(
+                          segments: [
+                            ButtonSegment(
+                              value: '',
+                              label: Text(l10n.settingsLanguageSystem),
+                            ),
+                            ButtonSegment(
+                              value: 'en',
+                              label: Text(l10n.languageEnglish),
+                            ),
+                            ButtonSegment(
+                              value: 'it',
+                              label: Text(l10n.languageItalian),
+                            ),
+                          ],
+                          selected: {userProvider.locale?.languageCode ?? ''},
+                          onSelectionChanged: (selection) {
+                            final code = selection.first;
+                            userProvider
+                                .updateLanguage(code.isEmpty ? null : code);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+
                   const Divider(height: 24),
 
                   Consumer<UserProvider>(

@@ -59,6 +59,13 @@ class UserProvider extends ChangeNotifier {
       _userProfile?.notificationSoundEnabled ?? true;
   bool get coachEnabled => _userProfile?.coachEnabled ?? true;
 
+  /// The chosen app language, or null to follow the system. MaterialApp
+  /// falls back to English when the system language isn't supported.
+  Locale? get locale {
+    final code = _userProfile?.languageCode;
+    return code == null ? null : Locale(code);
+  }
+
   ReminderSchedule get workoutReminder => ReminderSchedule.parse(
         _userProfile?.workoutReminderDays,
         _userProfile?.workoutReminderMinutes ?? 18 * 60,
@@ -285,6 +292,18 @@ class UserProvider extends ChangeNotifier {
     await _persist(
       _userProfile!.copyWith(rpeEnabled: enabled),
       'RPE setting',
+    );
+  }
+
+  /// [languageCode] null means "follow the system language".
+  Future<void> updateLanguage(String? languageCode) async {
+    if (_userProfile == null) return;
+    await _persist(
+      _userProfile!.copyWith(
+        languageCode: languageCode,
+        clearLanguageCode: languageCode == null,
+      ),
+      'language',
     );
   }
 

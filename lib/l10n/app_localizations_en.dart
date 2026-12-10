@@ -362,4 +362,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String coachReasonMissedEaseOff(int reps, int target) {
     return 'Last time you did $reps reps, under your target of $target. Your ratings say ease off, so drop one step and build back up.';
   }
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageSystem => 'System';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageItalian => 'Italiano';
 }

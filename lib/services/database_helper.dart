@@ -59,7 +59,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 10;
+  static const int _databaseVersion = 11;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -132,6 +132,15 @@ class DatabaseHelper {
     if (oldVersion < 10) {
       await _upgradeToV10(db);
     }
+    if (oldVersion < 11) {
+      await _upgradeToV11(db);
+    }
+  }
+
+  /// The language setting. Null follows the system language, so nothing
+  /// changes for an existing install until the user picks one.
+  Future<void> _upgradeToV11(Database db) async {
+    await db.execute('ALTER TABLE user_profiles ADD COLUMN languageCode TEXT');
   }
 
   /// The coach switch (defaulted on) and the coach's feedback table.
@@ -480,7 +489,8 @@ class DatabaseHelper {
         weighInReminderDays TEXT,
         weighInReminderMinutes INTEGER NOT NULL DEFAULT 450,
         notificationSoundEnabled INTEGER NOT NULL DEFAULT 1,
-        coachEnabled INTEGER NOT NULL DEFAULT 1
+        coachEnabled INTEGER NOT NULL DEFAULT 1,
+        languageCode TEXT
       )
     ''');
 

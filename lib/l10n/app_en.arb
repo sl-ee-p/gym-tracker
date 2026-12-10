@@ -571,5 +571,21 @@
         "type": "int"
       }
     }
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Settings: title of the app language picker."
+  },
+  "settingsLanguageSystem": "System",
+  "@settingsLanguageSystem": {
+    "description": "Language picker option: follow the phone's language."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Language picker option, written in its own language. Same in every locale."
+  },
+  "languageItalian": "Italiano",
+  "@languageItalian": {
+    "description": "Language picker option, written in its own language. Same in every locale."
   }
 }

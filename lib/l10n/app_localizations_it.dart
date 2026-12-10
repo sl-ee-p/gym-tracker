@@ -1,0 +1,378 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get coachTitle => 'Coach';
+
+  @override
+  String get coachStatusBaseline => 'Base';
+
+  @override
+  String get coachStatusProgressing => 'In crescita';
+
+  @override
+  String get coachStatusHolding => 'Stabile';
+
+  @override
+  String get coachStatusStalled => 'In stallo';
+
+  @override
+  String get coachStatusDeloading => 'Scarico';
+
+  @override
+  String get coachEstimatedOneRepMax => '1RM stimato';
+
+  @override
+  String get coachLastTopSet => 'Ultima serie migliore';
+
+  @override
+  String coachChangeUp(String percent) {
+    return '+$percent% in 4 settimane';
+  }
+
+  @override
+  String coachChangeDown(String percent) {
+    return '−$percent% in 4 settimane';
+  }
+
+  @override
+  String get coachChangeFlat => 'Invariato in 4 settimane';
+
+  @override
+  String get coachNextSession => 'Prossima sessione';
+
+  @override
+  String coachWeightTimesReps(String weight, String reps) {
+    return '$weight × $reps';
+  }
+
+  @override
+  String coachRepsRange(int min, int max) {
+    return '$min–$max';
+  }
+
+  @override
+  String coachSecondSet(int reps) {
+    return 'Serie 2: punta a $reps+';
+  }
+
+  @override
+  String coachRepRangeLearned(int min, int max) {
+    return 'Ripetizioni $min–$max, ricavate dalle tue sessioni';
+  }
+
+  @override
+  String coachRepRangeDefault(int min, int max) {
+    return 'Ripetizioni $min–$max finché non hai 3 sessioni';
+  }
+
+  @override
+  String coachWeightStepLearned(String step) {
+    return 'Incremento di $step, dai carichi che usi';
+  }
+
+  @override
+  String coachWeightStepPlates(String step) {
+    return 'Incremento di $step, la coppia di dischi più piccola';
+  }
+
+  @override
+  String get coachWhy => 'Perché?';
+
+  @override
+  String get coachWhyTitle => 'Perché questo suggerimento';
+
+  @override
+  String coachTrendOneRepMax(int count) {
+    return '1RM stimato, ultime $count sessioni';
+  }
+
+  @override
+  String coachTrendIndex(int count) {
+    return 'Andamento della forza, ultime $count sessioni';
+  }
+
+  @override
+  String get coachTrendAverage =>
+      'La linea è la media delle tue ultime 3 sessioni.';
+
+  @override
+  String get coachEmptyTitle => 'Ancora nessuna sessione';
+
+  @override
+  String get coachEmptyBody =>
+      'Registra questo esercizio in un allenamento e il coach ti suggerirà carico e ripetizioni per la prossima volta.';
+
+  @override
+  String get coachBaselineTitle => 'Stiamo costruendo la tua base';
+
+  @override
+  String coachBaselineBody(int count, int target) {
+    return '$count sessioni registrate su $target. Andamento e controllo degli stalli partono dopo $target.';
+  }
+
+  @override
+  String get coachUnsupported =>
+      'Il coach funziona con esercizi a carico × ripetizioni. Questo è a tempo, senza carico o registrato senza un carico reale.';
+
+  @override
+  String coachStalledBanner(int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessioni',
+      one: '1 sessione',
+    );
+    return 'Nessun progresso da $_temp0';
+  }
+
+  @override
+  String coachRegressedBanner(String percent) {
+    return 'Le ultime sessioni sono calate del $percent%';
+  }
+
+  @override
+  String coachDeloadAdvice(String weight, int reps, int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessioni',
+      one: '1 sessione',
+    );
+    return 'Consigliato uno scarico: $weight × $reps per $_temp0, tenendo 2–3 ripetizioni di riserva.';
+  }
+
+  @override
+  String coachDeloadInProgress(int done, int total) {
+    return 'Sessione di scarico $done di $total';
+  }
+
+  @override
+  String get coachStartDeload => 'Inizia lo scarico';
+
+  @override
+  String get coachNotNow => 'Non ora';
+
+  @override
+  String get coachUse => 'Usa';
+
+  @override
+  String get coachLoadError =>
+      'Impossibile caricare il coach. Riprova più tardi.';
+
+  @override
+  String get coachReasonBaselineSessions =>
+      'Si comincia: aggiungi una ripetizione a quelle dell\'ultima volta.';
+
+  @override
+  String coachReasonHitTopOfRange(String weight, int reps) {
+    return 'L\'ultima volta hai fatto $weight × $reps, il massimo del tuo intervallo. È ora di aumentare il carico.';
+  }
+
+  @override
+  String coachReasonSecondSetShort(int target) {
+    return 'La prima serie ha raggiunto il massimo dell\'intervallo, ma la serie 2 deve arrivare a $target ripetizioni prima di aumentare il carico.';
+  }
+
+  @override
+  String coachReasonClimbingReps(int reps, int target) {
+    return 'L\'ultima volta hai fatto $reps ripetizioni. Aggiungine una prima di aumentare il carico; il tuo intervallo arriva a $target.';
+  }
+
+  @override
+  String coachReasonBelowRange(int reps, int target) {
+    return 'L\'ultima volta hai fatto $reps ripetizioni, sotto il tuo intervallo. Tieni lo stesso carico e punta a $target.';
+  }
+
+  @override
+  String coachReasonMissedTwice(int target) {
+    return 'Due sessioni di fila sotto le $target ripetizioni con questo carico. Scendi di un gradino e risali.';
+  }
+
+  @override
+  String coachReasonBigStepRepsFirst(String step, int target) {
+    return 'Il carico successivo è un salto grande ($step), quindi arriva prima a $target ripetizioni.';
+  }
+
+  @override
+  String coachReasonStalled(int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessioni',
+      one: '1 sessione',
+    );
+    return 'Nessun nuovo record da $_temp0.';
+  }
+
+  @override
+  String coachReasonRegressed(String percent) {
+    return 'Le tue ultime sessioni sono del $percent% sotto il tuo meglio con questo carico.';
+  }
+
+  @override
+  String coachReasonDeloadContinue(int sessions, int target) {
+    return 'Sessione di scarico $sessions di $target completata. Tieni leggera anche questa.';
+  }
+
+  @override
+  String coachReasonDeloadDone(String weight) {
+    return 'Scarico completato. Riparti appena sotto i $weight di prima.';
+  }
+
+  @override
+  String coachReasonLightSessionIgnored(String weight) {
+    return 'La tua ultima sessione ($weight) sembrava una giornata leggera, quindi il suggerimento parte da quella precedente.';
+  }
+
+  @override
+  String coachReasonWelcomeBack(int days, String percent) {
+    return 'Sono passati $days giorni dall\'ultima volta che hai fatto questo esercizio, quindi riparti più leggero del $percent%.';
+  }
+
+  @override
+  String get coachRowTopSet => 'Coach · serie principale';
+
+  @override
+  String coachRowSet(int number) {
+    return 'Coach · serie $number';
+  }
+
+  @override
+  String get coachRowDeload => 'Coach · scarico';
+
+  @override
+  String coachUseSemantics(String weight, int reps) {
+    return 'Inserisci $weight per $reps ripetizioni';
+  }
+
+  @override
+  String get coachSettingTitle => 'Coach';
+
+  @override
+  String get coachSettingSubtitle =>
+      'Suggerisce carichi e ripetizioni in base al tuo storico';
+
+  @override
+  String coachReasonFeedbackEasier(int agreeing, int sessions) {
+    return 'Hai valutato troppo difficili $agreeing degli ultimi $sessions suggerimenti, quindi ora il carico sale solo quando entrambe le serie arrivano al massimo dell\'intervallo.';
+  }
+
+  @override
+  String coachReasonFeedbackHarder(int agreeing, int sessions) {
+    return 'Hai valutato troppo facili $agreeing degli ultimi $sessions suggerimenti, quindi ora il carico sale una ripetizione prima del massimo dell\'intervallo.';
+  }
+
+  @override
+  String get coachReasonPriorEasier =>
+      'Spesso valuti troppo difficili gli altri esercizi, quindi anche qui il carico sale con prudenza.';
+
+  @override
+  String get coachReasonPriorHarder =>
+      'Spesso valuti troppo facili gli altri esercizi, quindi anche qui il carico sale prima.';
+
+  @override
+  String coachReasonLastTooHard(String weight, int reps) {
+    return 'L\'ultima volta hai fatto $weight × $reps, il massimo del tuo intervallo, ma l\'hai valutato troppo difficile. Il carico resta lo stesso finché non ti sembra giusto.';
+  }
+
+  @override
+  String coachReasonLastTooEasy(String weight, int reps) {
+    return 'L\'ultima volta hai fatto $weight × $reps e l\'hai valutato troppo facile, quindi ora il carico sale.';
+  }
+
+  @override
+  String coachRateQuestion(String target) {
+    return 'Com\'è andata con $target?';
+  }
+
+  @override
+  String get coachRateTooEasy => 'Troppo facile';
+
+  @override
+  String get coachRateRight => 'Giusto';
+
+  @override
+  String get coachRateTooHard => 'Troppo difficile';
+
+  @override
+  String coachRateSemantics(String target, String rating) {
+    return 'Valuta $target: $rating';
+  }
+
+  @override
+  String coachRatedNoted(String rating) {
+    return 'Annotato: $rating. Il coach ne terrà conto dalla prossima sessione.';
+  }
+
+  @override
+  String get coachRateChange => 'Cambia';
+
+  @override
+  String get coachLearnedTitle => 'Cosa ha imparato il coach';
+
+  @override
+  String get coachLearnedNone =>
+      'Dopo le tue serie, valuta il suggerimento (troppo facile, giusto o troppo difficile) e il coach si adatterà a te.';
+
+  @override
+  String coachLearnedCareful(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valutazioni di questo esercizio',
+      one: '1 valutazione di questo esercizio',
+    );
+    return '$_temp0 finora. Per te il carico sale con più prudenza.';
+  }
+
+  @override
+  String coachLearnedStandard(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valutazioni di questo esercizio',
+      one: '1 valutazione di questo esercizio',
+    );
+    return '$_temp0 finora. Ancora nessuna tendenza chiara, quindi valgono le regole standard; la tua ultima valutazione conta comunque.';
+  }
+
+  @override
+  String coachLearnedPush(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valutazioni di questo esercizio',
+      one: '1 valutazione di questo esercizio',
+    );
+    return '$_temp0 finora. Per te il carico sale prima.';
+  }
+
+  @override
+  String get coachTunedToRatings => 'Adattato alle tue valutazioni';
+
+  @override
+  String coachReasonMissedEaseOff(int reps, int target) {
+    return 'L\'ultima volta hai fatto $reps ripetizioni, sotto l\'obiettivo di $target. Le tue valutazioni dicono di andarci piano, quindi scendi di un gradino e risali.';
+  }
+
+  @override
+  String get settingsLanguage => 'Lingua';
+
+  @override
+  String get settingsLanguageSystem => 'Sistema';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageItalian => 'Italiano';
+}
