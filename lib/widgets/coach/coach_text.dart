@@ -185,16 +185,19 @@ class CoachText {
     return l10n.coachSetOnPlan(set);
   }
 
-  /// The Why sheet's extra lines for the live set: the weight change and
-  /// the usual set count, when they apply.
-  List<String> setDetails(NextSetAdvice a) => [
+  /// The Why sheet's extra lines for the live set, with the code each came
+  /// from: the weight change and the usual set count, when they apply.
+  List<(SetReasonCode, String)> setDetails(NextSetAdvice a) => [
     for (final r in a.reasons)
       if (r.code == SetReasonCode.setStepDown)
-        l10n.coachSetStepDownWhy(weight(r.step ?? 0), weight(r.weight ?? 0))
+        (
+          r.code,
+          l10n.coachSetStepDownWhy(weight(r.step ?? 0), weight(r.weight ?? 0)),
+        )
       else if (r.code == SetReasonCode.setStepUp)
-        l10n.coachSetStepUpWhy(weight(r.weight ?? 0))
+        (r.code, l10n.coachSetStepUpWhy(weight(r.weight ?? 0)))
       else if (r.code == SetReasonCode.plannedSetsDone)
-        l10n.coachSetsDoneWhy(r.sets ?? a.plannedSets),
+        (r.code, l10n.coachSetsDoneWhy(r.sets ?? a.plannedSets)),
   ];
 
   /// "You usually lose about 1.5 reps from one set to the next."

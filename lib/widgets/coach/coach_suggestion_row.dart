@@ -427,6 +427,9 @@ class _RpeChip extends StatelessWidget {
             : l10n.coachRpeChipValue(setNumber, formatRpe(rpe!)),
       ),
       onPressed: () async {
+        // Otherwise closing the sheet re-focuses the last field and the
+        // keyboard pops up over the row.
+        FocusManager.instance.primaryFocus?.unfocus();
         final choice = await showRpePicker(context, current: rpe);
         if (choice != null) onPicked(choice.rpe);
       },

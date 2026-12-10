@@ -22,16 +22,20 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
   - **Regression guard.** The session reports are byte-identical on all three backups. The baselines are `~/scratch/coach-feedback/base-{tune,holdout}.md` and the new `~/scratch/coach-v2/base-2026-12-10.md`.
   - **Checks.** `flutter analyze` shows only the 8 earlier infos, in untouched files. The full suite is green (537 tests).
 
-## Waiting on the owner
-- **Review of the N1 backtest:** `docs/COACH_V2.md` open questions 6–8.
-  - Keep the four tuned changes?
-  - Leave the next-session signals out? On these logs they would fire on routine back-off sets.
-  - "Planned sets done" without a back-off offer?
+- **N2 (2026-12-10, 1.3.0+21):** the live workout row.
+  - From set 2 on, the row shows `nextSet` with a one-line reason, a rest chip (starts the timer without changing its remembered duration) and an RPE chip for the set just logged (only with RPE tracking on). The Why sheet opens on "Why this set" with the fatigue numbers. Rules and UI are in `docs/COACH.md` § 10 and § UX.
+  - `CoachService.analyse` returns history + equipment with the report; `CoachProvider.nextSetFor` runs the engine on build. Rest seconds and the compound rule are in `lib/coach/rest.dart`.
+  - 25 EN + IT strings. Tests: 14 new (8 live-row widget tests incl. the owner's 95 × 8 → 5 case and an Italian smoke test); full suite 551 green; `flutter analyze` only the 8 earlier infos. Session backtest reports byte-identical on all three baselines.
+  - **Device pass on the real phone** (192.168.0.13, Android 16) with the owner's 10 Dec backup restored, EN and IT: screenshots in `~/scratch/coach-v2/n2/`. Two fixes came from it (RPE sheet re-opened the keyboard; icon of the "usual sets done" line).
+- The N1 review defaults (COACH_V2 open questions 6–8) were taken as accepted when the owner asked for N2.
 
 ## Not verified
-- **On a device.** N1 changes no screen (nothing in the app calls `nextSet` yet), and the phone wasn't reachable over adb (no wireless-debugging port open on 192.168.0.20). No debug APK was built for N1; N2 needs a device pass anyway.
+- Light theme on the device (checked dark only).
+- A plate-loaded or lb exercise on the device (covered by unit tests only).
 
 ## Seen, not changed
+- The RPE picker sheet ("Effort (RPE)", its hint, "Clear") and the set form ("Add Set", "Weight", "Reps", "RPE", "Warm-up", "Notes") stay English in Italian: older screens wait for N7.
+- A disabled rest chip (while a rest runs) is a dark, low-contrast pill: it is Material's disabled chip style.
 - Settings → About shows "App Version 1.0.0": it's hard-coded, not read from pubspec.
 - The Theme picker's selected "System" wraps to two lines (check icon plus label). It predates this branch.
 - The workout screen's Rest Timer button sits over the third rating chip until you scroll.
@@ -40,13 +44,8 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 
 ## Data
 - The owner's latest backup is at `~/scratch/coach-v2/backup-2026-12-10.json` (personal data, never in the repo).
-- The a16 emulator holds that backup restored, debug 1.3.0+19, language System.
+- The debug phone (192.168.0.13) holds that backup restored, debug 1.3.0+21, language Italiano, and an unfinished test workout (Chest Press 95 × 5 @10, 92.5 × 6 @9.5). Discard it before using the phone's data for anything.
+- The a16 emulator still holds the backup with debug 1.3.0+19.
 
 ## Next
-- **N2** (effort **medium**), after the review:
-  - the live suggestion row in the workout screen (it shows `NextSetAdvice` after each working set, Use still the only way to fill the form);
-  - the RPE chip;
-  - the suggested rest (`NextSetRest` → seconds, compound vs isolation);
-  - the Why sheet showing the fatigue numbers;
-  - EN and IT strings for every `SetReasonCode`;
-  - a device pass on the phone.
+- **N3** (effort **medium**): Coach tab shell (nav change), Today hub, lift board. See `docs/COACH_V2.md`.

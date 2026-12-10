@@ -139,7 +139,7 @@ After each working set the coach re-plans the next one from what the set actuall
   - **Never up** within a workout, except the cautious step.
   - **More reps never earn a lighter or easier next set.** The one exception is the off-set rule above.
 - **Sets past the usual count:** a `plannedSetsDone` reason comes first, and the advice continues for an optional extra set. There is no separate "−10% × hi" back-off: templates have no set count, so "planned" is the learned count.
-- **Rest category:** short (easy), normal, or long (short of the plan, lighter, hard, failed). N2 turns it into seconds for the exercise.
+- **Rest category:** short (easy), normal, or long (short of the plan, lighter, hard, failed). The UI turns it into seconds with `suggestedRestSeconds` (`lib/coach/rest.dart`): isolation 60 / 90 / 120 s, compound 90 / 150 / 180 s. A lift is compound when it is plate-loaded, works two or more muscle groups including a big one (chest, back, lats, shoulders, quads, hamstrings, glutes; forearms, lower back, rear delts, calves and abs don't count), or its name says so (press but not pressdown, row, squat, deadlift, pull-up, pulldown, dip, lunge, thrust, and the Italian panca, rematore, stacco, trazioni, pressa, affondi).
 - **Reasons:**
   - The set-level codes are `SetReasonCode`: `setOnPlan`, `setFatigueExpected`, `setFeltEasy`, `setFeltHard`, `setTooHard`, `setFailed`, `setStepDown`, `setStepUp`, `plannedSetsDone`.
   - They are kept apart from `CoachReasonCode`, so the v1 UI's exhaustive switches stay untouched until N2 adds strings.
@@ -188,6 +188,12 @@ Run: `dart run tool/coach_backtest.dart --sets <backup.json> <report.md> [from] 
   - **Use** fills the weight and reps fields, which is the user's explicit accept. The row then shows the next-set target.
   - **Not now** hides the row for this workout (in memory).
   - **Why?** opens a bottom sheet with the reasons + sparkline.
+- **Live next set (coach v2, N2):** from the 2nd working set on, the row shows `ProgressionEngine.nextSet` instead of the session plan, through `CoachProvider.nextSetFor` (pure maths on the history cached with the report, recomputed on every build, so edits and deletes re-plan too).
+  - "Coach · set 3 · 92.5 kg × 5+" (an open target is "n+"; past the usual set count the label says "(optional)"), with a one-line reason from `CoachText.setHeadline`, and the target animates to each new value.
+  - **Rest chip** ("Rest 2:30"): starts the rest timer with the suggested rest through `RestTimerController.start(remember: false)`, so the timer's own remembered duration is untouched. Disabled while a rest runs.
+  - **RPE chip** ("Set 2 RPE" / "Set 2 · RPE 9.5"): only with Settings → Track effort (RPE) on. It sets the RPE of the set just logged (`WorkoutProvider.updateSet`, no schema change) and the advice re-plans from it.
+  - **Why?** opens on "Why this set": the reason, the step down or up, the usual-sets line, the learned or default rep drop, the usual set count and the suggested rest, then today's plan as before.
+  - The rating prompt still rates the session plan. Deloads (planned or started) keep the v1 targets; with no history the session targets stay.
 - **Stall/deload banner:** shown in that row, tinted (`tertiaryContainer`):
   - Wording: "Stalled 4 sessions · Deload suggested: 80 kg × 6, easy".
   - Buttons: **Start deload** (switches the row's targets to the deload values) and **Not now**.

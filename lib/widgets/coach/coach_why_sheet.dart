@@ -78,8 +78,15 @@ class CoachWhySheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               _Line(icon: Icons.auto_graph, text: text.setHeadline(live!)),
-              for (final line in text.setDetails(live!))
-                _Line(icon: Icons.south_east, text: line),
+              for (final (code, line) in text.setDetails(live!))
+                _Line(
+                  icon: switch (code) {
+                    SetReasonCode.setStepUp => Icons.north_east,
+                    SetReasonCode.plannedSetsDone => Icons.flag_outlined,
+                    _ => Icons.south_east,
+                  },
+                  text: line,
+                ),
               _Line(icon: Icons.trending_down, text: text.fatigue(live!)),
               _Line(
                 icon: Icons.repeat,

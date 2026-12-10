@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N1 done** (1.3.0+20, 2026-12-10) on `feature/coach-v2` off `main` (1.2.1+18), **paused for the owner to review the backtest** (open questions 6–8). Next: N2. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N2 done** (1.3.0+21, 2026-12-10) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N3. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -194,6 +194,9 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
   - Against the v1 row, decision agreement goes from 42% to 83% (unseen: 41% to 84%) and exact weight from 40% to 75% (38% to 83%). Repeated missed targets go from 62 to 0 (5 to 0).
   - The session reports stay byte-identical on all three backups. A third baseline, `~/scratch/coach-v2/base-2026-12-10.md`, was added before any change.
   - No screen changes in N1 (the app doesn't call `nextSet` yet). The phone wasn't reachable over adb at wrap-up, so there has been no device pass yet.
+
+- **N2 (2026-12-10, 1.3.0+21):** the live workout row (`docs/COACH.md` § UX → Live next set). `CoachService.analyse` returns the history and equipment with the report (history sets now carry RPE; `analyze` ignores it), `CoachProvider.nextSetFor` runs `nextSet` on build. Rest chip (`lib/coach/rest.dart`: compound vs isolation × rest category; `RestTimerController.start(remember: false)`), RPE chip for the set just logged, Why sheet "Why this set" with the fatigue numbers, 25 new EN + IT strings. Tests: 8 widget tests for the live row (including the owner's 95 × 8 → 5 case and an Italian smoke test), 5 for the rest helper, 1 for the timer; full suite 551 green. Session backtest reports byte-identical on all three baselines.
+  - Checked on the real phone (Redmi Note 10 Pro, LineageOS / Android 16, 192.168.0.13) with the owner's 10 Dec backup restored: Chest Press planned 95 × 8, logged 95 × 5 → "set 2 · 92.5 kg × 5–8, Set 1 got 5 of 8, so go lighter", Rest 3:00 started the timer while the timer's own picker still opened on 2:30, RPE 10 / 9.5 saved from the chip, then 92.5 × 6 → "set 3 (optional) · 92.5 kg × 5+", Rest 2:30. Same screens in Italian. Two fixes came from the device pass: the RPE chip now drops focus first (closing its sheet re-opened the keyboard), and the Why sheet gives "usual sets done" its own icon.
 
 ## Open questions (defaults applied, tell me to change)
 1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).
