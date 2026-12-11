@@ -1369,4 +1369,399 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restDone => 'Rest done!';
+
+  @override
+  String get settingsPounds => 'Pounds (lbs)';
+
+  @override
+  String get settingsWidgetBody =>
+      'Add your weekly goal and 12-week grid to the home screen';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String get settingsArtworkBody =>
+      'Anatomical illustrations by Ryan Graves, licensed under CC BY 4.0';
+
+  @override
+  String settingsTimeYesterday(String clock) {
+    return 'Yesterday at $clock';
+  }
+
+  @override
+  String settingsTimeDate(String date, String clock) {
+    return '$date at $clock';
+  }
+
+  @override
+  String settingsBackupMeasurements(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count measurements',
+      one: '1 measurement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportJson => 'Everything (JSON)';
+
+  @override
+  String get exportJsonBody =>
+      'every table, the format to keep for a full backup';
+
+  @override
+  String get exportSets => 'Sets (CSV)';
+
+  @override
+  String get exportSetsBody => 'one row per logged set';
+
+  @override
+  String get exportWorkouts => 'Workouts (CSV)';
+
+  @override
+  String get exportWorkoutsBody => 'one row per completed workout';
+
+  @override
+  String get exportWeight => 'Body weight (CSV)';
+
+  @override
+  String get exportWeightBody => 'one row per weight entry';
+
+  @override
+  String get exportMeasurements => 'Measurements (CSV)';
+
+  @override
+  String get exportMeasurementsBody => 'one row per body measurement';
+
+  @override
+  String get exportPdf => 'Workout report (PDF)';
+
+  @override
+  String get exportPdfBody => 'a printable history of your workouts';
+
+  @override
+  String get settingsProfile => 'Profile';
+
+  @override
+  String get settingsName => 'Name';
+
+  @override
+  String get settingsCurrentWeight => 'Current Weight';
+
+  @override
+  String get commonNotSet => 'Not set';
+
+  @override
+  String get settingsUnits => 'Units';
+
+  @override
+  String get settingsWeightUnit => 'Weight Unit';
+
+  @override
+  String get settingsKilograms => 'Kilograms (kg)';
+
+  @override
+  String get settingsDefaultBar => 'Default bar weight';
+
+  @override
+  String get settingsDefaultBarBody =>
+      'Used by the plate calculator for exercises that don\'t set their own';
+
+  @override
+  String get settingsGoals => 'Goals';
+
+  @override
+  String get settingsWeeklyGoal => 'Weekly workout goal';
+
+  @override
+  String get settingsWeeklyGoalBody =>
+      'Drives the progress ring on the home screen';
+
+  @override
+  String settingsGoalPerWeek(int goal) {
+    return '$goal / week';
+  }
+
+  @override
+  String get settingsTargetWeight => 'Target body weight';
+
+  @override
+  String get settingsTargetWeightBody =>
+      'Tracked on the Body Weight tab and the home screen';
+
+  @override
+  String get settingsWorkoutSection => 'Workout';
+
+  @override
+  String get settingsPartials => 'Track partial reps';
+
+  @override
+  String get settingsPartialsBody =>
+      'Shown on the set; not counted in volume, 1RM or records';
+
+  @override
+  String get settingsRpe => 'Track effort (RPE)';
+
+  @override
+  String get settingsRpeBody => 'Rate each set 6–10';
+
+  @override
+  String get settingsReminders => 'Reminders';
+
+  @override
+  String get settingsWorkoutReminder => 'Workout reminder';
+
+  @override
+  String get settingsWeighInReminder => 'Weigh-in reminder';
+
+  @override
+  String get settingsNotificationSound => 'Notification sound';
+
+  @override
+  String get settingsNotificationSoundBody =>
+      'Rest timer chime and reminders. Vibration stays on.';
+
+  @override
+  String get settingsExerciseLibrary => 'Exercise Library';
+
+  @override
+  String get commonCategories => 'Categories';
+
+  @override
+  String settingsCategoriesBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+    );
+    return '$_temp0 · add, rename, recolour or remove';
+  }
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsColours => 'Colours';
+
+  @override
+  String get commonReset => 'Reset';
+
+  @override
+  String get settingsColoursBody =>
+      'The accent seeds the whole palette; the highlight is the secondary colour. Light and dark are set separately.';
+
+  @override
+  String get settingsAccentLight => 'Accent · Light';
+
+  @override
+  String get settingsHighlightLight => 'Highlight · Light';
+
+  @override
+  String get settingsAccentDark => 'Accent · Dark';
+
+  @override
+  String get settingsHighlightDark => 'Highlight · Dark';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsAppVersion => 'App Version';
+
+  @override
+  String get settingsDataStorage => 'Data Storage';
+
+  @override
+  String get settingsDataStorageBody => 'Local SQLite Database';
+
+  @override
+  String get settingsInfo => 'Info';
+
+  @override
+  String get settingsWidget => 'Home screen widget';
+
+  @override
+  String get settingsArtwork => 'Muscle map artwork';
+
+  @override
+  String get settingsDataManagement => 'Data Management';
+
+  @override
+  String get settingsAutoBackup => 'Automatic backup';
+
+  @override
+  String get settingsAutoBackupBody =>
+      'After each workout, to Downloads/PlateLog';
+
+  @override
+  String settingsLastBackup(String time) {
+    return 'Last backup: $time';
+  }
+
+  @override
+  String get settingsAutoBackupOff => 'Off — only manual exports are written';
+
+  @override
+  String get settingsExportData => 'Export Data';
+
+  @override
+  String get settingsExportDataBody => 'Export your workout data';
+
+  @override
+  String get settingsExport => 'Export';
+
+  @override
+  String get settingsRestore => 'Restore from backup';
+
+  @override
+  String get settingsRestoreBody =>
+      'Replace all data with an \"Everything (JSON)\" export';
+
+  @override
+  String get settingsRestoreButton => 'Restore';
+
+  @override
+  String get settingsClearAll => 'Clear All Data';
+
+  @override
+  String get settingsClearAllBody => 'Permanently delete all workout data';
+
+  @override
+  String get settingsDataInfoTitle => 'Data Storage Info';
+
+  @override
+  String get settingsDataInfoBody =>
+      'Your workout data is stored locally on your device using SQLite. This means your data is private and doesn\'t require an internet connection. However, it\'s recommended to export your data regularly as a backup.';
+
+  @override
+  String settingsTimeToday(String clock) {
+    return 'Today at $clock';
+  }
+
+  @override
+  String get settingsBarWeight => 'Bar weight';
+
+  @override
+  String get settingsBarWeightHelp => 'An Olympic bar is 20 kg / 45 lbs';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get settingsExportDone => 'Export Completed';
+
+  @override
+  String settingsExportedTo(String what, String location) {
+    return 'Exported $what to:\n$location';
+  }
+
+  @override
+  String settingsExportFailed(String error) {
+    return 'Export failed: $error';
+  }
+
+  @override
+  String get settingsChooseBackup => 'Choose a PlateLog backup';
+
+  @override
+  String settingsReadFailed(String error) {
+    return 'Could not read the file: $error';
+  }
+
+  @override
+  String settingsBackupFrom(String time) {
+    return 'Backup from $time.';
+  }
+
+  @override
+  String settingsBackupSummary(int workouts, int sets, int weights) {
+    String _temp0 = intl.Intl.pluralLogic(
+      workouts,
+      locale: localeName,
+      other: '$workouts workouts',
+      one: '1 workout',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets sets',
+      one: '1 set',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      weights,
+      locale: localeName,
+      other: '$weights weight entries',
+      one: '1 weight entry',
+    );
+    return '$_temp0 · $_temp1 · $_temp2';
+  }
+
+  @override
+  String get settingsRestoreWarning =>
+      'This replaces everything currently in the app, settings included. A copy of your current data is saved to Downloads/PlateLog first.';
+
+  @override
+  String settingsSafetyCopyFailed(String error) {
+    return 'Could not save a copy of your current data, so nothing was restored: $error';
+  }
+
+  @override
+  String settingsRestored(String path) {
+    return 'Backup restored. Previous data saved to $path';
+  }
+
+  @override
+  String settingsRestoreFailedBody(String error) {
+    return 'The restore failed and your data was left as it was: $error';
+  }
+
+  @override
+  String get settingsRestoreFailed => 'Restore failed';
+
+  @override
+  String get settingsClearAllConfirm =>
+      'Are you sure you want to delete all your workout data? This action cannot be undone.';
+
+  @override
+  String get settingsCleared => 'All data cleared successfully';
+
+  @override
+  String settingsClearFailed(String error) {
+    return 'Failed to clear data: $error';
+  }
+
+  @override
+  String settingsReminderAt(String days, String time) {
+    return '$days at $time';
+  }
+
+  @override
+  String get commonOff => 'Off';
+
+  @override
+  String get settingsTime => 'Time';
+
+  @override
+  String get settingsEveryDay => 'Every day';
+
+  @override
+  String settingsColourDefault(String hex) {
+    return '$hex · default';
+  }
 }

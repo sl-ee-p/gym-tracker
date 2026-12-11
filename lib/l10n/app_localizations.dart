@@ -1987,6 +1987,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rest done!'**
   String get restDone;
+
+  /// Weight unit option.
+  ///
+  /// In en, this message translates to:
+  /// **'Pounds (lbs)'**
+  String get settingsPounds;
+
+  /// About row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your weekly goal and 12-week grid to the home screen'**
+  String get settingsWidgetBody;
+
+  /// Add button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get commonAdd;
+
+  /// Required credit.
+  ///
+  /// In en, this message translates to:
+  /// **'Anatomical illustrations by Ryan Graves, licensed under CC BY 4.0'**
+  String get settingsArtworkBody;
+
+  /// Backup time.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday at {clock}'**
+  String settingsTimeYesterday(String clock);
+
+  /// Backup time.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} at {clock}'**
+  String settingsTimeDate(String date, String clock);
+
+  /// Restore dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 measurement} other{{count} measurements}}'**
+  String settingsBackupMeasurements(int count);
+
+  /// Export format.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything (JSON)'**
+  String get exportJson;
+
+  /// Export format description.
+  ///
+  /// In en, this message translates to:
+  /// **'every table, the format to keep for a full backup'**
+  String get exportJsonBody;
+
+  /// Export format.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets (CSV)'**
+  String get exportSets;
+
+  /// Export format description.
+  ///
+  /// In en, this message translates to:
+  /// **'one row per logged set'**
+  String get exportSetsBody;
+
+  /// Export format.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts (CSV)'**
+  String get exportWorkouts;
+
+  /// Export format description.
+  ///
+  /// In en, this message translates to:
+  /// **'one row per completed workout'**
+  String get exportWorkoutsBody;
+
+  /// Export format.
+  ///
+  /// In en, this message translates to:
+  /// **'Body weight (CSV)'**
+  String get exportWeight;
+
+  /// Export format description.
+  ///
+  /// In en, this message translates to:
+  /// **'one row per weight entry'**
+  String get exportWeightBody;
+
+  /// Export format.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements (CSV)'**
+  String get exportMeasurements;
+
+  /// Export format description.
+  ///
+  /// In en, this message translates to:
+  /// **'one row per body measurement'**
+  String get exportMeasurementsBody;
+
+  /// Export format.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout report (PDF)'**
+  String get exportPdf;
+
+  /// Export format description.
+  ///
+  /// In en, this message translates to:
+  /// **'a printable history of your workouts'**
+  String get exportPdfBody;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get settingsProfile;
+
+  /// Profile name label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get settingsName;
+
+  /// Profile label.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Weight'**
+  String get settingsCurrentWeight;
+
+  /// No value yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get commonNotSet;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get settingsUnits;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight Unit'**
+  String get settingsWeightUnit;
+
+  /// Weight unit option.
+  ///
+  /// In en, this message translates to:
+  /// **'Kilograms (kg)'**
+  String get settingsKilograms;
+
+  /// Setting and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Default bar weight'**
+  String get settingsDefaultBar;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the plate calculator for exercises that don\'t set their own'**
+  String get settingsDefaultBarBody;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get settingsGoals;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly workout goal'**
+  String get settingsWeeklyGoal;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drives the progress ring on the home screen'**
+  String get settingsWeeklyGoalBody;
+
+  /// Weekly goal value.
+  ///
+  /// In en, this message translates to:
+  /// **'{goal} / week'**
+  String settingsGoalPerWeek(int goal);
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Target body weight'**
+  String get settingsTargetWeight;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked on the Body Weight tab and the home screen'**
+  String get settingsTargetWeightBody;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get settingsWorkoutSection;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Track partial reps'**
+  String get settingsPartials;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the set; not counted in volume, 1RM or records'**
+  String get settingsPartialsBody;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Track effort (RPE)'**
+  String get settingsRpe;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate each set 6–10'**
+  String get settingsRpeBody;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get settingsReminders;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout reminder'**
+  String get settingsWorkoutReminder;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Weigh-in reminder'**
+  String get settingsWeighInReminder;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification sound'**
+  String get settingsNotificationSound;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer chime and reminders. Vibration stays on.'**
+  String get settingsNotificationSoundBody;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise Library'**
+  String get settingsExerciseLibrary;
+
+  /// Exercise categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get commonCategories;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 category} other{{count} categories}} · add, rename, recolour or remove'**
+  String settingsCategoriesBody(int count);
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// Theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// Theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// Theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// Settings subsection.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get settingsColours;
+
+  /// Reset to defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get commonReset;
+
+  /// Colours help.
+  ///
+  /// In en, this message translates to:
+  /// **'The accent seeds the whole palette; the highlight is the secondary colour. Light and dark are set separately.'**
+  String get settingsColoursBody;
+
+  /// Colour setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent · Light'**
+  String get settingsAccentLight;
+
+  /// Colour setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight · Light'**
+  String get settingsHighlightLight;
+
+  /// Colour setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent · Dark'**
+  String get settingsAccentDark;
+
+  /// Colour setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight · Dark'**
+  String get settingsHighlightDark;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// About row.
+  ///
+  /// In en, this message translates to:
+  /// **'App Version'**
+  String get settingsAppVersion;
+
+  /// About row.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Storage'**
+  String get settingsDataStorage;
+
+  /// About row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local SQLite Database'**
+  String get settingsDataStorageBody;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get settingsInfo;
+
+  /// About row.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen widget'**
+  String get settingsWidget;
+
+  /// About row.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle map artwork'**
+  String get settingsArtwork;
+
+  /// Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Management'**
+  String get settingsDataManagement;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup'**
+  String get settingsAutoBackup;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'After each workout, to Downloads/PlateLog'**
+  String get settingsAutoBackupBody;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup: {time}'**
+  String settingsLastBackup(String time);
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off — only manual exports are written'**
+  String get settingsAutoBackupOff;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Data'**
+  String get settingsExportData;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export your workout data'**
+  String get settingsExportDataBody;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get settingsExport;
+
+  /// Setting and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get settingsRestore;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all data with an \"Everything (JSON)\" export'**
+  String get settingsRestoreBody;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get settingsRestoreButton;
+
+  /// Setting, dialog title and confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear All Data'**
+  String get settingsClearAll;
+
+  /// Setting subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete all workout data'**
+  String get settingsClearAllBody;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Storage Info'**
+  String get settingsDataInfoTitle;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your workout data is stored locally on your device using SQLite. This means your data is private and doesn\'t require an internet connection. However, it\'s recommended to export your data regularly as a backup.'**
+  String get settingsDataInfoBody;
+
+  /// Backup time.
+  ///
+  /// In en, this message translates to:
+  /// **'Today at {clock}'**
+  String settingsTimeToday(String clock);
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar weight'**
+  String get settingsBarWeight;
+
+  /// Field help.
+  ///
+  /// In en, this message translates to:
+  /// **'An Olympic bar is 20 kg / 45 lbs'**
+  String get settingsBarWeightHelp;
+
+  /// Save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Completed'**
+  String get settingsExportDone;
+
+  /// Export dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {what} to:\n{location}'**
+  String settingsExportedTo(String what, String location);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {error}'**
+  String settingsExportFailed(String error);
+
+  /// File picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PlateLog backup'**
+  String get settingsChooseBackup;
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the file: {error}'**
+  String settingsReadFailed(String error);
+
+  /// Restore dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {time}.'**
+  String settingsBackupFrom(String time);
+
+  /// Restore dialog: what the backup holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{workouts, plural, =1{1 workout} other{{workouts} workouts}} · {sets, plural, =1{1 set} other{{sets} sets}} · {weights, plural, =1{1 weight entry} other{{weights} weight entries}}'**
+  String settingsBackupSummary(int workouts, int sets, int weights);
+
+  /// Restore dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything currently in the app, settings included. A copy of your current data is saved to Downloads/PlateLog first.'**
+  String get settingsRestoreWarning;
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save a copy of your current data, so nothing was restored: {error}'**
+  String settingsSafetyCopyFailed(String error);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored. Previous data saved to {path}'**
+  String settingsRestored(String path);
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'The restore failed and your data was left as it was: {error}'**
+  String settingsRestoreFailedBody(String error);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed'**
+  String get settingsRestoreFailed;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete all your workout data? This action cannot be undone.'**
+  String get settingsClearAllConfirm;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'All data cleared successfully'**
+  String get settingsCleared;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to clear data: {error}'**
+  String settingsClearFailed(String error);
+
+  /// Reminder summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} at {time}'**
+  String settingsReminderAt(String days, String time);
+
+  /// Switch state.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get commonOff;
+
+  /// Reminder time.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get settingsTime;
+
+  /// Reminder days.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get settingsEveryDay;
+
+  /// Colour row.
+  ///
+  /// In en, this message translates to:
+  /// **'{hex} · default'**
+  String settingsColourDefault(String hex);
 }
 
 class _AppLocalizationsDelegate

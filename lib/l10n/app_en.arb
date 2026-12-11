@@ -1930,5 +1930,530 @@
   "restDone": "Rest done!",
   "@restDone": {
     "description": "Header clock label."
+  },
+  "settingsPounds": "Pounds (lbs)",
+  "@settingsPounds": {
+    "description": "Weight unit option."
+  },
+  "settingsWidgetBody": "Add your weekly goal and 12-week grid to the home screen",
+  "@settingsWidgetBody": {
+    "description": "About row subtitle."
+  },
+  "commonAdd": "Add",
+  "@commonAdd": {
+    "description": "Add button."
+  },
+  "settingsArtworkBody": "Anatomical illustrations by Ryan Graves, licensed under CC BY 4.0",
+  "@settingsArtworkBody": {
+    "description": "Required credit."
+  },
+  "settingsTimeYesterday": "Yesterday at {clock}",
+  "@settingsTimeYesterday": {
+    "description": "Backup time.",
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTimeDate": "{date} at {clock}",
+  "@settingsTimeDate": {
+    "description": "Backup time.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupMeasurements": "{count, plural, =1{1 measurement} other{{count} measurements}}",
+  "@settingsBackupMeasurements": {
+    "description": "Restore dialog.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportJson": "Everything (JSON)",
+  "@exportJson": {
+    "description": "Export format."
+  },
+  "exportJsonBody": "every table, the format to keep for a full backup",
+  "@exportJsonBody": {
+    "description": "Export format description."
+  },
+  "exportSets": "Sets (CSV)",
+  "@exportSets": {
+    "description": "Export format."
+  },
+  "exportSetsBody": "one row per logged set",
+  "@exportSetsBody": {
+    "description": "Export format description."
+  },
+  "exportWorkouts": "Workouts (CSV)",
+  "@exportWorkouts": {
+    "description": "Export format."
+  },
+  "exportWorkoutsBody": "one row per completed workout",
+  "@exportWorkoutsBody": {
+    "description": "Export format description."
+  },
+  "exportWeight": "Body weight (CSV)",
+  "@exportWeight": {
+    "description": "Export format."
+  },
+  "exportWeightBody": "one row per weight entry",
+  "@exportWeightBody": {
+    "description": "Export format description."
+  },
+  "exportMeasurements": "Measurements (CSV)",
+  "@exportMeasurements": {
+    "description": "Export format."
+  },
+  "exportMeasurementsBody": "one row per body measurement",
+  "@exportMeasurementsBody": {
+    "description": "Export format description."
+  },
+  "exportPdf": "Workout report (PDF)",
+  "@exportPdf": {
+    "description": "Export format."
+  },
+  "exportPdfBody": "a printable history of your workouts",
+  "@exportPdfBody": {
+    "description": "Export format description."
+  },
+  "settingsProfile": "Profile",
+  "@settingsProfile": {
+    "description": "Settings section."
+  },
+  "settingsName": "Name",
+  "@settingsName": {
+    "description": "Profile name label."
+  },
+  "settingsCurrentWeight": "Current Weight",
+  "@settingsCurrentWeight": {
+    "description": "Profile label."
+  },
+  "commonNotSet": "Not set",
+  "@commonNotSet": {
+    "description": "No value yet."
+  },
+  "settingsUnits": "Units",
+  "@settingsUnits": {
+    "description": "Settings section."
+  },
+  "settingsWeightUnit": "Weight Unit",
+  "@settingsWeightUnit": {
+    "description": "Setting."
+  },
+  "settingsKilograms": "Kilograms (kg)",
+  "@settingsKilograms": {
+    "description": "Weight unit option."
+  },
+  "settingsDefaultBar": "Default bar weight",
+  "@settingsDefaultBar": {
+    "description": "Setting and dialog title."
+  },
+  "settingsDefaultBarBody": "Used by the plate calculator for exercises that don't set their own",
+  "@settingsDefaultBarBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsGoals": "Goals",
+  "@settingsGoals": {
+    "description": "Settings section."
+  },
+  "settingsWeeklyGoal": "Weekly workout goal",
+  "@settingsWeeklyGoal": {
+    "description": "Setting."
+  },
+  "settingsWeeklyGoalBody": "Drives the progress ring on the home screen",
+  "@settingsWeeklyGoalBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsGoalPerWeek": "{goal} / week",
+  "@settingsGoalPerWeek": {
+    "description": "Weekly goal value.",
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTargetWeight": "Target body weight",
+  "@settingsTargetWeight": {
+    "description": "Setting."
+  },
+  "settingsTargetWeightBody": "Tracked on the Body Weight tab and the home screen",
+  "@settingsTargetWeightBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsWorkoutSection": "Workout",
+  "@settingsWorkoutSection": {
+    "description": "Settings section."
+  },
+  "settingsPartials": "Track partial reps",
+  "@settingsPartials": {
+    "description": "Setting."
+  },
+  "settingsPartialsBody": "Shown on the set; not counted in volume, 1RM or records",
+  "@settingsPartialsBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsRpe": "Track effort (RPE)",
+  "@settingsRpe": {
+    "description": "Setting."
+  },
+  "settingsRpeBody": "Rate each set 6–10",
+  "@settingsRpeBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsReminders": "Reminders",
+  "@settingsReminders": {
+    "description": "Settings section."
+  },
+  "settingsWorkoutReminder": "Workout reminder",
+  "@settingsWorkoutReminder": {
+    "description": "Setting."
+  },
+  "settingsWeighInReminder": "Weigh-in reminder",
+  "@settingsWeighInReminder": {
+    "description": "Setting."
+  },
+  "settingsNotificationSound": "Notification sound",
+  "@settingsNotificationSound": {
+    "description": "Setting."
+  },
+  "settingsNotificationSoundBody": "Rest timer chime and reminders. Vibration stays on.",
+  "@settingsNotificationSoundBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsExerciseLibrary": "Exercise Library",
+  "@settingsExerciseLibrary": {
+    "description": "Settings section."
+  },
+  "commonCategories": "Categories",
+  "@commonCategories": {
+    "description": "Exercise categories."
+  },
+  "settingsCategoriesBody": "{count, plural, =1{1 category} other{{count} categories}} · add, rename, recolour or remove",
+  "@settingsCategoriesBody": {
+    "description": "Setting subtitle.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Settings section."
+  },
+  "settingsTheme": "Theme",
+  "@settingsTheme": {
+    "description": "Setting."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Theme option."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Theme option."
+  },
+  "settingsThemeSystem": "System",
+  "@settingsThemeSystem": {
+    "description": "Theme option."
+  },
+  "settingsColours": "Colours",
+  "@settingsColours": {
+    "description": "Settings subsection."
+  },
+  "commonReset": "Reset",
+  "@commonReset": {
+    "description": "Reset to defaults."
+  },
+  "settingsColoursBody": "The accent seeds the whole palette; the highlight is the secondary colour. Light and dark are set separately.",
+  "@settingsColoursBody": {
+    "description": "Colours help."
+  },
+  "settingsAccentLight": "Accent · Light",
+  "@settingsAccentLight": {
+    "description": "Colour setting."
+  },
+  "settingsHighlightLight": "Highlight · Light",
+  "@settingsHighlightLight": {
+    "description": "Colour setting."
+  },
+  "settingsAccentDark": "Accent · Dark",
+  "@settingsAccentDark": {
+    "description": "Colour setting."
+  },
+  "settingsHighlightDark": "Highlight · Dark",
+  "@settingsHighlightDark": {
+    "description": "Colour setting."
+  },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Settings section."
+  },
+  "settingsAppVersion": "App Version",
+  "@settingsAppVersion": {
+    "description": "About row."
+  },
+  "settingsDataStorage": "Data Storage",
+  "@settingsDataStorage": {
+    "description": "About row."
+  },
+  "settingsDataStorageBody": "Local SQLite Database",
+  "@settingsDataStorageBody": {
+    "description": "About row subtitle."
+  },
+  "settingsInfo": "Info",
+  "@settingsInfo": {
+    "description": "Button."
+  },
+  "settingsWidget": "Home screen widget",
+  "@settingsWidget": {
+    "description": "About row."
+  },
+  "settingsArtwork": "Muscle map artwork",
+  "@settingsArtwork": {
+    "description": "About row."
+  },
+  "settingsDataManagement": "Data Management",
+  "@settingsDataManagement": {
+    "description": "Settings section."
+  },
+  "settingsAutoBackup": "Automatic backup",
+  "@settingsAutoBackup": {
+    "description": "Setting."
+  },
+  "settingsAutoBackupBody": "After each workout, to Downloads/PlateLog",
+  "@settingsAutoBackupBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsLastBackup": "Last backup: {time}",
+  "@settingsLastBackup": {
+    "description": "Setting subtitle.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoBackupOff": "Off — only manual exports are written",
+  "@settingsAutoBackupOff": {
+    "description": "Setting subtitle."
+  },
+  "settingsExportData": "Export Data",
+  "@settingsExportData": {
+    "description": "Setting."
+  },
+  "settingsExportDataBody": "Export your workout data",
+  "@settingsExportDataBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsExport": "Export",
+  "@settingsExport": {
+    "description": "Button."
+  },
+  "settingsRestore": "Restore from backup",
+  "@settingsRestore": {
+    "description": "Setting and dialog title."
+  },
+  "settingsRestoreBody": "Replace all data with an \"Everything (JSON)\" export",
+  "@settingsRestoreBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsRestoreButton": "Restore",
+  "@settingsRestoreButton": {
+    "description": "Button."
+  },
+  "settingsClearAll": "Clear All Data",
+  "@settingsClearAll": {
+    "description": "Setting, dialog title and confirm."
+  },
+  "settingsClearAllBody": "Permanently delete all workout data",
+  "@settingsClearAllBody": {
+    "description": "Setting subtitle."
+  },
+  "settingsDataInfoTitle": "Data Storage Info",
+  "@settingsDataInfoTitle": {
+    "description": "Dialog title."
+  },
+  "settingsDataInfoBody": "Your workout data is stored locally on your device using SQLite. This means your data is private and doesn't require an internet connection. However, it's recommended to export your data regularly as a backup.",
+  "@settingsDataInfoBody": {
+    "description": "Dialog body."
+  },
+  "settingsTimeToday": "Today at {clock}",
+  "@settingsTimeToday": {
+    "description": "Backup time.",
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBarWeight": "Bar weight",
+  "@settingsBarWeight": {
+    "description": "Field label."
+  },
+  "settingsBarWeightHelp": "An Olympic bar is 20 kg / 45 lbs",
+  "@settingsBarWeightHelp": {
+    "description": "Field help."
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Save button."
+  },
+  "settingsExportDone": "Export Completed",
+  "@settingsExportDone": {
+    "description": "Dialog title."
+  },
+  "settingsExportedTo": "Exported {what} to:\n{location}",
+  "@settingsExportedTo": {
+    "description": "Export dialog body.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsExportFailed": "Export failed: {error}",
+  "@settingsExportFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsChooseBackup": "Choose a PlateLog backup",
+  "@settingsChooseBackup": {
+    "description": "File picker title."
+  },
+  "settingsReadFailed": "Could not read the file: {error}",
+  "@settingsReadFailed": {
+    "description": "Restore error.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupFrom": "Backup from {time}.",
+  "@settingsBackupFrom": {
+    "description": "Restore dialog.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupSummary": "{workouts, plural, =1{1 workout} other{{workouts} workouts}} · {sets, plural, =1{1 set} other{{sets} sets}} · {weights, plural, =1{1 weight entry} other{{weights} weight entries}}",
+  "@settingsBackupSummary": {
+    "description": "Restore dialog: what the backup holds.",
+    "placeholders": {
+      "workouts": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "int"
+      },
+      "weights": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRestoreWarning": "This replaces everything currently in the app, settings included. A copy of your current data is saved to Downloads/PlateLog first.",
+  "@settingsRestoreWarning": {
+    "description": "Restore dialog."
+  },
+  "settingsSafetyCopyFailed": "Could not save a copy of your current data, so nothing was restored: {error}",
+  "@settingsSafetyCopyFailed": {
+    "description": "Restore error.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestored": "Backup restored. Previous data saved to {path}",
+  "@settingsRestored": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestoreFailedBody": "The restore failed and your data was left as it was: {error}",
+  "@settingsRestoreFailedBody": {
+    "description": "Restore error.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestoreFailed": "Restore failed",
+  "@settingsRestoreFailed": {
+    "description": "Dialog title."
+  },
+  "settingsClearAllConfirm": "Are you sure you want to delete all your workout data? This action cannot be undone.",
+  "@settingsClearAllConfirm": {
+    "description": "Dialog body."
+  },
+  "settingsCleared": "All data cleared successfully",
+  "@settingsCleared": {
+    "description": "Snackbar."
+  },
+  "settingsClearFailed": "Failed to clear data: {error}",
+  "@settingsClearFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsReminderAt": "{days} at {time}",
+  "@settingsReminderAt": {
+    "description": "Reminder summary.",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "commonOff": "Off",
+  "@commonOff": {
+    "description": "Switch state."
+  },
+  "settingsTime": "Time",
+  "@settingsTime": {
+    "description": "Reminder time."
+  },
+  "settingsEveryDay": "Every day",
+  "@settingsEveryDay": {
+    "description": "Reminder days."
+  },
+  "settingsColourDefault": "{hex} · default",
+  "@settingsColourDefault": {
+    "description": "Colour row.",
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
   }
 }

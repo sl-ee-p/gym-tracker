@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../dialogs/target_weight_dialog.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
 import '../models/reminder_schedule.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
@@ -42,6 +43,26 @@ enum _ExportFormat {
   final String label;
   final String extension;
   final String description;
+
+  /// [label] in the app's language.
+  String labelOf(AppLocalizations l10n) => switch (this) {
+        json => l10n.exportJson,
+        csvSets => l10n.exportSets,
+        csvWorkouts => l10n.exportWorkouts,
+        csvWeight => l10n.exportWeight,
+        csvMeasurements => l10n.exportMeasurements,
+        pdf => l10n.exportPdf,
+      };
+
+  /// [description] in the app's language.
+  String descriptionOf(AppLocalizations l10n) => switch (this) {
+        json => l10n.exportJsonBody,
+        csvSets => l10n.exportSetsBody,
+        csvWorkouts => l10n.exportWorkoutsBody,
+        csvWeight => l10n.exportWeightBody,
+        csvMeasurements => l10n.exportMeasurementsBody,
+        pdf => l10n.exportPdfBody,
+      };
 
   /// Distinguishes the CSVs from each other on disk — they used to be a
   /// single "csv" export, so the bare timestamped name is no longer enough.
@@ -89,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(AppLocalizations.of(context).commonSettings),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -102,7 +123,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Profile',
+                    AppLocalizations.of(context).settingsProfile,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -116,8 +137,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: _isEditingName
                             ? TextField(
                                 controller: _nameController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Name',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context).settingsName,
                                   border: OutlineInputBorder(),
                                 ),
                                 autofocus: true,
@@ -129,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Name',
+                                        AppLocalizations.of(context).settingsName,
                                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
@@ -164,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Current Weight',
+                                  AppLocalizations.of(context).settingsCurrentWeight,
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
@@ -172,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 Text(
                                   userProvider.currentWeight != null
                                       ? userProvider.formatWeight(userProvider.currentWeight!)
-                                      : 'Not set',
+                                      : AppLocalizations.of(context).commonNotSet,
                                   style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ],
@@ -197,7 +218,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Units',
+                    AppLocalizations.of(context).settingsUnits,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -207,13 +228,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.straighten),
-                        title: const Text('Weight Unit'),
+                        title: Text(AppLocalizations.of(context).settingsWeightUnit),
                         subtitle: Text(userProvider.weightUnit.toUpperCase()),
                         trailing: DropdownButton<String>(
                           value: userProvider.weightUnit,
-                          items: const [
-                            DropdownMenuItem(value: 'kg', child: Text('Kilograms (kg)')),
-                            DropdownMenuItem(value: 'lbs', child: Text('Pounds (lbs)')),
+                          items: [
+                            DropdownMenuItem(value: 'kg', child: Text(AppLocalizations.of(context).settingsKilograms)),
+                            DropdownMenuItem(value: 'lbs', child: Text(AppLocalizations.of(context).settingsPounds)),
                           ],
                           onChanged: (value) {
                             if (value != null) {
@@ -231,10 +252,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.fitness_center),
-                        title: const Text('Default bar weight'),
-                        subtitle: const Text(
-                          'Used by the plate calculator for exercises that '
-                          "don't set their own",
+                        title: Text(AppLocalizations.of(context).settingsDefaultBar),
+                        subtitle: Text(
+                          AppLocalizations.of(context).settingsDefaultBarBody,
                         ),
                         trailing: Text(
                           formatWeight(userProvider.defaultBarWeightKg,
@@ -260,7 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Goals',
+                    AppLocalizations.of(context).settingsGoals,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -273,12 +293,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.flag_outlined),
-                            title: const Text('Weekly workout goal'),
-                            subtitle: const Text(
-                              'Drives the progress ring on the home screen',
+                            title: Text(AppLocalizations.of(context).settingsWeeklyGoal),
+                            subtitle: Text(
+                              AppLocalizations.of(context).settingsWeeklyGoalBody,
                             ),
                             trailing: Text(
-                              '$goal / week',
+                              AppLocalizations.of(context).settingsGoalPerWeek(goal),
                               style: Theme.of(context).textTheme.titleSmall,
                             ),
                           ),
@@ -297,14 +317,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.monitor_weight_outlined),
-                            title: const Text('Target body weight'),
-                            subtitle: const Text(
-                              'Tracked on the Body Weight tab and the home '
-                              'screen',
+                            title: Text(AppLocalizations.of(context).settingsTargetWeight),
+                            subtitle: Text(
+                              AppLocalizations.of(context).settingsTargetWeightBody,
                             ),
                             trailing: Text(
                               userProvider.targetWeight == null
-                                  ? 'Not set'
+                                  ? AppLocalizations.of(context).commonNotSet
                                   : userProvider
                                       .formatWeight(userProvider.targetWeight!),
                               style: Theme.of(context).textTheme.titleSmall,
@@ -330,7 +349,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Workout',
+                    AppLocalizations.of(context).settingsWorkoutSection,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -343,10 +362,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             secondary: const Icon(Icons.add_circle_outline),
-                            title: const Text('Track partial reps'),
-                            subtitle: const Text(
-                              'Shown on the set; not counted in volume, 1RM '
-                              'or records',
+                            title: Text(AppLocalizations.of(context).settingsPartials),
+                            subtitle: Text(
+                              AppLocalizations.of(context).settingsPartialsBody,
                             ),
                             value: userProvider.partialRepsEnabled,
                             onChanged: userProvider.updatePartialRepsEnabled,
@@ -354,8 +372,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             secondary: const Icon(Icons.speed),
-                            title: const Text('Track effort (RPE)'),
-                            subtitle: const Text('Rate each set 6–10'),
+                            title: Text(AppLocalizations.of(context).settingsRpe),
+                            subtitle: Text(AppLocalizations.of(context).settingsRpeBody),
                             value: userProvider.rpeEnabled,
                             onChanged: userProvider.updateRpeEnabled,
                           ),
@@ -418,7 +436,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Reminders',
+                    AppLocalizations.of(context).settingsReminders,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -429,7 +447,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           _ReminderSetting(
                             icon: Icons.fitness_center,
-                            title: 'Workout reminder',
+                            title: AppLocalizations.of(context).settingsWorkoutReminder,
                             schedule: userProvider.workoutReminder,
                             defaultDays: const {1, 3, 5},
                             onChanged: userProvider.updateWorkoutReminder,
@@ -437,7 +455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const Divider(height: 24),
                           _ReminderSetting(
                             icon: Icons.monitor_weight_outlined,
-                            title: 'Weigh-in reminder',
+                            title: AppLocalizations.of(context).settingsWeighInReminder,
                             schedule: userProvider.weighInReminder,
                             defaultDays: const {1},
                             onChanged: userProvider.updateWeighInReminder,
@@ -446,10 +464,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             secondary: const Icon(Icons.volume_up_outlined),
-                            title: const Text('Notification sound'),
-                            subtitle: const Text(
-                              'Rest timer chime and reminders. Vibration '
-                              'stays on.',
+                            title: Text(AppLocalizations.of(context).settingsNotificationSound),
+                            subtitle: Text(
+                              AppLocalizations.of(context).settingsNotificationSoundBody,
                             ),
                             value: userProvider.notificationSoundEnabled,
                             onChanged:
@@ -474,7 +491,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Exercise Library',
+                    AppLocalizations.of(context).settingsExerciseLibrary,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -484,10 +501,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.category),
-                        title: const Text('Categories'),
+                        title: Text(AppLocalizations.of(context).commonCategories),
                         subtitle: Text(
-                          '$count categor${count == 1 ? 'y' : 'ies'} · '
-                          'add, rename, recolour or remove',
+                          AppLocalizations.of(context).settingsCategoriesBody(count),
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(
@@ -513,7 +529,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Appearance',
+                    AppLocalizations.of(context).settingsAppearance,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -523,22 +539,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.brightness_6),
-                        title: const Text('Theme'),
+                        title: Text(AppLocalizations.of(context).settingsTheme),
                         subtitle: SegmentedButton<ThemeMode>(
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: ThemeMode.light,
-                              label: Text('Light'),
+                              label: Text(AppLocalizations.of(context).settingsThemeLight),
                               icon: Icon(Icons.light_mode),
                             ),
                             ButtonSegment(
                               value: ThemeMode.dark,
-                              label: Text('Dark'),
+                              label: Text(AppLocalizations.of(context).settingsThemeDark),
                               icon: Icon(Icons.dark_mode),
                             ),
                             ButtonSegment(
                               value: ThemeMode.system,
-                              label: Text('System'),
+                              label: Text(AppLocalizations.of(context).settingsThemeSystem),
                               icon: Icon(Icons.brightness_auto),
                             ),
                           ],
@@ -608,7 +624,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  'Colours',
+                                  AppLocalizations.of(context).settingsColours,
                                   style:
                                       Theme.of(context).textTheme.titleSmall,
                                 ),
@@ -616,14 +632,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               if (hasCustomColors)
                                 TextButton(
                                   onPressed: userProvider.resetThemeColors,
-                                  child: const Text('Reset'),
+                                  child: Text(AppLocalizations.of(context).commonReset),
                                 ),
                             ],
                           ),
                           Text(
-                            'The accent seeds the whole palette; the highlight '
-                            'is the secondary colour. Light and dark are set '
-                            'separately.',
+                            AppLocalizations.of(context).settingsColoursBody,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context)
@@ -633,28 +647,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: 8),
                           _ColorSettingTile(
-                            label: 'Accent · Light',
+                            label: AppLocalizations.of(context).settingsAccentLight,
                             value: userProvider.accentColorLight,
                             fallback: AppTheme.defaultAccent,
                             onPicked: (color) => userProvider
                                 .updateThemeColors(accentLight: color.toARGB32()),
                           ),
                           _ColorSettingTile(
-                            label: 'Highlight · Light',
+                            label: AppLocalizations.of(context).settingsHighlightLight,
                             value: userProvider.highlightColorLight,
                             fallback: AppTheme.defaultHighlightLight,
                             onPicked: (color) => userProvider
                                 .updateThemeColors(highlightLight: color.toARGB32()),
                           ),
                           _ColorSettingTile(
-                            label: 'Accent · Dark',
+                            label: AppLocalizations.of(context).settingsAccentDark,
                             value: userProvider.accentColorDark,
                             fallback: AppTheme.defaultAccent,
                             onPicked: (color) => userProvider
                                 .updateThemeColors(accentDark: color.toARGB32()),
                           ),
                           _ColorSettingTile(
-                            label: 'Highlight · Dark',
+                            label: AppLocalizations.of(context).settingsHighlightDark,
                             value: userProvider.highlightColorDark,
                             fallback: AppTheme.defaultHighlightDark,
                             onPicked: (color) => userProvider
@@ -679,26 +693,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'About',
+                    AppLocalizations.of(context).settingsAbout,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
                   
-                  const ListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.info),
-                    title: Text('App Version'),
-                    subtitle: Text('1.0.0'),
+                    leading: const Icon(Icons.info),
+                    title: Text(AppLocalizations.of(context).settingsAppVersion),
+                    subtitle: const Text('1.0.0'),
                   ),
                   
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.storage),
-                    title: const Text('Data Storage'),
-                    subtitle: const Text('Local SQLite Database'),
+                    title: Text(AppLocalizations.of(context).settingsDataStorage),
+                    subtitle: Text(AppLocalizations.of(context).settingsDataStorageBody),
                     trailing: TextButton(
                       onPressed: _showDataInfo,
-                      child: const Text('Info'),
+                      child: Text(AppLocalizations.of(context).settingsInfo),
                     ),
                   ),
 
@@ -713,17 +727,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     future: _pinSupported,
                     builder: (context, snapshot) {
                       if (snapshot.data != true) return const SizedBox.shrink();
-                      return const ListTile(
+                      return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(Icons.widgets_outlined),
-                        title: Text('Home screen widget'),
+                        leading: const Icon(Icons.widgets_outlined),
+                        title: Text(AppLocalizations.of(context).settingsWidget),
                         subtitle: Text(
-                          'Add your weekly goal and 12-week grid to the '
-                          'home screen',
+                          AppLocalizations.of(context).settingsWidgetBody,
                         ),
                         trailing: TextButton(
                           onPressed: HomeWidgetService.requestPin,
-                          child: Text('Add'),
+                          child: Text(AppLocalizations.of(context).commonAdd),
                         ),
                       );
                     },
@@ -732,13 +745,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   // Required, not decorative: the muscle-map artwork is
                   // CC BY 4.0, whose terms oblige the app to credit its
                   // author. See the flutter_body_atlas entry in pubspec.yaml.
-                  const ListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.accessibility_new),
-                    title: Text('Muscle map artwork'),
+                    leading: const Icon(Icons.accessibility_new),
+                    title: Text(AppLocalizations.of(context).settingsArtwork),
                     subtitle: Text(
-                      'Anatomical illustrations by Ryan Graves, licensed '
-                      'under CC BY 4.0',
+                      AppLocalizations.of(context).settingsArtworkBody,
                     ),
                   ),
                 ],
@@ -756,7 +768,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Data Management',
+                    AppLocalizations.of(context).settingsDataManagement,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -767,13 +779,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       return SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         secondary: const Icon(Icons.backup_outlined),
-                        title: const Text('Automatic backup'),
+                        title: Text(AppLocalizations.of(context).settingsAutoBackup),
                         subtitle: Text(
                           userProvider.autoBackupEnabled
                               ? (lastBackup == null
-                                  ? 'After each workout, to Downloads/PlateLog'
-                                  : 'Last backup: ${_formatBackupTime(lastBackup)}')
-                              : 'Off — only manual exports are written',
+                                  ? AppLocalizations.of(context).settingsAutoBackupBody
+                                  : AppLocalizations.of(context).settingsLastBackup(_formatBackupTime(lastBackup)))
+                              : AppLocalizations.of(context).settingsAutoBackupOff,
                         ),
                         value: userProvider.autoBackupEnabled,
                         onChanged: userProvider.updateAutoBackupEnabled,
@@ -784,14 +796,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.upload_file),
-                    title: const Text('Export Data'),
-                    subtitle: const Text('Export your workout data'),
+                    title: Text(AppLocalizations.of(context).settingsExportData),
+                    subtitle: Text(AppLocalizations.of(context).settingsExportDataBody),
                     trailing: AppOverflowMenu(
                       enabled: !_isDataActionInProgress,
                       items: [
                         for (final format in _ExportFormat.values)
                           AppMenuItem(
-                            label: format.label,
+                            label: format.labelOf(AppLocalizations.of(context)),
                             icon: switch (format) {
                               _ExportFormat.json => Icons.data_object,
                               _ExportFormat.pdf => Icons.picture_as_pdf_outlined,
@@ -800,21 +812,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onSelected: () => _exportData(format),
                           ),
                       ],
-                      child: const Text('Export'),
+                      child: Text(AppLocalizations.of(context).settingsExport),
                     ),
                   ),
 
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.settings_backup_restore),
-                    title: const Text('Restore from backup'),
-                    subtitle: const Text(
-                      'Replace all data with an "Everything (JSON)" export',
+                    title: Text(AppLocalizations.of(context).settingsRestore),
+                    subtitle: Text(
+                      AppLocalizations.of(context).settingsRestoreBody,
                     ),
                     trailing: TextButton(
                       onPressed:
                           _isDataActionInProgress ? null : _restoreFromBackup,
-                      child: const Text('Restore'),
+                      child: Text(AppLocalizations.of(context).settingsRestoreButton),
                     ),
                   ),
 
@@ -825,18 +837,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       color: Theme.of(context).colorScheme.error,
                     ),
                     title: Text(
-                      'Clear All Data',
+                      AppLocalizations.of(context).settingsClearAll,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
-                    subtitle: const Text('Permanently delete all workout data'),
+                    subtitle: Text(AppLocalizations.of(context).settingsClearAllBody),
                     trailing: TextButton(
                       onPressed: _isDataActionInProgress ? null : _clearAllData,
                       style: TextButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.error,
                       ),
-                      child: const Text('Clear'),
+                      child: Text(AppLocalizations.of(context).commonClear),
                     ),
                   ),
                 ],
@@ -868,16 +880,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Data Storage Info'),
-        content: const Text(
-          'Your workout data is stored locally on your device using SQLite. '
-          'This means your data is private and doesn\'t require an internet connection. '
-          'However, it\'s recommended to export your data regularly as a backup.',
+        title: Text(AppLocalizations.of(context).settingsDataInfoTitle),
+        content: Text(
+          AppLocalizations.of(context).settingsDataInfoBody,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: Text(AppLocalizations.of(context).commonOk),
           ),
         ],
       ),
@@ -889,9 +899,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final days = daysBetween(time, DateTime.now());
     final clock =
         '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-    if (days == 0) return 'Today at $clock';
-    if (days == 1) return 'Yesterday at $clock';
-    return '${time.day}/${time.month}/${time.year} at $clock';
+    if (days == 0) return AppLocalizations.of(context).settingsTimeToday(clock);
+    if (days == 1) return AppLocalizations.of(context).settingsTimeYesterday(clock);
+    return AppLocalizations.of(context).settingsTimeDate(L10nFormat.date(time), clock);
   }
 
   /// Prompts for the fallback bar weight used by the plate calculator when an
@@ -906,29 +916,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final result = await showDialog<double>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Default bar weight'),
+        title: Text(AppLocalizations.of(context).settingsDefaultBar),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: const [DecimalWeightInputFormatter()],
           decoration: InputDecoration(
-            labelText: 'Bar weight',
+            labelText: AppLocalizations.of(context).settingsBarWeight,
             suffixText: unit,
-            helperText: 'An Olympic bar is 20 kg / 45 lbs',
+            helperText: AppLocalizations.of(context).settingsBarWeightHelp,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () {
               final kg = parseWeightToKg(controller.text, unit: unit);
               Navigator.of(context).pop(kg != null && kg > 0 ? kg : null);
             },
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).commonSave),
           ),
         ],
       ),
@@ -989,14 +999,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Export Completed'),
+          title: Text(AppLocalizations.of(context).settingsExportDone),
           content: SelectableText(
-            'Exported ${format.description} to:\n$exportLocationDescription',
+            AppLocalizations.of(context).settingsExportedTo(format.descriptionOf(AppLocalizations.of(context)), exportLocationDescription),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
+              child: Text(AppLocalizations.of(context).commonOk),
             ),
           ],
         ),
@@ -1004,7 +1014,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).settingsExportFailed('$e'))),
       );
     } finally {
       if (mounted) {
@@ -1057,7 +1067,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ({Map<String, dynamic> backup, BackupSummary summary}) picked;
     try {
       final file = await FilePicker.pickFile(
-        dialogTitle: 'Choose a PlateLog backup',
+        dialogTitle: AppLocalizations.of(context).settingsChooseBackup,
         // Any, not custom ['json']: several Android file providers label a
         // .json in Downloads as a generic binary and grey it out. The
         // contents are validated below instead.
@@ -1071,7 +1081,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     } catch (e) {
       if (!mounted) return;
-      await _showRestoreError('Could not read the file: $e');
+      await _showRestoreError(AppLocalizations.of(context).settingsReadFailed('$e'));
       return;
     }
     if (!mounted) return;
@@ -1081,35 +1091,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore from backup'),
+        title: Text(AppLocalizations.of(context).settingsRestore),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (exportedAt != null)
-              Text('Backup from ${_formatBackupTime(exportedAt)}.'),
+              Text(AppLocalizations.of(context).settingsBackupFrom(_formatBackupTime(exportedAt))),
             const SizedBox(height: 8),
             Text(
-              '${summary.workouts} workouts · ${summary.sets} sets · '
-              '${summary.weightEntries} weight entries'
-              '${summary.measurements > 0 ? ' · ${summary.measurements} measurements' : ''}',
+              [
+                AppLocalizations.of(context).settingsBackupSummary(summary.workouts, summary.sets, summary.weightEntries),
+                if (summary.measurements > 0)
+                  AppLocalizations.of(context).settingsBackupMeasurements(summary.measurements),
+              ].join(' · '),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'This replaces everything currently in the app, settings '
-              'included. A copy of your current data is saved to '
-              'Downloads/PlateLog first.',
+            Text(
+              AppLocalizations.of(context).settingsRestoreWarning,
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Restore'),
+            child: Text(AppLocalizations.of(context).settingsRestoreButton),
           ),
         ],
       ),
@@ -1124,8 +1134,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       } catch (e) {
         if (!mounted) return;
         await _showRestoreError(
-            'Could not save a copy of your current data, so nothing was '
-            'restored: $e');
+            AppLocalizations.of(context).settingsSafetyCopyFailed('$e'));
         return;
       }
 
@@ -1136,14 +1145,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Backup restored. Previous data saved to $safetyCopy'),
+          content: Text(AppLocalizations.of(context).settingsRestored(safetyCopy)),
           duration: const Duration(seconds: 6),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       await _showRestoreError(
-          'The restore failed and your data was left as it was: $e');
+          AppLocalizations.of(context).settingsRestoreFailedBody('$e'));
     } finally {
       if (mounted) setState(() => _isDataActionInProgress = false);
     }
@@ -1153,12 +1162,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore failed'),
+        title: Text(AppLocalizations.of(context).settingsRestoreFailed),
         content: Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: Text(AppLocalizations.of(context).commonOk),
           ),
         ],
       ),
@@ -1169,15 +1178,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear All Data'),
-        content: const Text(
-          'Are you sure you want to delete all your workout data? '
-          'This action cannot be undone.',
+        title: Text(AppLocalizations.of(context).settingsClearAll),
+        content: Text(
+          AppLocalizations.of(context).settingsClearAllConfirm,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -1185,7 +1193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Clear All Data'),
+            child: Text(AppLocalizations.of(context).settingsClearAll),
           ),
         ],
       ),
@@ -1207,12 +1215,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All data cleared successfully')),
+        SnackBar(content: Text(AppLocalizations.of(context).settingsCleared)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to clear data: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).settingsClearFailed('$e'))),
       );
     } finally {
       if (mounted) {
@@ -1244,8 +1252,6 @@ class _ReminderSetting extends StatelessWidget {
   final Set<int> defaultDays;
   final Future<void> Function(ReminderSchedule) onChanged;
 
-  static const _dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
     final enabled = schedule.isEnabled;
@@ -1257,9 +1263,8 @@ class _ReminderSetting extends StatelessWidget {
           secondary: Icon(icon),
           title: Text(title),
           subtitle: Text(enabled
-              ? '${_describeDays(schedule.days)} at '
-                  '${formatMinutesOfDay(schedule.minutesOfDay)}'
-              : 'Off'),
+              ? AppLocalizations.of(context).settingsReminderAt(_describeDays(context, schedule.days), formatMinutesOfDay(schedule.minutesOfDay))
+              : AppLocalizations.of(context).commonOff),
           value: enabled,
           onChanged: (on) => onChanged(ReminderSchedule(
             days: on ? defaultDays : const {},
@@ -1272,7 +1277,7 @@ class _ReminderSetting extends StatelessWidget {
             children: [
               for (var day = DateTime.monday; day <= DateTime.sunday; day++)
                 FilterChip(
-                  label: Text(_dayLetters[day - 1]),
+                  label: Text(L10nFormat.weekdayNarrow(day)),
                   showCheckmark: false,
                   selected: schedule.days.contains(day),
                   onSelected: (selected) {
@@ -1287,7 +1292,7 @@ class _ReminderSetting extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.schedule),
-            title: const Text('Time'),
+            title: Text(AppLocalizations.of(context).settingsTime),
             trailing: Text(
               formatMinutesOfDay(schedule.minutesOfDay),
               style: Theme.of(context).textTheme.titleSmall,
@@ -1310,10 +1315,9 @@ class _ReminderSetting extends StatelessWidget {
     );
   }
 
-  static String _describeDays(Set<int> days) {
-    if (days.length == 7) return 'Every day';
-    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return (days.toList()..sort()).map((d) => names[d - 1]).join(', ');
+  static String _describeDays(BuildContext context, Set<int> days) {
+    if (days.length == 7) return AppLocalizations.of(context).settingsEveryDay;
+    return (days.toList()..sort()).map(L10nFormat.weekdayShort).join(', ');
   }
 }
 
@@ -1353,7 +1357,7 @@ class _ColorSettingTile extends StatelessWidget {
       ),
       title: Text(label),
       subtitle: Text(
-        isDefault ? '${formatHexColor(color)} · default' : formatHexColor(color),
+        isDefault ? AppLocalizations.of(context).settingsColourDefault(formatHexColor(color)) : formatHexColor(color),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
