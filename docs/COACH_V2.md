@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N3 done** (1.4.0+22, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N4. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N4 done** (1.4.0+23, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N5. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -202,6 +202,11 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
   - Tests: 11 planner tests, 1 repository test, 8 widget tests (incl. Italian); full suite 571 green.
   - Checked on the a16 emulator (the owner's choice; phone unavailable) with the 10 Dec backup, EN and IT: pick, board order, row → Exercise details, Start workout → workout row target (then the test workout was cancelled), Continue workout, Log weight, coach-off state. The device pass found that the owner's workouts carry no name, which led to the exercise-overlap rule, and that a FAB on Body Weight covered the latest entry, so it became a button above the content.
 
+- **N4 (2026-12-11, 1.4.0+23):** the weekly review (`docs/COACH.md` § 12). `lib/coach/weekly_review.dart` holds the rules: the usual from trained weeks only, paced nudges, merging, the cap, dismissals. The card is `lib/widgets/coach/weekly_review_card.dart`; `coach_today.dart` computes the pick and the review once for both cards. Dismissals are in SharedPreferences (`CoachReviewStore`; new dependency `shared_preferences: ^2.5.6`, the same constraint as `feature/pro-unlock`). The next-workout score now weighs the volume gap. 25 EN + IT strings.
+  - **As built, against B2:** the group nudge **repeats the owner's own last workout** for that group instead of opening the template editor with an exercise appended. The editor can only create templates, not edit them, and the owner works from repeated workouts (85 of 86 unnamed, one template).
+  - Tests: 12 rule tests, 5 widget tests (incl. Italian), 1 store test, 1 service test; full suite 590 green. A replay of the owner's backup (1 Oct–11 Dec) nudges on 17 of 72 days, all but 3 of them in break weeks.
+  - Checked on the a16 emulator (owner's choice) with the 10 Dec backup, EN + IT. Friday 11 Dec shows "Chest is behind this week, 0 of your usual 9 sets so far, Also behind: Triceps, Shoulders → Repeat the Nov 30 workout" and the Low Row deload nudge. Repeat started the 30 Nov push day (then cancelled); Continue workout labels while a workout runs; Open Low Row; Show all. Hide survives a restart. Two fixes came from the device: hiding a merged nudge brought back its next group, and "Show all" was indented.
+
 ## Open questions (defaults applied, tell me to change)
 1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).
 2. Exercise names stay English in Italian; only UI labels are translated.
@@ -212,3 +217,5 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
 7. **Next-session signals (A3 last bullet, A5):** not applied. "Had to go lighter" as an implicit "too hard" would fire on routine back-off sets (50 times in 3 months, mostly Delts Machine, Hammer/Bayesian/Preacher curls), and the next session usually repeats the weight, so it would mostly make the coach timid. "Easy RPE on a hit target" never fires for the owner. Default: leave both out.
 8. **"Planned sets done" without a back-off offer:** templates have no set count, so the advice simply continues for an optional extra set. Default: as built.
 9. **N3, one template:** the owner has a single template (Pull Revised), so the next-workout card always picks it, even the day after a pull session ("Last done yesterday"). Saving the other days (push, legs) as templates makes the pick rotate. Default: no change in code; the card stays honest about when it was last done.
+10. **N4, week start:** the review's week runs Monday to Sunday in every language, matching the Home ring's "Resets Monday", rather than following the locale's first day (Sunday for US English). Default: Monday everywhere.
+11. **N4, the group nudge's action** repeats a past workout instead of appending an exercise to a template (see the N4 log). Default: as built. Template editing is a possible extra.

@@ -409,6 +409,12 @@ class _GroupsState extends State<_Groups> {
           ),
         if (groups.length > _collapsed)
           TextButton(
+            // Flush with the rows above rather than indented by the
+            // button's own padding.
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              alignment: Alignment.centerLeft,
+            ),
             onPressed: () => setState(() => _expanded = !_expanded),
             child: Text(
               _expanded ? l10n.coachReviewShowLess : l10n.coachReviewShowAll,

@@ -186,6 +186,20 @@ The Coach tab replaced Weight in the bottom bar (`COACH_V2.md` B0). Nothing deep
 - **Lift board:** every exercise the coach supports that has a working set in the window. Order (`TodayPlanner.boardRank`): deload due, deloading, stalled, back from a break (a `welcomeBack` reason), progressing, holding, baseline; then the most recently trained first. No-data and unsupported lifts are left out. Each row shows the status chip ("Deload due" and "Back from a break" are board-only labels), the session target, and the 4-week change of the e1RM. Tapping a row opens Exercise details.
 - **States:** same-shape placeholders while the sessions or a report load; "No templates yet" with a link to Templates; with the coach off the tab stays and shows "Coach is off" with a button to Settings.
 
+### 12. The weekly review (coach v2, N4)
+A card on the Coach tab between the next workout and the lift board. Computed on demand by `WeeklyReviewer.review` (`lib/coach/weekly_review.dart`) from the same 56-day window, plus the "New best" sets of that window (`WorkoutRepository.getPersonalRecordsSince`). The only stored state is the dismissals.
+- **Week:** Monday to Sunday, like the Home ring ("Resets Monday"); `firstWeekday` is a parameter. Today counts as elapsed, so on Friday 5 of 7 days are gone and 3 are left. Dates follow the locale ("Week of Dec 7" / "Settimana del 7 dic").
+- **Usual:** the mean over the previous 4 weeks **that had at least one workout**, so a break week doesn't lower it. Fewer than 2 such weeks: no usual, no nudges, a short explanation instead.
+- **Sets per muscle group:** every working set counts fully for each group its exercise lists, as the Analytics tab counts them. Untagged exercises count as workouts only. Rows run from the most usual group down; 6 are shown until "Show all". The 10–20 sets a week guideline is a hint line, never a rule.
+- **Tiles:** workouts (with "usually n"), new bests this week (up to 3 listed), stalled lifts (reports that say stalled).
+- **Suggestions** (at most 3, most severe first; severity = how far behind, as a share of the usual):
+  - *A group behind its pace:* usual ≥ 4 sets, and this week's sets below `usual × elapsed/7` by more than 3 sets or 40% of the usual, whichever is larger. Action: **repeat the most recent workout that trained the group properly** (at least half of the most the group got in any one workout of the window), via `WorkoutProvider.duplicateWorkout`. Groups the same workout trains fold into one nudge ("Also behind: Triceps, Shoulders"). At most 2 such nudges.
+  - *Fewer workouts than usual:* usual ≥ 2, and this week's count below `usual × elapsed/7` by more than 1. Only when no group nudge fired, since that one already says "train". Action: start the next-workout pick's template, or repeat the latest workout without templates.
+  - *Deload due:* the lifts whose report recommends a deload; the nudge names the one stalled longest, and opens it.
+- **Never nag:** the replay of the owner's history (1 Oct–11 Dec) nudges on 17 of 72 days. Steady 4-a-week weeks get none except three days in early October; the nudges come in the break weeks (17–22 Nov, 2–11 Dec). The tap targets are the owner's own workouts, since 85 of 86 have no name.
+- **Hide until next week:** stored in SharedPreferences (`CoachReviewStore`, key `coach_review_dismissed`, entries `<week start>|<key>`; other weeks are dropped on the next write). It is per-device UI state, so it never travels in a backup. Hiding a merged group nudge hides every group in it, so the same advice doesn't come straight back under the next group's name (found on the emulator). Hiding a group nudge doesn't bring back the workouts nudge.
+- **The next-workout pick** (§ 11) also weighs the gap: + 3 days × the mean of its groups' `volumeGaps` (0 on pace, 1 nothing yet).
+
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
   - **Header:** "Coach", with a status chip: Progressing / Holding / Stalled / Deload.

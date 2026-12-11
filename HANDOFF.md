@@ -35,13 +35,24 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
   - 23 EN + IT strings. Tests: 20 new; full suite 571 green; `flutter analyze` shows only the 8 earlier infos.
   - **Device pass on the a16 emulator** (owner's choice, phone unavailable), EN + IT, with the 10 Dec backup. Screenshots are in `~/scratch/coach-v2/n3/` (ui.py, shot.sh and find.sh are there too, pointed at emulator-5554).
 
+- **N4 (2026-12-11, 1.4.0+23):** the weekly review card on the Coach tab.
+  - **Contents:** workouts against the usual, new bests, stalled lifts, sets per muscle group against the usual (the 10–20 guideline is a hint), and up to 3 nudges with one action and "Hide until next week".
+  - **Where it lives:** rules in `docs/COACH.md` § 12, pure code in `lib/coach/weekly_review.dart`, the card in `lib/widgets/coach/weekly_review_card.dart`, shared wiring in `coach_today.dart`.
+  - **Group nudge:** repeats your last workout that trained the group, not the template editor of B2 (COACH_V2 open question 11).
+  - **New dependency:** `shared_preferences` (the same constraint as feature/pro-unlock) for dismissals.
+  - **Checks:** 19 new tests; full suite 590 green; analyze shows only the 8 earlier infos. Replaying your backup gives nudges on 17 of 72 days, mostly in break weeks.
+  - **Emulator pass**, EN + IT: screenshots in `~/scratch/coach-v2/n4/`. Two fixes came from it: hiding a merged nudge now hides all its groups, and "Show all" is aligned.
+
 ## Not verified
+- N4 on the real phone (emulator only). The "sessions behind" nudge, a new-best line and the no-history state on a device (widget tests only: today's data shows a group nudge instead).
 - N3 on the real phone (emulator only). Dark theme of the Coach tab (emulator ran light).
 - The Coach tab's "no templates" and loading states on a device (widget tests only).
 - Light theme on the device (checked dark only).
 - A plate-loaded or lb exercise on the device (covered by unit tests only).
 
 ## Seen, not changed
+- N4: muscle-group names in the review stay English in Italian (stored data; N7 adds the label lookup).
+- N4: Home's ring says "1 of 4 workouts" (the weekly goal) while the review says "usually 3" (the lifter's own average): different numbers on purpose.
 - N3: the owner has one template, so the next-workout card always picks Pull Revised (COACH_V2 open question 9).
 - N3: weights show a decimal point in Italian ("92.5 kg"): the decimal comma is N7's.
 - N3: in this emulator data, "Back from a break" shows on lifts not trained for a few weeks (Lat Pulley, Abduction). That is the v1 `welcomeBack` rule, unchanged.
@@ -56,7 +67,7 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 ## Data
 - The owner's latest backup is at `~/scratch/coach-v2/backup-2026-12-10.json` (personal data, never in the repo).
 - The debug phone (192.168.0.13) holds that backup restored, debug 1.3.0+21, language Italiano, and an unfinished test workout (Chest Press 95 × 5 @10, 92.5 × 6 @9.5). Discard it before using the phone's data for anything.
-- The a16 emulator holds the 10 Dec backup with debug 1.4.0+22, language System, coach on, no workout in progress (the N3 test workout was cancelled).
+- The a16 emulator holds the 10 Dec backup with debug 1.4.0+23, language System, coach on, and no workout in progress (the N3 and N4 test workouts were cancelled). The Chest/Triceps/Shoulders nudge is hidden for the week of 7 Dec; to see it again, `adb shell run-as com.slp.platelog rm shared_prefs/FlutterSharedPreferences.xml` (the file holds only that key).
 
 ## Next
-- **N4** (effort **high**): weekly review and its suggestions. See `docs/COACH_V2.md` B2. The weekly volume gap also joins the next-workout score (§ 11).
+- **N5** (effort **high**): deload planner (cross-lift), banner, calendar strip. See `docs/COACH_V2.md` B3.
