@@ -186,6 +186,12 @@ void main() {
       day0.add(const Duration(days: 5)),
     );
     expect(records.map((r) => (r['weight'], r['reps'])), [(85.0, 8)]);
+
+    final week = await CoachService(repository: repo)
+        .recentRecords(now: day0.add(const Duration(days: 20)));
+    // The first set ever has nothing to beat, so it isn't a "New best".
+    expect(week.map((r) => (r.weightKg, r.reps)), [(85.0, 8)]);
+    expect(week.single.date, day0.add(const Duration(days: 10)));
   });
 
   test('exposuresFromRows groups by workout and drops warm-ups', () {

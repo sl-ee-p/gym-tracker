@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import '../coach/coach_models.dart';
 import '../coach/today_plan.dart';
+import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
+import '../services/coach_review_store.dart';
 import '../services/coach_service.dart';
 
 /// Caches one [CoachReport] (with its history) per exercise and holds the coach's in-memory
@@ -14,9 +16,12 @@ import '../services/coach_service.dart';
 /// provider in main.dart). A stale report keeps being shown while the fresh
 /// one loads, so the card never flashes back to its loading state.
 class CoachProvider extends ChangeNotifier {
-  CoachProvider({CoachService? service}) : _service = service ?? CoachService();
+  CoachProvider({CoachService? service, CoachReviewStore? reviewStore})
+    : _service = service ?? CoachService(),
+      _reviewStore = reviewStore ?? CoachReviewStore();
 
   final CoachService _service;
+  final CoachReviewStore _reviewStore;
   final Map<String, CoachAnalysis> _analyses = {};
   final Map<String, int> _loadedGeneration = {};
   final Set<String> _loading = {};
@@ -27,6 +32,9 @@ class CoachProvider extends ChangeNotifier {
   bool _enabled = true;
   bool _disposed = false;
   List<TrainedSession>? _sessions;
+  List<WeekRecord>? _records;
+  DateTime? _dismissedWeek;
+  Set<String>? _dismissedKeys;
   int? _sessionsGeneration;
   bool _sessionsLoading = false;
 
@@ -121,9 +129,13 @@ class CoachProvider extends ChangeNotifier {
       final generation = _generation;
       scheduleMicrotask(() async {
         try {
-          final sessions = await _service.recentSessions();
+          final (sessions, records) = await (
+            _service.recentSessions(),
+            _service.recentRecords(),
+          ).wait;
           if (_disposed) return;
           _sessions = sessions;
+          _records = records;
           _sessionsGeneration = generation;
           notifyListeners();
         } catch (e) {
@@ -134,6 +146,46 @@ class CoachProvider extends ChangeNotifier {
       });
     }
     return _sessions;
+  }
+
+  /// "New best" sets of the same window, loaded with [recentSessions]
+  /// (call that first); null until then.
+  List<WeekRecord>? recentRecords() => _enabled ? _records : null;
+
+  /// The weekly-review suggestion keys dismissed in the week starting
+  /// [weekStart], or null while they load.
+  Set<String>? reviewDismissed(DateTime weekStart) {
+    if (_dismissedWeek != weekStart) {
+      _dismissedWeek = weekStart;
+      _dismissedKeys = null;
+      scheduleMicrotask(() async {
+        try {
+          final keys = await _reviewStore.dismissed(weekStart);
+          if (_disposed || _dismissedWeek != weekStart) return;
+          _dismissedKeys = {...keys, ...?_dismissedKeys};
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Coach: could not read dismissed suggestions: $e');
+          if (_disposed || _dismissedWeek != weekStart) return;
+          _dismissedKeys ??= {};
+          notifyListeners();
+        }
+      });
+    }
+    return _dismissedKeys;
+  }
+
+  /// Hides a weekly-review suggestion for the rest of the week.
+  Future<void> dismissSuggestion(DateTime weekStart, String key) async {
+    if (_dismissedWeek == weekStart) {
+      _dismissedKeys = {...?_dismissedKeys, key};
+      notifyListeners();
+    }
+    try {
+      await _reviewStore.dismiss(weekStart, key);
+    } catch (e) {
+      debugPrint('Coach: could not save a dismissed suggestion: $e');
+    }
   }
 
   Future<void> _load(String key, Exercise exercise) async {

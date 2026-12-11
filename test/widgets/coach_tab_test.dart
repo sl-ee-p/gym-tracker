@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/today_plan.dart';
+import 'package:gym_app/coach/weekly_review.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/workout_template.dart';
@@ -36,6 +37,9 @@ class _FakeService extends CoachService {
 
   @override
   Future<List<TrainedSession>> recentSessions({DateTime? now}) => sessions;
+
+  @override
+  Future<List<WeekRecord>> recentRecords({DateTime? now}) async => const [];
 }
 
 class _Workouts extends WorkoutProvider {

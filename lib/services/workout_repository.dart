@@ -554,7 +554,8 @@ class WorkoutRepository {
     DateTime start,
   ) async {
     return await _dbHelper.rawQuery('''
-      SELECT es.exerciseId, e.name as exerciseName, es.weight, es.reps
+      SELECT ws.date, es.exerciseId, e.name as exerciseName, es.weight,
+        es.reps
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id

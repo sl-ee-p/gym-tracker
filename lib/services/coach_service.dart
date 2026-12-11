@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../coach/coach_models.dart';
 import '../coach/progression_engine.dart';
 import '../coach/today_plan.dart';
+import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
 import 'workout_repository.dart';
 
@@ -82,11 +83,26 @@ class CoachService {
   }
 
   /// Completed workouts of the last [todayWindowDays] days, for the Today hub.
-  Future<List<TrainedSession>> recentSessions({DateTime? now}) {
+  Future<List<TrainedSession>> recentSessions({DateTime? now}) =>
+      _repository.getTrainedSessionsSince(_windowStart(now));
+
+  /// "New best" sets of the same window, for the weekly review.
+  Future<List<WeekRecord>> recentRecords({DateTime? now}) async => [
+    for (final row in await _repository.getPersonalRecordsSince(
+      _windowStart(now),
+    ))
+      WeekRecord(
+        date: DateTime.parse(row['date'] as String),
+        exerciseId: (row['exerciseId'] as num).toInt(),
+        exerciseName: row['exerciseName'] as String?,
+        weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
+        reps: (row['reps'] as num?)?.toInt() ?? 0,
+      ),
+  ];
+
+  static DateTime _windowStart(DateTime? now) {
     final today = now ?? DateTime.now();
-    return _repository.getTrainedSessionsSince(
-      DateTime(today.year, today.month, today.day - todayWindowDays),
-    );
+    return DateTime(today.year, today.month, today.day - todayWindowDays);
   }
 
   /// Half of what the lifter's ratings on other exercises would make the
