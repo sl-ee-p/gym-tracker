@@ -43,7 +43,15 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
   - **Checks:** 19 new tests; full suite 590 green; analyze shows only the 8 earlier infos. Replaying your backup gives nudges on 17 of 72 days, mostly in break weeks.
   - **Emulator pass**, EN + IT: screenshots in `~/scratch/coach-v2/n4/`. Two fixes came from it: hiding a merged nudge now hides all its groups, and "Show all" is aligned.
 
+- **N5 (2026-12-11, 1.4.0+24):** deload weeks across lifts.
+  - **Rules:** recommend a week when 3 of the 6 main lifts (most trained in 56 days) are stalled; never during a week or within 28 days after one. During the week every suggestion is the v1 deload; afterwards stalled lifts restart a step lower, the others resume. Past weeks are detected from the history (3+ lifts light in a calendar week, ≥ 40% of those trained; ramps back after a break don't count). Details in `docs/COACH.md` § 13; code in `lib/coach/deload_week.dart`, `analyze(deloadWeeks:)`, `lib/widgets/coach/deload_planner.dart`.
+  - **UI:** a banner on the Today hub (Start deload week / Not now); while a week runs, a calendar strip to the resume day and End deload week (confirm dialog). The workout row shows "Coach · deload". The weekly review stays quiet during the week.
+  - **As built, against B3:** a started week is stored in SharedPreferences (per-device, kept 180 days), not derived; detection covers a restored backup (COACH_V2 open question 12). No schema change.
+  - **Checks:** 23 new tests; full suite 613 green; analyze shows only the 8 earlier infos. Session backtest reports byte-identical on all three baselines.
+  - **Emulator pass**, EN + IT: screenshots in `~/scratch/coach-v2/n5/`. One fix came from it: a lift ending its own deload mid-week showed its normal target.
+
 ## Not verified
+- N5 on the real phone (emulator only; the phone wasn't reachable over adb). The "Start deload week" recommendation banner on a device: the owner's data has fewer than 3 main lifts stalled, so only widget tests cover it (the running week was started through SharedPreferences on the emulator). The "Deload week done. Back to …" reason after a week ends (unit tests only).
 - N4 on the real phone (emulator only). The "sessions behind" nudge, a new-best line and the no-history state on a device (widget tests only: today's data shows a group nudge instead).
 - N3 on the real phone (emulator only). Dark theme of the Coach tab (emulator ran light).
 - The Coach tab's "no templates" and loading states on a device (widget tests only).
@@ -67,7 +75,9 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 ## Data
 - The owner's latest backup is at `~/scratch/coach-v2/backup-2026-12-10.json` (personal data, never in the repo).
 - The debug phone (192.168.0.13) holds that backup restored, debug 1.3.0+21, language Italiano, and an unfinished test workout (Chest Press 95 × 5 @10, 92.5 × 6 @9.5). Discard it before using the phone's data for anything.
-- The a16 emulator holds the 10 Dec backup with debug 1.4.0+23, language System, coach on, and no workout in progress (the N3 and N4 test workouts were cancelled). The Chest/Triceps/Shoulders nudge is hidden for the week of 7 Dec; to see it again, `adb shell run-as com.slp.platelog rm shared_prefs/FlutterSharedPreferences.xml` (the file holds only that key).
+- The a16 emulator holds the 10 Dec backup with debug 1.4.0+24 (N5 build), app language Italiano (left from the N5 Italian pass; the emulator itself is English), coach on, and no workout in progress (the N3 and N4 test workouts were cancelled). The Chest/Triceps/Shoulders nudge is hidden for the week of 7 Dec; to see it again, `adb shell run-as com.slp.platelog rm shared_prefs/FlutterSharedPreferences.xml` (the file holds only that key).
+
+- The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
 ## Next
-- **N5** (effort **high**): deload planner (cross-lift), banner, calendar strip. See `docs/COACH_V2.md` B3.
+- **N6** (effort **high**): readiness check-in (schema v12 `readiness`) and coach reset. See `docs/COACH_V2.md` B4–B5.

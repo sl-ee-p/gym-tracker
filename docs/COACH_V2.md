@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N4 done** (1.4.0+23, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N5. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N5 done** (1.4.0+24, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N6. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -207,6 +207,11 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
   - Tests: 12 rule tests, 5 widget tests (incl. Italian), 1 store test, 1 service test; full suite 590 green. A replay of the owner's backup (1 Oct–11 Dec) nudges on 17 of 72 days, all but 3 of them in break weeks.
   - Checked on the a16 emulator (owner's choice) with the 10 Dec backup, EN + IT. Friday 11 Dec shows "Chest is behind this week, 0 of your usual 9 sets so far, Also behind: Triceps, Shoulders → Repeat the Nov 30 workout" and the Low Row deload nudge. Repeat started the 30 Nov push day (then cancelled); Continue workout labels while a workout runs; Open Low Row; Show all. Hide survives a restart. Two fixes came from the device: hiding a merged nudge brought back its next group, and "Show all" was indented.
 
+- **N5 (2026-12-11, 1.4.0+24):** deload weeks across lifts (`docs/COACH.md` § 13). `lib/coach/deload_week.dart` picks the 6 main lifts, recommends a week when 3 of them are stalled (not during a week or within 28 days after one), and detects past weeks from the history. `ProgressionEngine.analyze` takes optional `deloadWeeks`: inside one every suggestion is the v1 deload (−10%, bottom of the range, about a third fewer sets); afterwards stalled lifts restart a step lower and the others resume. The Today hub gets a banner (Start deload week / Not now), and while a week runs it shows a calendar strip to the resume day and **End deload week** for a started week. The weekly review stays quiet during the week. 12 EN + IT strings.
+  - **As built, against B3:** not fully stateless. A started week is stored in SharedPreferences (`CoachReviewStore`, per-device, kept 180 days), because the first days of a week have no light sessions to derive it from. Detection from history covers a restored backup (3+ lifts light in a calendar week and ≥ 40% of those trained; the ramp back after a break doesn't count). On the owner's three backups it detects no week. No schema change.
+  - Tests: 10 engine tests, 7 planner tests, 2 provider tests, 4 widget tests (incl. Italian); full suite 613 green. Session backtest reports byte-identical on all three baselines (no windows passed).
+  - Checked on the a16 emulator with the 10 Dec backup, EN + IT (screens in `~/scratch/coach-v2/n5/`): no banner on the real data (fewer than 3 main lifts stalled), a started week (strip Fri 11 → resumes Fri 18), the workout row's "Coach · deload" target and Why, End dialog in Italian. One fix came from it: a lift finishing its own deload showed its normal target mid-week (Bayesian Curls).
+
 ## Open questions (defaults applied, tell me to change)
 1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).
 2. Exercise names stay English in Italian; only UI labels are translated.
@@ -219,3 +224,4 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
 9. **N3, one template:** the owner has a single template (Pull Revised), so the next-workout card always picks it, even the day after a pull session ("Last done yesterday"). Saving the other days (push, legs) as templates makes the pick rotate. Default: no change in code; the card stays honest about when it was last done.
 10. **N4, week start:** the review's week runs Monday to Sunday in every language, matching the Home ring's "Resets Monday", rather than following the locale's first day (Sunday for US English). Default: Monday everywhere.
 11. **N4, the group nudge's action** repeats a past workout instead of appending an exercise to a template (see the N4 log). Default: as built. Template editing is a possible extra.
+12. **N5, started deload weeks are per-device** (SharedPreferences, not in backups). After a restore, a week in progress is found again only once 3+ lifts have had their light session. Default: as built, no schema change.
