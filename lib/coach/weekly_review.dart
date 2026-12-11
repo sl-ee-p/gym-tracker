@@ -119,6 +119,14 @@ class ReviewSuggestion {
     ReviewSuggestionKind.sessionsBehind => 'sessions',
     ReviewSuggestionKind.deloadDue => 'deload',
   };
+
+  /// What dismissing this suggestion hides: its own key and, for a merged
+  /// volume nudge, the groups folded into it, so the same advice doesn't
+  /// come straight back under the next group's name.
+  List<String> get dismissKeys => [
+    key,
+    for (final g in alsoGroups) 'volume:$g',
+  ];
 }
 
 class WeeklyReview {

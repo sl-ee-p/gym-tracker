@@ -287,7 +287,7 @@ class _Suggestion extends StatelessWidget {
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: () => context
                     .read<CoachProvider>()
-                    .dismissSuggestion(review.weekStart, s.key),
+                    .dismissSuggestion(review.weekStart, s.dismissKeys),
               ),
             ],
           ),

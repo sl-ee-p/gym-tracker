@@ -107,6 +107,7 @@ void main() {
     expect(s.action, ReviewActionKind.repeatWorkout);
     expect(s.group, 'Chest'); // 16 usual beats Triceps' 12 on a tie
     expect(s.alsoGroups, ['Triceps']); // the same Push workout trains it
+    expect(s.dismissKeys, ['volume:Chest', 'volume:Triceps']);
     expect(s.sets, 0);
     expect(s.workoutDate, DateTime(2026, 12, 3, 18)); // last Push
     expect(r.volumeGaps['Chest'], closeTo(5 / 7, 1e-9));

@@ -215,17 +215,14 @@ void main() {
     expect(find.text('Could not start the workout.'), findsOneWidget);
   });
 
-  testWidgets('hide until next week: gone, remembered, nothing replaces it', (
+  testWidgets('hide until next week: the whole nudge goes and is remembered', (
     tester,
   ) async {
     await _pump(tester);
     await tester.tap(find.byTooltip('Hide until next week'));
     await tester.pumpAndSettle();
-    // Triceps was folded into the Chest nudge, so it now stands alone.
-    expect(find.text('Chest is behind this week'), findsNothing);
-    expect(find.text('Triceps is behind this week'), findsOneWidget);
-    await tester.tap(find.byTooltip('Hide until next week'));
-    await tester.pumpAndSettle();
+    // Triceps was folded into the Chest nudge: it doesn't come straight back.
+    expect(find.textContaining('is behind this week'), findsNothing);
     expect(find.text('Nothing to adjust this week.'), findsOneWidget);
 
     expect(await CoachReviewStore().dismissed(DateTime(2026, 12, 7)), {

@@ -178,14 +178,17 @@ class CoachProvider extends ChangeNotifier {
     return _dismissedKeys;
   }
 
-  /// Hides a weekly-review suggestion for the rest of the week.
-  Future<void> dismissSuggestion(DateTime weekStart, String key) async {
+  /// Hides a weekly-review suggestion ([ReviewSuggestion.dismissKeys]) for
+  /// the rest of the week.
+  Future<void> dismissSuggestion(DateTime weekStart, List<String> keys) async {
     if (_dismissedWeek == weekStart) {
-      _dismissedKeys = {...?_dismissedKeys, key};
+      _dismissedKeys = {...?_dismissedKeys, ...keys};
       notifyListeners();
     }
     try {
-      await _reviewStore.dismiss(weekStart, key);
+      for (final key in keys) {
+        await _reviewStore.dismiss(weekStart, key);
+      }
     } catch (e) {
       debugPrint('Coach: could not save a dismissed suggestion: $e');
     }
