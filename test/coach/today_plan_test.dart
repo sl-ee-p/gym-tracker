@@ -1,0 +1,195 @@
+// The Today hub's pure rules: which template comes next, and the lift
+// board's order. See docs/COACH.md § 11.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/today_plan.dart';
+
+final _now = DateTime(2026, 12, 11, 18);
+
+DateTime _daysAgo(int days) => DateTime(2026, 12, 11 - days, 9);
+
+const _push = PlanTemplate(id: 1, name: 'Push', exerciseIds: [10, 11]);
+const _pull = PlanTemplate(id: 2, name: 'Pull', exerciseIds: [20, 21]);
+const _legs = PlanTemplate(id: 3, name: 'Legs', exerciseIds: [30]);
+
+const _muscles = {
+  10: ['Chest', 'Triceps'],
+  11: ['Shoulders'],
+  20: ['Back'],
+  21: ['Biceps'],
+  30: ['Quads', 'Glutes'],
+};
+
+TrainedSession _session(int daysAgo, String? name, Set<int> ids) =>
+    TrainedSession(date: _daysAgo(daysAgo), name: name, exerciseIds: ids);
+
+NextWorkoutPick? _pick(
+  List<PlanTemplate> templates,
+  List<TrainedSession> sessions,
+) => const TodayPlanner().pick(
+  templates: templates,
+  sessions: sessions,
+  muscleGroups: _muscles,
+  now: _now,
+);
+
+CoachReport _report(
+  CoachStatus status, {
+  DeloadAdvice? deload,
+  List<CoachReason> reasons = const [],
+}) => CoachReport(
+  status: status,
+  range: const RepRange(6, 8, learned: true),
+  step: 2.5,
+  unit: 'kg',
+  exposures: 6,
+  deload: deload,
+  suggestion: CoachSuggestion(
+    action: CoachAction.repeat,
+    weight: 50,
+    weightKg: 50,
+    repsMin: 6,
+    repsMax: 8,
+    reasons: reasons,
+  ),
+);
+
+void main() {
+  group('next workout', () {
+    test('no templates, or only empty ones: no pick', () {
+      expect(_pick([], []), isNull);
+      expect(
+        _pick([const PlanTemplate(id: 9, name: 'Empty', exerciseIds: [])], []),
+        isNull,
+      );
+    });
+
+    test('a push/pull/legs rotation picks the one done longest ago', () {
+      final pick = _pick(
+        [_push, _pull, _legs],
+        [
+          _session(1, 'Pull', {20, 21}),
+          _session(3, 'Push', {10, 11}),
+          _session(5, 'Legs', {30}),
+        ],
+      );
+      expect(pick!.templateId, _legs.id);
+      expect(pick.daysSinceDone, 5);
+      expect(pick.restDays, 5);
+    });
+
+    test('template names match ignoring case and outer spaces', () {
+      final pick = _pick(
+        [_push, _pull],
+        [
+          _session(6, '  push ', {10, 11}),
+          _session(2, 'PULL', {20, 21}),
+        ],
+      );
+      expect(pick!.templateId, _push.id);
+      expect(pick.daysSinceDone, 6);
+    });
+
+    test('templates outside the rotation only compete when none is used', () {
+      // Legs was never done in the window: the rotation is Push and Pull.
+      final inRotation = _pick(
+        [_push, _pull, _legs],
+        [
+          _session(4, 'Push', {10, 11}),
+          _session(2, 'Pull', {20, 21}),
+        ],
+      );
+      expect(inRotation!.templateId, _push.id);
+
+      // No template used at all: the most rested muscles win.
+      final fresh = _pick(
+        [_push, _pull, _legs],
+        [
+          _session(1, 'Free session', {10, 11, 20, 21}),
+        ],
+      );
+      expect(fresh!.templateId, _legs.id);
+      expect(fresh.daysSinceDone, isNull);
+      expect(fresh.restDays, TodayPlanner.restCapDays);
+    });
+
+    test('muscle rest breaks a tie on days since done', () {
+      // Both done 4 days ago, but chest was hit yesterday in a free session.
+      final pick = _pick(
+        [_push, _pull],
+        [
+          _session(4, 'Push', {10, 11}),
+          _session(4, 'Pull', {20, 21}),
+          _session(1, 'Extra', {10}),
+        ],
+      );
+      expect(pick!.templateId, _pull.id);
+    });
+
+    test('a full tie goes to the template listed first', () {
+      final pick = _pick(
+        [_pull, _push],
+        [
+          _session(3, 'Push', {10, 11}),
+          _session(3, 'Pull', {20, 21}),
+        ],
+      );
+      expect(pick!.templateId, _pull.id);
+    });
+
+    test('exercises without muscle groups still get a pick', () {
+      const bare = PlanTemplate(id: 7, name: 'Bare', exerciseIds: [99]);
+      final pick = _pick(
+        [bare],
+        [
+          _session(2, 'Bare', {99}),
+        ],
+      );
+      expect(pick!.templateId, bare.id);
+      expect(pick.restDays, isNull);
+    });
+  });
+
+  group('lift board order', () {
+    const deload = DeloadAdvice(
+      weight: 45,
+      weightKg: 45,
+      reps: 8,
+      sessions: 1,
+      trigger: CoachReason(CoachReasonCode.stalled, sessions: 5),
+    );
+
+    test('ranks what needs attention first', () {
+      final ranks = [
+        TodayPlanner.boardRank(_report(CoachStatus.stalled, deload: deload)),
+        TodayPlanner.boardRank(_report(CoachStatus.deloading)),
+        TodayPlanner.boardRank(_report(CoachStatus.stalled)),
+        TodayPlanner.boardRank(
+          _report(
+            CoachStatus.holding,
+            reasons: const [
+              CoachReason(CoachReasonCode.welcomeBack, days: 20, percent: 10),
+            ],
+          ),
+        ),
+        TodayPlanner.boardRank(_report(CoachStatus.progressing)),
+        TodayPlanner.boardRank(_report(CoachStatus.holding)),
+        TodayPlanner.boardRank(_report(CoachStatus.baseline)),
+      ];
+      expect(ranks, [0, 1, 2, 3, 4, 5, 6]);
+    });
+
+    test('leaves off lifts the coach cannot steer', () {
+      expect(TodayPlanner.boardRank(_report(CoachStatus.noData)), isNull);
+      expect(TodayPlanner.boardRank(_report(CoachStatus.unsupported)), isNull);
+    });
+  });
+
+  test('calendar days ignore the time of day', () {
+    expect(
+      calendarDaysBetween(DateTime(2026, 3, 28, 23), DateTime(2026, 3, 30, 1)),
+      2,
+    );
+  });
+}

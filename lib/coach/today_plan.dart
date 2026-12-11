@@ -1,0 +1,186 @@
+/// The Coach tab's Today hub: which template to train next, and in what
+/// order the lift board lists the lifter's exercises. Pure Dart like the rest
+/// of `lib/coach/`; the UI turns the numbers into text. See docs/COACH.md § 11.
+library;
+
+import 'coach_models.dart';
+
+/// How far back the hub looks: the lift board's "trained recently" window and
+/// the history the next-workout pick reads.
+const int todayWindowDays = 56;
+
+/// A template as the planner sees it.
+class PlanTemplate {
+  const PlanTemplate({
+    required this.id,
+    required this.name,
+    required this.exerciseIds,
+  });
+
+  final int id;
+  final String name;
+  final List<int> exerciseIds;
+}
+
+/// One completed workout inside the window: its name and what was trained.
+class TrainedSession {
+  const TrainedSession({
+    required this.date,
+    required this.name,
+    required this.exerciseIds,
+  });
+
+  final DateTime date;
+  final String? name;
+  final Set<int> exerciseIds;
+}
+
+/// The template the coach suggests for today, and why.
+class NextWorkoutPick {
+  const NextWorkoutPick({
+    required this.templateId,
+    required this.daysSinceDone,
+    required this.restDays,
+  });
+
+  final int templateId;
+
+  /// Calendar days since a workout with this template's name, or null when
+  /// none falls inside the window.
+  final int? daysSinceDone;
+
+  /// Mean days of rest of the template's muscle groups, capped at
+  /// [TodayPlanner.restCapDays]; null when its exercises name no group.
+  final int? restDays;
+}
+
+class TodayPlanner {
+  const TodayPlanner();
+
+  /// A muscle group rested this long counts as fully recovered.
+  static const int restCapDays = 7;
+
+  /// A template not done inside the window scores as if done this long ago.
+  static const int unusedTemplateDays = 14;
+
+  /// Picks the template to train next.
+  ///
+  /// Templates the lifter used inside the window are the rotation; the rest
+  /// only compete when none was used. Each candidate scores the days since it
+  /// was last done (capped at [unusedTemplateDays]) plus the mean rest of its
+  /// muscle groups (capped at [restCapDays]); the highest score wins and ties
+  /// go to the template listed first. A workout counts as a template's when
+  /// its name matches, ignoring case and outer spaces, which is how
+  /// `WorkoutProvider.startWorkoutFromTemplate` names it.
+  NextWorkoutPick? pick({
+    required List<PlanTemplate> templates,
+    required List<TrainedSession> sessions,
+    required Map<int, List<String>> muscleGroups,
+    required DateTime now,
+  }) {
+    final usable = [
+      for (final t in templates)
+        if (t.exerciseIds.isNotEmpty) t,
+    ];
+    if (usable.isEmpty) return null;
+
+    int? lastDone(PlanTemplate t) {
+      final key = _nameKey(t.name);
+      int? best;
+      for (final s in sessions) {
+        if (s.name == null || _nameKey(s.name!) != key) continue;
+        final days = calendarDaysBetween(s.date, now);
+        if (days < 0) continue;
+        if (best == null || days < best) best = days;
+      }
+      return best;
+    }
+
+    final groupLastTrained = <String, int>{};
+    for (final s in sessions) {
+      final days = calendarDaysBetween(s.date, now);
+      if (days < 0) continue;
+      for (final id in s.exerciseIds) {
+        for (final group in muscleGroups[id] ?? const <String>[]) {
+          final known = groupLastTrained[group];
+          if (known == null || days < known) groupLastTrained[group] = days;
+        }
+      }
+    }
+
+    double? meanRest(PlanTemplate t) {
+      final groups = {for (final id in t.exerciseIds) ...?muscleGroups[id]};
+      if (groups.isEmpty) return null;
+      var sum = 0;
+      for (final g in groups) {
+        final days = groupLastTrained[g] ?? restCapDays;
+        sum += days > restCapDays ? restCapDays : days;
+      }
+      return sum / groups.length;
+    }
+
+    final done = {for (final t in usable) t.id: lastDone(t)};
+    final rotation = [
+      for (final t in usable)
+        if (done[t.id] != null) t,
+    ];
+    final candidates = rotation.isEmpty ? usable : rotation;
+
+    PlanTemplate? best;
+    double bestScore = double.negativeInfinity;
+    double? bestRest;
+    for (final t in candidates) {
+      final since = done[t.id];
+      final rest = meanRest(t);
+      final score =
+          (since == null || since > unusedTemplateDays
+              ? unusedTemplateDays
+              : since) +
+          (rest ?? restCapDays / 2);
+      if (score > bestScore) {
+        best = t;
+        bestScore = score;
+        bestRest = rest;
+      }
+    }
+    return NextWorkoutPick(
+      templateId: best!.id,
+      daysSinceDone: done[best.id],
+      restDays: bestRest?.round(),
+    );
+  }
+
+  /// Where a lift goes on the board: lower comes first, null leaves it off
+  /// (no data, or the coach can't steer it).
+  ///
+  /// Order: deload due, deloading, stalled, welcome back, progressing,
+  /// holding, baseline.
+  static int? boardRank(CoachReport report) {
+    final welcomeBack =
+        report.suggestion?.reasons.any(
+          (r) => r.code == CoachReasonCode.welcomeBack,
+        ) ??
+        false;
+    return switch (report.status) {
+      CoachStatus.noData || CoachStatus.unsupported => null,
+      CoachStatus.stalled when report.deload != null => 0,
+      CoachStatus.deloading => 1,
+      CoachStatus.stalled => 2,
+      _ when welcomeBack => 3,
+      CoachStatus.progressing => 4,
+      CoachStatus.holding => 5,
+      CoachStatus.baseline => 6,
+    };
+  }
+
+  static String _nameKey(String name) => name.trim().toLowerCase();
+}
+
+/// Whole calendar days from [from] to [to], by their local dates, so a
+/// daylight-saving change never shifts the count (same idea as
+/// `lib/utils/app_date.dart`, which pure Dart here can't import).
+int calendarDaysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
