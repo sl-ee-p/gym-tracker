@@ -792,4 +792,43 @@ class AppLocalizationsIt extends AppLocalizations {
   String coachReasonDeloadWeekDone(String weight) {
     return 'Settimana di scarico finita. Si torna a $weight.';
   }
+
+  @override
+  String get coachDeloadWeekTitle => 'Settimana di scarico';
+
+  @override
+  String coachDeloadWeekBody(String date) {
+    return 'Ogni esercizio 10% più leggero, circa un terzo di serie in meno, 2–3 ripetizioni di margine. La progressione normale riprende $date.';
+  }
+
+  @override
+  String get coachDeloadWeekEnd => 'Termina lo scarico';
+
+  @override
+  String get coachDeloadWeekEndTitle =>
+      'Terminare oggi la settimana di scarico?';
+
+  @override
+  String get coachDeloadWeekEndBody =>
+      'Da oggi il coach torna alla progressione normale.';
+
+  @override
+  String get coachDeloadWeekEndConfirm => 'Termina';
+
+  @override
+  String coachDeloadAdviceTitle(int stalled, int main) {
+    return '$stalled dei tuoi $main esercizi principali sono in stallo';
+  }
+
+  @override
+  String coachDeloadAdviceBody(String lifts) {
+    return '$lifts. Una settimana 10% più leggera, con circa un terzo di serie in meno, di solito li rimette in moto.';
+  }
+
+  @override
+  String get coachDeloadAdviceStart => 'Inizia la settimana di scarico';
+
+  @override
+  String get coachDeloadStripLabel =>
+      'Giorni di scarico, poi si torna alla normalità';
 }

@@ -1158,5 +1158,63 @@
         "type": "String"
       }
     }
+  },
+  "coachDeloadWeekTitle": "Deload week",
+  "@coachDeloadWeekTitle": {
+    "description": "Title of the banner while a deload week across lifts runs."
+  },
+  "coachDeloadWeekBody": "Every lift 10% lighter, about a third fewer sets, 2–3 reps in the tank. Normal progression resumes on {date}.",
+  "@coachDeloadWeekBody": {
+    "description": "Deload-week banner body; date = the day normal progression resumes.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coachDeloadWeekEnd": "End deload week",
+  "@coachDeloadWeekEnd": {
+    "description": "Button that ends a started deload week early."
+  },
+  "coachDeloadWeekEndTitle": "End the deload week today?",
+  "@coachDeloadWeekEndTitle": {
+    "description": "Confirmation dialog title."
+  },
+  "coachDeloadWeekEndBody": "From today the coach goes back to normal progression.",
+  "@coachDeloadWeekEndBody": {
+    "description": "Confirmation dialog body."
+  },
+  "coachDeloadWeekEndConfirm": "End it",
+  "@coachDeloadWeekEndConfirm": {
+    "description": "Confirmation dialog button that ends the deload week."
+  },
+  "coachDeloadAdviceTitle": "{stalled} of your {main} main lifts have stalled",
+  "@coachDeloadAdviceTitle": {
+    "description": "Banner suggesting a deload week across lifts.",
+    "placeholders": {
+      "stalled": {
+        "type": "int"
+      },
+      "main": {
+        "type": "int"
+      }
+    }
+  },
+  "coachDeloadAdviceBody": "{lifts}. A week 10% lighter, with about a third fewer sets, usually gets them moving again.",
+  "@coachDeloadAdviceBody": {
+    "description": "Body of the deload-week suggestion; lifts = the stalled lifts' names.",
+    "placeholders": {
+      "lifts": {
+        "type": "String"
+      }
+    }
+  },
+  "coachDeloadAdviceStart": "Start deload week",
+  "@coachDeloadAdviceStart": {
+    "description": "Starts a deload week across lifts today."
+  },
+  "coachDeloadStripLabel": "Deload days, then back to normal",
+  "@coachDeloadStripLabel": {
+    "description": "Semantics label of the deload week's calendar strip."
   }
 }

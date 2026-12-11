@@ -791,4 +791,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String coachReasonDeloadWeekDone(String weight) {
     return 'Deload week done. Back to $weight.';
   }
+
+  @override
+  String get coachDeloadWeekTitle => 'Deload week';
+
+  @override
+  String coachDeloadWeekBody(String date) {
+    return 'Every lift 10% lighter, about a third fewer sets, 2–3 reps in the tank. Normal progression resumes on $date.';
+  }
+
+  @override
+  String get coachDeloadWeekEnd => 'End deload week';
+
+  @override
+  String get coachDeloadWeekEndTitle => 'End the deload week today?';
+
+  @override
+  String get coachDeloadWeekEndBody =>
+      'From today the coach goes back to normal progression.';
+
+  @override
+  String get coachDeloadWeekEndConfirm => 'End it';
+
+  @override
+  String coachDeloadAdviceTitle(int stalled, int main) {
+    return '$stalled of your $main main lifts have stalled';
+  }
+
+  @override
+  String coachDeloadAdviceBody(String lifts) {
+    return '$lifts. A week 10% lighter, with about a third fewer sets, usually gets them moving again.';
+  }
+
+  @override
+  String get coachDeloadAdviceStart => 'Start deload week';
+
+  @override
+  String get coachDeloadStripLabel => 'Deload days, then back to normal';
 }

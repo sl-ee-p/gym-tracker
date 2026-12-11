@@ -207,7 +207,8 @@ class WeeklyReviewer {
   /// muscle group its exercise lists (as the Analytics tab counts them);
   /// exercises without groups only count as sessions. [dismissed] holds the
   /// [ReviewSuggestion.key]s dismissed this week. [nextTemplateId] is the
-  /// Today hub's pick, the action of a sessions nudge.
+  /// Today hub's pick, the action of a sessions nudge. During a [deloadWeek]
+  /// there are no nudges and no gaps: doing less is the point.
   WeeklyReview review({
     required List<TrainedSession> sessions,
     required Map<int, List<String>> muscleGroups,
@@ -217,6 +218,7 @@ class WeeklyReviewer {
     int? nextTemplateId,
     Set<String> dismissed = const {},
     int firstWeekday = DateTime.monday,
+    bool deloadWeek = false,
   }) {
     final weekStart = DateTime(
       now.year,
@@ -277,7 +279,7 @@ class WeeklyReviewer {
     final volume = <ReviewSuggestion>[];
     for (final g in groups) {
       final usual = g.usual;
-      if (usual == null || usual <= 0) continue;
+      if (deloadWeek || usual == null || usual <= 0) continue;
       final expected = usual * pace;
       gaps[g.group] = ((expected - g.sets) / usual).clamp(0.0, 1.0);
       if (usual < minUsualSets) continue;
@@ -327,7 +329,7 @@ class WeeklyReviewer {
     final suggestions = [...merged.take(maxVolumeSuggestions)];
 
     final usualS = usualSessions;
-    if (usualS != null && usualS >= 2 && volume.isEmpty) {
+    if (!deloadWeek && usualS != null && usualS >= 2 && volume.isEmpty) {
       final expected = usualS * pace;
       final done = sessionsByWeek[0];
       final latest = _latest(sessions, now);
@@ -352,7 +354,7 @@ class WeeklyReviewer {
       }
     }
 
-    if (deloads.isNotEmpty) {
+    if (!deloadWeek && deloads.isNotEmpty) {
       var top = deloads.first;
       for (final d in deloads) {
         if (d.stalledSessions > top.stalledSessions) top = d;

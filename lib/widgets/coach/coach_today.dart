@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/deload_week.dart';
 import '../../coach/today_plan.dart';
 import '../../coach/weekly_review.dart';
 import '../../models/exercise.dart';
@@ -23,6 +24,9 @@ class CoachToday {
     required this.review,
     required this.reportsReady,
     this.stalledLifts = 0,
+    this.deloadWeeks,
+    this.activeDeloadWeek,
+    this.deloadAdvice,
   });
 
   /// Exercise id → exercise.
@@ -46,6 +50,15 @@ class CoachToday {
 
   /// Lifts trained in the window whose report says stalled (loaded so far).
   final int stalledLifts;
+
+  /// Deload weeks across lifts, planned or detected; null while loading.
+  final List<DeloadWindow>? deloadWeeks;
+
+  /// The deload week running today, if any.
+  final DeloadWindow? activeDeloadWeek;
+
+  /// "Take a deload week", when most main lifts are stalled.
+  final DeloadWeekAdvice? deloadAdvice;
 
   bool get hasTemplates => templates.any((t) => t.exerciseIds.isNotEmpty);
 
@@ -75,6 +88,9 @@ class CoachToday {
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
+  /// The time the Coach tab's cards plan for ([clock]).
+  static DateTime now() => clock();
+
   static CoachToday of(BuildContext context, {DateTime? now}) {
     final coach = context.watch<CoachProvider>();
     final workouts = context.watch<WorkoutProvider>();
@@ -95,6 +111,10 @@ class CoachToday {
     final muscles = {for (final e in library.values) e.id!: e.muscleGroups};
     final sessions = coach.recentSessions();
     final records = coach.recentRecords();
+    final weeks = coach.deloadWeeks();
+    const planner = DeloadWeekPlanner();
+    final activeWeek = weeks == null ? null : planner.active(weeks, today);
+    DeloadWeekAdvice? advice;
 
     // The pick needs the review's volume gaps, and the review's sessions
     // nudge needs the pick, so the review runs twice (both are pure).
@@ -107,6 +127,7 @@ class CoachToday {
         sessions: sessions,
         muscleGroups: muscles,
         now: today,
+        deloadWeek: activeWeek != null,
       );
       pick = const TodayPlanner().pick(
         templates: templates,
@@ -116,6 +137,7 @@ class CoachToday {
         volumeGaps: first.volumeGaps,
       );
       final deloads = <DeloadCandidate>[];
+      final statuses = <int, CoachStatus?>{};
       final partial = CoachToday._(
         library: library,
         templates: templates,
@@ -126,6 +148,7 @@ class CoachToday {
       );
       for (final e in partial.trainedLifts.keys) {
         final report = coach.reportFor(e);
+        statuses[e.id!] = report?.status;
         if (report == null) {
           reportsReady = false;
           continue;
@@ -141,15 +164,30 @@ class CoachToday {
         }
       }
       final dismissed = coach.reviewDismissed(first.weekStart);
+      if (weeks != null &&
+          dismissed != null &&
+          !dismissed.contains(deloadWeekKey)) {
+        advice = planner.recommend(
+          mainLifts: planner.mainLifts(
+            sessions,
+            (id) => library[id] != null && CoachService.supports(library[id]!),
+          ),
+          statuses: statuses,
+          weeks: weeks,
+          now: today,
+        );
+      }
       if (records != null && dismissed != null) {
         review = const WeeklyReviewer().review(
           sessions: sessions,
           muscleGroups: muscles,
           now: today,
           records: records,
-          deloads: deloads,
+          // The deload-week banner already says it.
+          deloads: advice == null ? deloads : const [],
           nextTemplateId: pick?.templateId,
           dismissed: dismissed,
+          deloadWeek: activeWeek != null,
         );
       }
     }
@@ -161,6 +199,13 @@ class CoachToday {
       review: review,
       reportsReady: reportsReady,
       stalledLifts: stalled,
+      deloadWeeks: weeks,
+      activeDeloadWeek: activeWeek,
+      deloadAdvice: advice,
     );
   }
+
+  /// The dismissal key of the deload-week advice ("Not now"), kept with the
+  /// review's for the week.
+  static const String deloadWeekKey = 'deloadWeek';
 }

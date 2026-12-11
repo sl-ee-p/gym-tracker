@@ -154,5 +154,15 @@
   "coachReviewOpenExercise": "Apri {exercise}",
   "coachReviewDismiss": "Nascondi fino alla prossima settimana",
   "coachReasonDeloadWeek": "Settimana di scarico, {days, plural, =0{ultimo giorno} =1{manca 1 giorno} other{mancano {days} giorni}}: 10% più leggero, circa un terzo di serie in meno, 2–3 ripetizioni di margine.",
-  "coachReasonDeloadWeekDone": "Settimana di scarico finita. Si torna a {weight}."
+  "coachReasonDeloadWeekDone": "Settimana di scarico finita. Si torna a {weight}.",
+  "coachDeloadWeekTitle": "Settimana di scarico",
+  "coachDeloadWeekBody": "Ogni esercizio 10% più leggero, circa un terzo di serie in meno, 2–3 ripetizioni di margine. La progressione normale riprende {date}.",
+  "coachDeloadWeekEnd": "Termina lo scarico",
+  "coachDeloadWeekEndTitle": "Terminare oggi la settimana di scarico?",
+  "coachDeloadWeekEndBody": "Da oggi il coach torna alla progressione normale.",
+  "coachDeloadWeekEndConfirm": "Termina",
+  "coachDeloadAdviceTitle": "{stalled} dei tuoi {main} esercizi principali sono in stallo",
+  "coachDeloadAdviceBody": "{lifts}. Una settimana 10% più leggera, con circa un terzo di serie in meno, di solito li rimette in moto.",
+  "coachDeloadAdviceStart": "Inizia la settimana di scarico",
+  "coachDeloadStripLabel": "Giorni di scarico, poi si torna alla normalità"
 }

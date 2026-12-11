@@ -1027,6 +1027,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deload week done. Back to {weight}.'**
   String coachReasonDeloadWeekDone(String weight);
+
+  /// Title of the banner while a deload week across lifts runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload week'**
+  String get coachDeloadWeekTitle;
+
+  /// Deload-week banner body; date = the day normal progression resumes.
+  ///
+  /// In en, this message translates to:
+  /// **'Every lift 10% lighter, about a third fewer sets, 2–3 reps in the tank. Normal progression resumes on {date}.'**
+  String coachDeloadWeekBody(String date);
+
+  /// Button that ends a started deload week early.
+  ///
+  /// In en, this message translates to:
+  /// **'End deload week'**
+  String get coachDeloadWeekEnd;
+
+  /// Confirmation dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'End the deload week today?'**
+  String get coachDeloadWeekEndTitle;
+
+  /// Confirmation dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'From today the coach goes back to normal progression.'**
+  String get coachDeloadWeekEndBody;
+
+  /// Confirmation dialog button that ends the deload week.
+  ///
+  /// In en, this message translates to:
+  /// **'End it'**
+  String get coachDeloadWeekEndConfirm;
+
+  /// Banner suggesting a deload week across lifts.
+  ///
+  /// In en, this message translates to:
+  /// **'{stalled} of your {main} main lifts have stalled'**
+  String coachDeloadAdviceTitle(int stalled, int main);
+
+  /// Body of the deload-week suggestion; lifts = the stalled lifts' names.
+  ///
+  /// In en, this message translates to:
+  /// **'{lifts}. A week 10% lighter, with about a third fewer sets, usually gets them moving again.'**
+  String coachDeloadAdviceBody(String lifts);
+
+  /// Starts a deload week across lifts today.
+  ///
+  /// In en, this message translates to:
+  /// **'Start deload week'**
+  String get coachDeloadAdviceStart;
+
+  /// Semantics label of the deload week's calendar strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload days, then back to normal'**
+  String get coachDeloadStripLabel;
 }
 
 class _AppLocalizationsDelegate
