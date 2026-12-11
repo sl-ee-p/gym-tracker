@@ -16,6 +16,7 @@ import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_suggestion_row.dart';
 import 'package:gym_app/widgets/set_input_form.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeService extends CoachService {
   _FakeService(this.report, {this.stored, this.history = const []});
@@ -45,7 +46,11 @@ class _FakeService extends CoachService {
     required String unit,
     required double defaultBarWeightKg,
     DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
   }) async => CoachAnalysis(report: report, history: history);
+
+  @override
+  Future<List<DeloadWindow>> detectedDeloadWeeks() async => const [];
 }
 
 final _exercise = Exercise(id: 7, name: 'Chest Press', categoryId: 1);
@@ -177,6 +182,9 @@ String _field(WidgetTester tester, int index) => tester
     .text;
 
 void main() {
+  // CoachProvider reads planned deload weeks from SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('switched off in Settings: no row', (tester) async {
     await _pump(tester, _report(), enabled: false);
     expect(find.text('Use'), findsNothing);

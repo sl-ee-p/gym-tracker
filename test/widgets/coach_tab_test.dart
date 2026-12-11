@@ -34,6 +34,7 @@ class _FakeService extends CoachService {
     required String unit,
     required double defaultBarWeightKg,
     DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
   }) async => CoachAnalysis(report: reports[exercise.id]!);
 
   @override
@@ -41,6 +42,9 @@ class _FakeService extends CoachService {
 
   @override
   Future<List<WeekRecord>> recentRecords({DateTime? now}) async => const [];
+
+  @override
+  Future<List<DeloadWindow>> detectedDeloadWeeks() async => const [];
 }
 
 class _Workouts extends WorkoutProvider {

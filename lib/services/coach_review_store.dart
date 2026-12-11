@@ -1,11 +1,13 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Remembers which weekly-review suggestions the lifter dismissed, for the
-/// week they were dismissed in. Kept in SharedPreferences, not the database:
-/// it is per-device UI state and must not travel in a backup.
-///
-/// Entries are `<week start yyyy-mm-dd>|<suggestion key>`; entries of other
-/// weeks are dropped on the next write.
+import '../coach/coach_models.dart';
+
+/// The coach's per-device state, kept in SharedPreferences rather than the
+/// database so it never travels in a backup:
+/// - which weekly-review suggestions the lifter dismissed, for the week they
+///   were dismissed in (`<week start yyyy-mm-dd>|<suggestion key>`; other
+///   weeks' entries are dropped on the next write);
+/// - the deload weeks the lifter started (`<start>|<end>`).
 class CoachReviewStore {
   static const String prefsKey = 'coach_review_dismissed';
 
@@ -27,6 +29,52 @@ class CoachReviewStore {
       '$week|$key',
     ];
     await prefs.setStringList(prefsKey, kept.toSet().toList());
+  }
+
+  static const String deloadKey = 'coach_deload_weeks';
+
+  /// Weeks older than this are forgotten: by then the history (or the
+  /// window restarts they caused) no longer depends on them.
+  static const int keepDeloadDays = 180;
+
+  /// The deload weeks the lifter started (and maybe ended early), oldest
+  /// first. They make the engine read that week's light sessions as
+  /// deloads; detection from the history covers a restored backup.
+  Future<List<DeloadWindow>> plannedDeloadWeeks() async {
+    final prefs = await SharedPreferences.getInstance();
+    return [
+      for (final entry in prefs.getStringList(deloadKey) ?? const <String>[])
+        ?_parseWindow(entry),
+    ]..sort((a, b) => a.start.compareTo(b.start));
+  }
+
+  /// Saves [week], replacing a stored week with the same start (how a week
+  /// is ended early), and forgets weeks older than [keepDeloadDays].
+  Future<void> saveDeloadWeek(DeloadWindow week, {DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = now ?? DateTime.now();
+    final cutoff = DateTime(
+      today.year,
+      today.month,
+      today.day - keepDeloadDays,
+    );
+    final kept = [
+      for (final w in await plannedDeloadWeeks())
+        if (w.start != week.start && w.end.isAfter(cutoff)) w,
+      week,
+    ];
+    await prefs.setStringList(deloadKey, [
+      for (final w in kept) '${_week(w.start)}|${_week(w.end)}',
+    ]);
+  }
+
+  static DeloadWindow? _parseWindow(String entry) {
+    final parts = entry.split('|');
+    if (parts.length != 2) return null;
+    final start = DateTime.tryParse(parts[0]);
+    final end = DateTime.tryParse(parts[1]);
+    if (start == null || end == null || !end.isAfter(start)) return null;
+    return DeloadWindow(start, end);
   }
 
   static String _week(DateTime d) =>

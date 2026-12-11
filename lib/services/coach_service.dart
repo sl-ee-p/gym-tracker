@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../coach/coach_models.dart';
+import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
@@ -45,6 +46,7 @@ class CoachService {
     required String unit,
     required double defaultBarWeightKg,
     DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
   }) async {
     if (!supports(exercise) || exercise.id == null) {
       return CoachAnalysis(
@@ -76,6 +78,7 @@ class CoachService {
         equipment: equipment,
         feedback: feedback,
         prior: priorFrom(others, engine.config),
+        deloadWeeks: deloadWeeks,
       ),
       history: history,
       equipment: equipment,
@@ -103,6 +106,28 @@ class CoachService {
   static DateTime _windowStart(DateTime? now) {
     final today = now ?? DateTime.now();
     return DateTime(today.year, today.month, today.day - todayWindowDays);
+  }
+
+  /// The weeks the history shows were deload weeks across lifts
+  /// ([DeloadWeekPlanner.detect] on every steered lift's light sessions).
+  Future<List<DeloadWindow>> detectedDeloadWeeks() async {
+    final byExercise = <int, List<Map<String, dynamic>>>{};
+    for (final row in await _repository.getCoachWorkingSets()) {
+      byExercise.putIfAbsent(row['exerciseId'] as int, () => []).add(row);
+    }
+    final light = <int, List<DateTime>>{};
+    final sessions = <int, List<DateTime>>{};
+    byExercise.forEach((id, rows) {
+      final history = exposuresFromRows([
+        for (final r in rows) {...r, 'workoutDate': r['date']},
+      ]);
+      sessions[id] = [for (final e in history) e.date];
+      light[id] = engine.lightSessionDates(history);
+    });
+    return const DeloadWeekPlanner().detect(
+      lightDates: light,
+      sessionDates: sessions,
+    );
   }
 
   /// Half of what the lifter's ratings on other exercises would make the

@@ -548,6 +548,21 @@ class WorkoutRepository {
     return sessions.values.toList();
   }
 
+  /// Every working set (no warm-ups) of completed workouts, for the
+  /// exercises the coach steers (weight x reps, not timed), oldest first.
+  /// Feeds the deload-week detector (docs/COACH.md § 13).
+  Future<List<Map<String, dynamic>>> getCoachWorkingSets() async {
+    return await _dbHelper.rawQuery('''
+      SELECT ws.id as workoutId, ws.date, es.exerciseId, es.weight, es.reps
+      FROM exercise_sets es
+      INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
+      INNER JOIN exercises e ON es.exerciseId = e.id
+      WHERE ws.isCompleted = 1 AND es.isWarmup = 0
+        AND e.isWeightBased = 1 AND e.isRepsBased = 1 AND e.isTimeBased = 0
+      ORDER BY ws.date ASC, es.setNumber ASC
+    ''');
+  }
+
   /// Sets flagged as personal records in completed workouts since [start],
   /// oldest first (the "New best" rule, `lib/utils/personal_records.dart`).
   Future<List<Map<String, dynamic>>> getPersonalRecordsSince(

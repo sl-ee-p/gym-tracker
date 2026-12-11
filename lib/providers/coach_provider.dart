@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../coach/coach_models.dart';
+import '../coach/deload_week.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
@@ -32,6 +33,10 @@ class CoachProvider extends ChangeNotifier {
   bool _enabled = true;
   bool _disposed = false;
   List<TrainedSession>? _sessions;
+  List<DeloadWindow>? _deloadWeeks;
+  Future<List<DeloadWindow>>? _deloadWeeksFuture;
+  int? _deloadWeeksGeneration;
+  List<DeloadWindow> _plannedWeeks = const [];
   List<WeekRecord>? _records;
   DateTime? _dismissedWeek;
   Set<String>? _dismissedKeys;
@@ -74,9 +79,14 @@ class CoachProvider extends ChangeNotifier {
     _defaultBarWeightKg = defaultBarWeightKg;
     _enabled = enabled;
     if (settingsChanged) _analyses.clear();
+    _refresh();
+  }
+
+  /// Marks every report stale and reloads the ones on screen after the
+  /// current build, never during it. Stale reports stay shown meanwhile.
+  void _refresh() {
     _generation++;
-    if (!enabled) return;
-    // Reload what is on screen after the current build, never during it.
+    if (!_enabled) return;
     final keys = _exercises.keys.toList();
     scheduleMicrotask(() {
       for (final key in keys) {
@@ -151,6 +161,76 @@ class CoachProvider extends ChangeNotifier {
     return _sessions;
   }
 
+  /// Deload weeks across lifts, planned or found in the history, oldest
+  /// first; null until the first load. Every report is analysed with them.
+  List<DeloadWindow>? deloadWeeks() {
+    if (!_enabled) return null;
+    _loadDeloadWeeks();
+    return _deloadWeeks;
+  }
+
+  /// The planned deload weeks, so the UI can tell them from detected ones
+  /// (only a planned week can be ended early).
+  List<DeloadWindow> get plannedDeloadWeeks => _plannedWeeks;
+
+  Future<List<DeloadWindow>> _loadDeloadWeeks() {
+    if (_deloadWeeksFuture != null && _deloadWeeksGeneration == _generation) {
+      return _deloadWeeksFuture!;
+    }
+    _deloadWeeksGeneration = _generation;
+    return _deloadWeeksFuture = () async {
+      var planned = const <DeloadWindow>[];
+      var detected = const <DeloadWindow>[];
+      try {
+        // Every report waits for this, so a stuck store must not block them.
+        planned = await _reviewStore.plannedDeloadWeeks().timeout(
+          const Duration(seconds: 2),
+        );
+      } catch (e) {
+        debugPrint('Coach: could not read planned deload weeks: $e');
+      }
+      try {
+        detected = await _service.detectedDeloadWeeks();
+      } catch (e) {
+        debugPrint('Coach: could not detect deload weeks: $e');
+      }
+      final merged = const DeloadWeekPlanner().merge(planned, detected);
+      if (!_disposed) {
+        final changed = !listEquals(merged, _deloadWeeks);
+        _plannedWeeks = planned;
+        _deloadWeeks = merged;
+        if (changed) scheduleMicrotask(notifyListeners);
+      }
+      return merged;
+    }();
+  }
+
+  /// Starts a deload week today: every report re-plans as a deload.
+  Future<void> startDeloadWeek({DateTime? now}) => _saveDeloadWeek(
+    const DeloadWeekPlanner().startingOn(now ?? DateTime.now()),
+  );
+
+  /// Ends a planned deload week early: from today on, progression is
+  /// normal again.
+  Future<void> endDeloadWeek(DeloadWindow week, {DateTime? now}) {
+    final today = now ?? DateTime.now();
+    return _saveDeloadWeek(
+      DeloadWindow(week.start, DateTime(today.year, today.month, today.day)),
+    );
+  }
+
+  Future<void> _saveDeloadWeek(DeloadWindow week) async {
+    try {
+      await _reviewStore.saveDeloadWeek(week);
+    } catch (e) {
+      debugPrint('Coach: could not save a deload week: $e');
+      return;
+    }
+    if (_disposed) return;
+    _refresh();
+    notifyListeners();
+  }
+
   /// "New best" sets of the same window, loaded with [recentSessions]
   /// (call that first); null until then.
   List<WeekRecord>? recentRecords() => _enabled ? _records : null;
@@ -203,6 +283,7 @@ class CoachProvider extends ChangeNotifier {
         exercise,
         unit: _unit,
         defaultBarWeightKg: _defaultBarWeightKg,
+        deloadWeeks: await _loadDeloadWeeks(),
       );
       if (_disposed) return;
       _analyses[key] = analysis;
