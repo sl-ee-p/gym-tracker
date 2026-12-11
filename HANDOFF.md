@@ -28,12 +28,23 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
   - 25 EN + IT strings. Tests: 14 new (8 live-row widget tests incl. the owner's 95 × 8 → 5 case and an Italian smoke test); full suite 551 green; `flutter analyze` only the 8 earlier infos. Session backtest reports byte-identical on all three baselines.
   - **Device pass on the real phone** (192.168.0.13, Android 16) with the owner's 10 Dec backup restored, EN and IT: screenshots in `~/scratch/coach-v2/n2/`. Two fixes came from it (RPE sheet re-opened the keyboard; icon of the "usual sets done" line).
 - The N1 review defaults (COACH_V2 open questions 6–8) were taken as accepted when the owner asked for N2.
+- **N3 (2026-12-11, 1.4.0+22):** the Coach tab, which replaced Weight in the bottom bar.
+  - **Today hub:** a next-workout card with the picked template, each exercise's session target and Start / Continue workout, plus the lift board. The rules are in `docs/COACH.md` § 11, the pure code in `lib/coach/today_plan.dart`, the widgets in `lib/widgets/coach/{coach_tab,next_workout_card,lift_board}.dart`.
+  - **Template matching:** a workout counts as a template's by name **or** by sharing at least half its exercises (min 2). The owner's workouts have no name.
+  - **Body weight** is logged from a new **Log weight** button on Progress → Body Weight (or Home's quick actions, which the owner hides).
+  - 23 EN + IT strings. Tests: 20 new; full suite 571 green; `flutter analyze` shows only the 8 earlier infos.
+  - **Device pass on the a16 emulator** (owner's choice, phone unavailable), EN + IT, with the 10 Dec backup. Screenshots are in `~/scratch/coach-v2/n3/` (ui.py, shot.sh and find.sh are there too, pointed at emulator-5554).
 
 ## Not verified
+- N3 on the real phone (emulator only). Dark theme of the Coach tab (emulator ran light).
+- The Coach tab's "no templates" and loading states on a device (widget tests only).
 - Light theme on the device (checked dark only).
 - A plate-loaded or lb exercise on the device (covered by unit tests only).
 
 ## Seen, not changed
+- N3: the owner has one template, so the next-workout card always picks Pull Revised (COACH_V2 open question 9).
+- N3: weights show a decimal point in Italian ("92.5 kg"): the decimal comma is N7's.
+- N3: in this emulator data, "Back from a break" shows on lifts not trained for a few weeks (Lat Pulley, Abduction). That is the v1 `welcomeBack` rule, unchanged.
 - The RPE picker sheet ("Effort (RPE)", its hint, "Clear") and the set form ("Add Set", "Weight", "Reps", "RPE", "Warm-up", "Notes") stay English in Italian: older screens wait for N7.
 - A disabled rest chip (while a rest runs) is a dark, low-contrast pill: it is Material's disabled chip style.
 - Settings → About shows "App Version 1.0.0": it's hard-coded, not read from pubspec.
@@ -45,7 +56,7 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 ## Data
 - The owner's latest backup is at `~/scratch/coach-v2/backup-2026-12-10.json` (personal data, never in the repo).
 - The debug phone (192.168.0.13) holds that backup restored, debug 1.3.0+21, language Italiano, and an unfinished test workout (Chest Press 95 × 5 @10, 92.5 × 6 @9.5). Discard it before using the phone's data for anything.
-- The a16 emulator still holds the backup with debug 1.3.0+19.
+- The a16 emulator holds the 10 Dec backup with debug 1.4.0+22, language System, coach on, no workout in progress (the N3 test workout was cancelled).
 
 ## Next
-- **N3** (effort **medium**): Coach tab shell (nav change), Today hub, lift board. See `docs/COACH_V2.md`.
+- **N4** (effort **high**): weekly review and its suggestions. See `docs/COACH_V2.md` B2. The weekly volume gap also joins the next-workout score (§ 11).

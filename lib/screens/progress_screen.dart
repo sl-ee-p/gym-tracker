@@ -1241,26 +1241,36 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
   }
 
   // The Weight tab became the Coach tab, so logging a weight starts here.
+  // A button above the content rather than a FAB, which covered the latest
+  // entry whenever the page was too short to scroll.
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: _buildContent(context),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'progress_log_weight',
-        onPressed: () async {
-          final progress = context.read<ProgressProvider>();
-          await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const WeightTrackingScreen()),
-          );
-          progress.loadWeightProgress();
-        },
-        icon: const Icon(Icons.monitor_weight),
-        label: Text(AppLocalizations.of(context).progressLogWeight),
-      ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(
+              onPressed: () async {
+                final progress = context.read<ProgressProvider>();
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const WeightTrackingScreen(),
+                  ),
+                );
+                progress.loadWeightProgress();
+              },
+              icon: const Icon(Icons.monitor_weight),
+              label: Text(AppLocalizations.of(context).progressLogWeight),
+            ),
+          ),
+        ),
+        Expanded(child: _buildContent(context)),
+      ],
     );
   }
 
-  /// The charts and cards; the list pads its bottom clear of the button.
   Widget _buildContent(BuildContext context) {
     return Consumer<ProgressProvider>(
       builder: (context, progressProvider, child) {
@@ -1308,7 +1318,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
         final trend = progressProvider.calculateWeightTrend();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

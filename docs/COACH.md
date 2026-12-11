@@ -175,6 +175,17 @@ Run: `dart run tool/coach_backtest.dart --sets <backup.json> <report.md> [from] 
 - **RPE** moves the numbers by 1–3 points, in both directions. "Hard" sets came almost only from the first weeks of RPE logging, while the exercise still had under 3 RPEs and the usual defaulted to 9.
 - **A learned back-off habit** ("you usually go lighter for set 2") was measured and not built. Only 14 tuning transitions had such a habit, and the advice already agreed with 93% of them.
 
+### 11. The Coach tab: Today hub (coach v2, N3)
+The Coach tab replaced Weight in the bottom bar (`COACH_V2.md` B0). Nothing deep-linked to the Weight tab's index. Body weight is logged from a **Log weight** button on Progress → Body Weight, or from Home's quick actions. The pure rules are in `lib/coach/today_plan.dart`; the data is the completed workouts of the last 56 days (`WorkoutRepository.getTrainedSessionsSince`, warm-ups ignored), cached by `CoachProvider.recentSessions` and reloaded whenever workouts change.
+- **Next workout** (`TodayPlanner.pick`):
+  - A workout counts as a template's when its name matches (ignoring case and outer spaces) **or** it trained at least half of the template's exercises, and at least 2 of them. The owner repeats past workouts instead of starting templates, so 85 of 86 workouts have no name. On the 10 Dec backup the overlap rule tells Pull days (5–7 of the template's 7 exercises) from the other days (0–1).
+  - The templates done in the window are the rotation; the others compete only when none was done.
+  - Score = days since last done (capped at 14, also used for "not done") + mean days of rest of the template's muscle groups (a group counts as rested after 7 days). Highest wins; ties go to the template listed first.
+  - The card shows the template, "Last done n days ago" (or "Not done in the last 8 weeks"), the muscle rest, up to 6 exercises with their **session** target (`CoachReport.suggestion`, the same target as the workout row's set 1), and **Start workout** (`WorkoutProvider.startWorkoutFromTemplate`; nothing is pre-filled). With a workout in progress the button is **Continue workout**.
+  - The weekly volume gap (B2) joins the score in N4.
+- **Lift board:** every exercise the coach supports that has a working set in the window. Order (`TodayPlanner.boardRank`): deload due, deloading, stalled, back from a break (a `welcomeBack` reason), progressing, holding, baseline; then the most recently trained first. No-data and unsupported lifts are left out. Each row shows the status chip ("Deload due" and "Back from a break" are board-only labels), the session target, and the 4-week change of the e1RM. Tapping a row opens Exercise details.
+- **States:** same-shape placeholders while the sessions or a report load; "No templates yet" with a link to Templates; with the coach off the tab stays and shows "Coach is off" with a button to Settings.
+
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
   - **Header:** "Coach", with a status chip: Progressing / Holding / Stalled / Deload.
