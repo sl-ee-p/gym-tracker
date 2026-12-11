@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N5 done** (1.4.0+24, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N6. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N6 done** (1.4.0+25, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N7. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -212,6 +212,11 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
   - Tests: 10 engine tests, 7 planner tests, 2 provider tests, 4 widget tests (incl. Italian); full suite 613 green. Session backtest reports byte-identical on all three baselines (no windows passed).
   - Checked on the a16 emulator with the 10 Dec backup, EN + IT (screens in `~/scratch/coach-v2/n5/`): no banner on the real data (fewer than 3 main lifts stalled), a started week (strip Fri 11 → resumes Fri 18), the workout row's "Coach · deload" target and Why, End dialog in Italian. One fix came from it: a lift finishing its own deload showed its normal target mid-week (Bayesian Curls).
 
+- **N6 (2026-12-11, 1.4.0+25):** readiness check-in and coach reset (`docs/COACH.md` § 14). Schema v12: the `readiness` table (one check-in per workout, in backups) and `user_profiles.readinessPrompt` (off by default). `lib/coach/readiness.dart` scores the answers and calibrates from the lifter's own low days (e1RM against their other days plus that day's ratings, recency-weighted, blended with a "low days hurt" prior); `ProgressionEngine.withReadiness` moves the session plan one step lighter on a low day, or keeps it and says the lifter's low days usually go fine. The check-in is a card at the top of the workout (not a modal, since the workout screen can be mounted twice). Reset: per exercise from the Why sheet, all from Settings, each with a counted confirm. 31 EN + IT strings.
+  - **As built, against B4/B5:** the check-in links to its workout (`workoutSessionId`), so cancelling the workout removes it and the calibration can read what was lifted. "Calibrated by the same mechanism as the ratings" became e1RM-vs-other-days plus ratings, since the suggestion shown on a past day isn't stored. The global reset deletes ratings only; check-ins stay (open question 13).
+  - Tests: 17 engine tests, 4 calibration tests on SQLite, 6 storage tests (incl. the frozen v11 → v12 migration and a v11 backup restore), 10 widget tests (incl. Italian and the reset dialog); full suite 650 green. Session backtest reports byte-identical on all three baselines.
+  - Checked on the a16 emulator (phone unreachable: wireless debugging off) with the 10 Dec backup, upgraded in place from +24 (v11 → v12 kept the data). Italian: Settings, the card, a bad-sleep day moving Lat Machine from 100 to 95 kg × 7 with "Hai dormito male…", the Why sheet, both reset dialogs (29 and 4 ratings, cancelled), then set 2 re-planned from 95 kg. English: the card, a good day keeping 100 kg × 7, Skip. One fix came from it: the card sat 4 dp left of the exercise cards.
+
 ## Open questions (defaults applied, tell me to change)
 1. Coach tab replaces the Weight tab (Weight stays inside Progress → Body Weight).
 2. Exercise names stay English in Italian; only UI labels are translated.
@@ -225,3 +230,4 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
 10. **N4, week start:** the review's week runs Monday to Sunday in every language, matching the Home ring's "Resets Monday", rather than following the locale's first day (Sunday for US English). Default: Monday everywhere.
 11. **N4, the group nudge's action** repeats a past workout instead of appending an exercise to a template (see the N4 log). Default: as built. Template editing is a possible extra.
 12. **N5, started deload weeks are per-device** (SharedPreferences, not in backups). After a restore, a week in progress is found again only once 3+ lifts have had their light session. Default: as built, no schema change.
+13. **N6, what the global reset clears:** only the ratings (`coach_feedback`), as B5 says; readiness check-ins stay, so the low-day calibration survives a reset. Default: as built. Say if "Reset" should clear check-ins too.

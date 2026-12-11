@@ -50,7 +50,15 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
   - **Checks:** 23 new tests; full suite 613 green; analyze shows only the 8 earlier infos. Session backtest reports byte-identical on all three baselines.
   - **Emulator pass**, EN + IT: screenshots in `~/scratch/coach-v2/n5/`. One fix came from it: a lift ending its own deload mid-week showed its normal target.
 
+- **N6 (2026-12-11, 1.4.0+25):** readiness check-in and coach reset.
+  - **Check-in:** Settings → Workout → Ask how I feel before workouts (off by default). A workout opens with a card: sleep / soreness / energy, one tap each, Save or Skip; gone once a set is logged. Schema v12 `readiness` (one per workout, in backups, removed with its workout).
+  - **Effect:** a low day (score ≤ −1) starts the session plan one step lighter with the reason under the target, unless the lifter's own low days have gone fine (calibrated from e1RM against their other days and that day's ratings, like § 8b). Never heavier, never on a deload; the next-session suggestion never changes. Rules in `docs/COACH.md` § 14, code in `lib/coach/readiness.dart` and `ProgressionEngine.withReadiness`.
+  - **Reset what the coach learned:** per exercise from the Why sheet, all from Settings, each with a counted confirm. Deletes ratings only (COACH_V2 open question 13).
+  - **Checks:** 37 new tests; full suite 650 green; analyze shows only the 8 earlier infos; session backtest reports byte-identical on all three baselines.
+  - **Emulator pass**, EN + IT, upgraded in place from +24 (v11 → v12 kept the data): screenshots in `~/scratch/coach-v2/n6/`. Lat Machine 100 → 95 kg × 7 after "slept badly"; set 2 re-planned from 95; good day and Skip leave 100 × 7. One fix: the card's left edge now lines up with the exercise cards.
+
 ## Not verified
+- N6 on the real phone (emulator only; the phone was on the network but wireless debugging was off). The "your low days usually go fine" line on a device (needs 3+ low check-ins on completed workouts; widget and unit tests only). The confirmed reset itself on a device (dialogs were cancelled to keep the owner's 29 ratings; widget and repository tests cover it).
 - N5 on the real phone (emulator only; the phone wasn't reachable over adb). The "Start deload week" recommendation banner on a device: the owner's data has fewer than 3 main lifts stalled, so only widget tests cover it (the running week was started through SharedPreferences on the emulator). The "Deload week done. Back to …" reason after a week ends (unit tests only).
 - N4 on the real phone (emulator only). The "sessions behind" nudge, a new-best line and the no-history state on a device (widget tests only: today's data shows a group nudge instead).
 - N3 on the real phone (emulator only). Dark theme of the Coach tab (emulator ran light).
@@ -59,6 +67,7 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 - A plate-loaded or lb exercise on the device (covered by unit tests only).
 
 ## Seen, not changed
+- N6: while the check-in card is open it pushes the first exercise's set form below the fold; it closes on Save or Skip.
 - N4: muscle-group names in the review stay English in Italian (stored data; N7 adds the label lookup).
 - N4: Home's ring says "1 of 4 workouts" (the weekly goal) while the review says "usually 3" (the lifter's own average): different numbers on purpose.
 - N3: the owner has one template, so the next-workout card always picks Pull Revised (COACH_V2 open question 9).
@@ -75,9 +84,9 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 ## Data
 - The owner's latest backup is at `~/scratch/coach-v2/backup-2026-12-10.json` (personal data, never in the repo).
 - The debug phone (192.168.0.13) holds that backup restored, debug 1.3.0+21, language Italiano, and an unfinished test workout (Chest Press 95 × 5 @10, 92.5 × 6 @9.5). Discard it before using the phone's data for anything.
-- The a16 emulator holds the 10 Dec backup with debug 1.4.0+24 (N5 build), app language Italiano (left from the N5 Italian pass; the emulator itself is English), coach on, and no workout in progress (the N3 and N4 test workouts were cancelled). The Chest/Triceps/Shoulders nudge is hidden for the week of 7 Dec; to see it again, `adb shell run-as com.slp.platelog rm shared_prefs/FlutterSharedPreferences.xml` (the file holds only that key).
+- The a16 emulator holds the 10 Dec backup with debug 1.4.0+25 (N6 build, schema v12), app language System (English), coach on, **Ask how I feel before workouts on**, and no workout in progress (the N6 test workouts were cancelled, which removed their check-ins). The Chest/Triceps/Shoulders nudge is hidden for the week of 7 Dec; to see it again, remove `flutter.coach_review_dismissed` from `shared_prefs/FlutterSharedPreferences.xml` (the file also holds `coach_deload_weeks`).
 
 - The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
 ## Next
-- **N6** (effort **high**): readiness check-in (schema v12 `readiness`) and coach reset. See `docs/COACH_V2.md` B4–B5.
+- **N7** (effort **high**, long): retrofit Italian across the old screens (script + hand review + decimal comma + native strings). See `docs/COACH_V2.md` C1–C3.

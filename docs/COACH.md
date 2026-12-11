@@ -213,6 +213,19 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
   - `CoachProvider` merges both (a started week wins over an overlapping detected one) and passes them to every report; starting or ending a week re-plans every report.
 - **Regression guard:** without windows, `analyze` is the per-lift rules exactly, and the session backtest reports stay byte-identical on all three baselines. The backtest passes no windows.
 
+### 14. Readiness check-in and coach reset (coach v2, N6)
+`COACH_V2.md` B4–B5. The pure rules are in `lib/coach/readiness.dart` (`ReadinessModel`) and `ProgressionEngine.withReadiness`; the card is `lib/widgets/coach/readiness_check_in_card.dart`, the reset dialog `lib/widgets/coach/coach_reset.dart`.
+- **Asking:** Settings → Workout → **Ask how I feel before workouts** (`user_profiles.readinessPrompt`, schema v12, off by default; shown only with the coach on). A workout then opens with a card at the top: Sleep (Poorly / OK / Well), Soreness (Very sore / A bit / Fresh), Energy (Low / OK / High), one tap each, **Save** once all three are answered, or **Skip**. It goes away after Save or Skip and never shows once the workout has a set. Skip isn't stored, so a restart before the first set asks again.
+- **Stored:** the `readiness` table (schema v12): one row per workout (`workoutSessionId` unique), the date, the three answers 1–3 and the score. In backups; removed with its workout (cancel or delete) and by Clear All Data.
+- **Score:** the three answers around their middle, summed, capped at −2…+2. A **low day** is −1 or less, so one bad answer is enough unless another is good.
+- **Effect:** on a low day the session plan (`CoachReport.suggestion`, the workout row's set 1 and the anchor of `nextSet`) goes **one step lighter** on the lift's load grid, same reps. Never heavier, never more than one step, never on a deload. The row says why under the target: "Slept badly, so start one step lighter." (or "Still sore", "Low on energy", "A rough day" when several answers are bad). The rating prompt then asks about the lighter target. With no check-in, or a day that isn't low, the report is untouched; the next-session suggestion, the coach card and the Coach tab never change.
+- **Calibration** (`ReadinessModel.calibrate`, the same shape as the ratings' in § 8b):
+  - Each past low day of a completed workout is evidence from −1 to +1: its **performance** (the mean change of each lift's top-set e1RM against that lift's previous session within 42 days) against the mean of the lifter's other check-in days (0 with fewer than 2), scaled so 3% worse counts fully as "it hurt". That day's ratings move it by 0.5 × their mean ("too easy" says it didn't hurt). A low day with neither is skipped.
+  - Belief = recency-weighted mean of the last 6 (each older one × 0.75) × confidence `min(1, n/3)` + the prior (+1, "low days hurt") × the rest. The shift applies while the belief is above 0.
+  - When it doesn't, the row says so instead: "Not your best day, but your low days usually go fine (4 so far), so the plan stays."
+- **Reset what the coach learned:** in the Why sheet's "What the coach learned" section when the exercise has ratings (deletes that exercise's `coach_feedback` rows), and in Settings → Workout for all of them. Both confirm first with the count ("Your 4 ratings of the suggestions for Lat Machine will be deleted…"), then every report re-plans. Workouts and check-ins stay.
+- **Regression guard:** none of this runs in `analyze`, so the session backtest reports stay byte-identical on all three baselines.
+
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
   - **Header:** "Coach", with a status chip: Progressing / Holding / Stalled / Deload.

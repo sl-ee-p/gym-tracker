@@ -59,7 +59,9 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
         0,
       ),
       child: Card(
-        margin: EdgeInsets.zero,
+        // Lined up with the exercise cards below (the list's default card
+        // margin).
+        margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
