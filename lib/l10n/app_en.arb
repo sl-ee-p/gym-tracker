@@ -1358,5 +1358,577 @@
   "coachResetDone": "The coach starts fresh.",
   "@coachResetDone": {
     "description": "Snackbar after a reset."
+  },
+  "appLoading": "Loading PlateLog...",
+  "@appLoading": {
+    "description": "Startup splash text."
+  },
+  "appInitFailed": "Failed to initialize app",
+  "@appInitFailed": {
+    "description": "Startup error title."
+  },
+  "appInitRestart": "Please restart the application",
+  "@appInitRestart": {
+    "description": "Startup error body."
+  },
+  "commonRetry": "Retry",
+  "@commonRetry": {
+    "description": "Retry button."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom bar tab."
+  },
+  "navWorkout": "Workout",
+  "@navWorkout": {
+    "description": "Bottom bar tab."
+  },
+  "navExercises": "Exercises",
+  "@navExercises": {
+    "description": "Bottom bar tab."
+  },
+  "navProgress": "Progress",
+  "@navProgress": {
+    "description": "Bottom bar tab."
+  },
+  "homeCustomise": "Customise home",
+  "@homeCustomise": {
+    "description": "Opens the home layout editor."
+  },
+  "homeWelcome": "Welcome back, {name}!",
+  "@homeWelcome": {
+    "description": "Home greeting.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCurrentWeight": "Current weight: {weight}",
+  "@homeCurrentWeight": {
+    "description": "Home: latest body weight with unit.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "homeActiveWorkout": "Active Workout",
+  "@homeActiveWorkout": {
+    "description": "Home card title."
+  },
+  "homeWorkoutInProgress": "Workout in Progress",
+  "@homeWorkoutInProgress": {
+    "description": "Home card line while a workout runs."
+  },
+  "homeDuration": "Duration: {duration}",
+  "@homeDuration": {
+    "description": "Elapsed time of the workout in progress.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "commonContinueWorkout": "Continue Workout",
+  "@commonContinueWorkout": {
+    "description": "Returns to the workout in progress."
+  },
+  "homeReady": "Ready to work out?",
+  "@homeReady": {
+    "description": "Home card title with no workout running."
+  },
+  "homeReadyBody": "Start a new workout session to track your progress.",
+  "@homeReadyBody": {
+    "description": "Home card body."
+  },
+  "commonStartWorkout": "Start Workout",
+  "@commonStartWorkout": {
+    "description": "Starts a new empty workout."
+  },
+  "homeQuickActions": "Quick Actions",
+  "@homeQuickActions": {
+    "description": "Home section title."
+  },
+  "homeLogWeight": "Log Weight",
+  "@homeLogWeight": {
+    "description": "Quick action."
+  },
+  "homeViewProgress": "View Progress",
+  "@homeViewProgress": {
+    "description": "Quick action."
+  },
+  "homeBrowseExercises": "Browse Exercises",
+  "@homeBrowseExercises": {
+    "description": "Quick action."
+  },
+  "commonSettings": "Settings",
+  "@commonSettings": {
+    "description": "Settings screen title and links."
+  },
+  "commonTemplates": "Templates",
+  "@commonTemplates": {
+    "description": "Workout templates."
+  },
+  "homeRecentWorkouts": "Recent Workouts",
+  "@homeRecentWorkouts": {
+    "description": "Home section title."
+  },
+  "commonWorkoutUnnamed": "Workout",
+  "@commonWorkoutUnnamed": {
+    "description": "Name shown for a workout without a name."
+  },
+  "durationHoursMinutes": "{hours}h {minutes}m",
+  "@durationHoursMinutes": {
+    "description": "Short duration.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{minutes}m",
+  "@durationMinutes": {
+    "description": "Short duration under an hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "commonToday": "Today",
+  "@commonToday": {
+    "description": "Relative date."
+  },
+  "commonYesterday": "Yesterday",
+  "@commonYesterday": {
+    "description": "Relative date."
+  },
+  "commonDaysAgo": "{days, plural, =1{1 day ago} other{{days} days ago}}",
+  "@commonDaysAgo": {
+    "description": "Relative date within a week.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEmptyTitle": "Your home screen is empty",
+  "@homeEmptyTitle": {
+    "description": "Home with every section hidden."
+  },
+  "homeEmptyBody": "Every section is hidden. Turn some back on to see them here.",
+  "@homeEmptyBody": {
+    "description": "Home with every section hidden."
+  },
+  "workoutOptions": "Workout options",
+  "@workoutOptions": {
+    "description": "Overflow menu tooltip."
+  },
+  "workoutComplete": "Complete Workout",
+  "@workoutComplete": {
+    "description": "Finishes the workout (menu and dialog title)."
+  },
+  "workoutCancel": "Cancel Workout",
+  "@workoutCancel": {
+    "description": "Discards the workout (menu, dialog title, confirm)."
+  },
+  "workoutNoneActive": "No Active Workout",
+  "@workoutNoneActive": {
+    "description": "Workout tab with nothing running."
+  },
+  "workoutNoneActiveBody": "Start a new workout to begin tracking your exercises",
+  "@workoutNoneActiveBody": {
+    "description": "Workout tab with nothing running."
+  },
+  "workoutDefaultName": "My Workout",
+  "@workoutDefaultName": {
+    "description": "Name given to a new empty workout (stored)."
+  },
+  "workoutStartFromTemplate": "Start from Template",
+  "@workoutStartFromTemplate": {
+    "description": "Opens templates to start from one."
+  },
+  "workoutAddExerciseTooltip": "Add exercise",
+  "@workoutAddExerciseTooltip": {
+    "description": "Header button tooltip."
+  },
+  "workoutAddSupersetTooltip": "Add superset",
+  "@workoutAddSupersetTooltip": {
+    "description": "Header button tooltip."
+  },
+  "workoutExerciseCount": "{count, plural, =1{1 exercise} other{{count} exercises}}",
+  "@workoutExerciseCount": {
+    "description": "Workout header count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workoutSetCount": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@workoutSetCount": {
+    "description": "Workout header count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workoutEmptyTitle": "Add your first exercise",
+  "@workoutEmptyTitle": {
+    "description": "Empty workout."
+  },
+  "workoutEmptyBody": "Tap the + button to get started",
+  "@workoutEmptyBody": {
+    "description": "Empty workout."
+  },
+  "workoutAddFirstExercise": "Add First Exercise",
+  "@workoutAddFirstExercise": {
+    "description": "Empty workout button."
+  },
+  "workoutSuperset": "Superset",
+  "@workoutSuperset": {
+    "description": "Label of a grouped block of exercises."
+  },
+  "restTimerTitle": "Rest Timer",
+  "@restTimerTitle": {
+    "description": "Rest timer button and sheet title."
+  },
+  "workoutSetSaveFailed": "Could not save the set: {error}",
+  "@workoutSetSaveFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutWarmupsFailed": "Could not log the warm-ups: {error}",
+  "@workoutWarmupsFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutCompleteConfirm": "Are you sure you want to complete this workout?",
+  "@workoutCompleteConfirm": {
+    "description": "Complete dialog body."
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Cancel button."
+  },
+  "workoutCompleteConfirmButton": "Complete",
+  "@workoutCompleteConfirmButton": {
+    "description": "Confirms completing the workout."
+  },
+  "workoutBackupFailed": "Automatic backup failed — your workout is saved.",
+  "@workoutBackupFailed": {
+    "description": "Snackbar after completing."
+  },
+  "commonDetails": "Details",
+  "@commonDetails": {
+    "description": "Snackbar action."
+  },
+  "workoutBackupFailedTitle": "Backup failed",
+  "@workoutBackupFailedTitle": {
+    "description": "Dialog title."
+  },
+  "commonUnknownError": "Unknown error",
+  "@commonUnknownError": {
+    "description": "Fallback error text."
+  },
+  "commonOk": "OK",
+  "@commonOk": {
+    "description": "OK button."
+  },
+  "workoutCancelConfirm": "Are you sure you want to cancel this workout? All progress will be lost.",
+  "@workoutCancelConfirm": {
+    "description": "Cancel dialog body."
+  },
+  "workoutKeep": "Keep Workout",
+  "@workoutKeep": {
+    "description": "Keeps the workout instead of cancelling."
+  },
+  "workoutAddExercise": "Add Exercise",
+  "@workoutAddExercise": {
+    "description": "Exercise picker title."
+  },
+  "workoutExerciseAdded": "{exercise} added to workout",
+  "@workoutExerciseAdded": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutAddSuperset": "Add Superset",
+  "@workoutAddSuperset": {
+    "description": "Superset picker title."
+  },
+  "workoutSupersetAdded": "{count} exercises added as a superset",
+  "@workoutSupersetAdded": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workoutGroupWith": "Group with…",
+  "@workoutGroupWith": {
+    "description": "Menu item to put an exercise in a superset."
+  },
+  "setRpeValue": "RPE {value}",
+  "@setRpeValue": {
+    "description": "RPE chip with a value.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "setAdd": "Add Set",
+  "@setAdd": {
+    "description": "Set form title and button."
+  },
+  "setRpe": "RPE",
+  "@setRpe": {
+    "description": "Rate of perceived exertion chip."
+  },
+  "setWarmup": "Warm-up",
+  "@setWarmup": {
+    "description": "Marks a set as warm-up."
+  },
+  "setWeight": "Weight",
+  "@setWeight": {
+    "description": "Weight field label / column."
+  },
+  "plateCalculatorTitle": "Plate calculator",
+  "@plateCalculatorTitle": {
+    "description": "Plate calculator tooltip and title."
+  },
+  "validationRequired": "Required",
+  "@validationRequired": {
+    "description": "Field validation."
+  },
+  "validationInvalid": "Invalid",
+  "@validationInvalid": {
+    "description": "Field validation."
+  },
+  "setReps": "Reps",
+  "@setReps": {
+    "description": "Reps field label / column."
+  },
+  "setPartials": "Partials",
+  "@setPartials": {
+    "description": "Partial reps field."
+  },
+  "setMinutes": "Minutes",
+  "@setMinutes": {
+    "description": "Duration field."
+  },
+  "setSeconds": "Seconds",
+  "@setSeconds": {
+    "description": "Duration field."
+  },
+  "validationMax59": "Max 59",
+  "@validationMax59": {
+    "description": "Seconds validation."
+  },
+  "setNotesOptional": "Notes (optional)",
+  "@setNotesOptional": {
+    "description": "Notes field."
+  },
+  "commonClear": "Clear",
+  "@commonClear": {
+    "description": "Clears a form or value."
+  },
+  "setAddedNext": "Set added — on to the next exercise",
+  "@setAddedNext": {
+    "description": "Snackbar mid-superset."
+  },
+  "setQuickRest": "Quick Rest (20s)",
+  "@setQuickRest": {
+    "description": "Snackbar action."
+  },
+  "setAdded": "Set added successfully!",
+  "@setAdded": {
+    "description": "Snackbar."
+  },
+  "setStartRest": "Start Rest Timer",
+  "@setStartRest": {
+    "description": "Snackbar action."
+  },
+  "setsSupersetPosition": "Superset {position}/{size}",
+  "@setsSupersetPosition": {
+    "description": "Position of an exercise in its superset.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "setsExerciseOptions": "Exercise options",
+  "@setsExerciseOptions": {
+    "description": "Overflow tooltip."
+  },
+  "setsSeeStats": "See stats",
+  "@setsSeeStats": {
+    "description": "Menu item."
+  },
+  "setsAddWarmups": "Add warm-up sets",
+  "@setsAddWarmups": {
+    "description": "Menu item."
+  },
+  "setsRemoveFromSuperset": "Remove from superset",
+  "@setsRemoveFromSuperset": {
+    "description": "Menu item."
+  },
+  "setsRemoveFromWorkout": "Remove from workout",
+  "@setsRemoveFromWorkout": {
+    "description": "Menu item."
+  },
+  "setsColumnSet": "Set",
+  "@setsColumnSet": {
+    "description": "Column header: set number."
+  },
+  "setsColumnDuration": "Duration",
+  "@setsColumnDuration": {
+    "description": "Column header."
+  },
+  "setsNone": "No sets recorded yet",
+  "@setsNone": {
+    "description": "Empty exercise card."
+  },
+  "setsSetOptions": "Set options",
+  "@setsSetOptions": {
+    "description": "Overflow tooltip."
+  },
+  "commonEdit": "Edit",
+  "@commonEdit": {
+    "description": "Edit action."
+  },
+  "commonDelete": "Delete",
+  "@commonDelete": {
+    "description": "Delete action."
+  },
+  "setsNewBest": "New best",
+  "@setsNewBest": {
+    "description": "Badge on a personal-record set."
+  },
+  "setsDeleteTitle": "Delete Set",
+  "@setsDeleteTitle": {
+    "description": "Dialog title."
+  },
+  "setsDeleteBody": "Are you sure you want to delete set {number}?",
+  "@setsDeleteBody": {
+    "description": "Dialog body.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "setsRemoveExerciseTitle": "Remove Exercise",
+  "@setsRemoveExerciseTitle": {
+    "description": "Dialog title."
+  },
+  "setsRemoveExerciseBody": "Remove {exercise} from this workout?",
+  "@setsRemoveExerciseBody": {
+    "description": "Dialog body.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "commonRemove": "Remove",
+  "@commonRemove": {
+    "description": "Remove action."
+  },
+  "durationSeconds": "{seconds}s",
+  "@durationSeconds": {
+    "description": "Short duration in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "restResume": "Resume",
+  "@restResume": {
+    "description": "Resumes the rest timer."
+  },
+  "commonClose": "Close",
+  "@commonClose": {
+    "description": "Close button."
+  },
+  "restStart": "Start Timer",
+  "@restStart": {
+    "description": "Starts the rest timer."
+  },
+  "restCloseKeepsRunning": "Close (timer keeps running)",
+  "@restCloseKeepsRunning": {
+    "description": "Tooltip."
+  },
+  "restChangeTime": "Change time",
+  "@restChangeTime": {
+    "description": "Tooltip."
+  },
+  "restPause": "Pause",
+  "@restPause": {
+    "description": "Pauses the rest timer."
+  },
+  "restStop": "Stop rest",
+  "@restStop": {
+    "description": "Stops the rest timer."
+  },
+  "restComplete": "Rest Complete!",
+  "@restComplete": {
+    "description": "Rest finished title."
+  },
+  "restFinishedBody": "{duration} rest finished",
+  "@restFinishedBody": {
+    "description": "Rest finished body.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDone": "Done",
+  "@commonDone": {
+    "description": "Done button."
+  },
+  "restStartNew": "Start New Timer",
+  "@restStartNew": {
+    "description": "Restarts the timer."
+  },
+  "rpeTitle": "Effort (RPE)",
+  "@rpeTitle": {
+    "description": "RPE picker title."
+  },
+  "rpeHint": "10 = nothing left · 9 = one more rep · 8 = two more",
+  "@rpeHint": {
+    "description": "RPE picker hint."
+  },
+  "restFinished": "Rest finished",
+  "@restFinished": {
+    "description": "Header clock semantics."
+  },
+  "restDone": "Rest done!",
+  "@restDone": {
+    "description": "Header clock label."
   }
 }

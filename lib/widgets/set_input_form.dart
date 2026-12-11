@@ -8,6 +8,7 @@ import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import 'plate_calculator_sheet.dart';
 import 'rpe_picker_sheet.dart';
+import '../l10n/app_localizations.dart';
 
 class SetInputForm extends StatefulWidget {
   final Exercise exercise;
@@ -123,7 +124,7 @@ class _SetInputFormState extends State<SetInputForm> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Add Set',
+                      AppLocalizations.of(context).setAdd,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
@@ -132,14 +133,14 @@ class _SetInputFormState extends State<SetInputForm> {
                   if (userProvider.rpeEnabled) ...[
                     ActionChip(
                       label: Text(
-                          _rpe == null ? 'RPE' : 'RPE ${formatRpe(_rpe!)}'),
+                          _rpe == null ? AppLocalizations.of(context).setRpe : AppLocalizations.of(context).setRpeValue(formatRpe(_rpe!))),
                       avatar: const Icon(Icons.speed, size: 18),
                       onPressed: _pickRpe,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                   ],
                   FilterChip(
-                    label: const Text('Warm-up'),
+                    label: Text(AppLocalizations.of(context).setWarmup),
                     selected: _isWarmup,
                     onSelected: (value) => setState(() => _isWarmup = value),
                   ),
@@ -163,7 +164,7 @@ class _SetInputFormState extends State<SetInputForm> {
                       child: TextFormField(
                         controller: _weightController,
                         decoration: _denseDecoration(
-                          label: 'Weight',
+                          label: AppLocalizations.of(context).setWeight,
                           suffixText: unit,
                           // Only offered for movements actually loaded with
                           // plates on a bar — see Exercise.usesPlateCalculator.
@@ -171,7 +172,7 @@ class _SetInputFormState extends State<SetInputForm> {
                               ? IconButton(
                                   icon: const Icon(Icons.calculate_outlined,
                                       size: 20),
-                                  tooltip: 'Plate calculator',
+                                  tooltip: AppLocalizations.of(context).plateCalculatorTitle,
                                   onPressed: () => _openPlateCalculator(unit),
                                 )
                               : null,
@@ -181,10 +182,10 @@ class _SetInputFormState extends State<SetInputForm> {
                         inputFormatters: const [DecimalWeightInputFormatter()],
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Required';
+                            return AppLocalizations.of(context).validationRequired;
                           }
                           final weight = parseWeightToKg(value, unit: unit);
-                          if (weight == null || weight <= 0) return 'Invalid';
+                          if (weight == null || weight <= 0) return AppLocalizations.of(context).validationInvalid;
                           return null;
                         },
                       ),
@@ -198,7 +199,7 @@ class _SetInputFormState extends State<SetInputForm> {
                       child: TextFormField(
                         controller: _repsController,
                         decoration: _denseDecoration(
-                          label: 'Reps',
+                          label: AppLocalizations.of(context).setReps,
                         ),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
@@ -206,10 +207,10 @@ class _SetInputFormState extends State<SetInputForm> {
                         ],
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'Required';
+                            return AppLocalizations.of(context).validationRequired;
                           }
                           final reps = int.tryParse(value);
-                          if (reps == null || reps <= 0) return 'Invalid';
+                          if (reps == null || reps <= 0) return AppLocalizations.of(context).validationInvalid;
                           return null;
                         },
                       ),
@@ -221,7 +222,7 @@ class _SetInputFormState extends State<SetInputForm> {
                       child: TextFormField(
                         controller: _partialRepsController,
                         // Optional, so no validator: empty or 0 is "none".
-                        decoration: _denseDecoration(label: 'Partials'),
+                        decoration: _denseDecoration(label: AppLocalizations.of(context).setPartials),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -241,7 +242,7 @@ class _SetInputFormState extends State<SetInputForm> {
                       child: TextFormField(
                         controller: _durationMinutesController,
                         decoration: _denseDecoration(
-                          label: 'Minutes',
+                          label: AppLocalizations.of(context).setMinutes,
                         ),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
@@ -250,7 +251,7 @@ class _SetInputFormState extends State<SetInputForm> {
                         // Reads both fields: a duration is required, but it
                         // can come from either box. Replaces a SnackBar that
                         // fired after submit, well away from the field.
-                        validator: (_) => _hasDuration() ? null : 'Required',
+                        validator: (_) => _hasDuration() ? null : AppLocalizations.of(context).validationRequired,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -264,7 +265,7 @@ class _SetInputFormState extends State<SetInputForm> {
                       child: TextFormField(
                         controller: _durationSecondsController,
                         decoration: _denseDecoration(
-                          label: 'Seconds',
+                          label: AppLocalizations.of(context).setSeconds,
                         ),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
@@ -274,7 +275,7 @@ class _SetInputFormState extends State<SetInputForm> {
                           if (value != null && value.isNotEmpty) {
                             final seconds = int.tryParse(value);
                             if (seconds != null && seconds >= 60) {
-                              return 'Max 59';
+                              return AppLocalizations.of(context).validationMax59;
                             }
                           }
                           return null;
@@ -288,8 +289,8 @@ class _SetInputFormState extends State<SetInputForm> {
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _notesController,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).setNotesOptional,
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -304,7 +305,7 @@ class _SetInputFormState extends State<SetInputForm> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _clearForm,
-                      child: const Text('Clear'),
+                      child: Text(AppLocalizations.of(context).commonClear),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -313,7 +314,7 @@ class _SetInputFormState extends State<SetInputForm> {
                     child: FilledButton.icon(
                       onPressed: () => _submitSet(unit),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add Set'),
+                      label: Text(AppLocalizations.of(context).setAdd),
                     ),
                   ),
                 ],
@@ -443,19 +444,19 @@ class _SetInputFormState extends State<SetInputForm> {
       if (onQuickRestRequested != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Set added — on to the next exercise'),
+            content: Text(AppLocalizations.of(context).setAddedNext),
             duration: const Duration(seconds: 3),
             persist: false,
             action: SnackBarAction(
-              label: 'Quick Rest (20s)',
+              label: AppLocalizations.of(context).setQuickRest,
               onPressed: onQuickRestRequested,
             ),
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Set added successfully!'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).setAdded),
             duration: Duration(seconds: 1),
           ),
         );
@@ -463,19 +464,19 @@ class _SetInputFormState extends State<SetInputForm> {
     } else if (onRestTimerRequested != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Set added successfully!'),
+          content: Text(AppLocalizations.of(context).setAdded),
           duration: const Duration(seconds: 3),
           persist: false,
           action: SnackBarAction(
-            label: 'Start Rest Timer',
+            label: AppLocalizations.of(context).setStartRest,
             onPressed: onRestTimerRequested,
           ),
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Set added successfully!'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).setAdded),
           duration: Duration(seconds: 1),
         ),
       );

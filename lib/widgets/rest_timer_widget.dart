@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/numeric_text_styles.dart';
 import '../utils/app_spacing.dart';
 import '../utils/rest_duration_format.dart';
+import '../l10n/app_localizations.dart';
 
 /// A rest timer that opens on a duration picker (rather than always
 /// launching a fixed countdown), with its own gradient-ring countdown and a
@@ -198,7 +199,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     required String title,
     required IconData icon,
     Color? color,
-    String closeTooltip = 'Close',
+    String? closeTooltip,
   }) {
     final onColor = color ?? Theme.of(context).colorScheme.primary;
     return Row(
@@ -214,7 +215,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         IconButton(
           onPressed: _dismiss,
           icon: const Icon(Icons.close, size: 20),
-          tooltip: closeTooltip,
+          tooltip: closeTooltip ?? AppLocalizations.of(context).commonClose,
         ),
       ],
     );
@@ -226,7 +227,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header(context, title: 'Rest Timer', icon: Icons.timer_outlined),
+        _header(context, title: AppLocalizations.of(context).restTimerTitle, icon: Icons.timer_outlined),
         const SizedBox(height: AppSpacing.lg),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -269,7 +270,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         FilledButton.icon(
           onPressed: () => controller.start(_selectedDuration),
           icon: const Icon(Icons.play_arrow),
-          label: const Text('Start Timer'),
+          label: Text(AppLocalizations.of(context).restStart),
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
           ),
@@ -287,9 +288,9 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
       children: [
         _header(
           context,
-          title: 'Rest Timer',
+          title: AppLocalizations.of(context).restTimerTitle,
           icon: Icons.timer,
-          closeTooltip: 'Close (timer keeps running)',
+          closeTooltip: AppLocalizations.of(context).restCloseKeepsRunning,
         ),
         const SizedBox(height: AppSpacing.lg),
         SizedBox(
@@ -347,12 +348,12 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
             IconButton.outlined(
               onPressed: controller.stop,
               icon: const Icon(Icons.restart_alt),
-              tooltip: 'Change time',
+              tooltip: AppLocalizations.of(context).restChangeTime,
             ),
             IconButton.filled(
               onPressed: isRunning ? controller.pause : controller.resume,
               icon: Icon(isRunning ? Icons.pause : Icons.play_arrow),
-              tooltip: isRunning ? 'Pause' : 'Resume',
+              tooltip: isRunning ? AppLocalizations.of(context).restPause : AppLocalizations.of(context).restResume,
               style: IconButton.styleFrom(
                 minimumSize: const Size(64, 64),
               ),
@@ -365,7 +366,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                 _dismiss();
               },
               icon: const Icon(Icons.stop_rounded),
-              tooltip: 'Stop rest',
+              tooltip: AppLocalizations.of(context).restStop,
               style: IconButton.styleFrom(
                 foregroundColor: colorScheme.error,
               ),
@@ -399,7 +400,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
       mainAxisSize: MainAxisSize.min,
       children: [
         _header(context,
-            title: 'Rest Complete!',
+            title: AppLocalizations.of(context).restComplete,
             icon: Icons.check_circle,
             color: success.success),
         const SizedBox(height: AppSpacing.lg),
@@ -435,7 +436,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
-          '${_formatDuration(total)} rest finished',
+          AppLocalizations.of(context).restFinishedBody(_formatDuration(total)),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -449,7 +450,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                   controller.acknowledgeCompletion();
                   _dismiss();
                 },
-                child: const Text('Done'),
+                child: Text(AppLocalizations.of(context).commonDone),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -459,7 +460,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                 // Back to idle, which is the setup view.
                 onPressed: controller.stop,
                 icon: const Icon(Icons.replay),
-                label: const Text('Start New Timer'),
+                label: Text(AppLocalizations.of(context).restStartNew),
               ),
             ),
           ],

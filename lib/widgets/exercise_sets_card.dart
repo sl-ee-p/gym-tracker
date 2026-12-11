@@ -9,6 +9,8 @@ import '../theme/numeric_text_styles.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import 'app_overflow_menu.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/app_locale.dart';
 
 class ExerciseSetsCard extends StatelessWidget {
   final Exercise exercise;
@@ -118,7 +120,7 @@ class ExerciseSetsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      'Superset $groupPosition/$groupSize',
+                      AppLocalizations.of(context).setsSupersetPosition(groupPosition ?? 1, groupSize!),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSecondaryContainer,
                         fontWeight: FontWeight.w500,
@@ -135,7 +137,7 @@ class ExerciseSetsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${sets.length} set${sets.length != 1 ? 's' : ''}',
+                      AppLocalizations.of(context).workoutSetCount(sets.length),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.w500,
@@ -146,10 +148,10 @@ class ExerciseSetsCard extends StatelessWidget {
                 if (isActiveWorkout) ...[
                   if (sets.isNotEmpty) const SizedBox(width: 4),
                   AppOverflowMenu(
-                    tooltip: 'Exercise options',
+                    tooltip: AppLocalizations.of(context).setsExerciseOptions,
                     items: [
                       AppMenuItem(
-                        label: 'See stats',
+                        label: AppLocalizations.of(context).setsSeeStats,
                         icon: Icons.trending_up,
                         onSelected: () => _openStats(context),
                       ),
@@ -157,19 +159,19 @@ class ExerciseSetsCard extends StatelessWidget {
                           exercise.isWeightBased &&
                           exercise.isRepsBased)
                         AppMenuItem(
-                          label: 'Add warm-up sets',
+                          label: AppLocalizations.of(context).setsAddWarmups,
                           icon: Icons.whatshot_outlined,
                           onSelected: onGenerateWarmups!,
                         ),
                       if (onGroupWith != null)
                         AppMenuItem(
-                          label: 'Group with…',
+                          label: AppLocalizations.of(context).workoutGroupWith,
                           icon: Icons.link,
                           onSelected: onGroupWith!,
                         ),
                       if (groupSize != null && onUngroup != null)
                         AppMenuItem(
-                          label: 'Remove from superset',
+                          label: AppLocalizations.of(context).setsRemoveFromSuperset,
                           icon: Icons.link_off,
                           isDestructive: true,
                           onSelected: onUngroup!,
@@ -180,7 +182,7 @@ class ExerciseSetsCard extends StatelessWidget {
                       // silently do nothing.
                       if (sets.isEmpty && onRemoveExercise != null)
                         AppMenuItem(
-                          label: 'Remove from workout',
+                          label: AppLocalizations.of(context).setsRemoveFromWorkout,
                           icon: Icons.remove_circle_outline,
                           isDestructive: true,
                           onSelected: () => _confirmRemoveExercise(context),
@@ -203,18 +205,18 @@ class ExerciseSetsCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const SizedBox(width: 30, child: Text('Set', style: TextStyle(fontWeight: FontWeight.w600))),
+                    SizedBox(width: 30, child: Text(AppLocalizations.of(context).setsColumnSet, style: TextStyle(fontWeight: FontWeight.w600))),
                     if (exercise.isWeightBased) ...[
                       const SizedBox(width: 16),
-                      const SizedBox(width: 60, child: Text('Weight', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                      SizedBox(width: 60, child: Text(AppLocalizations.of(context).setWeight, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
                     ],
                     if (exercise.isRepsBased) ...[
                       const SizedBox(width: 16),
-                      const SizedBox(width: 50, child: Text('Reps', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                      SizedBox(width: 50, child: Text(AppLocalizations.of(context).setReps, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
                     ],
                     if (exercise.isTimeBased) ...[
                       const SizedBox(width: 16),
-                      const SizedBox(width: 70, child: Text('Duration', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                      SizedBox(width: 70, child: Text(AppLocalizations.of(context).setsColumnDuration, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
                     ],
                     const Spacer(),
                     if (_hasSetActions) const SizedBox(width: 40), // Space for actions
@@ -251,7 +253,7 @@ class ExerciseSetsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'No sets recorded yet',
+                      AppLocalizations.of(context).setsNone,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.outline,
                       ),
@@ -374,18 +376,18 @@ class ExerciseSetsCard extends StatelessWidget {
               // passes Edit only; the live one passes Edit and Delete.
               if (_hasSetActions) ...[
                 AppOverflowMenu(
-                  tooltip: 'Set options',
+                  tooltip: AppLocalizations.of(context).setsSetOptions,
                   iconSize: 18,
                   items: [
                     if (onEditSet != null)
                       AppMenuItem(
-                        label: 'Edit',
+                        label: AppLocalizations.of(context).commonEdit,
                         icon: Icons.edit,
                         onSelected: () => onEditSet?.call(set),
                       ),
                     if (onDeleteSet != null)
                       AppMenuItem(
-                        label: 'Delete',
+                        label: AppLocalizations.of(context).commonDelete,
                         icon: Icons.delete,
                         isDestructive: true,
                         onSelected: () => _confirmDeleteSet(context, set),
@@ -431,14 +433,14 @@ class ExerciseSetsCard extends StatelessWidget {
                 if (set.isWarmup)
                   _Tag(
                     icon: Icons.whatshot_outlined,
-                    label: 'Warm-up',
+                    label: AppLocalizations.of(context).setWarmup,
                     color: colorScheme.tertiary,
                   ),
                 // Neutral colour: effort is information, not an achievement.
                 if (set.rpe != null)
                   _Tag(
                     icon: Icons.speed,
-                    label: 'RPE ${formatRpe(set.rpe!)}',
+                    label: AppLocalizations.of(context).setRpeValue(formatRpe(set.rpe!)),
                     color: colorScheme.onSurfaceVariant,
                   ),
                 // "New best" reads as a fact, not a cheer. Deliberately not
@@ -452,7 +454,7 @@ class ExerciseSetsCard extends StatelessWidget {
                 if (set.isPersonalRecord)
                   _Tag(
                     icon: Icons.trending_up,
-                    label: 'New best',
+                    label: AppLocalizations.of(context).setsNewBest,
                     color: context.semanticColors.success,
                   ),
               ],
@@ -469,12 +471,12 @@ class ExerciseSetsCard extends StatelessWidget {
     showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Set'),
-        content: Text('Are you sure you want to delete set ${set.setNumber}?'),
+        title: Text(AppLocalizations.of(context).setsDeleteTitle),
+        content: Text(AppLocalizations.of(context).setsDeleteBody(set.setNumber)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -482,7 +484,7 @@ class ExerciseSetsCard extends StatelessWidget {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).commonDelete),
           ),
         ],
       ),
@@ -505,12 +507,12 @@ class ExerciseSetsCard extends StatelessWidget {
     showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove Exercise'),
-        content: Text('Remove ${exercise.name} from this workout?'),
+        title: Text(AppLocalizations.of(context).setsRemoveExerciseTitle),
+        content: Text(AppLocalizations.of(context).setsRemoveExerciseBody(exercise.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -518,7 +520,7 @@ class ExerciseSetsCard extends StatelessWidget {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Remove'),
+            child: Text(AppLocalizations.of(context).commonRemove),
           ),
         ],
       ),
@@ -536,7 +538,7 @@ class ExerciseSetsCard extends StatelessWidget {
     if (minutes > 0) {
       return '$minutes:${seconds.toString().padLeft(2, '0')}';
     } else {
-      return '${seconds}s';
+      return AppLocale.l10n.durationSeconds(seconds);
     }
   }
 }

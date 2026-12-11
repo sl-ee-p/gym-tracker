@@ -9,6 +9,7 @@ import '../theme/numeric_text_styles.dart';
 import '../utils/app_spacing.dart';
 import '../utils/rest_duration_format.dart' show formatRestDuration;
 import 'workout_elapsed_clock.dart';
+import '../l10n/app_localizations.dart';
 
 /// The workout screen's headline number.
 ///
@@ -127,7 +128,7 @@ class _RestCountdownPill extends StatelessWidget {
       trailing: IconButton(
         onPressed: controller.stop,
         icon: const Icon(Icons.stop_rounded, size: 20),
-        tooltip: 'Stop rest',
+        tooltip: AppLocalizations.of(context).restStop,
         visualDensity: VisualDensity.compact,
         color: colorScheme.onSecondaryContainer,
       ),
@@ -210,7 +211,7 @@ class _RestDonePillState extends State<_RestDonePill>
       child: _Pill(
         background: semantic.successContainer,
         onTap: widget.onAcknowledge,
-        semanticLabel: 'Rest finished',
+        semanticLabel: AppLocalizations.of(context).restFinished,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -218,7 +219,7 @@ class _RestDonePillState extends State<_RestDonePill>
                 size: 20, color: semantic.onSuccessContainer),
             const SizedBox(width: AppSpacing.xs),
             Text(
-              'Rest done!',
+              AppLocalizations.of(context).restDone,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: semantic.onSuccessContainer,
                     fontWeight: FontWeight.w700,

@@ -231,14 +231,14 @@ class _AppInitializerState extends State<AppInitializer>
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               CircularProgressIndicator(),
               SizedBox(height: 16),
-              Text('Loading PlateLog...'),
+              Text(AppLocalizations.of(context).appLoading),
             ],
           ),
         ),
@@ -257,12 +257,12 @@ class _AppInitializerState extends State<AppInitializer>
                 color: Theme.of(context).colorScheme.error,
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Failed to initialize app',
+              Text(
+                AppLocalizations.of(context).appInitFailed,
                 style: TextStyle(fontSize: 18),
               ),
               const SizedBox(height: 8),
-              const Text('Please restart the application'),
+              Text(AppLocalizations.of(context).appInitRestart),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () {
@@ -272,7 +272,7 @@ class _AppInitializerState extends State<AppInitializer>
                   });
                   _initializeApp();
                 },
-                child: const Text('Retry'),
+                child: Text(AppLocalizations.of(context).commonRetry),
               ),
             ],
           ),

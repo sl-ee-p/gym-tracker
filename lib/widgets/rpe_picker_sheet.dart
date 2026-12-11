@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/exercise_set.dart';
 import '../utils/app_spacing.dart';
+import '../l10n/app_localizations.dart';
 
 /// Every selectable RPE: 6 to 10 in half steps. Below 6 is a warm-up by any
 /// practical definition, and the scale tops out at 10.
@@ -27,10 +28,10 @@ Future<({double? rpe})?> showRpePicker(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Effort (RPE)', style: theme.textTheme.titleMedium),
+              Text(AppLocalizations.of(context).rpeTitle, style: theme.textTheme.titleMedium),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '10 = nothing left · 9 = one more rep · 8 = two more',
+                AppLocalizations.of(context).rpeHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -54,7 +55,7 @@ Future<({double? rpe})?> showRpePicker(
                 TextButton.icon(
                   onPressed: () => Navigator.of(context).pop((rpe: null)),
                   icon: const Icon(Icons.clear),
-                  label: const Text('Clear'),
+                  label: Text(AppLocalizations.of(context).commonClear),
                 ),
               ],
             ],

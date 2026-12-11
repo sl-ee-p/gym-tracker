@@ -963,4 +963,421 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachResetDone => 'Il coach riparte da zero.';
+
+  @override
+  String get appLoading => 'Caricamento di PlateLog...';
+
+  @override
+  String get appInitFailed => 'Impossibile avviare l\'app';
+
+  @override
+  String get appInitRestart => 'Riavvia l\'applicazione';
+
+  @override
+  String get commonRetry => 'Riprova';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navWorkout => 'Allenamento';
+
+  @override
+  String get navExercises => 'Esercizi';
+
+  @override
+  String get navProgress => 'Progressi';
+
+  @override
+  String get homeCustomise => 'Personalizza la home';
+
+  @override
+  String homeWelcome(String name) {
+    return 'Bentornato, $name!';
+  }
+
+  @override
+  String homeCurrentWeight(String weight) {
+    return 'Peso attuale: $weight';
+  }
+
+  @override
+  String get homeActiveWorkout => 'Allenamento in corso';
+
+  @override
+  String get homeWorkoutInProgress => 'Allenamento in corso';
+
+  @override
+  String homeDuration(String duration) {
+    return 'Durata: $duration';
+  }
+
+  @override
+  String get commonContinueWorkout => 'Continua allenamento';
+
+  @override
+  String get homeReady => 'Pronti ad allenarsi?';
+
+  @override
+  String get homeReadyBody =>
+      'Inizia un allenamento per registrare i tuoi progressi.';
+
+  @override
+  String get commonStartWorkout => 'Inizia allenamento';
+
+  @override
+  String get homeQuickActions => 'Azioni rapide';
+
+  @override
+  String get homeLogWeight => 'Registra peso';
+
+  @override
+  String get homeViewProgress => 'Progressi';
+
+  @override
+  String get homeBrowseExercises => 'Esercizi';
+
+  @override
+  String get commonSettings => 'Impostazioni';
+
+  @override
+  String get commonTemplates => 'Modelli';
+
+  @override
+  String get homeRecentWorkouts => 'Allenamenti recenti';
+
+  @override
+  String get commonWorkoutUnnamed => 'Allenamento';
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String durationMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get commonToday => 'Oggi';
+
+  @override
+  String get commonYesterday => 'Ieri';
+
+  @override
+  String commonDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni fa',
+      one: '1 giorno fa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeEmptyTitle => 'La tua home è vuota';
+
+  @override
+  String get homeEmptyBody =>
+      'Tutte le sezioni sono nascoste. Riattivane qualcuna per vederla qui.';
+
+  @override
+  String get workoutOptions => 'Opzioni allenamento';
+
+  @override
+  String get workoutComplete => 'Termina allenamento';
+
+  @override
+  String get workoutCancel => 'Annulla allenamento';
+
+  @override
+  String get workoutNoneActive => 'Nessun allenamento in corso';
+
+  @override
+  String get workoutNoneActiveBody =>
+      'Inizia un allenamento per registrare i tuoi esercizi';
+
+  @override
+  String get workoutDefaultName => 'Il mio allenamento';
+
+  @override
+  String get workoutStartFromTemplate => 'Inizia da un modello';
+
+  @override
+  String get workoutAddExerciseTooltip => 'Aggiungi esercizio';
+
+  @override
+  String get workoutAddSupersetTooltip => 'Aggiungi superserie';
+
+  @override
+  String workoutExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count esercizi',
+      one: '1 esercizio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String workoutSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count serie',
+      one: '1 serie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get workoutEmptyTitle => 'Aggiungi il primo esercizio';
+
+  @override
+  String get workoutEmptyBody => 'Tocca + per iniziare';
+
+  @override
+  String get workoutAddFirstExercise => 'Aggiungi esercizio';
+
+  @override
+  String get workoutSuperset => 'Superserie';
+
+  @override
+  String get restTimerTitle => 'Recupero';
+
+  @override
+  String workoutSetSaveFailed(String error) {
+    return 'Impossibile salvare la serie: $error';
+  }
+
+  @override
+  String workoutWarmupsFailed(String error) {
+    return 'Impossibile registrare il riscaldamento: $error';
+  }
+
+  @override
+  String get workoutCompleteConfirm => 'Vuoi terminare questo allenamento?';
+
+  @override
+  String get commonCancel => 'Annulla';
+
+  @override
+  String get workoutCompleteConfirmButton => 'Termina';
+
+  @override
+  String get workoutBackupFailed =>
+      'Backup automatico non riuscito: l\'allenamento è salvato.';
+
+  @override
+  String get commonDetails => 'Dettagli';
+
+  @override
+  String get workoutBackupFailedTitle => 'Backup non riuscito';
+
+  @override
+  String get commonUnknownError => 'Errore sconosciuto';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get workoutCancelConfirm =>
+      'Vuoi annullare questo allenamento? Tutti i progressi andranno persi.';
+
+  @override
+  String get workoutKeep => 'Continua';
+
+  @override
+  String get workoutAddExercise => 'Aggiungi esercizio';
+
+  @override
+  String workoutExerciseAdded(String exercise) {
+    return '$exercise aggiunto all\'allenamento';
+  }
+
+  @override
+  String get workoutAddSuperset => 'Aggiungi superserie';
+
+  @override
+  String workoutSupersetAdded(int count) {
+    return '$count esercizi aggiunti come superserie';
+  }
+
+  @override
+  String get workoutGroupWith => 'Raggruppa con…';
+
+  @override
+  String setRpeValue(String value) {
+    return 'RPE $value';
+  }
+
+  @override
+  String get setAdd => 'Aggiungi serie';
+
+  @override
+  String get setRpe => 'RPE';
+
+  @override
+  String get setWarmup => 'Riscaldamento';
+
+  @override
+  String get setWeight => 'Peso';
+
+  @override
+  String get plateCalculatorTitle => 'Calcolo dischi';
+
+  @override
+  String get validationRequired => 'Obbligatorio';
+
+  @override
+  String get validationInvalid => 'Non valido';
+
+  @override
+  String get setReps => 'Ripetizioni';
+
+  @override
+  String get setPartials => 'Parziali';
+
+  @override
+  String get setMinutes => 'Minuti';
+
+  @override
+  String get setSeconds => 'Secondi';
+
+  @override
+  String get validationMax59 => 'Max 59';
+
+  @override
+  String get setNotesOptional => 'Note (facoltative)';
+
+  @override
+  String get commonClear => 'Cancella';
+
+  @override
+  String get setAddedNext => 'Serie aggiunta: passa al prossimo esercizio';
+
+  @override
+  String get setQuickRest => 'Recupero breve (20 s)';
+
+  @override
+  String get setAdded => 'Serie aggiunta!';
+
+  @override
+  String get setStartRest => 'Avvia recupero';
+
+  @override
+  String setsSupersetPosition(int position, int size) {
+    return 'Superserie $position/$size';
+  }
+
+  @override
+  String get setsExerciseOptions => 'Opzioni esercizio';
+
+  @override
+  String get setsSeeStats => 'Statistiche';
+
+  @override
+  String get setsAddWarmups => 'Aggiungi serie di riscaldamento';
+
+  @override
+  String get setsRemoveFromSuperset => 'Togli dalla superserie';
+
+  @override
+  String get setsRemoveFromWorkout => 'Togli dall\'allenamento';
+
+  @override
+  String get setsColumnSet => 'Serie';
+
+  @override
+  String get setsColumnDuration => 'Durata';
+
+  @override
+  String get setsNone => 'Nessuna serie registrata';
+
+  @override
+  String get setsSetOptions => 'Opzioni serie';
+
+  @override
+  String get commonEdit => 'Modifica';
+
+  @override
+  String get commonDelete => 'Elimina';
+
+  @override
+  String get setsNewBest => 'Nuovo record';
+
+  @override
+  String get setsDeleteTitle => 'Elimina serie';
+
+  @override
+  String setsDeleteBody(int number) {
+    return 'Vuoi eliminare la serie $number?';
+  }
+
+  @override
+  String get setsRemoveExerciseTitle => 'Togli esercizio';
+
+  @override
+  String setsRemoveExerciseBody(String exercise) {
+    return 'Togliere $exercise da questo allenamento?';
+  }
+
+  @override
+  String get commonRemove => 'Togli';
+
+  @override
+  String durationSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get restResume => 'Riprendi';
+
+  @override
+  String get commonClose => 'Chiudi';
+
+  @override
+  String get restStart => 'Avvia';
+
+  @override
+  String get restCloseKeepsRunning => 'Chiudi (il timer continua)';
+
+  @override
+  String get restChangeTime => 'Cambia tempo';
+
+  @override
+  String get restPause => 'Pausa';
+
+  @override
+  String get restStop => 'Ferma recupero';
+
+  @override
+  String get restComplete => 'Recupero finito!';
+
+  @override
+  String restFinishedBody(String duration) {
+    return 'Recupero di $duration finito';
+  }
+
+  @override
+  String get commonDone => 'Fatto';
+
+  @override
+  String get restStartNew => 'Nuovo recupero';
+
+  @override
+  String get rpeTitle => 'Sforzo (RPE)';
+
+  @override
+  String get rpeHint =>
+      '10 = niente di più · 9 = ancora una ripetizione · 8 = ancora due';
+
+  @override
+  String get restFinished => 'Recupero finito';
+
+  @override
+  String get restDone => 'Recupero finito!';
 }

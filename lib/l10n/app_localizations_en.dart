@@ -952,4 +952,421 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachResetDone => 'The coach starts fresh.';
+
+  @override
+  String get appLoading => 'Loading PlateLog...';
+
+  @override
+  String get appInitFailed => 'Failed to initialize app';
+
+  @override
+  String get appInitRestart => 'Please restart the application';
+
+  @override
+  String get commonRetry => 'Retry';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navWorkout => 'Workout';
+
+  @override
+  String get navExercises => 'Exercises';
+
+  @override
+  String get navProgress => 'Progress';
+
+  @override
+  String get homeCustomise => 'Customise home';
+
+  @override
+  String homeWelcome(String name) {
+    return 'Welcome back, $name!';
+  }
+
+  @override
+  String homeCurrentWeight(String weight) {
+    return 'Current weight: $weight';
+  }
+
+  @override
+  String get homeActiveWorkout => 'Active Workout';
+
+  @override
+  String get homeWorkoutInProgress => 'Workout in Progress';
+
+  @override
+  String homeDuration(String duration) {
+    return 'Duration: $duration';
+  }
+
+  @override
+  String get commonContinueWorkout => 'Continue Workout';
+
+  @override
+  String get homeReady => 'Ready to work out?';
+
+  @override
+  String get homeReadyBody =>
+      'Start a new workout session to track your progress.';
+
+  @override
+  String get commonStartWorkout => 'Start Workout';
+
+  @override
+  String get homeQuickActions => 'Quick Actions';
+
+  @override
+  String get homeLogWeight => 'Log Weight';
+
+  @override
+  String get homeViewProgress => 'View Progress';
+
+  @override
+  String get homeBrowseExercises => 'Browse Exercises';
+
+  @override
+  String get commonSettings => 'Settings';
+
+  @override
+  String get commonTemplates => 'Templates';
+
+  @override
+  String get homeRecentWorkouts => 'Recent Workouts';
+
+  @override
+  String get commonWorkoutUnnamed => 'Workout';
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String durationMinutes(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String get commonToday => 'Today';
+
+  @override
+  String get commonYesterday => 'Yesterday';
+
+  @override
+  String commonDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeEmptyTitle => 'Your home screen is empty';
+
+  @override
+  String get homeEmptyBody =>
+      'Every section is hidden. Turn some back on to see them here.';
+
+  @override
+  String get workoutOptions => 'Workout options';
+
+  @override
+  String get workoutComplete => 'Complete Workout';
+
+  @override
+  String get workoutCancel => 'Cancel Workout';
+
+  @override
+  String get workoutNoneActive => 'No Active Workout';
+
+  @override
+  String get workoutNoneActiveBody =>
+      'Start a new workout to begin tracking your exercises';
+
+  @override
+  String get workoutDefaultName => 'My Workout';
+
+  @override
+  String get workoutStartFromTemplate => 'Start from Template';
+
+  @override
+  String get workoutAddExerciseTooltip => 'Add exercise';
+
+  @override
+  String get workoutAddSupersetTooltip => 'Add superset';
+
+  @override
+  String workoutExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises',
+      one: '1 exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String workoutSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets',
+      one: '1 set',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get workoutEmptyTitle => 'Add your first exercise';
+
+  @override
+  String get workoutEmptyBody => 'Tap the + button to get started';
+
+  @override
+  String get workoutAddFirstExercise => 'Add First Exercise';
+
+  @override
+  String get workoutSuperset => 'Superset';
+
+  @override
+  String get restTimerTitle => 'Rest Timer';
+
+  @override
+  String workoutSetSaveFailed(String error) {
+    return 'Could not save the set: $error';
+  }
+
+  @override
+  String workoutWarmupsFailed(String error) {
+    return 'Could not log the warm-ups: $error';
+  }
+
+  @override
+  String get workoutCompleteConfirm =>
+      'Are you sure you want to complete this workout?';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get workoutCompleteConfirmButton => 'Complete';
+
+  @override
+  String get workoutBackupFailed =>
+      'Automatic backup failed — your workout is saved.';
+
+  @override
+  String get commonDetails => 'Details';
+
+  @override
+  String get workoutBackupFailedTitle => 'Backup failed';
+
+  @override
+  String get commonUnknownError => 'Unknown error';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get workoutCancelConfirm =>
+      'Are you sure you want to cancel this workout? All progress will be lost.';
+
+  @override
+  String get workoutKeep => 'Keep Workout';
+
+  @override
+  String get workoutAddExercise => 'Add Exercise';
+
+  @override
+  String workoutExerciseAdded(String exercise) {
+    return '$exercise added to workout';
+  }
+
+  @override
+  String get workoutAddSuperset => 'Add Superset';
+
+  @override
+  String workoutSupersetAdded(int count) {
+    return '$count exercises added as a superset';
+  }
+
+  @override
+  String get workoutGroupWith => 'Group with…';
+
+  @override
+  String setRpeValue(String value) {
+    return 'RPE $value';
+  }
+
+  @override
+  String get setAdd => 'Add Set';
+
+  @override
+  String get setRpe => 'RPE';
+
+  @override
+  String get setWarmup => 'Warm-up';
+
+  @override
+  String get setWeight => 'Weight';
+
+  @override
+  String get plateCalculatorTitle => 'Plate calculator';
+
+  @override
+  String get validationRequired => 'Required';
+
+  @override
+  String get validationInvalid => 'Invalid';
+
+  @override
+  String get setReps => 'Reps';
+
+  @override
+  String get setPartials => 'Partials';
+
+  @override
+  String get setMinutes => 'Minutes';
+
+  @override
+  String get setSeconds => 'Seconds';
+
+  @override
+  String get validationMax59 => 'Max 59';
+
+  @override
+  String get setNotesOptional => 'Notes (optional)';
+
+  @override
+  String get commonClear => 'Clear';
+
+  @override
+  String get setAddedNext => 'Set added — on to the next exercise';
+
+  @override
+  String get setQuickRest => 'Quick Rest (20s)';
+
+  @override
+  String get setAdded => 'Set added successfully!';
+
+  @override
+  String get setStartRest => 'Start Rest Timer';
+
+  @override
+  String setsSupersetPosition(int position, int size) {
+    return 'Superset $position/$size';
+  }
+
+  @override
+  String get setsExerciseOptions => 'Exercise options';
+
+  @override
+  String get setsSeeStats => 'See stats';
+
+  @override
+  String get setsAddWarmups => 'Add warm-up sets';
+
+  @override
+  String get setsRemoveFromSuperset => 'Remove from superset';
+
+  @override
+  String get setsRemoveFromWorkout => 'Remove from workout';
+
+  @override
+  String get setsColumnSet => 'Set';
+
+  @override
+  String get setsColumnDuration => 'Duration';
+
+  @override
+  String get setsNone => 'No sets recorded yet';
+
+  @override
+  String get setsSetOptions => 'Set options';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get setsNewBest => 'New best';
+
+  @override
+  String get setsDeleteTitle => 'Delete Set';
+
+  @override
+  String setsDeleteBody(int number) {
+    return 'Are you sure you want to delete set $number?';
+  }
+
+  @override
+  String get setsRemoveExerciseTitle => 'Remove Exercise';
+
+  @override
+  String setsRemoveExerciseBody(String exercise) {
+    return 'Remove $exercise from this workout?';
+  }
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String durationSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get restResume => 'Resume';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get restStart => 'Start Timer';
+
+  @override
+  String get restCloseKeepsRunning => 'Close (timer keeps running)';
+
+  @override
+  String get restChangeTime => 'Change time';
+
+  @override
+  String get restPause => 'Pause';
+
+  @override
+  String get restStop => 'Stop rest';
+
+  @override
+  String get restComplete => 'Rest Complete!';
+
+  @override
+  String restFinishedBody(String duration) {
+    return '$duration rest finished';
+  }
+
+  @override
+  String get commonDone => 'Done';
+
+  @override
+  String get restStartNew => 'Start New Timer';
+
+  @override
+  String get rpeTitle => 'Effort (RPE)';
+
+  @override
+  String get rpeHint => '10 = nothing left · 9 = one more rep · 8 = two more';
+
+  @override
+  String get restFinished => 'Rest finished';
+
+  @override
+  String get restDone => 'Rest done!';
 }

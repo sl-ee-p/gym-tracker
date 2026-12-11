@@ -17,6 +17,7 @@ import '../widgets/workout_elapsed_clock.dart';
 import '../widgets/workout_heatmap_card.dart';
 import '../widgets/weight_goal_card.dart';
 import '../utils/app_date.dart';
+import '../l10n/app_locale.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -76,25 +77,25 @@ class _HomeScreenState extends State<HomeScreen> {
           selectedIndex: _selectedIndex,
           onDestinationSelected: _onItemTapped,
           destinations: [
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home),
-              label: 'Home',
+              label: AppLocalizations.of(context).navHome,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.fitness_center_outlined),
               selectedIcon: Icon(Icons.fitness_center),
-              label: 'Workout',
+              label: AppLocalizations.of(context).navWorkout,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.list_outlined),
               selectedIcon: Icon(Icons.list),
-              label: 'Exercises',
+              label: AppLocalizations.of(context).navExercises,
             ),
-            const NavigationDestination(
+            NavigationDestination(
               icon: Icon(Icons.trending_up_outlined),
               selectedIcon: Icon(Icons.trending_up),
-              label: 'Progress',
+              label: AppLocalizations.of(context).navProgress,
             ),
             NavigationDestination(
               icon: const Icon(Icons.auto_graph_outlined),
@@ -130,7 +131,7 @@ class DashboardTab extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.tune),
-            tooltip: 'Customise home',
+            tooltip: AppLocalizations.of(context).homeCustomise,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CustomizeHomeScreen()),
@@ -204,13 +205,13 @@ class DashboardTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Welcome back, ${userProvider.userName}!',
+                        AppLocalizations.of(context).homeWelcome(userProvider.userName),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 4),
                       if (userProvider.currentWeight != null)
                         Text(
-                          'Current weight: ${userProvider.formatWeight(userProvider.currentWeight!)}',
+                          AppLocalizations.of(context).homeCurrentWeight(userProvider.formatWeight(userProvider.currentWeight!)),
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -245,7 +246,7 @@ class DashboardTab extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Active Workout',
+                        AppLocalizations.of(context).homeActiveWorkout,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onPrimaryContainer,
                         ),
@@ -254,7 +255,7 @@ class DashboardTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    workoutProvider.activeWorkout?.name ?? 'Workout in Progress',
+                    workoutProvider.activeWorkout?.name ?? AppLocalizations.of(context).homeWorkoutInProgress,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
@@ -264,7 +265,7 @@ class DashboardTab extends StatelessWidget {
                     ElapsedTime(
                       startTime: workoutProvider.workoutStartTime,
                       builder: (context, elapsed) => Text(
-                        'Duration: ${_formatDuration(elapsed)}',
+                        AppLocalizations.of(context).homeDuration(_formatDuration(elapsed)),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onPrimaryContainer,
                         ),
@@ -279,7 +280,7 @@ class DashboardTab extends StatelessWidget {
                           MaterialPageRoute(builder: (_) => const WorkoutScreen()),
                         );
                       },
-                      child: const Text('Continue Workout'),
+                      child: Text(AppLocalizations.of(context).commonContinueWorkout),
                     ),
                   ),
                 ],
@@ -294,12 +295,12 @@ class DashboardTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Ready to work out?',
+                  AppLocalizations.of(context).homeReady,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Start a new workout session to track your progress.',
+                  AppLocalizations.of(context).homeReadyBody,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -317,7 +318,7 @@ class DashboardTab extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.add),
-                    label: const Text('Start Workout'),
+                    label: Text(AppLocalizations.of(context).commonStartWorkout),
                   ),
                 ),
               ],
@@ -333,7 +334,7 @@ class DashboardTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Quick Actions',
+          AppLocalizations.of(context).homeQuickActions,
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 12),
@@ -346,7 +347,7 @@ class DashboardTab extends StatelessWidget {
           childAspectRatio: 1.5,
           children: [
             _QuickActionCard(
-              title: 'Log Weight',
+              title: AppLocalizations.of(context).homeLogWeight,
               icon: Icons.monitor_weight,
               onTap: () {
                 Navigator.of(context).push(
@@ -355,7 +356,7 @@ class DashboardTab extends StatelessWidget {
               },
             ),
             _QuickActionCard(
-              title: 'View Progress',
+              title: AppLocalizations.of(context).homeViewProgress,
               icon: Icons.trending_up,
               onTap: () {
                 Navigator.of(context).push(
@@ -364,7 +365,7 @@ class DashboardTab extends StatelessWidget {
               },
             ),
             _QuickActionCard(
-              title: 'Browse Exercises',
+              title: AppLocalizations.of(context).homeBrowseExercises,
               icon: Icons.list,
               onTap: () {
                 Navigator.of(context).push(
@@ -373,7 +374,7 @@ class DashboardTab extends StatelessWidget {
               },
             ),
             _QuickActionCard(
-              title: 'Settings',
+              title: AppLocalizations.of(context).commonSettings,
               icon: Icons.settings,
               onTap: () {
                 Navigator.of(context).push(
@@ -382,7 +383,7 @@ class DashboardTab extends StatelessWidget {
               },
             ),
             _QuickActionCard(
-              title: 'Templates',
+              title: AppLocalizations.of(context).commonTemplates,
               icon: Icons.playlist_add_check,
               onTap: () {
                 Navigator.of(context).push(
@@ -414,7 +415,7 @@ class DashboardTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Recent Workouts',
+              AppLocalizations.of(context).homeRecentWorkouts,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -424,7 +425,7 @@ class DashboardTab extends StatelessWidget {
                   backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: const Icon(Icons.fitness_center),
                 ),
-                title: Text(workout.name ?? 'Workout'),
+                title: Text(workout.name ?? AppLocalizations.of(context).commonWorkoutUnnamed),
                 subtitle: Text(_formatDate(workout.date)),
                 trailing: workout.duration != null 
                     ? Text(workout.formattedDuration)
@@ -447,9 +448,9 @@ class DashboardTab extends StatelessWidget {
     final minutes = duration.inMinutes % 60;
     
     if (hours > 0) {
-      return '${hours}h ${minutes}m';
+      return AppLocale.l10n.durationHoursMinutes(hours, minutes);
     } else {
-      return '${minutes}m';
+      return AppLocale.l10n.durationMinutes(minutes);
     }
   }
   
@@ -460,11 +461,11 @@ class DashboardTab extends StatelessWidget {
     final difference = daysBetween(date, DateTime.now());
 
     if (difference == 0) {
-      return 'Today';
+      return AppLocale.l10n.commonToday;
     } else if (difference == 1) {
-      return 'Yesterday';
+      return AppLocale.l10n.commonYesterday;
     } else if (difference < 7) {
-      return '$difference days ago';
+      return AppLocale.l10n.commonDaysAgo(difference);
     } else {
       return '${date.day}/${date.month}/${date.year}';
     }
@@ -531,12 +532,12 @@ class _AllBlocksHidden extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Your home screen is empty',
+              AppLocalizations.of(context).homeEmptyTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             Text(
-              'Every section is hidden. Turn some back on to see them here.',
+              AppLocalizations.of(context).homeEmptyBody,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -548,7 +549,7 @@ class _AllBlocksHidden extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const CustomizeHomeScreen()),
               ),
               icon: const Icon(Icons.tune),
-              label: const Text('Customise home'),
+              label: Text(AppLocalizations.of(context).homeCustomise),
             ),
           ],
         ),

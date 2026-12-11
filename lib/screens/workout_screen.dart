@@ -24,6 +24,7 @@ import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/workout_header_clock.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/warmup_sheet.dart';
+import '../l10n/app_localizations.dart';
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
@@ -49,7 +50,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         // carries that template's name — so it is shown rather than dropped.
         title: Consumer<WorkoutProvider>(
           builder: (context, workoutProvider, child) => Text(
-            workoutProvider.activeWorkout?.name ?? 'Workout',
+            workoutProvider.activeWorkout?.name ?? AppLocalizations.of(context).commonWorkoutUnnamed,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -59,15 +60,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             builder: (context, workoutProvider, child) {
               if (workoutProvider.hasActiveWorkout) {
                 return AppOverflowMenu(
-                  tooltip: 'Workout options',
+                  tooltip: AppLocalizations.of(context).workoutOptions,
                   items: [
                     AppMenuItem(
-                      label: 'Complete Workout',
+                      label: AppLocalizations.of(context).workoutComplete,
                       icon: Icons.check_circle_outline,
                       onSelected: _completeWorkout,
                     ),
                     AppMenuItem(
-                      label: 'Cancel Workout',
+                      label: AppLocalizations.of(context).workoutCancel,
                       icon: Icons.cancel_outlined,
                       isDestructive: true,
                       onSelected: _cancelWorkout,
@@ -94,12 +95,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No Active Workout',
+                    AppLocalizations.of(context).workoutNoneActive,
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Start a new workout to begin tracking your exercises',
+                    AppLocalizations.of(context).workoutNoneActiveBody,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -109,11 +110,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   FilledButton.icon(
                     onPressed: () async {
                       await workoutProvider.startWorkout(
-                        workoutName: 'My Workout',
+                        workoutName: AppLocalizations.of(context).workoutDefaultName,
                       );
                     },
                     icon: const Icon(Icons.add),
-                    label: const Text('Start Workout'),
+                    label: Text(AppLocalizations.of(context).commonStartWorkout),
                   ),
                   const SizedBox(height: 12),
                   // A second, always-visible way into templates — the
@@ -126,7 +127,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       );
                     },
                     icon: const Icon(Icons.playlist_add_check),
-                    label: const Text('Start from Template'),
+                    label: Text(AppLocalizations.of(context).workoutStartFromTemplate),
                   ),
                 ],
               ),
@@ -189,7 +190,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           height: 36,
                           child: IconButton.filledTonal(
                             onPressed: _showAddExerciseDialog,
-                            tooltip: 'Add exercise',
+                            tooltip: AppLocalizations.of(context).workoutAddExerciseTooltip,
                             padding: EdgeInsets.zero,
                             icon: const Icon(Icons.add, size: 18),
                           ),
@@ -200,7 +201,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           height: 36,
                           child: IconButton.filledTonal(
                             onPressed: _showAddSupersetDialog,
-                            tooltip: 'Add superset',
+                            tooltip: AppLocalizations.of(context).workoutAddSupersetTooltip,
                             padding: EdgeInsets.zero,
                             icon: const Icon(Icons.link, size: 18),
                           ),
@@ -217,7 +218,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${currentWorkoutExercises.length} exercises',
+                          AppLocalizations.of(context).workoutExerciseCount(currentWorkoutExercises.length),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(width: 16),
@@ -228,7 +229,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${workoutProvider.currentSets.length} sets',
+                          AppLocalizations.of(context).workoutSetCount(workoutProvider.currentSets.length),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
@@ -257,12 +258,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Add your first exercise',
+                              AppLocalizations.of(context).workoutEmptyTitle,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Tap the + button to get started',
+                              AppLocalizations.of(context).workoutEmptyBody,
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
@@ -271,7 +272,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                             FilledButton.icon(
                               onPressed: _showAddExerciseDialog,
                               icon: const Icon(Icons.add),
-                              label: const Text('Add First Exercise'),
+                              label: Text(AppLocalizations.of(context).workoutAddFirstExercise),
                             ),
                           ],
                         ),
@@ -330,7 +331,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          'Superset',
+                                          AppLocalizations.of(context).workoutSuperset,
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelMedium
@@ -412,7 +413,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           return FloatingActionButton.extended(
             onPressed: _openRestTimer,
             icon: const Icon(Icons.timer_outlined),
-            label: const Text('Rest Timer'),
+            label: Text(AppLocalizations.of(context).restTimerTitle),
           );
         },
       ),
@@ -441,7 +442,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save the set: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).workoutSetSaveFailed('$e'))),
       );
     }
   }
@@ -474,7 +475,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not log the warm-ups: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).workoutWarmupsFailed('$e'))),
       );
     }
   }
@@ -483,16 +484,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Complete Workout'),
-        content: const Text('Are you sure you want to complete this workout?'),
+        title: Text(AppLocalizations.of(context).workoutComplete),
+        content: Text(AppLocalizations.of(context).workoutCompleteConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Complete'),
+            child: Text(AppLocalizations.of(context).workoutCompleteConfirmButton),
           ),
         ],
       ),
@@ -547,20 +548,20 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Automatic backup failed — your workout is saved.'),
+        content: Text(AppLocalizations.of(context).workoutBackupFailed),
         action: SnackBarAction(
-          label: 'Details',
+          label: AppLocalizations.of(context).commonDetails,
           onPressed: () {
             if (!mounted) return;
             showDialog<void>(
               context: context,
               builder: (context) => AlertDialog(
-                title: const Text('Backup failed'),
-                content: SelectableText(outcome.error ?? 'Unknown error'),
+                title: Text(AppLocalizations.of(context).workoutBackupFailedTitle),
+                content: SelectableText(outcome.error ?? AppLocalizations.of(context).commonUnknownError),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('OK'),
+                    child: Text(AppLocalizations.of(context).commonOk),
                   ),
                 ],
               ),
@@ -575,12 +576,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel Workout'),
-        content: const Text('Are you sure you want to cancel this workout? All progress will be lost.'),
+        title: Text(AppLocalizations.of(context).workoutCancel),
+        content: Text(AppLocalizations.of(context).workoutCancelConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep Workout'),
+            child: Text(AppLocalizations.of(context).workoutKeep),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -588,7 +589,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Cancel Workout'),
+            child: Text(AppLocalizations.of(context).workoutCancel),
           ),
         ],
       ),
@@ -605,7 +606,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final selectedExercise = await showExercisePickerSheet(
       context,
-      title: 'Add Exercise',
+      title: AppLocalizations.of(context).workoutAddExercise,
       excludeExerciseIds: currentExerciseIds,
       allowCreateNew: true,
     );
@@ -617,7 +618,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${selectedExercise.name} added to workout'),
+          content: Text(AppLocalizations.of(context).workoutExerciseAdded(selectedExercise.name)),
           backgroundColor: context.semanticColors.success,
         ),
       );
@@ -632,7 +633,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final selected = await showMultiExercisePickerSheet(
       context,
-      title: 'Add Superset',
+      title: AppLocalizations.of(context).workoutAddSuperset,
       excludeExerciseIds: currentExerciseIds,
       allowCreateNew: true,
     );
@@ -646,7 +647,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${selected.length} exercises added as a superset'),
+        content: Text(AppLocalizations.of(context).workoutSupersetAdded(selected.length)),
         backgroundColor: context.semanticColors.success,
       ),
     );
@@ -662,7 +663,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final selected = await showMultiExercisePickerSheet(
       context,
-      title: 'Group with…',
+      title: AppLocalizations.of(context).workoutGroupWith,
       restrictToIds: otherExerciseIds,
       minSelection: 1,
     );

@@ -1273,6 +1273,720 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The coach starts fresh.'**
   String get coachResetDone;
+
+  /// Startup splash text.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading PlateLog...'**
+  String get appLoading;
+
+  /// Startup error title.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to initialize app'**
+  String get appInitFailed;
+
+  /// Startup error body.
+  ///
+  /// In en, this message translates to:
+  /// **'Please restart the application'**
+  String get appInitRestart;
+
+  /// Retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// Bottom bar tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// Bottom bar tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get navWorkout;
+
+  /// Bottom bar tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get navExercises;
+
+  /// Bottom bar tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get navProgress;
+
+  /// Opens the home layout editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Customise home'**
+  String get homeCustomise;
+
+  /// Home greeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back, {name}!'**
+  String homeWelcome(String name);
+
+  /// Home: latest body weight with unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Current weight: {weight}'**
+  String homeCurrentWeight(String weight);
+
+  /// Home card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Workout'**
+  String get homeActiveWorkout;
+
+  /// Home card line while a workout runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout in Progress'**
+  String get homeWorkoutInProgress;
+
+  /// Elapsed time of the workout in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration: {duration}'**
+  String homeDuration(String duration);
+
+  /// Returns to the workout in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Workout'**
+  String get commonContinueWorkout;
+
+  /// Home card title with no workout running.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to work out?'**
+  String get homeReady;
+
+  /// Home card body.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new workout session to track your progress.'**
+  String get homeReadyBody;
+
+  /// Starts a new empty workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Workout'**
+  String get commonStartWorkout;
+
+  /// Home section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Actions'**
+  String get homeQuickActions;
+
+  /// Quick action.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Weight'**
+  String get homeLogWeight;
+
+  /// Quick action.
+  ///
+  /// In en, this message translates to:
+  /// **'View Progress'**
+  String get homeViewProgress;
+
+  /// Quick action.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Exercises'**
+  String get homeBrowseExercises;
+
+  /// Settings screen title and links.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get commonSettings;
+
+  /// Workout templates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get commonTemplates;
+
+  /// Home section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Workouts'**
+  String get homeRecentWorkouts;
+
+  /// Name shown for a workout without a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get commonWorkoutUnnamed;
+
+  /// Short duration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String durationHoursMinutes(int hours, int minutes);
+
+  /// Short duration under an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String durationMinutes(int minutes);
+
+  /// Relative date.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get commonToday;
+
+  /// Relative date.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get commonYesterday;
+
+  /// Relative date within a week.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day ago} other{{days} days ago}}'**
+  String commonDaysAgo(int days);
+
+  /// Home with every section hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your home screen is empty'**
+  String get homeEmptyTitle;
+
+  /// Home with every section hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Every section is hidden. Turn some back on to see them here.'**
+  String get homeEmptyBody;
+
+  /// Overflow menu tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout options'**
+  String get workoutOptions;
+
+  /// Finishes the workout (menu and dialog title).
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Workout'**
+  String get workoutComplete;
+
+  /// Discards the workout (menu, dialog title, confirm).
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Workout'**
+  String get workoutCancel;
+
+  /// Workout tab with nothing running.
+  ///
+  /// In en, this message translates to:
+  /// **'No Active Workout'**
+  String get workoutNoneActive;
+
+  /// Workout tab with nothing running.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new workout to begin tracking your exercises'**
+  String get workoutNoneActiveBody;
+
+  /// Name given to a new empty workout (stored).
+  ///
+  /// In en, this message translates to:
+  /// **'My Workout'**
+  String get workoutDefaultName;
+
+  /// Opens templates to start from one.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from Template'**
+  String get workoutStartFromTemplate;
+
+  /// Header button tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add exercise'**
+  String get workoutAddExerciseTooltip;
+
+  /// Header button tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add superset'**
+  String get workoutAddSupersetTooltip;
+
+  /// Workout header count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exercise} other{{count} exercises}}'**
+  String workoutExerciseCount(int count);
+
+  /// Workout header count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set} other{{count} sets}}'**
+  String workoutSetCount(int count);
+
+  /// Empty workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first exercise'**
+  String get workoutEmptyTitle;
+
+  /// Empty workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button to get started'**
+  String get workoutEmptyBody;
+
+  /// Empty workout button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add First Exercise'**
+  String get workoutAddFirstExercise;
+
+  /// Label of a grouped block of exercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Superset'**
+  String get workoutSuperset;
+
+  /// Rest timer button and sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest Timer'**
+  String get restTimerTitle;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the set: {error}'**
+  String workoutSetSaveFailed(String error);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not log the warm-ups: {error}'**
+  String workoutWarmupsFailed(String error);
+
+  /// Complete dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to complete this workout?'**
+  String get workoutCompleteConfirm;
+
+  /// Cancel button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// Confirms completing the workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get workoutCompleteConfirmButton;
+
+  /// Snackbar after completing.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup failed — your workout is saved.'**
+  String get workoutBackupFailed;
+
+  /// Snackbar action.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get commonDetails;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed'**
+  String get workoutBackupFailedTitle;
+
+  /// Fallback error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown error'**
+  String get commonUnknownError;
+
+  /// OK button.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// Cancel dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel this workout? All progress will be lost.'**
+  String get workoutCancelConfirm;
+
+  /// Keeps the workout instead of cancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Workout'**
+  String get workoutKeep;
+
+  /// Exercise picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Exercise'**
+  String get workoutAddExercise;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} added to workout'**
+  String workoutExerciseAdded(String exercise);
+
+  /// Superset picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Superset'**
+  String get workoutAddSuperset;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises added as a superset'**
+  String workoutSupersetAdded(int count);
+
+  /// Menu item to put an exercise in a superset.
+  ///
+  /// In en, this message translates to:
+  /// **'Group with…'**
+  String get workoutGroupWith;
+
+  /// RPE chip with a value.
+  ///
+  /// In en, this message translates to:
+  /// **'RPE {value}'**
+  String setRpeValue(String value);
+
+  /// Set form title and button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Set'**
+  String get setAdd;
+
+  /// Rate of perceived exertion chip.
+  ///
+  /// In en, this message translates to:
+  /// **'RPE'**
+  String get setRpe;
+
+  /// Marks a set as warm-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up'**
+  String get setWarmup;
+
+  /// Weight field label / column.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get setWeight;
+
+  /// Plate calculator tooltip and title.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate calculator'**
+  String get plateCalculatorTitle;
+
+  /// Field validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get validationRequired;
+
+  /// Field validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid'**
+  String get validationInvalid;
+
+  /// Reps field label / column.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get setReps;
+
+  /// Partial reps field.
+  ///
+  /// In en, this message translates to:
+  /// **'Partials'**
+  String get setPartials;
+
+  /// Duration field.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get setMinutes;
+
+  /// Duration field.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get setSeconds;
+
+  /// Seconds validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Max 59'**
+  String get validationMax59;
+
+  /// Notes field.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get setNotesOptional;
+
+  /// Clears a form or value.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get commonClear;
+
+  /// Snackbar mid-superset.
+  ///
+  /// In en, this message translates to:
+  /// **'Set added — on to the next exercise'**
+  String get setAddedNext;
+
+  /// Snackbar action.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Rest (20s)'**
+  String get setQuickRest;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Set added successfully!'**
+  String get setAdded;
+
+  /// Snackbar action.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Rest Timer'**
+  String get setStartRest;
+
+  /// Position of an exercise in its superset.
+  ///
+  /// In en, this message translates to:
+  /// **'Superset {position}/{size}'**
+  String setsSupersetPosition(int position, int size);
+
+  /// Overflow tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise options'**
+  String get setsExerciseOptions;
+
+  /// Menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'See stats'**
+  String get setsSeeStats;
+
+  /// Menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Add warm-up sets'**
+  String get setsAddWarmups;
+
+  /// Menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from superset'**
+  String get setsRemoveFromSuperset;
+
+  /// Menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from workout'**
+  String get setsRemoveFromWorkout;
+
+  /// Column header: set number.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get setsColumnSet;
+
+  /// Column header.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get setsColumnDuration;
+
+  /// Empty exercise card.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets recorded yet'**
+  String get setsNone;
+
+  /// Overflow tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Set options'**
+  String get setsSetOptions;
+
+  /// Edit action.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// Delete action.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// Badge on a personal-record set.
+  ///
+  /// In en, this message translates to:
+  /// **'New best'**
+  String get setsNewBest;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Set'**
+  String get setsDeleteTitle;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete set {number}?'**
+  String setsDeleteBody(int number);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Exercise'**
+  String get setsRemoveExerciseTitle;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {exercise} from this workout?'**
+  String setsRemoveExerciseBody(String exercise);
+
+  /// Remove action.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get commonRemove;
+
+  /// Short duration in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String durationSeconds(int seconds);
+
+  /// Resumes the rest timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get restResume;
+
+  /// Close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// Starts the rest timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Timer'**
+  String get restStart;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close (timer keeps running)'**
+  String get restCloseKeepsRunning;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change time'**
+  String get restChangeTime;
+
+  /// Pauses the rest timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get restPause;
+
+  /// Stops the rest timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop rest'**
+  String get restStop;
+
+  /// Rest finished title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest Complete!'**
+  String get restComplete;
+
+  /// Rest finished body.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} rest finished'**
+  String restFinishedBody(String duration);
+
+  /// Done button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get commonDone;
+
+  /// Restarts the timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start New Timer'**
+  String get restStartNew;
+
+  /// RPE picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Effort (RPE)'**
+  String get rpeTitle;
+
+  /// RPE picker hint.
+  ///
+  /// In en, this message translates to:
+  /// **'10 = nothing left · 9 = one more rep · 8 = two more'**
+  String get rpeHint;
+
+  /// Header clock semantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest finished'**
+  String get restFinished;
+
+  /// Header clock label.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest done!'**
+  String get restDone;
 }
 
 class _AppLocalizationsDelegate
