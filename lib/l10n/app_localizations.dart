@@ -1087,6 +1087,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deload days, then back to normal'**
   String get coachDeloadStripLabel;
+
+  /// Reason when today's check-in was low because of sleep: the session starts one weight step lighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Slept badly, so start one step lighter.'**
+  String get coachReasonReadinessSleep;
+
+  /// Reason when today's check-in was low because of soreness.
+  ///
+  /// In en, this message translates to:
+  /// **'Still sore, so start one step lighter.'**
+  String get coachReasonReadinessSoreness;
+
+  /// Reason when today's check-in was low because of energy.
+  ///
+  /// In en, this message translates to:
+  /// **'Low on energy, so start one step lighter.'**
+  String get coachReasonReadinessEnergy;
+
+  /// Reason when several check-in answers were low.
+  ///
+  /// In en, this message translates to:
+  /// **'A rough day, so start one step lighter.'**
+  String get coachReasonReadinessSeveral;
+
+  /// Reason when today's check-in was low but the lifter's earlier low days went fine; count = low days counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not your best day, but your low days usually go fine ({count, plural, =1{1 so far} other{{count} so far}}), so the plan stays.'**
+  String coachReasonReadinessIgnored(int count);
 }
 
 class _AppLocalizationsDelegate

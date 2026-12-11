@@ -1,0 +1,264 @@
+// The readiness check-in (docs/COACH.md § 14): the score, the calibration
+// from the lifter's own low days, and the one-step shift of the session
+// plan. With no check-in, or a day that isn't low, the report is untouched.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/progression_engine.dart';
+import 'package:gym_app/coach/readiness.dart';
+
+final _day0 = DateTime(2026, 7, 1);
+
+DateTime _d(int day) => _day0.add(Duration(days: day));
+
+CoachExposure _ex(int day, List<(double, int)> sets) => CoachExposure(
+  date: _d(day),
+  sets: [for (final (w, r) in sets) CoachSet(weightKg: w, reps: r)],
+);
+
+/// Weekly, 85 → 87.5 → 90 kg with the top set at 8: progressing.
+final _climb = [
+  _ex(0, [(85, 8), (85, 7)]),
+  _ex(7, [(87.5, 8), (87.5, 7)]),
+  _ex(14, [(90, 8), (90, 7)]),
+];
+
+const _engine = ProgressionEngine();
+const _model = ReadinessModel();
+
+ReadinessCheckIn _c(int day, int sleep, int soreness, int energy) =>
+    ReadinessCheckIn(
+      date: _d(day),
+      sleep: sleep,
+      soreness: soreness,
+      energy: energy,
+    );
+
+CoachReport _report() => _engine.analyze(
+  _climb,
+  now: _d(21).add(const Duration(hours: 18)),
+  unit: 'kg',
+);
+
+const _hurts = ReadinessCalibration(belief: 1, lowDays: 0);
+const _fine = ReadinessCalibration(belief: -1, lowDays: 4);
+
+void main() {
+  group('score', () {
+    test('answers around the middle, capped at ±2', () {
+      expect(_c(0, 2, 2, 2).score, 0);
+      expect(_c(0, 1, 2, 2).score, -1);
+      expect(_c(0, 1, 1, 1).score, -2);
+      expect(_c(0, 3, 3, 3).score, 2);
+      expect(_c(0, 1, 3, 2).score, 0);
+    });
+
+    test('names the one bad answer, none when several are bad', () {
+      expect(_c(0, 1, 2, 2).lowItem, ReadinessItem.sleep);
+      expect(_c(0, 2, 1, 3).lowItem, ReadinessItem.soreness);
+      expect(_c(0, 2, 2, 1).lowItem, ReadinessItem.energy);
+      expect(_c(0, 1, 1, 2).lowItem, isNull);
+    });
+
+    test('a low day is a score of −1 or less', () {
+      expect(_model.isLow(_c(0, 1, 2, 2)), isTrue);
+      expect(_model.isLow(_c(0, 1, 3, 2)), isFalse);
+    });
+  });
+
+  group('withReadiness', () {
+    test('a day that is not low leaves the report as it is', () {
+      final r = _report();
+      final out = _engine.withReadiness(
+        r,
+        ReadinessAdjustment(checkIn: _c(21, 2, 2, 2), calibration: _hurts),
+        history: _climb,
+      );
+      expect(identical(out, r), isTrue);
+    });
+
+    test('a low day starts one step lighter, same reps, and says why', () {
+      final r = _report();
+      final s = r.suggestion!;
+      final out = _engine
+          .withReadiness(
+            r,
+            ReadinessAdjustment(checkIn: _c(21, 1, 2, 2), calibration: _hurts),
+            history: _climb,
+          )
+          .suggestion!;
+      expect(out.weight, s.weight - 2.5);
+      expect(out.weightKg, s.weightKg - 2.5);
+      expect(out.repsMin, s.repsMin);
+      expect(out.repsMax, s.repsMax);
+      expect(out.action, s.action);
+      final reason = out.reasons.last;
+      expect(reason.code, CoachReasonCode.readinessLighter);
+      expect(reason.item, ReadinessItem.sleep);
+      expect(reason.weight, s.weight);
+    });
+
+    test('never more than one step, whatever the score', () {
+      final r = _report();
+      final out = _engine.withReadiness(
+        r,
+        ReadinessAdjustment(checkIn: _c(21, 1, 1, 1), calibration: _hurts),
+        history: _climb,
+      );
+      expect(out.suggestion!.weight, r.suggestion!.weight - 2.5);
+      expect(out.suggestion!.reasons.last.item, isNull);
+    });
+
+    test('lbs: one lbs step, kg kept in step', () {
+      final r = _engine.analyze(
+        _climb,
+        now: _d(21).add(const Duration(hours: 18)),
+        unit: 'lbs',
+      );
+      final out = _engine
+          .withReadiness(
+            r,
+            ReadinessAdjustment(checkIn: _c(21, 1, 2, 2), calibration: _hurts),
+            history: _climb,
+          )
+          .suggestion!;
+      expect(out.weight, lessThan(r.suggestion!.weight));
+      expect(r.suggestion!.weight - out.weight, lessThanOrEqualTo(5.01));
+      expect(out.weightKg * coachLbsPerKg, closeTo(out.weight, 0.01));
+    });
+
+    test('low days that go fine: the plan stays, with the reason', () {
+      final r = _report();
+      final out = _engine
+          .withReadiness(
+            r,
+            ReadinessAdjustment(checkIn: _c(21, 2, 2, 1), calibration: _fine),
+            history: _climb,
+          )
+          .suggestion!;
+      expect(out.weight, r.suggestion!.weight);
+      expect(out.reasons.last.code, CoachReasonCode.readinessIgnored);
+      expect(out.reasons.last.item, ReadinessItem.energy);
+      expect(out.reasons.last.sessions, 4);
+    });
+
+    test('a deload is already light: untouched', () {
+      final stalled = [
+        for (var i = 0; i < 10; i++) _ex(7 * i, [(90, 8), (90, 6)]),
+      ];
+      final r = _engine.analyze(
+        stalled,
+        now: _d(66).add(const Duration(hours: 18)),
+        unit: 'kg',
+        deloadWeeks: [DeloadWindow(_d(66), _d(73))],
+      );
+      expect(r.suggestion!.action, CoachAction.deload);
+      final out = _engine.withReadiness(
+        r,
+        ReadinessAdjustment(checkIn: _c(66, 1, 1, 1), calibration: _hurts),
+        history: stalled,
+      );
+      expect(identical(out, r), isTrue);
+    });
+  });
+
+  group('calibrate', () {
+    ReadinessOutcome o(
+      int day,
+      (int, int, int) answers,
+      double? perf, [
+      List<CoachRating> ratings = const [],
+    ]) => ReadinessOutcome(
+      checkIn: _c(day, answers.$1, answers.$2, answers.$3),
+      performance: perf,
+      ratings: ratings,
+    );
+
+    test('no low days: the prior, a low day shifts', () {
+      final c = _model.calibrate([o(0, (2, 2, 2), 0.01)]);
+      expect(c.belief, 1);
+      expect(c.lowDays, 0);
+      expect(c.shifts, isTrue);
+    });
+
+    test('one fine low day only tempers the prior', () {
+      final c = _model.calibrate([
+        o(0, (2, 2, 2), 0.01),
+        o(3, (2, 2, 2), 0.01),
+        o(7, (1, 2, 2), 0.04),
+      ]);
+      expect(c.lowDays, 1);
+      expect(c.belief, closeTo(1 / 3 * -1 + 2 / 3 * 1, 1e-9));
+      expect(c.shifts, isTrue);
+    });
+
+    test('three low days that went as well as the others: no shift', () {
+      final c = _model.calibrate([
+        o(0, (3, 2, 2), 0.01),
+        o(2, (2, 2, 2), 0.01),
+        o(4, (1, 2, 2), 0.02),
+        o(7, (2, 1, 2), 0.01),
+        o(9, (2, 2, 1), 0.03),
+      ]);
+      expect(c.lowDays, 3);
+      expect(c.shifts, isFalse);
+    });
+
+    test('low days that went worse keep the shift', () {
+      final c = _model.calibrate([
+        o(0, (3, 2, 2), 0.01),
+        o(2, (2, 2, 2), 0.01),
+        o(4, (1, 2, 2), -0.03),
+        o(7, (2, 1, 2), -0.02),
+        o(9, (2, 2, 1), -0.04),
+      ]);
+      expect(c.belief, greaterThan(0.5));
+      expect(c.shifts, isTrue);
+    });
+
+    test('"too easy" on low days counts against the shift', () {
+      final c = _model.calibrate([
+        o(4, (1, 2, 2), null, [CoachRating.tooEasy]),
+        o(7, (2, 1, 2), null, [CoachRating.tooEasy]),
+        o(9, (2, 2, 1), null, [CoachRating.tooEasy, CoachRating.right]),
+      ]);
+      expect(c.lowDays, 3);
+      expect(c.shifts, isFalse);
+    });
+
+    test('a low day with neither lifts nor ratings is not evidence', () {
+      final c = _model.calibrate([o(4, (1, 2, 2), null)]);
+      expect(c.lowDays, 0);
+      expect(c.belief, 1);
+    });
+  });
+
+  group('performance', () {
+    ReadinessSession s(int w, int ex, int day, double kg, int reps) =>
+        ReadinessSession(
+          workoutId: w,
+          exerciseId: ex,
+          date: _d(day),
+          sets: [CoachSet(weightKg: kg, reps: reps)],
+        );
+
+    test('mean top-set e1RM change against each lift\'s previous session', () {
+      final p = _model.performance(2, [
+        s(1, 10, 0, 100, 8),
+        s(2, 10, 7, 100, 5), // weaker
+        s(1, 11, 0, 50, 10),
+        s(2, 11, 7, 50, 10), // same
+        s(2, 12, 7, 30, 10), // no previous session
+      ]);
+      final weaker = (100 * (1 + 5 / 30)) / (100 * (1 + 8 / 30)) - 1;
+      expect(p, closeTo(weaker / 2, 1e-9));
+    });
+
+    test('null without a previous session in the lookback', () {
+      expect(
+        _model.performance(2, [s(1, 10, 0, 100, 8), s(2, 10, 60, 100, 5)]),
+        isNull,
+      );
+    });
+  });
+}

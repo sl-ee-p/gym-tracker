@@ -828,4 +828,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachDeloadStripLabel => 'Deload days, then back to normal';
+
+  @override
+  String get coachReasonReadinessSleep =>
+      'Slept badly, so start one step lighter.';
+
+  @override
+  String get coachReasonReadinessSoreness =>
+      'Still sore, so start one step lighter.';
+
+  @override
+  String get coachReasonReadinessEnergy =>
+      'Low on energy, so start one step lighter.';
+
+  @override
+  String get coachReasonReadinessSeveral =>
+      'A rough day, so start one step lighter.';
+
+  @override
+  String coachReasonReadinessIgnored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count so far',
+      one: '1 so far',
+    );
+    return 'Not your best day, but your low days usually go fine ($_temp0), so the plan stays.';
+  }
 }

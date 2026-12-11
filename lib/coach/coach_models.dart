@@ -145,7 +145,19 @@ enum CoachReasonCode {
   /// A deload week ended and this lift wasn't stalled before it: weight =
   /// the working weight it resumes at.
   deloadWeekDone,
+
+  /// Today's readiness check-in was low, so the session starts one step
+  /// lighter (docs/COACH.md § 14). item = the low answer (null when
+  /// several were), weight = the weight planned before the shift.
+  readinessLighter,
+
+  /// Today's check-in was low but the lifter's low days usually go fine,
+  /// so the plan stays. item as above, sessions = low days counted.
+  readinessIgnored,
 }
+
+/// The three questions of the readiness check-in.
+enum ReadinessItem { sleep, soreness, energy }
 
 /// A deload week across lifts (docs/COACH.md § 13), from local midnight
 /// [start] (inclusive) to [end] (exclusive). Either planned by the lifter
@@ -180,6 +192,7 @@ class CoachReason {
     this.days,
     this.percent,
     this.direction,
+    this.item,
   });
 
   final CoachReasonCode code;
@@ -193,6 +206,9 @@ class CoachReason {
   final int? days;
   final double? percent;
   final int? direction;
+
+  /// The readiness answer behind a readiness reason.
+  final ReadinessItem? item;
 
   @override
   String toString() => 'CoachReason(${code.name})';
@@ -359,6 +375,25 @@ class CoachReport {
   final int feedbackCount;
 
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
+
+  /// This report with [suggestion] in place of its own (the readiness
+  /// shift, docs/COACH.md § 14).
+  CoachReport withSuggestion(CoachSuggestion suggestion) => CoachReport(
+    status: status,
+    range: range,
+    step: step,
+    unit: unit,
+    exposures: exposures,
+    suggestion: suggestion,
+    deload: deload,
+    trend: trend,
+    showsOneRepMax: showsOneRepMax,
+    changePercent: changePercent,
+    lastTopSet: lastTopSet,
+    stalledSessions: stalledSessions,
+    calibration: calibration,
+    feedbackCount: feedbackCount,
+  );
 }
 
 /// Why the in-workout layer said what it said (docs/COACH.md § 10). Kept

@@ -831,4 +831,31 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get coachDeloadStripLabel =>
       'Giorni di scarico, poi si torna alla normalità';
+
+  @override
+  String get coachReasonReadinessSleep =>
+      'Hai dormito male, quindi parti un passo più leggero.';
+
+  @override
+  String get coachReasonReadinessSoreness =>
+      'Muscoli ancora indolenziti, quindi parti un passo più leggero.';
+
+  @override
+  String get coachReasonReadinessEnergy =>
+      'Poca energia, quindi parti un passo più leggero.';
+
+  @override
+  String get coachReasonReadinessSeveral =>
+      'Giornata no, quindi parti un passo più leggero.';
+
+  @override
+  String coachReasonReadinessIgnored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count finora',
+      one: '1 finora',
+    );
+    return 'Non sei al meglio, ma le tue giornate no di solito vanno bene ($_temp0), quindi il piano resta.';
+  }
 }

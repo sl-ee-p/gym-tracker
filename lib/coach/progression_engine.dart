@@ -4,6 +4,7 @@ import '../models/analytics.dart';
 import 'coach_models.dart';
 import 'load_grid.dart';
 import 'next_set.dart';
+import 'readiness.dart';
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
@@ -725,6 +726,82 @@ class ProgressionEngine {
       rating: rating,
     );
   }
+
+  /// [report] for a session that starts after today's readiness check-in
+  /// (docs/COACH.md § 14). On a low day the suggestion is one step lighter
+  /// on [history]'s load grid, same reps, when the lifter's low days have
+  /// shown that they hurt; otherwise it stays and says why. Never heavier,
+  /// never on a deload (already light), and [report] itself when the day
+  /// isn't low: with no check-in nothing changes.
+  CoachReport withReadiness(
+    CoachReport report,
+    ReadinessAdjustment adjustment, {
+    required List<CoachExposure> history,
+    CoachEquipment equipment = const CoachEquipment.stack(),
+    ReadinessConfig readinessConfig = const ReadinessConfig(),
+  }) {
+    final s = report.suggestion;
+    final checkIn = adjustment.checkIn;
+    if (s == null ||
+        s.action == CoachAction.deload ||
+        report.status == CoachStatus.unsupported ||
+        !ReadinessModel(readinessConfig).isLow(checkIn)) {
+      return report;
+    }
+    final item = checkIn.lowItem;
+    if (!adjustment.calibration.shifts) {
+      return report.withSuggestion(
+        _withReasons(s, [
+          CoachReason(
+            CoachReasonCode.readinessIgnored,
+            item: item,
+            sessions: adjustment.calibration.lowDays,
+          ),
+        ]),
+      );
+    }
+    final sessions = <_Session>[];
+    for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date))) {
+      final x = _summarise(e);
+      if (x != null) sessions.add(x);
+    }
+    if (sessions.isEmpty) return report;
+    final grid = _grid(sessions, report.unit, equipment).including([s.weight]);
+    final lighter = grid.down(s.weight, s.weight - grid.step);
+    if (lighter <= 0 || lighter >= s.weight - 0.001) return report;
+    final unit = report.unit;
+    return report.withSuggestion(
+      CoachSuggestion(
+        action: s.action,
+        weight: lighter,
+        weightKg: unit == 'lbs' ? lighter / coachLbsPerKg : lighter,
+        repsMin: s.repsMin,
+        repsMax: s.repsMax,
+        secondSetReps: s.secondSetReps,
+        reasons: [
+          ...s.reasons,
+          CoachReason(
+            CoachReasonCode.readinessLighter,
+            item: item,
+            weight: s.weight,
+          ),
+        ],
+      ),
+    );
+  }
+
+  static CoachSuggestion _withReasons(
+    CoachSuggestion s,
+    List<CoachReason> extra,
+  ) => CoachSuggestion(
+    action: s.action,
+    weight: s.weight,
+    weightKg: s.weightKg,
+    repsMin: s.repsMin,
+    repsMax: s.repsMax,
+    secondSetReps: s.secondSetReps,
+    reasons: [...s.reasons, ...extra],
+  );
 
   /// The load grid of the weights used in the last
   /// [CoachConfig.ladderWindowDays] before the latest of [sessions] (sorted).

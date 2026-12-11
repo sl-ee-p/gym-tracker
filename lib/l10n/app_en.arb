@@ -1216,5 +1216,30 @@
   "coachDeloadStripLabel": "Deload days, then back to normal",
   "@coachDeloadStripLabel": {
     "description": "Semantics label of the deload week's calendar strip."
+  },
+  "coachReasonReadinessSleep": "Slept badly, so start one step lighter.",
+  "@coachReasonReadinessSleep": {
+    "description": "Reason when today's check-in was low because of sleep: the session starts one weight step lighter."
+  },
+  "coachReasonReadinessSoreness": "Still sore, so start one step lighter.",
+  "@coachReasonReadinessSoreness": {
+    "description": "Reason when today's check-in was low because of soreness."
+  },
+  "coachReasonReadinessEnergy": "Low on energy, so start one step lighter.",
+  "@coachReasonReadinessEnergy": {
+    "description": "Reason when today's check-in was low because of energy."
+  },
+  "coachReasonReadinessSeveral": "A rough day, so start one step lighter.",
+  "@coachReasonReadinessSeveral": {
+    "description": "Reason when several check-in answers were low."
+  },
+  "coachReasonReadinessIgnored": "Not your best day, but your low days usually go fine ({count, plural, =1{1 so far} other{{count} so far}}), so the plan stays.",
+  "@coachReasonReadinessIgnored": {
+    "description": "Reason when today's check-in was low but the lifter's earlier low days went fine; count = low days counted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

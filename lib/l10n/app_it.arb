@@ -164,5 +164,10 @@
   "coachDeloadAdviceTitle": "{stalled} dei tuoi {main} esercizi principali sono in stallo",
   "coachDeloadAdviceBody": "{lifts}. Una settimana 10% più leggera, con circa un terzo di serie in meno, di solito li rimette in moto.",
   "coachDeloadAdviceStart": "Inizia la settimana di scarico",
-  "coachDeloadStripLabel": "Giorni di scarico, poi si torna alla normalità"
+  "coachDeloadStripLabel": "Giorni di scarico, poi si torna alla normalità",
+  "coachReasonReadinessSleep": "Hai dormito male, quindi parti un passo più leggero.",
+  "coachReasonReadinessSoreness": "Muscoli ancora indolenziti, quindi parti un passo più leggero.",
+  "coachReasonReadinessEnergy": "Poca energia, quindi parti un passo più leggero.",
+  "coachReasonReadinessSeveral": "Giornata no, quindi parti un passo più leggero.",
+  "coachReasonReadinessIgnored": "Non sei al meglio, ma le tue giornate no di solito vanno bene ({count, plural, =1{1 finora} other{{count} finora}}), quindi il piano resta."
 }

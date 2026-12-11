@@ -204,6 +204,8 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.baselineSessions => Icons.flag_outlined,
     CoachReasonCode.feedbackAdjusted ||
     CoachReasonCode.lastRating => Icons.tune,
+    CoachReasonCode.readinessLighter ||
+    CoachReasonCode.readinessIgnored => Icons.bedtime_outlined,
   };
 }
 

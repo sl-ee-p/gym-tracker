@@ -94,8 +94,26 @@ class CoachText {
         (r.direction ?? 0) > 0
             ? l10n.coachReasonLastTooEasy(w, reps)
             : l10n.coachReasonLastTooHard(w, reps),
+      CoachReasonCode.readinessLighter => switch (r.item) {
+        ReadinessItem.sleep => l10n.coachReasonReadinessSleep,
+        ReadinessItem.soreness => l10n.coachReasonReadinessSoreness,
+        ReadinessItem.energy => l10n.coachReasonReadinessEnergy,
+        null => l10n.coachReasonReadinessSeveral,
+      },
+      CoachReasonCode.readinessIgnored => l10n.coachReasonReadinessIgnored(
+        r.sessions ?? 0,
+      ),
     };
   }
+
+  /// Today's check-in reason, if it touched the session plan.
+  static CoachReason? readinessReason(CoachSuggestion s) => s.reasons
+      .where(
+        (r) =>
+            r.code == CoachReasonCode.readinessLighter ||
+            r.code == CoachReasonCode.readinessIgnored,
+      )
+      .firstOrNull;
 
   String _feedback(CoachReason r) {
     final harder = (r.direction ?? 0) > 0;
