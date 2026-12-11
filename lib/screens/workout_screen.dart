@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import 'templates_screen.dart';
 
 import '../widgets/coach/coach_suggestion_row.dart';
+import '../widgets/coach/readiness_check_in_card.dart';
 import '../widgets/exercise_sets_card.dart';
 import '../widgets/set_input_form.dart';
 import '../widgets/rest_timer_widget.dart';
@@ -236,6 +237,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
               ),
               
+              // The coach's readiness check-in, before the first set.
+              ReadinessCheckInCard(
+                workoutId: workoutProvider.activeWorkout?.id,
+                hasSets: workoutProvider.currentSets.isNotEmpty,
+              ),
+
               // Exercise List
               Expanded(
                 child: currentWorkoutExercises.isEmpty

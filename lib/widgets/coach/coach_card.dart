@@ -10,6 +10,7 @@ import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
 import 'coach_sparkline.dart';
+import 'coach_reset.dart';
 import 'coach_text.dart';
 import 'coach_why_sheet.dart';
 
@@ -221,6 +222,11 @@ class _CoachBody extends StatelessWidget {
                 context,
                 report: report,
                 plateLoaded: exercise.usesPlateCalculator,
+                onReset: () => confirmCoachReset(
+                  context,
+                  exerciseId: exercise.id,
+                  exerciseName: exercise.name,
+                ),
               ),
               child: Text(l10n.coachWhy),
             ),

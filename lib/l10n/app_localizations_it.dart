@@ -858,4 +858,109 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return 'Non sei al meglio, ma le tue giornate no di solito vanno bene ($_temp0), quindi il piano resta.';
   }
+
+  @override
+  String get readinessTitle => 'Come ti senti oggi?';
+
+  @override
+  String get readinessSubtitle =>
+      'Tre tocchi. Nelle giornate no il coach ti fa partire un passo più leggero.';
+
+  @override
+  String get readinessSleep => 'Sonno';
+
+  @override
+  String get readinessSleepBad => 'Male';
+
+  @override
+  String get readinessSleepOk => 'Così così';
+
+  @override
+  String get readinessSleepGood => 'Bene';
+
+  @override
+  String get readinessSoreness => 'Indolenzimento';
+
+  @override
+  String get readinessSorenessBad => 'Molto';
+
+  @override
+  String get readinessSorenessOk => 'Un po\'';
+
+  @override
+  String get readinessSorenessGood => 'Per niente';
+
+  @override
+  String get readinessEnergy => 'Energia';
+
+  @override
+  String get readinessEnergyBad => 'Poca';
+
+  @override
+  String get readinessEnergyOk => 'Normale';
+
+  @override
+  String get readinessEnergyGood => 'Tanta';
+
+  @override
+  String get readinessSkip => 'Salta';
+
+  @override
+  String get readinessSave => 'Salva';
+
+  @override
+  String get readinessSettingTitle => 'Chiedi come mi sento prima di allenarmi';
+
+  @override
+  String get readinessSettingSubtitle =>
+      'Sonno, indolenzimento, energia: in una giornata no si parte un passo più leggeri';
+
+  @override
+  String get coachResetTitle => 'Azzera ciò che il coach ha imparato';
+
+  @override
+  String get coachResetAllSubtitle =>
+      'Elimina le tue valutazioni dei suggerimenti';
+
+  @override
+  String get coachResetConfirmTitle => 'Azzerare ciò che il coach ha imparato?';
+
+  @override
+  String coachResetExerciseBody(int count, String exercise) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le tue $count valutazioni',
+      one: 'La tua valutazione',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'verranno eliminate',
+      one: 'verrà eliminata',
+    );
+    return '$_temp0 dei suggerimenti per $exercise $_temp1 e il coach torna alle regole standard. I tuoi allenamenti restano.';
+  }
+
+  @override
+  String coachResetAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Tutte le $count valutazioni dei suggerimenti del coach verranno eliminate',
+      one: 'La tua valutazione dei suggerimenti del coach verrà eliminata',
+    );
+    return '$_temp0 e il coach torna alle regole standard. Allenamenti e check-in restano.';
+  }
+
+  @override
+  String get coachResetNothing =>
+      'Nessuna valutazione: il coach usa le regole standard.';
+
+  @override
+  String get coachResetConfirm => 'Azzera';
+
+  @override
+  String get coachResetDone => 'Il coach riparte da zero.';
 }

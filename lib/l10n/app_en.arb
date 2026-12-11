@@ -1241,5 +1241,122 @@
         "type": "int"
       }
     }
+  },
+  "readinessTitle": "How do you feel today?",
+  "@readinessTitle": {
+    "description": "Title of the readiness check-in at the start of a workout."
+  },
+  "readinessSubtitle": "Three taps. On a rough day the coach starts you one step lighter.",
+  "@readinessSubtitle": {
+    "description": "Explains the readiness check-in."
+  },
+  "readinessSleep": "Sleep",
+  "@readinessSleep": {
+    "description": "Readiness question label: how they slept."
+  },
+  "readinessSleepBad": "Poorly",
+  "@readinessSleepBad": {
+    "description": "Sleep answer 1 of 3."
+  },
+  "readinessSleepOk": "OK",
+  "@readinessSleepOk": {
+    "description": "Sleep answer 2 of 3."
+  },
+  "readinessSleepGood": "Well",
+  "@readinessSleepGood": {
+    "description": "Sleep answer 3 of 3."
+  },
+  "readinessSoreness": "Soreness",
+  "@readinessSoreness": {
+    "description": "Readiness question label: muscle soreness."
+  },
+  "readinessSorenessBad": "Very sore",
+  "@readinessSorenessBad": {
+    "description": "Soreness answer 1 of 3 (worst)."
+  },
+  "readinessSorenessOk": "A bit",
+  "@readinessSorenessOk": {
+    "description": "Soreness answer 2 of 3."
+  },
+  "readinessSorenessGood": "Fresh",
+  "@readinessSorenessGood": {
+    "description": "Soreness answer 3 of 3 (best)."
+  },
+  "readinessEnergy": "Energy",
+  "@readinessEnergy": {
+    "description": "Readiness question label: energy."
+  },
+  "readinessEnergyBad": "Low",
+  "@readinessEnergyBad": {
+    "description": "Energy answer 1 of 3."
+  },
+  "readinessEnergyOk": "OK",
+  "@readinessEnergyOk": {
+    "description": "Energy answer 2 of 3."
+  },
+  "readinessEnergyGood": "High",
+  "@readinessEnergyGood": {
+    "description": "Energy answer 3 of 3."
+  },
+  "readinessSkip": "Skip",
+  "@readinessSkip": {
+    "description": "Skips the readiness check-in for this workout."
+  },
+  "readinessSave": "Save",
+  "@readinessSave": {
+    "description": "Saves the readiness check-in."
+  },
+  "readinessSettingTitle": "Ask how I feel before workouts",
+  "@readinessSettingTitle": {
+    "description": "Settings switch for the readiness check-in."
+  },
+  "readinessSettingSubtitle": "Sleep, soreness, energy: a rough day starts one step lighter",
+  "@readinessSettingSubtitle": {
+    "description": "Subtitle of the readiness check-in switch."
+  },
+  "coachResetTitle": "Reset what the coach learned",
+  "@coachResetTitle": {
+    "description": "Button/list tile: deletes the lifter's ratings of the coach's suggestions."
+  },
+  "coachResetAllSubtitle": "Deletes your ratings of its suggestions",
+  "@coachResetAllSubtitle": {
+    "description": "Subtitle of the global reset in Settings."
+  },
+  "coachResetConfirmTitle": "Reset what the coach learned?",
+  "@coachResetConfirmTitle": {
+    "description": "Title of the reset confirmation dialog."
+  },
+  "coachResetExerciseBody": "Your {count, plural, =1{rating} other{{count} ratings}} of the suggestions for {exercise} will be deleted, and the coach goes back to its standard rules for it. Your workouts stay.",
+  "@coachResetExerciseBody": {
+    "description": "Body of the per-exercise reset confirmation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "coachResetAllBody": "All {count, plural, =1{1 rating} other{{count} ratings}} of the coach's suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay.",
+  "@coachResetAllBody": {
+    "description": "Body of the global reset confirmation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachResetNothing": "No ratings yet: the coach is on its standard rules.",
+  "@coachResetNothing": {
+    "description": "Shown instead of the reset dialog when there is nothing to reset."
+  },
+  "coachResetConfirm": "Reset",
+  "@coachResetConfirm": {
+    "description": "Confirms the reset."
+  },
+  "coachResetDone": "The coach starts fresh.",
+  "@coachResetDone": {
+    "description": "Snackbar after a reset."
   }
 }

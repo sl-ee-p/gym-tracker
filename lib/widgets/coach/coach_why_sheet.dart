@@ -17,6 +17,7 @@ Future<void> showCoachWhySheet(
   required bool plateLoaded,
   NextSetAdvice? live,
   int? restSeconds,
+  VoidCallback? onReset,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -27,6 +28,7 @@ Future<void> showCoachWhySheet(
       plateLoaded: plateLoaded,
       live: live,
       restSeconds: restSeconds,
+      onReset: onReset,
     ),
   );
 }
@@ -38,12 +40,17 @@ class CoachWhySheet extends StatelessWidget {
     required this.plateLoaded,
     this.live,
     this.restSeconds,
+    this.onReset,
   });
 
   final CoachReport report;
   final bool plateLoaded;
   final NextSetAdvice? live;
   final int? restSeconds;
+
+  /// "Reset what the coach learned" for this exercise; shown when it has
+  /// ratings. The sheet closes first.
+  final VoidCallback? onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +136,22 @@ class CoachWhySheet extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              if (onReset != null && report.feedbackCount > 0)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      onReset!();
+                    },
+                    icon: const Icon(Icons.restart_alt, size: 18),
+                    label: Text(l10n.coachResetTitle),
+                  ),
+                ),
               const SizedBox(height: AppSpacing.lg),
             ],
             if (report.deload != null) ...[

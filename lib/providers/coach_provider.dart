@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../coach/coach_models.dart';
 import '../coach/deload_week.dart';
+import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
@@ -67,6 +68,19 @@ class CoachProvider extends ChangeNotifier {
   /// Ratings the user reopened with "Change".
   final Set<(int, int)> _changingRating = {};
 
+  /// Workout id → its readiness check-in; a null value means "looked up,
+  /// none". Stored, like the ratings.
+  final Map<int, ReadinessCheckIn?> _checkIns = {};
+  final Set<int> _checkInsLoading = {};
+
+  /// Workouts whose check-in the lifter skipped (not stored: a restart
+  /// before the first set asks again).
+  final Set<int> _checkInSkipped = {};
+
+  ReadinessCalibration? _calibration;
+  int? _calibrationGeneration;
+  bool _calibrationLoading = false;
+
   /// Called by the proxy provider when workouts or profile settings change.
   void update({
     required String unit,
@@ -108,15 +122,130 @@ class CoachProvider extends ChangeNotifier {
     return _analyses[key]?.report;
   }
 
+  /// [reportFor] as the workout [workoutId] should start it: one step
+  /// lighter after a low check-in when the lifter's low days call for it
+  /// (docs/COACH.md § 14). The plain report without a check-in, or until
+  /// the calibration has loaded.
+  CoachReport? sessionReportFor(Exercise exercise, int? workoutId) {
+    final report = reportFor(exercise);
+    if (report == null || workoutId == null) return report;
+    final checkIn = readinessFor(workoutId);
+    final calibration = readinessCalibration();
+    final analysis = _analyses[_key(exercise)];
+    if (checkIn == null || calibration == null || analysis == null) {
+      return report;
+    }
+    return _service.engine.withReadiness(
+      report,
+      ReadinessAdjustment(checkIn: checkIn, calibration: calibration),
+      history: analysis.history,
+      equipment: analysis.equipment,
+      readinessConfig: _service.model.config,
+    );
+  }
+
+  /// What the lifter's past check-ins say about low days; null until the
+  /// first load. Reloads when workouts change, like the reports.
+  ReadinessCalibration? readinessCalibration() {
+    if (!_enabled) return null;
+    if (_calibrationGeneration != _generation && !_calibrationLoading) {
+      _calibrationLoading = true;
+      final generation = _generation;
+      scheduleMicrotask(() async {
+        try {
+          final calibration = await _service.readinessCalibration();
+          if (_disposed) return;
+          _calibration = calibration;
+          _calibrationGeneration = generation;
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Coach: could not read past check-ins: $e');
+        } finally {
+          _calibrationLoading = false;
+        }
+      });
+    }
+    return _calibration;
+  }
+
+  /// The check-in of [workoutId], or null (none, or still loading: see
+  /// [readinessLoaded]).
+  ReadinessCheckIn? readinessFor(int workoutId) {
+    if (!_checkIns.containsKey(workoutId) &&
+        !_checkInsLoading.contains(workoutId)) {
+      _checkInsLoading.add(workoutId);
+      scheduleMicrotask(() async {
+        try {
+          final checkIn = await _service.readinessFor(workoutId);
+          if (_disposed) return;
+          // An answer saved while this loaded wins.
+          if (!_checkIns.containsKey(workoutId)) {
+            _checkIns[workoutId] = checkIn;
+            notifyListeners();
+          }
+        } catch (e) {
+          debugPrint('Coach: could not read a check-in: $e');
+        } finally {
+          _checkInsLoading.remove(workoutId);
+        }
+      });
+    }
+    return _checkIns[workoutId];
+  }
+
+  /// Whether [readinessFor] has looked [workoutId] up.
+  bool readinessLoaded(int workoutId) => _checkIns.containsKey(workoutId);
+
+  bool readinessSkipped(int workoutId) => _checkInSkipped.contains(workoutId);
+
+  void skipReadiness(int workoutId) {
+    _checkInSkipped.add(workoutId);
+    notifyListeners();
+  }
+
+  /// Saves the check-in of [workoutId]; its sets re-plan right away.
+  Future<void> saveReadiness(int workoutId, ReadinessCheckIn checkIn) async {
+    _checkIns[workoutId] = checkIn;
+    notifyListeners();
+    try {
+      await _service.saveReadiness(workoutId, checkIn);
+    } catch (e) {
+      debugPrint('Coach: could not save a check-in: $e');
+    }
+  }
+
+  /// How many ratings [exerciseId] (or every exercise, when null) has.
+  Future<int> ratingCount({int? exerciseId}) =>
+      _service.ratingCount(exerciseId: exerciseId);
+
+  /// "Reset what the coach learned": deletes the ratings of [exerciseId],
+  /// or every rating when null, and re-plans every report. Returns how
+  /// many were deleted.
+  Future<int> resetLearned({int? exerciseId}) async {
+    final deleted = await _service.resetLearned(exerciseId: exerciseId);
+    _ratings.removeWhere(
+      (key, _) => exerciseId == null || key.$2 == exerciseId,
+    );
+    _changingRating.removeWhere(
+      (key) => exerciseId == null || key.$2 == exerciseId,
+    );
+    if (_disposed) return deleted;
+    _refresh();
+    notifyListeners();
+    return deleted;
+  }
+
   /// The re-planned next working set of [exercise] after [today]'s working
   /// sets (warm-ups already dropped), or null when the session suggestion
   /// still applies (no set yet, a deload, nothing loaded yet). [rating] is
-  /// today's rating of the plan. Pure maths on the cached history, so it is
+  /// today's rating of the plan; [workoutId]'s check-in shapes the plan
+  /// ([sessionReportFor]). Pure maths on the cached history, so it is
   /// cheap enough to run on every build.
   NextSetAdvice? nextSetFor(
     Exercise exercise, {
     required List<CoachSet> today,
     CoachRating? rating,
+    int? workoutId,
   }) {
     if (!_enabled || today.isEmpty) return null;
     final analysis = _analyses[_key(exercise)];
@@ -124,7 +253,7 @@ class CoachProvider extends ChangeNotifier {
       return null;
     }
     return _service.engine.nextSet(
-      analysis.report,
+      sessionReportFor(exercise, workoutId) ?? analysis.report,
       today: today,
       history: analysis.history,
       equipment: analysis.equipment,

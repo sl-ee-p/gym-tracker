@@ -1117,6 +1117,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not your best day, but your low days usually go fine ({count, plural, =1{1 so far} other{{count} so far}}), so the plan stays.'**
   String coachReasonReadinessIgnored(int count);
+
+  /// Title of the readiness check-in at the start of a workout.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you feel today?'**
+  String get readinessTitle;
+
+  /// Explains the readiness check-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Three taps. On a rough day the coach starts you one step lighter.'**
+  String get readinessSubtitle;
+
+  /// Readiness question label: how they slept.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get readinessSleep;
+
+  /// Sleep answer 1 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Poorly'**
+  String get readinessSleepBad;
+
+  /// Sleep answer 2 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get readinessSleepOk;
+
+  /// Sleep answer 3 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Well'**
+  String get readinessSleepGood;
+
+  /// Readiness question label: muscle soreness.
+  ///
+  /// In en, this message translates to:
+  /// **'Soreness'**
+  String get readinessSoreness;
+
+  /// Soreness answer 1 of 3 (worst).
+  ///
+  /// In en, this message translates to:
+  /// **'Very sore'**
+  String get readinessSorenessBad;
+
+  /// Soreness answer 2 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit'**
+  String get readinessSorenessOk;
+
+  /// Soreness answer 3 of 3 (best).
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh'**
+  String get readinessSorenessGood;
+
+  /// Readiness question label: energy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get readinessEnergy;
+
+  /// Energy answer 1 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get readinessEnergyBad;
+
+  /// Energy answer 2 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get readinessEnergyOk;
+
+  /// Energy answer 3 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get readinessEnergyGood;
+
+  /// Skips the readiness check-in for this workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get readinessSkip;
+
+  /// Saves the readiness check-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get readinessSave;
+
+  /// Settings switch for the readiness check-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask how I feel before workouts'**
+  String get readinessSettingTitle;
+
+  /// Subtitle of the readiness check-in switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep, soreness, energy: a rough day starts one step lighter'**
+  String get readinessSettingSubtitle;
+
+  /// Button/list tile: deletes the lifter's ratings of the coach's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset what the coach learned'**
+  String get coachResetTitle;
+
+  /// Subtitle of the global reset in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletes your ratings of its suggestions'**
+  String get coachResetAllSubtitle;
+
+  /// Title of the reset confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset what the coach learned?'**
+  String get coachResetConfirmTitle;
+
+  /// Body of the per-exercise reset confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {count, plural, =1{rating} other{{count} ratings}} of the suggestions for {exercise} will be deleted, and the coach goes back to its standard rules for it. Your workouts stay.'**
+  String coachResetExerciseBody(int count, String exercise);
+
+  /// Body of the global reset confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count, plural, =1{1 rating} other{{count} ratings}} of the coach\'s suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay.'**
+  String coachResetAllBody(int count);
+
+  /// Shown instead of the reset dialog when there is nothing to reset.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet: the coach is on its standard rules.'**
+  String get coachResetNothing;
+
+  /// Confirms the reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get coachResetConfirm;
+
+  /// Snackbar after a reset.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach starts fresh.'**
+  String get coachResetDone;
 }
 
 class _AppLocalizationsDelegate

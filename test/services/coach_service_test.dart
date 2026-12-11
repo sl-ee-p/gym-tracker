@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/models/workout_session.dart';
@@ -284,5 +285,64 @@ void main() {
       expect(r.suggestion!.action, CoachAction.repeat);
       expect(r.suggestion!.secondSetReps, 8);
     });
+  });
+
+  group('readinessCalibration', () {
+    ReadinessCheckIn low(int day) => ReadinessCheckIn(
+      date: day0.add(Duration(days: day)),
+      sleep: 1,
+      soreness: 2,
+      energy: 2,
+    );
+    ReadinessCheckIn good(int day) => ReadinessCheckIn(
+      date: day0.add(Duration(days: day)),
+      sleep: 3,
+      soreness: 2,
+      energy: 2,
+    );
+
+    test('no check-ins: the prior, low days shift', () async {
+      await log(0, [(90, 8, false)]);
+      final c = await CoachService().readinessCalibration();
+      expect(c.lowDays, 0);
+      expect(c.shifts, isTrue);
+    });
+
+    test('low days that lifted as much as the others: no shift', () async {
+      // Flat 90 × 8 every few days; the low days lift the same.
+      var day = 0;
+      await log(day, [(90, 8, false)]);
+      for (final isLow in [false, true, false, true, false, true]) {
+        day += 3;
+        final id = await log(day, [(90, 8, false)]);
+        await repo.saveReadiness(id, isLow ? low(day) : good(day));
+      }
+      final c = await CoachService().readinessCalibration();
+      expect(c.lowDays, 3);
+      expect(c.shifts, isFalse);
+    });
+
+    test('low days that lifted less keep the shift', () async {
+      var day = 0;
+      await log(day, [(90, 8, false)]);
+      for (final isLow in [false, true, false, true, false, true]) {
+        day += 3;
+        final id = await log(day, [(90, isLow ? 6 : 8, false)]);
+        await repo.saveReadiness(id, isLow ? low(day) : good(day));
+      }
+      final c = await CoachService().readinessCalibration();
+      expect(c.lowDays, 3);
+      expect(c.shifts, isTrue);
+    });
+
+    test(
+      'the check-in of a workout still in progress is not evidence',
+      () async {
+        await log(0, [(90, 8, false)]);
+        final id = await log(3, [(90, 8, false)], completed: false);
+        await repo.saveReadiness(id, low(3));
+        expect((await CoachService().readinessCalibration()).lowDays, 0);
+      },
+    );
   });
 }

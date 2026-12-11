@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../coach/coach_models.dart';
 import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
+import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
@@ -18,10 +19,12 @@ class CoachService {
   CoachService({
     WorkoutRepository? repository,
     this.engine = const ProgressionEngine(),
+    this.model = const ReadinessModel(),
   }) : _repository = repository ?? WorkoutRepository();
 
   final WorkoutRepository _repository;
   final ProgressionEngine engine;
+  final ReadinessModel model;
 
   /// True for exercises the coach can steer: weight × reps, not timed.
   static bool supports(Exercise exercise) =>
@@ -129,6 +132,61 @@ class CoachService {
       sessionDates: sessions,
     );
   }
+
+  /// What the lifter's past check-ins say about their low days (docs/
+  /// COACH.md § 14): each check-in's workout scored by its lifts' e1RM
+  /// against their previous sessions, plus that workout's ratings.
+  Future<ReadinessCalibration> readinessCalibration() async {
+    final history = await _repository.getReadinessHistory();
+    if (history.isEmpty) return model.calibrate(const []);
+    final sets = <(int, int), List<CoachSet>>{};
+    final dates = <int, DateTime>{};
+    for (final row in await _repository.getCoachWorkingSets()) {
+      final workoutId = row['workoutId'] as int;
+      dates[workoutId] ??= DateTime.parse(row['date'] as String);
+      sets
+          .putIfAbsent((workoutId, row['exerciseId'] as int), () => [])
+          .add(
+            CoachSet(
+              weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
+              reps: (row['reps'] as num?)?.toInt() ?? 0,
+            ),
+          );
+    }
+    final sessions = [
+      for (final MapEntry(key: (workoutId, exerciseId), value: list)
+          in sets.entries)
+        ReadinessSession(
+          workoutId: workoutId,
+          exerciseId: exerciseId,
+          date: dates[workoutId]!,
+          sets: list,
+        ),
+    ];
+    return model.calibrate([
+      for (final (workoutId, checkIn, ratings) in history)
+        ReadinessOutcome(
+          checkIn: checkIn,
+          performance: model.performance(workoutId, sessions),
+          ratings: ratings,
+        ),
+    ]);
+  }
+
+  /// The check-in of [workoutId], if one was given.
+  Future<ReadinessCheckIn?> readinessFor(int workoutId) =>
+      _repository.getReadiness(workoutId);
+
+  Future<void> saveReadiness(int workoutId, ReadinessCheckIn checkIn) =>
+      _repository.saveReadiness(workoutId, checkIn);
+
+  /// Forgets the ratings of [exerciseId], or of every exercise when null.
+  Future<int> resetLearned({int? exerciseId}) =>
+      _repository.deleteCoachFeedback(exerciseId: exerciseId);
+
+  /// How many ratings [exerciseId] has, or all exercises when null.
+  Future<int> ratingCount({int? exerciseId}) =>
+      _repository.countCoachFeedback(exerciseId: exerciseId);
 
   /// Half of what the lifter's ratings on other exercises would make the
   /// calibration: a new exercise leans the way the others do, gently.

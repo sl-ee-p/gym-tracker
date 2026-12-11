@@ -855,4 +855,101 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Not your best day, but your low days usually go fine ($_temp0), so the plan stays.';
   }
+
+  @override
+  String get readinessTitle => 'How do you feel today?';
+
+  @override
+  String get readinessSubtitle =>
+      'Three taps. On a rough day the coach starts you one step lighter.';
+
+  @override
+  String get readinessSleep => 'Sleep';
+
+  @override
+  String get readinessSleepBad => 'Poorly';
+
+  @override
+  String get readinessSleepOk => 'OK';
+
+  @override
+  String get readinessSleepGood => 'Well';
+
+  @override
+  String get readinessSoreness => 'Soreness';
+
+  @override
+  String get readinessSorenessBad => 'Very sore';
+
+  @override
+  String get readinessSorenessOk => 'A bit';
+
+  @override
+  String get readinessSorenessGood => 'Fresh';
+
+  @override
+  String get readinessEnergy => 'Energy';
+
+  @override
+  String get readinessEnergyBad => 'Low';
+
+  @override
+  String get readinessEnergyOk => 'OK';
+
+  @override
+  String get readinessEnergyGood => 'High';
+
+  @override
+  String get readinessSkip => 'Skip';
+
+  @override
+  String get readinessSave => 'Save';
+
+  @override
+  String get readinessSettingTitle => 'Ask how I feel before workouts';
+
+  @override
+  String get readinessSettingSubtitle =>
+      'Sleep, soreness, energy: a rough day starts one step lighter';
+
+  @override
+  String get coachResetTitle => 'Reset what the coach learned';
+
+  @override
+  String get coachResetAllSubtitle => 'Deletes your ratings of its suggestions';
+
+  @override
+  String get coachResetConfirmTitle => 'Reset what the coach learned?';
+
+  @override
+  String coachResetExerciseBody(int count, String exercise) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: 'rating',
+    );
+    return 'Your $_temp0 of the suggestions for $exercise will be deleted, and the coach goes back to its standard rules for it. Your workouts stay.';
+  }
+
+  @override
+  String coachResetAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: '1 rating',
+    );
+    return 'All $_temp0 of the coach\'s suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay.';
+  }
+
+  @override
+  String get coachResetNothing =>
+      'No ratings yet: the coach is on its standard rules.';
+
+  @override
+  String get coachResetConfirm => 'Reset';
+
+  @override
+  String get coachResetDone => 'The coach starts fresh.';
 }

@@ -13,6 +13,7 @@ import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../rpe_picker_sheet.dart';
+import 'coach_reset.dart';
 import 'coach_text.dart';
 import 'coach_why_sheet.dart';
 
@@ -60,7 +61,8 @@ class CoachSuggestionRow extends StatelessWidget {
     final coach = context.watch<CoachProvider>();
     if (!coach.enabled) return const SizedBox.shrink();
     final id = exercise.id!;
-    final report = coach.reportFor(exercise);
+    // Today's readiness check-in may start the session a step lighter.
+    final report = coach.sessionReportFor(exercise, workoutId);
     final s = report?.suggestion;
     if (report == null ||
         s == null ||
@@ -93,6 +95,7 @@ class CoachSuggestionRow extends StatelessWidget {
             rating: workingSetsLogged >= 1
                 ? coach.ratingFor(workoutId!, id)
                 : null,
+            workoutId: workoutId,
           );
     final compound = isCompoundLift(
       name: exercise.name,
@@ -144,7 +147,11 @@ class CoachSuggestionRow extends StatelessWidget {
                         ? '${target.repsMin}'
                         : l10n.coachRepsRange(target.repsMin, target.repsMax),
                   ),
-            reason: live == null ? null : text.setHeadline(live),
+            reason: live != null
+                ? text.setHeadline(live)
+                : workingSetsLogged == 0 && !target.deload
+                ? _readinessLine(text, s)
+                : null,
             deload: target.deload,
             useSemantics: live != null
                 ? l10n.coachUseSemantics(text.weight(live.weight), live.repsMin)
@@ -166,6 +173,11 @@ class CoachSuggestionRow extends StatelessWidget {
               plateLoaded: exercise.usesPlateCalculator,
               live: live,
               restSeconds: restSeconds,
+              onReset: () => confirmCoachReset(
+                context,
+                exerciseId: id,
+                exerciseName: exercise.name,
+              ),
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
             extras: [
@@ -191,6 +203,11 @@ class CoachSuggestionRow extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String? _readinessLine(CoachText text, CoachSuggestion s) {
+    final r = CoachText.readinessReason(s);
+    return r == null ? null : text.reason(r);
   }
 
   ({double weight, int repsMin, int repsMax, bool deload}) _target(

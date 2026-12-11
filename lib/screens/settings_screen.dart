@@ -21,6 +21,7 @@ import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../widgets/coach/coach_reset.dart';
 import '../widgets/hex_color_picker.dart';
 import 'categories_screen.dart';
 import '../widgets/system_nav_bar_spacer.dart';
@@ -370,6 +371,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: userProvider.coachEnabled,
                             onChanged: userProvider.updateCoachEnabled,
                           ),
+                          if (userProvider.coachEnabled) ...[
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              secondary: const Icon(Icons.bedtime_outlined),
+                              title: Text(
+                                AppLocalizations.of(context)
+                                    .readinessSettingTitle,
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(context)
+                                    .readinessSettingSubtitle,
+                              ),
+                              value: userProvider.readinessPrompt,
+                              onChanged: userProvider.updateReadinessPrompt,
+                            ),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.restart_alt),
+                              title: Text(
+                                AppLocalizations.of(context).coachResetTitle,
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(context)
+                                    .coachResetAllSubtitle,
+                              ),
+                              onTap: () => confirmCoachReset(context),
+                            ),
+                          ],
                         ],
                       );
                     },
