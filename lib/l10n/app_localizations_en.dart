@@ -774,4 +774,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachReviewDismiss => 'Hide until next week';
+
+  @override
+  String coachReasonDeloadWeek(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+      zero: 'last day',
+    );
+    return 'Deload week, $_temp0: 10% lighter, about a third fewer sets, 2–3 reps in the tank.';
+  }
+
+  @override
+  String coachReasonDeloadWeekDone(String weight) {
+    return 'Deload week done. Back to $weight.';
+  }
 }

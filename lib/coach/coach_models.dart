@@ -137,6 +137,36 @@ enum CoachReasonCode {
   /// now), -1 = too hard (the weight holds). weight, reps = its top set.
   /// Replaces the reason of the rule it overrode.
   lastRating,
+
+  /// Inside a deload week across lifts ([DeloadWindow]): days = days left
+  /// before normal progression resumes, weight = the normal working weight.
+  deloadWeek,
+
+  /// A deload week ended and this lift wasn't stalled before it: weight =
+  /// the working weight it resumes at.
+  deloadWeekDone,
+}
+
+/// A deload week across lifts (docs/COACH.md § 13), from local midnight
+/// [start] (inclusive) to [end] (exclusive). Either planned by the lifter
+/// or recognised from the history.
+class DeloadWindow {
+  const DeloadWindow(this.start, this.end);
+
+  final DateTime start;
+  final DateTime end;
+
+  bool contains(DateTime d) => !d.isBefore(start) && d.isBefore(end);
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeloadWindow && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+
+  @override
+  String toString() => 'DeloadWindow($start, $end)';
 }
 
 class CoachReason {

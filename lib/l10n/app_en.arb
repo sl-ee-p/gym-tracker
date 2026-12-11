@@ -1140,5 +1140,23 @@
   "coachReviewDismiss": "Hide until next week",
   "@coachReviewDismiss": {
     "description": "Tooltip of the button that dismisses a suggestion for the week."
+  },
+  "coachReasonDeloadWeek": "Deload week, {days, plural, =0{last day} =1{1 day left} other{{days} days left}}: 10% lighter, about a third fewer sets, 2–3 reps in the tank.",
+  "@coachReasonDeloadWeek": {
+    "description": "Reason during a deload week across lifts; days left before normal progression resumes, today included.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonDeloadWeekDone": "Deload week done. Back to {weight}.",
+  "@coachReasonDeloadWeekDone": {
+    "description": "Reason after a deload week, for a lift that wasn't stalled: it resumes at its working weight.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
   }
 }

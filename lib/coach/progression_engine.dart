@@ -151,6 +151,11 @@ class _Session {
   double? score;
   bool light = false;
   bool deload = false;
+
+  /// For a deload inside a [DeloadWindow]: the window's end, and whether
+  /// the lift was stalled or regressing before it.
+  DateTime? plannedUntil;
+  bool plannedAfterFlag = false;
   bool newBest = false;
   bool flagged = false;
   bool stalled = false;
@@ -170,7 +175,10 @@ class ProgressionEngine {
   /// [feedback] holds this exercise's ratings in any order. [prior] is the
   /// calibration to lean on while it has few: the service passes half the
   /// lifter's average over all exercises. Without either, the result is
-  /// exactly the stateless rules.
+  /// exactly the stateless rules. [deloadWeeks] are deload weeks across
+  /// lifts (docs/COACH.md § 13): light sessions inside one are deloads, and
+  /// while [now] is inside one every suggestion is a deload. Empty, the
+  /// result is exactly the per-lift rules.
   CoachReport analyze(
     List<CoachExposure> history, {
     required DateTime now,
@@ -178,6 +186,7 @@ class ProgressionEngine {
     CoachEquipment equipment = const CoachEquipment.stack(),
     List<CoachFeedback> feedback = const [],
     double prior = 0,
+    List<DeloadWindow> deloadWeeks = const [],
   }) {
     final c = config;
     double toUnit(double kg) =>
@@ -256,7 +265,8 @@ class ProgressionEngine {
           : (values[0] + values[1]) / 2;
     }
 
-    final deloadLength = _replay(sessions, range);
+    final deloadLength = _replay(sessions, range, deloadWeeks);
+    final activeWeek = _windowOf(deloadWeeks, now);
     final calibration = _calibrate(feedback, sessions, prior);
     final easeOff = calibration.value <= -c.feedbackThreshold;
     final push = calibration.value >= c.feedbackThreshold;
@@ -346,6 +356,43 @@ class ProgressionEngine {
         last.top.reps + 1,
         last.top.reps + 1,
       );
+    } else if (last.deload && last.plannedUntil != null) {
+      // In or after a deload week across lifts.
+      final pre = _preDeloadWeight(sessions);
+      final preU = toUnit(pre);
+      if (now.isBefore(last.plannedUntil!)) {
+        status = CoachStatus.deloading;
+        reasons.add(
+          CoachReason(
+            CoachReasonCode.deloadWeek,
+            days: _days(now, last.plannedUntil!),
+            weight: preU,
+          ),
+        );
+        suggestion = make(
+          CoachAction.deload,
+          toUnit(last.top.weightKg),
+          range.lo,
+          range.lo,
+        );
+      } else {
+        status = CoachStatus.holding;
+        // A stalled lift restarts a step lower, like after its own deload;
+        // the others pick up where they were.
+        if (last.plannedAfterFlag) {
+          reasons.add(CoachReason(CoachReasonCode.deloadDone, weight: preU));
+        } else {
+          reasons.add(
+            CoachReason(CoachReasonCode.deloadWeekDone, weight: preU),
+          );
+        }
+        suggestion = make(
+          CoachAction.resume,
+          last.plannedAfterFlag ? grid.down(preU, preU - grid.step) : preU,
+          range.lo,
+          range.hi,
+        );
+      }
     } else if (last.deload) {
       // Mid-deload or just finished one.
       var done = 0;
@@ -562,13 +609,34 @@ class ProgressionEngine {
             ? CoachStatus.progressing
             : CoachStatus.holding;
       }
+
+      // A deload week across lifts has started and this lift hasn't had
+      // its light session yet: the suggestion is the deload.
+      if (activeWeek != null) {
+        reasons
+          ..clear()
+          ..add(
+            CoachReason(
+              CoachReasonCode.deloadWeek,
+              days: _days(now, activeWeek.end),
+              weight: w,
+            ),
+          );
+        final dw = grid.down(w, w * (1 - c.deloadFraction));
+        suggestion = make(CoachAction.deload, dw, range.lo, range.lo);
+        status = CoachStatus.deloading;
+        deload = null;
+      }
     }
 
     // ----- Layoffs -----
     final usualGap = _usualGap(sessions);
     final shortBreak = math.max(c.shortBreakDays, 2 * usualGap);
     final longBreak = math.max(c.longBreakDays, 4 * usualGap);
-    if (status != CoachStatus.baseline && daysSince > shortBreak) {
+    // In a deload week the lighter load already covers a break.
+    if (status != CoachStatus.baseline &&
+        activeWeek == null &&
+        daysSince > shortBreak) {
       final cut = daysSince > longBreak ? c.longBreakCut : c.shortBreakCut;
       reasons.add(
         CoachReason(CoachReasonCode.welcomeBack, days: daysSince, percent: cut),
@@ -756,7 +824,11 @@ class ProgressionEngine {
 
   /// Walks history oldest-first, marking light sessions, deloads, new bests,
   /// stalls and regressions. Returns the deload length in force at the end.
-  int _replay(List<_Session> sessions, RepRange range) {
+  int _replay(
+    List<_Session> sessions,
+    RepRange range,
+    List<DeloadWindow> deloadWeeks,
+  ) {
     final c = config;
     var start = 0; // first index of the current comparison window
     var deloadDone = 0;
@@ -774,13 +846,30 @@ class ProgressionEngine {
         start = i;
       }
 
+      // Inside a deload week across lifts, a session is compared with the
+      // ones before the week only, so its 2nd light session is light too.
+      final week = _windowOf(deloadWeeks, s.date);
       final prevTops = <double>[
-        for (var j = i - 1; j >= 0 && j >= i - 8; j--) sessions[j].top.weightKg,
+        for (var j = i - 1; j >= 0 && j >= i - 8; j--)
+          if (week == null || !week.contains(sessions[j].date))
+            sessions[j].top.weightKg,
       ].take(4).toList();
       if (prevTops.length >= 2 &&
           s.top.weightKg <= c.lightSessionRatio * _median(prevTops)) {
         s.light = true;
         final prev = i > 0 ? sessions[i - 1] : null;
+        // Inside a deload week every light session is a deload, due or
+        // not, and the window restarts after it.
+        if (week != null) {
+          s.deload = true;
+          s.plannedUntil = week.end;
+          s.plannedAfterFlag =
+              prev != null && prev.deload && prev.plannedUntil == week.end
+              ? prev.plannedAfterFlag
+              : _lastNonLight(sessions, i)?.flagged ?? false;
+          start = i + 1;
+          continue;
+        }
         final continuing =
             prev != null && prev.deload && deloadDone < deloadLength;
         final due = _lastNonLight(sessions, i)?.flagged ?? false;
@@ -866,6 +955,50 @@ class ProgressionEngine {
       s.flagged = s.stalled || s.regressed;
     }
     return deloadLength;
+  }
+
+  /// The dates of [history]'s light sessions (the rule [analyze] uses) that
+  /// could belong to a deload week across lifts: none of the sessions they
+  /// are compared with sits behind a break, because the weeks of ramping
+  /// back after a layoff are light too and are not a deload.
+  List<DateTime> lightSessionDates(List<CoachExposure> history) {
+    final c = config;
+    final sessions = <_Session>[];
+    final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
+    for (final e in sorted) {
+      final s = _summarise(e);
+      if (s != null) sessions.add(s);
+    }
+    final dates = <DateTime>[];
+    for (var i = 1; i < sessions.length; i++) {
+      final compared = [for (var j = i - 1; j >= 0 && j >= i - 8; j--) j]
+          .take(4)
+          .toList();
+      if (compared.length < 2) continue;
+      final tops = [for (final j in compared) sessions[j].top.weightKg];
+      if (sessions[i].top.weightKg > c.lightSessionRatio * _median(tops)) {
+        continue;
+      }
+      final breakDays = math.max(
+        c.shortBreakDays,
+        2 * _usualGap(sessions.sublist(0, i)),
+      );
+      var afterBreak = false;
+      for (var j = compared.last; j < i; j++) {
+        if (_days(sessions[j].date, sessions[j + 1].date) > breakDays) {
+          afterBreak = true;
+        }
+      }
+      if (!afterBreak) dates.add(sessions[i].date);
+    }
+    return dates;
+  }
+
+  static DeloadWindow? _windowOf(List<DeloadWindow> windows, DateTime d) {
+    for (final w in windows) {
+      if (w.contains(d)) return w;
+    }
+    return null;
   }
 
   /// One deload session for exercises trained about weekly or less, two for

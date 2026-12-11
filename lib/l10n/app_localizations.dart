@@ -1015,6 +1015,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide until next week'**
   String get coachReviewDismiss;
+
+  /// Reason during a deload week across lifts; days left before normal progression resumes, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload week, {days, plural, =0{last day} =1{1 day left} other{{days} days left}}: 10% lighter, about a third fewer sets, 2–3 reps in the tank.'**
+  String coachReasonDeloadWeek(int days);
+
+  /// Reason after a deload week, for a lift that wasn't stalled: it resumes at its working weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload week done. Back to {weight}.'**
+  String coachReasonDeloadWeekDone(String weight);
 }
 
 class _AppLocalizationsDelegate

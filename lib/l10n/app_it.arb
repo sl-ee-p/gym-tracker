@@ -152,5 +152,7 @@
   "coachReviewRepeat": "Ripeti l'allenamento del {date}",
   "coachReviewStartTemplate": "Inizia {template}",
   "coachReviewOpenExercise": "Apri {exercise}",
-  "coachReviewDismiss": "Nascondi fino alla prossima settimana"
+  "coachReviewDismiss": "Nascondi fino alla prossima settimana",
+  "coachReasonDeloadWeek": "Settimana di scarico, {days, plural, =0{ultimo giorno} =1{manca 1 giorno} other{mancano {days} giorni}}: 10% più leggero, circa un terzo di serie in meno, 2–3 ripetizioni di margine.",
+  "coachReasonDeloadWeekDone": "Settimana di scarico finita. Si torna a {weight}."
 }

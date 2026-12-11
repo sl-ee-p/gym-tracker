@@ -775,4 +775,21 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachReviewDismiss => 'Nascondi fino alla prossima settimana';
+
+  @override
+  String coachReasonDeloadWeek(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'mancano $days giorni',
+      one: 'manca 1 giorno',
+      zero: 'ultimo giorno',
+    );
+    return 'Settimana di scarico, $_temp0: 10% più leggero, circa un terzo di serie in meno, 2–3 ripetizioni di margine.';
+  }
+
+  @override
+  String coachReasonDeloadWeekDone(String weight) {
+    return 'Settimana di scarico finita. Si torna a $weight.';
+  }
 }

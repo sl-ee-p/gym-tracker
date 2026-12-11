@@ -196,7 +196,9 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.stalled ||
     CoachReasonCode.regressed => Icons.pause_circle_outline,
     CoachReasonCode.deloadContinue ||
-    CoachReasonCode.deloadDone => Icons.battery_charging_full,
+    CoachReasonCode.deloadDone ||
+    CoachReasonCode.deloadWeek ||
+    CoachReasonCode.deloadWeekDone => Icons.battery_charging_full,
     CoachReasonCode.welcomeBack => Icons.waving_hand_outlined,
     CoachReasonCode.lightSessionIgnored => Icons.filter_alt_outlined,
     CoachReasonCode.baselineSessions => Icons.flag_outlined,
