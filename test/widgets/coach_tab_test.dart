@@ -20,6 +20,7 @@ import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_tab.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeService extends CoachService {
   _FakeService(this.reports, this.sessions);
@@ -188,6 +189,10 @@ Future<_Workouts> _pump(
           _template(11, 'Pull', [3, 4]),
         ],
   );
+  // Tall enough for the whole tab: ListView builds lazily.
+  tester.view.physicalSize = const Size(1080, 6000);
+  tester.view.devicePixelRatio = 2.7;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -241,6 +246,8 @@ Future<_Workouts> _pump(
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('coach off: the tab stays and points to Settings', (
     tester,
   ) async {

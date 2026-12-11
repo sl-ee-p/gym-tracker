@@ -645,4 +645,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachNextStartFailed => 'Could not start the workout.';
+
+  @override
+  String get coachReviewTitle => 'This week';
+
+  @override
+  String coachReviewWeekOf(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: 'last day',
+    );
+    return 'Week of $date · $_temp0';
+  }
+
+  @override
+  String get coachReviewWorkouts => 'Workouts';
+
+  @override
+  String coachReviewUsually(String count) {
+    return 'usually $count';
+  }
+
+  @override
+  String get coachReviewNewBests => 'New bests';
+
+  @override
+  String get coachReviewStalled => 'Stalled lifts';
+
+  @override
+  String get coachReviewNoHistory =>
+      'The review compares this week with your usual once you\'ve trained in two of the last four weeks.';
+
+  @override
+  String get coachReviewAllGood => 'Nothing to adjust this week.';
+
+  @override
+  String get coachReviewGroupsTitle => 'Sets per muscle group';
+
+  @override
+  String coachReviewGroupSets(int sets, String usual) {
+    return '$sets / $usual';
+  }
+
+  @override
+  String get coachReviewGuideline =>
+      'A common guideline is 10–20 sets a week per muscle group. Your own usual matters more.';
+
+  @override
+  String get coachReviewShowAll => 'Show all';
+
+  @override
+  String get coachReviewShowLess => 'Show less';
+
+  @override
+  String coachReviewRecord(String exercise, String set) {
+    return 'New best · $exercise $set';
+  }
+
+  @override
+  String coachReviewVolumeTitle(String group) {
+    return '$group is behind this week';
+  }
+
+  @override
+  String coachReviewVolumeBody(int sets, String usual) {
+    return '$sets of your usual $usual sets so far';
+  }
+
+  @override
+  String coachReviewAlso(String groups) {
+    return 'Also behind: $groups';
+  }
+
+  @override
+  String coachReviewSessionsTitle(int done, String usual) {
+    return '$done of your usual $usual workouts';
+  }
+
+  @override
+  String coachReviewSessionsBody(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left this week',
+      one: 'Today is the last day of the week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachReviewDeloadTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lifts are due a deload',
+      one: '1 lift is due a deload',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachReviewDeloadBody(String exercise, int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    return '$exercise has stalled for $_temp0';
+  }
+
+  @override
+  String coachReviewRepeat(String date) {
+    return 'Repeat the $date workout';
+  }
+
+  @override
+  String coachReviewStartTemplate(String template) {
+    return 'Start $template';
+  }
+
+  @override
+  String coachReviewOpenExercise(String exercise) {
+    return 'Open $exercise';
+  }
+
+  @override
+  String get coachReviewDismiss => 'Hide until next week';
 }

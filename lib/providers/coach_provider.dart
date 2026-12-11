@@ -42,6 +42,9 @@ class CoachProvider extends ChangeNotifier {
   /// workout row show nothing; stored feedback is kept for when it's back.
   bool get enabled => _enabled;
 
+  /// The display unit the reports are in ('kg' or 'lbs').
+  String get unit => _unit;
+
   /// Workout id → exercise ids the user dismissed for that workout.
   final Map<int?, Set<int>> _dismissed = {};
 

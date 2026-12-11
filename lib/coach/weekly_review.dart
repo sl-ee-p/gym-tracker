@@ -55,7 +55,8 @@ enum ReviewSuggestionKind {
   /// sessions done, usualSessions, daysLeft.
   sessionsBehind,
 
-  /// exerciseId = the lift stalled longest, count = lifts due a deload.
+  /// exerciseId = the lift stalled longest (stalledSessions), count = lifts
+  /// due a deload.
   deloadDue,
 }
 
@@ -82,6 +83,7 @@ class ReviewSuggestion {
     this.sessions,
     this.daysLeft,
     this.count,
+    this.stalledSessions,
     this.exerciseId,
     this.workoutId,
     this.workoutDate,
@@ -101,6 +103,9 @@ class ReviewSuggestion {
   final int? sessions;
   final int? daysLeft;
   final int? count;
+
+  /// deloadDue: how long the named lift has stalled.
+  final int? stalledSessions;
   final int? exerciseId;
   final int? workoutId;
 
@@ -350,6 +355,7 @@ class WeeklyReviewer {
           action: ReviewActionKind.openExercise,
           severity: deloadSeverity,
           count: deloads.length,
+          stalledSessions: top.stalledSessions,
           exerciseId: top.exerciseId,
         ),
       );

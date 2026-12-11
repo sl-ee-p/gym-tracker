@@ -1,0 +1,166 @@
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+
+import '../../coach/coach_models.dart';
+import '../../coach/today_plan.dart';
+import '../../coach/weekly_review.dart';
+import '../../models/exercise.dart';
+import '../../providers/coach_provider.dart';
+import '../../providers/exercise_provider.dart';
+import '../../providers/workout_provider.dart';
+import '../../services/coach_service.dart';
+
+/// What the Coach tab's cards share: the library, the templates, the recent
+/// workouts, the next-workout pick and the weekly review. Built from the
+/// providers on every build (the maths is pure and cheap); the cards watch
+/// the same providers, so they rebuild together.
+class CoachToday {
+  CoachToday._({
+    required this.library,
+    required this.templates,
+    required this.sessions,
+    required this.pick,
+    required this.review,
+    required this.reportsReady,
+    this.stalledLifts = 0,
+  });
+
+  /// Exercise id → exercise.
+  final Map<int, Exercise> library;
+
+  /// Templates with the exercises still in the library.
+  final List<PlanTemplate> templates;
+
+  /// Null while the recent workouts load.
+  final List<TrainedSession>? sessions;
+
+  /// Null with no usable template, or while loading.
+  final NextWorkoutPick? pick;
+
+  /// Null while the recent workouts, records or dismissals load.
+  final WeeklyReview? review;
+
+  /// False while the report of a lift trained in the window still loads,
+  /// so the review's deload nudge isn't final yet.
+  final bool reportsReady;
+
+  /// Lifts trained in the window whose report says stalled (loaded so far).
+  final int stalledLifts;
+
+  bool get hasTemplates => templates.any((t) => t.exerciseIds.isNotEmpty);
+
+  PlanTemplate? templateById(int? id) {
+    for (final t in templates) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Lifts trained in the window that the coach can steer, with their last
+  /// workout date, in no particular order.
+  Map<Exercise, DateTime> get trainedLifts {
+    final last = <Exercise, DateTime>{};
+    for (final s in sessions ?? const <TrainedSession>[]) {
+      for (final id in s.exerciseIds) {
+        final e = library[id];
+        if (e == null || !CoachService.supports(e)) continue;
+        final known = last[e];
+        if (known == null || s.date.isAfter(known)) last[e] = s.date;
+      }
+    }
+    return last;
+  }
+
+  /// The time the cards plan for. Tests pin it to a known weekday.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  static CoachToday of(BuildContext context, {DateTime? now}) {
+    final coach = context.watch<CoachProvider>();
+    final workouts = context.watch<WorkoutProvider>();
+    final library = {
+      for (final e in context.watch<ExerciseProvider>().exercises)
+        if (e.id != null) e.id!: e,
+    };
+    final templates = [
+      for (final t in workouts.templates)
+        if (t.id != null)
+          PlanTemplate(
+            id: t.id!,
+            name: t.name,
+            exerciseIds: t.exerciseIds.where(library.containsKey).toList(),
+          ),
+    ];
+    final today = now ?? clock();
+    final muscles = {for (final e in library.values) e.id!: e.muscleGroups};
+    final sessions = coach.recentSessions();
+    final records = coach.recentRecords();
+
+    // The pick needs the review's volume gaps, and the review's sessions
+    // nudge needs the pick, so the review runs twice (both are pure).
+    WeeklyReview? review;
+    NextWorkoutPick? pick;
+    var reportsReady = true;
+    var stalled = 0;
+    if (sessions != null) {
+      final first = const WeeklyReviewer().review(
+        sessions: sessions,
+        muscleGroups: muscles,
+        now: today,
+      );
+      pick = const TodayPlanner().pick(
+        templates: templates,
+        sessions: sessions,
+        muscleGroups: muscles,
+        now: today,
+        volumeGaps: first.volumeGaps,
+      );
+      final deloads = <DeloadCandidate>[];
+      final partial = CoachToday._(
+        library: library,
+        templates: templates,
+        sessions: sessions,
+        pick: pick,
+        review: null,
+        reportsReady: false,
+      );
+      for (final e in partial.trainedLifts.keys) {
+        final report = coach.reportFor(e);
+        if (report == null) {
+          reportsReady = false;
+          continue;
+        }
+        if (report.status == CoachStatus.stalled) stalled++;
+        if (report.status == CoachStatus.stalled && report.deload != null) {
+          deloads.add(
+            DeloadCandidate(
+              exerciseId: e.id!,
+              stalledSessions: report.stalledSessions,
+            ),
+          );
+        }
+      }
+      final dismissed = coach.reviewDismissed(first.weekStart);
+      if (records != null && dismissed != null) {
+        review = const WeeklyReviewer().review(
+          sessions: sessions,
+          muscleGroups: muscles,
+          now: today,
+          records: records,
+          deloads: deloads,
+          nextTemplateId: pick?.templateId,
+          dismissed: dismissed,
+        );
+      }
+    }
+    return CoachToday._(
+      library: library,
+      templates: templates,
+      sessions: sessions,
+      pick: pick,
+      review: review,
+      reportsReady: reportsReady,
+      stalledLifts: stalled,
+    );
+  }
+}

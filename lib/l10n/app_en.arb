@@ -952,5 +952,193 @@
   "coachNextStartFailed": "Could not start the workout.",
   "@coachNextStartFailed": {
     "description": "Snackbar when starting the picked template fails."
+  },
+  "coachReviewTitle": "This week",
+  "@coachReviewTitle": {
+    "description": "Title of the weekly review card on the Coach tab."
+  },
+  "coachReviewWeekOf": "Week of {date} · {days, plural, =1{last day} other{{days} days left}}",
+  "@coachReviewWeekOf": {
+    "description": "Weekly review subtitle: the week's first day and the days left, today included.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReviewWorkouts": "Workouts",
+  "@coachReviewWorkouts": {
+    "description": "Weekly review tile: workouts done this week."
+  },
+  "coachReviewUsually": "usually {count}",
+  "@coachReviewUsually": {
+    "description": "Weekly review tile: the lifter's usual per week.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewNewBests": "New bests",
+  "@coachReviewNewBests": {
+    "description": "Weekly review tile: new personal records this week."
+  },
+  "coachReviewStalled": "Stalled lifts",
+  "@coachReviewStalled": {
+    "description": "Weekly review tile: lifts stalled or due a deload."
+  },
+  "coachReviewNoHistory": "The review compares this week with your usual once you've trained in two of the last four weeks.",
+  "@coachReviewNoHistory": {
+    "description": "Weekly review without enough history."
+  },
+  "coachReviewAllGood": "Nothing to adjust this week.",
+  "@coachReviewAllGood": {
+    "description": "Weekly review with no suggestions."
+  },
+  "coachReviewGroupsTitle": "Sets per muscle group",
+  "@coachReviewGroupsTitle": {
+    "description": "Weekly review section title."
+  },
+  "coachReviewGroupSets": "{sets} / {usual}",
+  "@coachReviewGroupSets": {
+    "description": "A muscle group's sets this week / its usual.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewGuideline": "A common guideline is 10–20 sets a week per muscle group. Your own usual matters more.",
+  "@coachReviewGuideline": {
+    "description": "Hint under the weekly review's muscle groups; never a rule."
+  },
+  "coachReviewShowAll": "Show all",
+  "@coachReviewShowAll": {
+    "description": "Expands the weekly review's muscle group list."
+  },
+  "coachReviewShowLess": "Show less",
+  "@coachReviewShowLess": {
+    "description": "Collapses the weekly review's muscle group list."
+  },
+  "coachReviewRecord": "New best · {exercise} {set}",
+  "@coachReviewRecord": {
+    "description": "A new personal record this week.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "set": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewVolumeTitle": "{group} is behind this week",
+  "@coachReviewVolumeTitle": {
+    "description": "Suggestion: a muscle group well below its usual pace.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewVolumeBody": "{sets} of your usual {usual} sets so far",
+  "@coachReviewVolumeBody": {
+    "description": "Suggestion detail: sets this week and the usual per week.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewAlso": "Also behind: {groups}",
+  "@coachReviewAlso": {
+    "description": "Suggestion detail: other groups the same workout trains.",
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewSessionsTitle": "{done} of your usual {usual} workouts",
+  "@coachReviewSessionsTitle": {
+    "description": "Suggestion: fewer workouts than usual so far this week.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewSessionsBody": "{days, plural, =1{Today is the last day of the week} other{{days} days left this week}}",
+  "@coachReviewSessionsBody": {
+    "description": "Suggestion detail: days left, today included.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReviewDeloadTitle": "{count, plural, =1{1 lift is due a deload} other{{count} lifts are due a deload}}",
+  "@coachReviewDeloadTitle": {
+    "description": "Suggestion: lifts whose coach recommends a deload.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReviewDeloadBody": "{exercise} has stalled for {sessions, plural, =1{1 session} other{{sessions} sessions}}",
+  "@coachReviewDeloadBody": {
+    "description": "Suggestion detail: the lift stalled longest.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReviewRepeat": "Repeat the {date} workout",
+  "@coachReviewRepeat": {
+    "description": "Suggestion action: start a copy of a logged workout.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewStartTemplate": "Start {template}",
+  "@coachReviewStartTemplate": {
+    "description": "Suggestion action: start a workout from a template.",
+    "placeholders": {
+      "template": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewOpenExercise": "Open {exercise}",
+  "@coachReviewOpenExercise": {
+    "description": "Suggestion action: open the exercise.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReviewDismiss": "Hide until next week",
+  "@coachReviewDismiss": {
+    "description": "Tooltip of the button that dismisses a suggestion for the week."
   }
 }

@@ -6,13 +6,13 @@ import '../../coach/today_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
-import '../../providers/exercise_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../screens/templates_screen.dart';
 import '../../screens/workout_screen.dart';
 import '../../services/coach_service.dart';
 import '../../utils/app_spacing.dart';
 import 'coach_text.dart';
+import 'coach_today.dart';
 
 /// The Today hub's first card: the template the coach picks for today
 /// ([TodayPlanner.pick]), each exercise's first-set target from the session
@@ -28,43 +28,19 @@ class NextWorkoutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final coach = context.watch<CoachProvider>();
-    final workouts = context.watch<WorkoutProvider>();
-    final library = {
-      for (final e in context.watch<ExerciseProvider>().exercises)
-        if (e.id != null) e.id!: e,
-    };
-    final templates = [
-      for (final t in workouts.templates)
-        if (t.id != null)
-          PlanTemplate(
-            id: t.id!,
-            name: t.name,
-            exerciseIds: t.exerciseIds.where(library.containsKey).toList(),
-          ),
-    ];
+    final today = CoachToday.of(context);
+    final pick = today.pick;
 
     final Widget body;
-    if (templates.every((t) => t.exerciseIds.isEmpty)) {
+    if (!today.hasTemplates) {
       body = const _NoTemplates();
     } else {
-      final sessions = coach.recentSessions();
-      final pick = sessions == null
-          ? null
-          : const TodayPlanner().pick(
-              templates: templates,
-              sessions: sessions,
-              muscleGroups: {
-                for (final e in library.values) e.id!: e.muscleGroups,
-              },
-              now: DateTime.now(),
-            );
       body = pick == null
           ? const _Loading()
           : _Pick(
               pick: pick,
-              template: templates.firstWhere((t) => t.id == pick.templateId),
-              library: library,
+              template: today.templateById(pick.templateId)!,
+              library: today.library,
             );
     }
 

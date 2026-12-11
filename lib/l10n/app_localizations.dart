@@ -865,6 +865,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not start the workout.'**
   String get coachNextStartFailed;
+
+  /// Title of the weekly review card on the Coach tab.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get coachReviewTitle;
+
+  /// Weekly review subtitle: the week's first day and the days left, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date} · {days, plural, =1{last day} other{{days} days left}}'**
+  String coachReviewWeekOf(String date, int days);
+
+  /// Weekly review tile: workouts done this week.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get coachReviewWorkouts;
+
+  /// Weekly review tile: the lifter's usual per week.
+  ///
+  /// In en, this message translates to:
+  /// **'usually {count}'**
+  String coachReviewUsually(String count);
+
+  /// Weekly review tile: new personal records this week.
+  ///
+  /// In en, this message translates to:
+  /// **'New bests'**
+  String get coachReviewNewBests;
+
+  /// Weekly review tile: lifts stalled or due a deload.
+  ///
+  /// In en, this message translates to:
+  /// **'Stalled lifts'**
+  String get coachReviewStalled;
+
+  /// Weekly review without enough history.
+  ///
+  /// In en, this message translates to:
+  /// **'The review compares this week with your usual once you\'ve trained in two of the last four weeks.'**
+  String get coachReviewNoHistory;
+
+  /// Weekly review with no suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to adjust this week.'**
+  String get coachReviewAllGood;
+
+  /// Weekly review section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets per muscle group'**
+  String get coachReviewGroupsTitle;
+
+  /// A muscle group's sets this week / its usual.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} / {usual}'**
+  String coachReviewGroupSets(int sets, String usual);
+
+  /// Hint under the weekly review's muscle groups; never a rule.
+  ///
+  /// In en, this message translates to:
+  /// **'A common guideline is 10–20 sets a week per muscle group. Your own usual matters more.'**
+  String get coachReviewGuideline;
+
+  /// Expands the weekly review's muscle group list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get coachReviewShowAll;
+
+  /// Collapses the weekly review's muscle group list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get coachReviewShowLess;
+
+  /// A new personal record this week.
+  ///
+  /// In en, this message translates to:
+  /// **'New best · {exercise} {set}'**
+  String coachReviewRecord(String exercise, String set);
+
+  /// Suggestion: a muscle group well below its usual pace.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} is behind this week'**
+  String coachReviewVolumeTitle(String group);
+
+  /// Suggestion detail: sets this week and the usual per week.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} of your usual {usual} sets so far'**
+  String coachReviewVolumeBody(int sets, String usual);
+
+  /// Suggestion detail: other groups the same workout trains.
+  ///
+  /// In en, this message translates to:
+  /// **'Also behind: {groups}'**
+  String coachReviewAlso(String groups);
+
+  /// Suggestion: fewer workouts than usual so far this week.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of your usual {usual} workouts'**
+  String coachReviewSessionsTitle(int done, String usual);
+
+  /// Suggestion detail: days left, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Today is the last day of the week} other{{days} days left this week}}'**
+  String coachReviewSessionsBody(int days);
+
+  /// Suggestion: lifts whose coach recommends a deload.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lift is due a deload} other{{count} lifts are due a deload}}'**
+  String coachReviewDeloadTitle(int count);
+
+  /// Suggestion detail: the lift stalled longest.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} has stalled for {sessions, plural, =1{1 session} other{{sessions} sessions}}'**
+  String coachReviewDeloadBody(String exercise, int sessions);
+
+  /// Suggestion action: start a copy of a logged workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the {date} workout'**
+  String coachReviewRepeat(String date);
+
+  /// Suggestion action: start a workout from a template.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {template}'**
+  String coachReviewStartTemplate(String template);
+
+  /// Suggestion action: open the exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {exercise}'**
+  String coachReviewOpenExercise(String exercise);
+
+  /// Tooltip of the button that dismisses a suggestion for the week.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide until next week'**
+  String get coachReviewDismiss;
 }
 
 class _AppLocalizationsDelegate
