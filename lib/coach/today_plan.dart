@@ -75,12 +75,17 @@ class TodayPlanner {
   /// A template not done inside the window scores as if done this long ago.
   static const int unusedTemplateDays = 14;
 
+  /// What a template whose groups are all fully behind this week (gap 1)
+  /// adds to its score, in days. See [WeeklyReview.volumeGaps].
+  static const double gapWeightDays = 3;
+
   /// Picks the template to train next.
   ///
   /// Templates the lifter used inside the window are the rotation; the rest
   /// only compete when none was used. Each candidate scores the days since it
   /// was last done (capped at [unusedTemplateDays]) plus the mean rest of its
-  /// muscle groups (capped at [restCapDays]); the highest score wins and ties
+  /// muscle groups (capped at [restCapDays]), plus [gapWeightDays] times the
+  /// mean of its groups' [volumeGaps]; the highest score wins and ties
   /// go to the template listed first. A workout counts as a template's when
   /// its name matches (ignoring case and outer spaces, which is how
   /// `WorkoutProvider.startWorkoutFromTemplate` names it) or when it trained
@@ -92,6 +97,7 @@ class TodayPlanner {
     required List<TrainedSession> sessions,
     required Map<int, List<String>> muscleGroups,
     required DateTime now,
+    Map<String, double> volumeGaps = const {},
   }) {
     final usable = [
       for (final t in templates)
@@ -135,6 +141,17 @@ class TodayPlanner {
       return sum / groups.length;
     }
 
+    double meanGap(PlanTemplate t) {
+      if (volumeGaps.isEmpty) return 0;
+      final groups = {for (final id in t.exerciseIds) ...?muscleGroups[id]};
+      if (groups.isEmpty) return 0;
+      var sum = 0.0;
+      for (final g in groups) {
+        sum += volumeGaps[g] ?? 0;
+      }
+      return sum / groups.length;
+    }
+
     final done = {for (final t in usable) t.id: lastDone(t)};
     final rotation = [
       for (final t in usable)
@@ -152,7 +169,8 @@ class TodayPlanner {
           (since == null || since > unusedTemplateDays
               ? unusedTemplateDays
               : since) +
-          (rest ?? restCapDays / 2);
+          (rest ?? restCapDays / 2) +
+          gapWeightDays * meanGap(t);
       if (score > bestScore) {
         best = t;
         bestScore = score;

@@ -1,0 +1,239 @@
+// The weekly review's pure rules (docs/COACH.md § 12): week boundaries, the
+// usual from trained weeks only, the suggestions and their actions, merging,
+// dismissals and the cap. Today is Friday 11 Dec 2026; the week starts on
+// Monday 7 Dec.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/coach/today_plan.dart';
+import 'package:gym_app/coach/weekly_review.dart';
+
+final _now = DateTime(2026, 12, 11, 18);
+
+const _muscles = {
+  1: ['Chest'],
+  2: ['Triceps'],
+  3: ['Back'],
+  4: ['Biceps'],
+  5: <String>[],
+};
+
+var _nextId = 1;
+
+TrainedSession _s(int month, int day, Map<int, int> sets, {String? name}) =>
+    TrainedSession(
+      date: DateTime(2026, month, day, 18),
+      name: name,
+      workingSets: sets,
+      workoutId: _nextId++,
+    );
+
+TrainedSession _push(int month, int day) => _s(month, day, {1: 8, 2: 6});
+TrainedSession _pull(int month, int day) => _s(month, day, {3: 8, 4: 6});
+
+/// Push on Monday and Thursday, Pull on Tuesday and Friday, in each of the
+/// four weeks before this one: usual 4 sessions, 16 chest/back sets and 12
+/// triceps/biceps sets a week.
+List<TrainedSession> _fourWeeks() => [
+  for (final monday in [
+    DateTime(2026, 11, 9),
+    DateTime(2026, 11, 16),
+    DateTime(2026, 11, 23),
+    DateTime(2026, 11, 30),
+  ]) ...[
+    _push(monday.month, monday.day),
+    _pull(monday.month, monday.day + 1),
+    _push(monday.month, monday.day + 3),
+    _pull(monday.month, monday.day + 4),
+  ],
+];
+
+WeeklyReview _review(
+  List<TrainedSession> sessions, {
+  DateTime? now,
+  List<WeekRecord> records = const [],
+  List<DeloadCandidate> deloads = const [],
+  int? nextTemplateId,
+  Set<String> dismissed = const {},
+  int firstWeekday = DateTime.monday,
+}) => const WeeklyReviewer().review(
+  sessions: sessions,
+  muscleGroups: _muscles,
+  now: now ?? _now,
+  records: records,
+  deloads: deloads,
+  nextTemplateId: nextTemplateId,
+  dismissed: dismissed,
+  firstWeekday: firstWeekday,
+);
+
+void main() {
+  test('the week starts on Monday; today counts as elapsed', () {
+    final r = _review([_pull(12, 6), _pull(12, 7)]);
+    expect(r.weekStart, DateTime(2026, 12, 7));
+    expect(r.daysElapsed, 5);
+    expect(r.daysLeft, 3);
+    expect(r.sessions, 1); // Sunday 6 Dec belongs to last week
+
+    final sunday = _review([_pull(12, 6)], firstWeekday: DateTime.sunday);
+    expect(sunday.weekStart, DateTime(2026, 12, 6));
+    expect(sunday.sessions, 1);
+  });
+
+  test('the usual counts trained weeks only, so a break week is ignored', () {
+    final sessions = _fourWeeks()
+      ..removeWhere((s) => s.date.month == 11 && s.date.day ~/ 7 == 2);
+    // Week of 16 Nov removed: three trained weeks of 4 sessions each.
+    final r = _review(sessions);
+    expect(r.trainedWeeks, 3);
+    expect(r.usualSessions, 4);
+    final chest = r.groups.firstWhere((g) => g.group == 'Chest');
+    expect(chest.usual, 16);
+    expect(chest.sets, 0);
+  });
+
+  test('without two trained weeks there is no usual and no nudge', () {
+    final r = _review([_push(11, 30), _pull(12, 1)]);
+    expect(r.trainedWeeks, 1);
+    expect(r.usualSessions, isNull);
+    expect(r.groups.every((g) => g.usual == null), isTrue);
+    expect(r.suggestions, isEmpty);
+  });
+
+  test('a group behind its pace: repeat the latest workout that trains it', () {
+    final sessions = [..._fourWeeks(), _pull(12, 8), _pull(12, 10)];
+    final r = _review(sessions);
+    final s = r.suggestions.single;
+    expect(s.kind, ReviewSuggestionKind.volumeBehind);
+    expect(s.action, ReviewActionKind.repeatWorkout);
+    expect(s.group, 'Chest'); // 16 usual beats Triceps' 12 on a tie
+    expect(s.alsoGroups, ['Triceps']); // the same Push workout trains it
+    expect(s.sets, 0);
+    expect(s.workoutDate, DateTime(2026, 12, 3, 18)); // last Push
+    expect(r.volumeGaps['Chest'], closeTo(5 / 7, 1e-9));
+    expect(r.volumeGaps['Back'], 0);
+  });
+
+  test('on Monday nothing is behind yet', () {
+    final r = _review(_fourWeeks(), now: DateTime(2026, 12, 7, 9));
+    expect(r.daysElapsed, 1);
+    expect(r.suggestions, isEmpty);
+  });
+
+  test('a small gap is not a nudge', () {
+    // Wednesday evening, Push done and a short Pull: Back has 4 of a 16
+    // usual against a pace of 6.9, inside the margin.
+    final r = _review([
+      ..._fourWeeks(),
+      _push(12, 7),
+      _s(12, 8, {3: 4, 4: 3}),
+    ], now: DateTime(2026, 12, 9, 20));
+    expect(r.daysElapsed, 3);
+    expect(r.suggestions, isEmpty);
+  });
+
+  test('sessions behind with volume on pace: start the next template', () {
+    // One long workout covered every group, but it's one of 4 sessions.
+    final sessions = [
+      ..._fourWeeks(),
+      _s(12, 9, {1: 16, 2: 12, 3: 16, 4: 12}),
+    ];
+    final withTemplate = _review(sessions, nextTemplateId: 42);
+    final s = withTemplate.suggestions.single;
+    expect(s.kind, ReviewSuggestionKind.sessionsBehind);
+    expect(s.action, ReviewActionKind.startTemplate);
+    expect(s.templateId, 42);
+    expect(s.sessions, 1);
+    expect(s.usual, 4);
+    expect(s.daysLeft, 3);
+
+    final without = _review(sessions).suggestions.single;
+    expect(without.action, ReviewActionKind.repeatWorkout);
+    expect(without.workoutDate, DateTime(2026, 12, 9, 18));
+  });
+
+  test('dismissed suggestions stay hidden and nothing replaces them', () {
+    final sessions = [..._fourWeeks(), _pull(12, 8)];
+    final r = _review(sessions, dismissed: {'volume:Chest'});
+    // Triceps is still behind, on its own now.
+    expect(r.suggestions.single.group, 'Triceps');
+    expect(r.suggestions.single.alsoGroups, isEmpty);
+
+    final none = _review(
+      sessions,
+      dismissed: {'volume:Chest', 'volume:Triceps'},
+    );
+    // No sessions nudge either: the volume gap was the same news.
+    expect(none.suggestions, isEmpty);
+  });
+
+  test('deload nudge names the lift stalled longest; ranked and capped', () {
+    final sessions = [
+      ..._fourWeeks(),
+      // Nothing this week, and Back's last workout is a different one, so
+      // the gaps don't merge into one.
+      _s(12, 5, {3: 8, 4: 6}),
+    ];
+    final r = _review(
+      sessions,
+      deloads: const [
+        DeloadCandidate(exerciseId: 7, stalledSessions: 4),
+        DeloadCandidate(exerciseId: 9, stalledSessions: 6),
+      ],
+    );
+    expect(r.suggestions.length, WeeklyReviewer.maxSuggestions);
+    expect(r.suggestions.map((s) => s.kind), [
+      ReviewSuggestionKind.volumeBehind,
+      ReviewSuggestionKind.volumeBehind,
+      ReviewSuggestionKind.deloadDue,
+    ]);
+    final deload = r.suggestions.last;
+    expect(deload.exerciseId, 9);
+    expect(deload.count, 2);
+    expect(deload.action, ReviewActionKind.openExercise);
+  });
+
+  test('records: only this week', () {
+    final r = _review(
+      _fourWeeks(),
+      records: [
+        WeekRecord(
+          date: DateTime(2026, 12, 4),
+          exerciseId: 1,
+          weightKg: 90,
+          reps: 8,
+        ),
+        WeekRecord(
+          date: DateTime(2026, 12, 8),
+          exerciseId: 1,
+          weightKg: 92.5,
+          reps: 8,
+        ),
+      ],
+    );
+    expect(r.records.single.weightKg, 92.5);
+  });
+
+  test('untagged exercises count as sessions, not as a group', () {
+    final r = _review([
+      _s(12, 8, {5: 3}),
+    ]);
+    expect(r.sessions, 1);
+    expect(r.groups, isEmpty);
+  });
+
+  test("the volume gap tips the next workout's tie", () {
+    const push = PlanTemplate(id: 1, name: 'Push', exerciseIds: [1, 2]);
+    const pull = PlanTemplate(id: 2, name: 'Pull', exerciseIds: [3, 4]);
+    final sessions = [_push(12, 3), _pull(12, 3)];
+    NextWorkoutPick? pick(Map<String, double> gaps) =>
+        const TodayPlanner().pick(
+          templates: [push, pull],
+          sessions: sessions,
+          muscleGroups: _muscles,
+          now: _now,
+          volumeGaps: gaps,
+        );
+    expect(pick(const {})!.templateId, push.id); // listed first
+    expect(pick(const {'Back': 1, 'Biceps': 0.5})!.templateId, pull.id);
+  });
+}
