@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../coach/coach_models.dart';
+import '../coach/today_plan.dart';
 import '../models/exercise.dart';
 import '../services/coach_service.dart';
 
@@ -25,6 +26,9 @@ class CoachProvider extends ChangeNotifier {
   double _defaultBarWeightKg = 20;
   bool _enabled = true;
   bool _disposed = false;
+  List<TrainedSession>? _sessions;
+  int? _sessionsGeneration;
+  bool _sessionsLoading = false;
 
   /// The Settings switch. When off, nothing is loaded and the card and the
   /// workout row show nothing; stored feedback is kept for when it's back.
@@ -105,6 +109,31 @@ class CoachProvider extends ChangeNotifier {
       equipment: analysis.equipment,
       rating: rating,
     );
+  }
+
+  /// The completed workouts of the last [todayWindowDays] days, or null
+  /// while the first load runs. Reloads (keeping the stale list on screen)
+  /// whenever workouts change, like [reportFor].
+  List<TrainedSession>? recentSessions() {
+    if (!_enabled) return null;
+    if (_sessionsGeneration != _generation && !_sessionsLoading) {
+      _sessionsLoading = true;
+      final generation = _generation;
+      scheduleMicrotask(() async {
+        try {
+          final sessions = await _service.recentSessions();
+          if (_disposed) return;
+          _sessions = sessions;
+          _sessionsGeneration = generation;
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Coach: could not read recent workouts: $e');
+        } finally {
+          _sessionsLoading = false;
+        }
+      });
+    }
+    return _sessions;
   }
 
   Future<void> _load(String key, Exercise exercise) async {

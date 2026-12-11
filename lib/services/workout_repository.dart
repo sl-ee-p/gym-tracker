@@ -1,4 +1,5 @@
 import '../coach/coach_models.dart';
+import '../coach/today_plan.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/exercise.dart';
@@ -515,6 +516,32 @@ class WorkoutRepository {
       ORDER BY es.timestamp DESC
       LIMIT ?
     ''', [limit]);
+  }
+
+  /// The completed workouts since [start], oldest first, with the exercises
+  /// that got a working set in each (warm-ups don't count). Feeds the Coach
+  /// tab's Today hub.
+  Future<List<TrainedSession>> getTrainedSessionsSince(DateTime start) async {
+    final rows = await _dbHelper.rawQuery('''
+      SELECT DISTINCT ws.id as workoutId, ws.date, ws.name, es.exerciseId
+      FROM workout_sessions ws
+      INNER JOIN exercise_sets es ON es.workoutSessionId = ws.id
+      WHERE ws.isCompleted = 1 AND ws.date >= ? AND es.isWarmup = 0
+      ORDER BY ws.date ASC
+    ''', [start.toIso8601String()]);
+    final sessions = <int, TrainedSession>{};
+    for (final row in rows) {
+      final session = sessions.putIfAbsent(
+        row['workoutId'] as int,
+        () => TrainedSession(
+          date: DateTime.parse(row['date'] as String),
+          name: row['name'] as String?,
+          exerciseIds: {},
+        ),
+      );
+      session.exerciseIds.add((row['exerciseId'] as num).toInt());
+    }
+    return sessions.values.toList();
   }
 
   /// The date of the [n]th completed workout (1-based), for dating a

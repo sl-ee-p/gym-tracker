@@ -148,6 +148,29 @@ void main() {
     }
   });
 
+  test(
+    'recent sessions: completed, inside the window, warm-ups ignored',
+    () async {
+      final now = day0.add(const Duration(days: 60));
+      await log(1, [(80, 8, false)]); // 59 days before now: outside
+      await log(10, [(80, 8, false)], exerciseId: 2);
+      await log(10, [(60, 8, false)]); // same day, another workout
+      await log(20, [(40, 10, true)], exerciseId: 3); // warm-ups only
+      await log(30, [(85, 8, false)], completed: false);
+      await log(40, [(40, 10, true), (85, 8, false)], exerciseId: 4);
+
+      final sessions = await CoachService(repository: repo)
+          .recentSessions(now: now);
+      expect(sessions.map((s) => s.exerciseIds), [
+        {2},
+        {1},
+        {4},
+      ]);
+      expect(sessions.first.name, 'Push');
+      expect(sessions.last.date, day0.add(const Duration(days: 40)));
+    },
+  );
+
   test('exposuresFromRows groups by workout and drops warm-ups', () {
     final rows = [
       {

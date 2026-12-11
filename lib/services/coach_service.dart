@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../coach/coach_models.dart';
 import '../coach/progression_engine.dart';
+import '../coach/today_plan.dart';
 import '../models/exercise.dart';
 import 'workout_repository.dart';
 
@@ -77,6 +78,14 @@ class CoachService {
       ),
       history: history,
       equipment: equipment,
+    );
+  }
+
+  /// Completed workouts of the last [todayWindowDays] days, for the Today hub.
+  Future<List<TrainedSession>> recentSessions({DateTime? now}) {
+    final today = now ?? DateTime.now();
+    return _repository.getTrainedSessionsSince(
+      DateTime(today.year, today.month, today.day - todayWindowDays),
     );
   }
 
