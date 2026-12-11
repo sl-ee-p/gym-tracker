@@ -59,7 +59,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 11;
+  static const int _databaseVersion = 12;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -135,7 +135,38 @@ class DatabaseHelper {
     if (oldVersion < 11) {
       await _upgradeToV11(db);
     }
+    if (oldVersion < 12) {
+      await _upgradeToV12(db);
+    }
   }
+
+  /// The readiness check-in (docs/COACH.md § 14): the Settings switch,
+  /// off by default so nothing changes until the lifter turns it on, and
+  /// the check-ins table.
+  Future<void> _upgradeToV12(Database db) async {
+    await db.execute('ALTER TABLE user_profiles ADD COLUMN readinessPrompt INTEGER NOT NULL DEFAULT 0');
+    await db.execute(_readinessTable);
+    await db.execute(_readinessIndex);
+  }
+
+  /// One check-in per workout: sleep, soreness and energy from 1 (bad) to
+  /// 3 (good), and the score (-2..2) they gave. New in v12. No cascade
+  /// ever fires, so deleteWorkout and clearAllData remove these rows
+  /// themselves.
+  static const String _readinessTable = '''
+      CREATE TABLE readiness (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        workoutSessionId INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        sleep INTEGER NOT NULL,
+        soreness INTEGER NOT NULL,
+        energy INTEGER NOT NULL,
+        score INTEGER NOT NULL,
+        FOREIGN KEY (workoutSessionId) REFERENCES workout_sessions (id) ON DELETE CASCADE
+      )
+    ''';
+  static const String _readinessIndex =
+      'CREATE UNIQUE INDEX idx_readiness_workout ON readiness (workoutSessionId)';
 
   /// The language setting. Null follows the system language, so nothing
   /// changes for an existing install until the user picks one.
@@ -490,7 +521,8 @@ class DatabaseHelper {
         weighInReminderMinutes INTEGER NOT NULL DEFAULT 450,
         notificationSoundEnabled INTEGER NOT NULL DEFAULT 1,
         coachEnabled INTEGER NOT NULL DEFAULT 1,
-        languageCode TEXT
+        languageCode TEXT,
+        readinessPrompt INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -632,6 +664,9 @@ class DatabaseHelper {
 
     await db.execute(_coachFeedbackTable);
     await db.execute(_coachFeedbackIndex);
+
+    await db.execute(_readinessTable);
+    await db.execute(_readinessIndex);
   }
 
   Future<void> _seedDefaultData(DatabaseExecutor db) async {
@@ -671,6 +706,7 @@ class DatabaseHelper {
     'workout_exercise_groups',
     'body_measurements',
     'coach_feedback',
+    'readiness',
   ];
 
   Future<Map<String, dynamic>> exportAllTables() async {
@@ -915,6 +951,7 @@ class DatabaseHelper {
       await txn.delete('workout_templates');
       await txn.delete('body_measurements');
       await txn.delete('coach_feedback');
+      await txn.delete('readiness');
 
       if (reseedDefaults) {
         await _seedDefaultData(txn);

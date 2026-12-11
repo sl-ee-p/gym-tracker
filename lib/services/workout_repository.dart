@@ -1,4 +1,5 @@
 import '../coach/coach_models.dart';
+import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
@@ -100,6 +101,11 @@ class WorkoutRepository {
       );
       await txn.delete(
         'coach_feedback',
+        where: 'workoutSessionId = ?',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        'readiness',
         where: 'workoutSessionId = ?',
         whereArgs: [id],
       );
@@ -240,6 +246,105 @@ class WorkoutRepository {
     ''', [excludeExerciseId, limit]);
     return [for (final row in rows) (row['rating'] as num).toInt()];
   }
+
+  /// Deletes the coach's ratings for [exerciseId], or every rating when it
+  /// is null ("Reset what the coach learned"). Returns how many went.
+  Future<int> deleteCoachFeedback({int? exerciseId}) async {
+    if (exerciseId == null) {
+      return _dbHelper.transaction<int>((txn) => txn.delete('coach_feedback'));
+    }
+    return _dbHelper.delete(
+      'coach_feedback',
+      where: 'exerciseId = ?',
+      whereArgs: [exerciseId],
+    );
+  }
+
+  /// How many ratings [exerciseId] has, or every exercise when null.
+  Future<int> countCoachFeedback({int? exerciseId}) async {
+    final rows = await _dbHelper.rawQuery(
+      exerciseId == null
+          ? 'SELECT COUNT(*) AS n FROM coach_feedback'
+          : 'SELECT COUNT(*) AS n FROM coach_feedback WHERE exerciseId = ?',
+      [?exerciseId],
+    );
+    return (rows.first['n'] as num).toInt();
+  }
+
+  /// Saves (or replaces) the readiness check-in of [workoutSessionId].
+  Future<void> saveReadiness(
+    int workoutSessionId,
+    ReadinessCheckIn checkIn,
+  ) async {
+    await _dbHelper.transaction<void>((txn) async {
+      await txn.delete(
+        'readiness',
+        where: 'workoutSessionId = ?',
+        whereArgs: [workoutSessionId],
+      );
+      await txn.insert('readiness', {
+        'workoutSessionId': workoutSessionId,
+        'date': checkIn.date.toIso8601String(),
+        'sleep': checkIn.sleep,
+        'soreness': checkIn.soreness,
+        'energy': checkIn.energy,
+        'score': checkIn.score,
+      });
+    });
+  }
+
+  /// The check-in of [workoutSessionId], if one was given.
+  Future<ReadinessCheckIn?> getReadiness(int workoutSessionId) async {
+    final rows = await _dbHelper.query(
+      'readiness',
+      where: 'workoutSessionId = ?',
+      whereArgs: [workoutSessionId],
+    );
+    return rows.isEmpty ? null : _readinessFrom(rows.first);
+  }
+
+  /// Check-ins of completed workouts, oldest first, with each workout's id
+  /// and the ratings given in it (deloads left out): what the coach learns
+  /// the effect of a low day from.
+  Future<List<(int, ReadinessCheckIn, List<CoachRating>)>>
+      getReadinessHistory() async {
+    final rows = await _dbHelper.rawQuery('''
+      SELECT r.workoutSessionId, ws.date AS workoutDate, r.sleep, r.soreness,
+             r.energy
+      FROM readiness r
+      INNER JOIN workout_sessions ws ON r.workoutSessionId = ws.id
+      WHERE ws.isCompleted = 1
+      ORDER BY ws.date ASC
+    ''');
+    if (rows.isEmpty) return const [];
+    final ratings = <int, List<CoachRating>>{};
+    for (final row in await _dbHelper.rawQuery('''
+      SELECT cf.workoutSessionId, cf.rating
+      FROM coach_feedback cf
+      INNER JOIN readiness r ON r.workoutSessionId = cf.workoutSessionId
+      WHERE cf.action != 'deload'
+    ''')) {
+      ratings
+          .putIfAbsent(row['workoutSessionId'] as int, () => [])
+          .add(CoachRating.fromValue((row['rating'] as num).toInt()));
+    }
+    return [
+      for (final row in rows)
+        (
+          row['workoutSessionId'] as int,
+          _readinessFrom({...row, 'date': row['workoutDate']}),
+          ratings[row['workoutSessionId']] ?? const <CoachRating>[],
+        ),
+    ];
+  }
+
+  static ReadinessCheckIn _readinessFrom(Map<String, dynamic> row) =>
+      ReadinessCheckIn(
+        date: DateTime.parse(row['date'] as String),
+        sleep: (row['sleep'] as num).toInt(),
+        soreness: (row['soreness'] as num).toInt(),
+        energy: (row['energy'] as num).toInt(),
+      );
 
   /// Removes [exerciseId]'s group membership for [workoutSessionId], if any.
   Future<void> deleteWorkoutExerciseGroup(

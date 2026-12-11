@@ -67,6 +67,9 @@ class UserProfile {
   /// "follow the system language".
   String? languageCode;
 
+  /// Whether a workout starts with the coach's readiness check-in.
+  bool readinessPrompt;
+
   /// Goal body weight in kg. Null means no goal.
   double? targetWeight;
 
@@ -111,6 +114,7 @@ class UserProfile {
     this.notificationSoundEnabled = true,
     this.coachEnabled = true,
     this.languageCode,
+    this.readinessPrompt = false,
     this.targetWeight,
     this.targetWeightStart,
     this.workoutReminderDays,
@@ -144,6 +148,7 @@ class UserProfile {
       'notificationSoundEnabled': notificationSoundEnabled ? 1 : 0,
       'coachEnabled': coachEnabled ? 1 : 0,
       'languageCode': languageCode,
+      'readinessPrompt': readinessPrompt ? 1 : 0,
       'targetWeight': targetWeight,
       'targetWeightStart': targetWeightStart,
       'workoutReminderDays': workoutReminderDays,
@@ -183,6 +188,8 @@ class UserProfile {
       // Defaults to on: rows written before v10 have the column's DEFAULT 1.
       coachEnabled: map['coachEnabled'] != 0,
       languageCode: map['languageCode'],
+      // Defaults to off: rows written before v12 have the column's DEFAULT 0.
+      readinessPrompt: map['readinessPrompt'] == 1,
       targetWeight: map['targetWeight']?.toDouble(),
       targetWeightStart: map['targetWeightStart']?.toDouble(),
       workoutReminderDays: map['workoutReminderDays'],
@@ -220,6 +227,7 @@ class UserProfile {
     bool? notificationSoundEnabled,
     bool? coachEnabled,
     String? languageCode,
+    bool? readinessPrompt,
     double? targetWeight,
     double? targetWeightStart,
     String? workoutReminderDays,
@@ -274,6 +282,7 @@ class UserProfile {
       // Clearable: null is a real choice here ("follow the system").
       languageCode:
           clearLanguageCode ? null : (languageCode ?? this.languageCode),
+      readinessPrompt: readinessPrompt ?? this.readinessPrompt,
       // Clearing the goal clears its starting point too: a start without a
       // target means nothing.
       targetWeight:

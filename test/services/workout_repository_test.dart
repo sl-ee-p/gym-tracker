@@ -12,6 +12,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/workout_repository.dart';
 import 'package:path/path.dart' as p;
@@ -150,6 +152,93 @@ void main() {
 
     await repository.deleteWorkout(workoutId);
 
+    expect(await db.query('coach_feedback'), isEmpty);
+  });
+
+  test('deleteWorkout also removes its readiness check-in', () async {
+    final workoutId = await insertWorkout(completed: true);
+    await repository.saveReadiness(
+      workoutId,
+      ReadinessCheckIn(date: clock, sleep: 1, soreness: 2, energy: 2),
+    );
+
+    await repository.deleteWorkout(workoutId);
+
+    expect(await db.query('readiness'), isEmpty);
+  });
+
+  group('readiness', () {
+    test('one check-in per workout, the latest answer wins', () async {
+      final workoutId = await insertWorkout(completed: false);
+      await repository.saveReadiness(
+        workoutId,
+        ReadinessCheckIn(date: clock, sleep: 1, soreness: 2, energy: 2),
+      );
+      await repository.saveReadiness(
+        workoutId,
+        ReadinessCheckIn(date: clock, sleep: 3, soreness: 3, energy: 2),
+      );
+
+      final row = (await db.query('readiness')).single;
+      expect(row['sleep'], 3);
+      expect(row['score'], 2);
+      expect((await repository.getReadiness(workoutId))!.sleep, 3);
+      expect(await repository.getReadiness(workoutId + 1), isNull);
+    });
+
+    test('history: completed workouts only, with their ratings', () async {
+      final done = await insertWorkout(completed: true);
+      final open = await insertWorkout(completed: false);
+      for (final id in [done, open]) {
+        await repository.saveReadiness(
+          id,
+          ReadinessCheckIn(date: clock, sleep: 1, soreness: 2, energy: 2),
+        );
+      }
+      Future<void> rate(int exerciseId, String action, int rating) =>
+          db.insert('coach_feedback', {
+            'workoutSessionId': done,
+            'exerciseId': exerciseId,
+            'date': clock.toIso8601String(),
+            'action': action,
+            'weightKg': 90,
+            'repsMin': 6,
+            'repsMax': 8,
+            'rating': rating,
+          });
+      await rate(1, 'addWeight', 1);
+      await rate(2, 'deload', 1);
+
+      final history = await repository.getReadinessHistory();
+      expect(history, hasLength(1));
+      final (id, checkIn, ratings) = history.single;
+      expect(id, done);
+      expect(checkIn.sleep, 1);
+      expect(ratings, [CoachRating.tooEasy]);
+    });
+  });
+
+  test('deleteCoachFeedback: one exercise, or all of them', () async {
+    final workoutId = await insertWorkout(completed: true);
+    for (final exerciseId in [1, 2, 3]) {
+      await db.insert('coach_feedback', {
+        'workoutSessionId': workoutId,
+        'exerciseId': exerciseId,
+        'date': clock.toIso8601String(),
+        'action': 'addWeight',
+        'weightKg': 90,
+        'repsMin': 6,
+        'repsMax': 8,
+        'rating': 0,
+      });
+    }
+    expect(await repository.countCoachFeedback(exerciseId: 2), 1);
+
+    expect(await repository.deleteCoachFeedback(exerciseId: 2), 1);
+    expect(await repository.countCoachFeedback(exerciseId: 2), 0);
+    expect(await repository.countCoachFeedback(), 2);
+
+    expect(await repository.deleteCoachFeedback(), 2);
     expect(await db.query('coach_feedback'), isEmpty);
   });
 

@@ -58,6 +58,7 @@ class UserProvider extends ChangeNotifier {
   bool get notificationSoundEnabled =>
       _userProfile?.notificationSoundEnabled ?? true;
   bool get coachEnabled => _userProfile?.coachEnabled ?? true;
+  bool get readinessPrompt => _userProfile?.readinessPrompt ?? false;
 
   /// The chosen app language, or null to follow the system. MaterialApp
   /// falls back to English when the system language isn't supported.
@@ -312,6 +313,14 @@ class UserProvider extends ChangeNotifier {
     await _persist(
       _userProfile!.copyWith(coachEnabled: enabled),
       'coach setting',
+    );
+  }
+
+  Future<void> updateReadinessPrompt(bool enabled) async {
+    if (_userProfile == null) return;
+    await _persist(
+      _userProfile!.copyWith(readinessPrompt: enabled),
+      'check-in setting',
     );
   }
 

@@ -39,6 +39,7 @@ void main() {
       'createdDate': DateTime(2025, 1, 1).toIso8601String(),
       'weightUnit': 'lbs',
       'targetWeight': 80.0,
+      'readinessPrompt': 1,
     });
     final workoutId = await db.insert('workout_sessions', {
       'date': DateTime(2026, 1, 1, 10).toIso8601String(),
@@ -54,6 +55,14 @@ void main() {
       'partialReps': 3,
       'rpe': 8.5,
       'timestamp': DateTime(2026, 1, 1, 10, 5).toIso8601String(),
+    });
+    await db.insert('readiness', {
+      'workoutSessionId': workoutId,
+      'date': DateTime(2026, 1, 1, 10).toIso8601String(),
+      'sleep': 1,
+      'soreness': 2,
+      'energy': 3,
+      'score': 0,
     });
     await db.insert('weight_entries', {
       'weight': 82.0,
@@ -125,6 +134,22 @@ void main() {
     expect(profile['partialRepsEnabled'], 0);
     expect(profile['workoutReminderMinutes'], 1080);
     expect(await db.query('body_measurements'), isEmpty);
+  });
+
+  test('a v11 export loads: no check-ins, the prompt off', () async {
+    await seed();
+    final backup = await exportRoundTripped();
+    final tables = backup['tables'] as Map<String, dynamic>;
+    backup['schemaVersion'] = 11;
+    tables.remove('readiness');
+    for (final row in (tables['user_profiles'] as List).cast<Map>()) {
+      row.remove('readinessPrompt');
+    }
+
+    await helper.importAllTables(backup);
+
+    expect(await db.query('readiness'), isEmpty);
+    expect((await db.query('user_profiles')).single['readinessPrompt'], 0);
   });
 
   test('unknown columns in a row are ignored', () async {
