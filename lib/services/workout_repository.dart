@@ -518,30 +518,49 @@ class WorkoutRepository {
     ''', [limit]);
   }
 
-  /// The completed workouts since [start], oldest first, with the exercises
-  /// that got a working set in each (warm-ups don't count). Feeds the Coach
-  /// tab's Today hub.
+  /// The completed workouts since [start], oldest first, with each
+  /// exercise's working sets (warm-ups don't count). Feeds the Coach tab.
   Future<List<TrainedSession>> getTrainedSessionsSince(DateTime start) async {
     final rows = await _dbHelper.rawQuery('''
-      SELECT DISTINCT ws.id as workoutId, ws.date, ws.name, es.exerciseId
+      SELECT ws.id as workoutId, ws.date, ws.name, es.exerciseId,
+        COUNT(*) as sets
       FROM workout_sessions ws
       INNER JOIN exercise_sets es ON es.workoutSessionId = ws.id
       WHERE ws.isCompleted = 1 AND ws.date >= ? AND es.isWarmup = 0
+      GROUP BY ws.id, es.exerciseId
       ORDER BY ws.date ASC
     ''', [start.toIso8601String()]);
     final sessions = <int, TrainedSession>{};
     for (final row in rows) {
+      final id = row['workoutId'] as int;
       final session = sessions.putIfAbsent(
-        row['workoutId'] as int,
+        id,
         () => TrainedSession(
           date: DateTime.parse(row['date'] as String),
           name: row['name'] as String?,
-          exerciseIds: {},
+          workingSets: {},
+          workoutId: id,
         ),
       );
-      session.exerciseIds.add((row['exerciseId'] as num).toInt());
+      session.workingSets[(row['exerciseId'] as num).toInt()] =
+          (row['sets'] as num).toInt();
     }
     return sessions.values.toList();
+  }
+
+  /// Sets flagged as personal records in completed workouts since [start],
+  /// oldest first (the "New best" rule, `lib/utils/personal_records.dart`).
+  Future<List<Map<String, dynamic>>> getPersonalRecordsSince(
+    DateTime start,
+  ) async {
+    return await _dbHelper.rawQuery('''
+      SELECT es.exerciseId, e.name as exerciseName, es.weight, es.reps
+      FROM exercise_sets es
+      INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
+      WHERE es.isPersonalRecord = 1 AND ws.isCompleted = 1 AND ws.date >= ?
+      ORDER BY es.timestamp ASC
+    ''', [start.toIso8601String()]);
   }
 
   /// The date of the [n]th completed workout (1-based), for dating a

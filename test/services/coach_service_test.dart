@@ -157,19 +157,36 @@ void main() {
       await log(10, [(60, 8, false)]); // same day, another workout
       await log(20, [(40, 10, true)], exerciseId: 3); // warm-ups only
       await log(30, [(85, 8, false)], completed: false);
-      await log(40, [(40, 10, true), (85, 8, false)], exerciseId: 4);
+      await log(40, [
+        (40, 10, true),
+        (85, 8, false),
+        (85, 7, false),
+      ], exerciseId: 4);
 
       final sessions = await CoachService(repository: repo)
           .recentSessions(now: now);
-      expect(sessions.map((s) => s.exerciseIds), [
-        {2},
-        {1},
-        {4},
+      expect(sessions.map((s) => s.workingSets), [
+        {2: 1},
+        {1: 1},
+        {4: 2},
       ]);
+      expect(sessions.every((s) => s.workoutId != null), isTrue);
       expect(sessions.first.name, 'Push');
       expect(sessions.last.date, day0.add(const Duration(days: 40)));
     },
   );
+
+  test('personal records since a date: completed workouts only', () async {
+    await log(1, [(80, 8, false)]); // before the date
+    await log(10, [(85, 8, false), (40, 10, true)]);
+    await log(12, [(90, 8, false)], completed: false);
+    await repo.recalculatePersonalRecords(1);
+
+    final records = await repo.getPersonalRecordsSince(
+      day0.add(const Duration(days: 5)),
+    );
+    expect(records.map((r) => (r['weight'], r['reps'])), [(85.0, 8)]);
+  });
 
   test('exposuresFromRows groups by workout and drops warm-ups', () {
     final rows = [

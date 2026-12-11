@@ -27,12 +27,20 @@ class TrainedSession {
   const TrainedSession({
     required this.date,
     required this.name,
-    required this.exerciseIds,
+    required this.workingSets,
+    this.workoutId,
   });
 
   final DateTime date;
   final String? name;
-  final Set<int> exerciseIds;
+
+  /// Exercise id → working sets (warm-ups excluded) logged in this workout.
+  final Map<int, int> workingSets;
+
+  /// The workout's row id, so a review suggestion can repeat it.
+  final int? workoutId;
+
+  Iterable<int> get exerciseIds => workingSets.keys;
 }
 
 /// The template the coach suggests for today, and why.
@@ -185,7 +193,7 @@ class TodayPlanner {
 
   static bool _coversTemplate(TrainedSession s, PlanTemplate t) {
     final ids = t.exerciseIds.toSet();
-    final shared = ids.where(s.exerciseIds.contains).length;
+    final shared = ids.where(s.workingSets.containsKey).length;
     return shared >= minSharedExercises && shared * 2 >= ids.length;
   }
 }

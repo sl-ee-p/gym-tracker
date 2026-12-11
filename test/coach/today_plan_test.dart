@@ -22,7 +22,11 @@ const _muscles = {
 };
 
 TrainedSession _session(int daysAgo, String? name, Set<int> ids) =>
-    TrainedSession(date: _daysAgo(daysAgo), name: name, exerciseIds: ids);
+    TrainedSession(
+      date: _daysAgo(daysAgo),
+      name: name,
+      workingSets: {for (final id in ids) id: 3},
+    );
 
 NextWorkoutPick? _pick(
   List<PlanTemplate> templates,

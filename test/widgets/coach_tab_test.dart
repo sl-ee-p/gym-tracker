@@ -200,17 +200,23 @@ Future<_Workouts> _pump(
                     TrainedSession(
                       date: _daysAgo(5),
                       name: 'Pull',
-                      exerciseIds: {3, 4},
+                      workingSets: {
+                        for (final id in [3, 4]) id: 3,
+                      },
                     ),
                     TrainedSession(
                       date: _daysAgo(2),
                       name: 'Push',
-                      exerciseIds: {1, 2},
+                      workingSets: {
+                        for (final id in [1, 2]) id: 3,
+                      },
                     ),
                     TrainedSession(
                       date: _daysAgo(1),
                       name: 'Extra',
-                      exerciseIds: {5},
+                      workingSets: {
+                        for (final id in [5]) id: 3,
+                      },
                     ),
                   ]),
             ),
