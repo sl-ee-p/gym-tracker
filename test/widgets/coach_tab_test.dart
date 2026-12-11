@@ -254,7 +254,7 @@ void main() {
     expect(find.text('Last done 5 days ago'), findsOneWidget);
     expect(find.text('Start workout'), findsOneWidget);
     // Both Pull lifts are listed with their session targets.
-    expect(find.text('60 kg × 6–8'), findsOneWidget);
+    expect(find.text('60 kg × 6–8'), findsNWidgets(2)); // card + board
     expect(find.text('16 kg × 6–8'), findsNWidgets(2)); // card + board
   });
 
@@ -293,7 +293,7 @@ void main() {
     expect(top('Hammer Curl'), lessThan(top('Chest Press')));
     expect(find.text('Deload due'), findsOneWidget);
     expect(find.text('Back from a break'), findsOneWidget);
-    expect(find.text('52.5 kg × 8'), findsOneWidget);
+    expect(find.text('52.5 kg × 8'), findsNothing);
     expect(find.text('+3%'), findsOneWidget);
     expect(find.text('−2%'), findsOneWidget);
     expect(find.text('Pec Fly'), findsNothing);

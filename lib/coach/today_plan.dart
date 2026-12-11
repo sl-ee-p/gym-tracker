@@ -60,6 +60,10 @@ class TodayPlanner {
   /// A muscle group rested this long counts as fully recovered.
   static const int restCapDays = 7;
 
+  /// An unnamed workout needs this many of a template's exercises (and at
+  /// least half of them) to count as that template.
+  static const int minSharedExercises = 2;
+
   /// A template not done inside the window scores as if done this long ago.
   static const int unusedTemplateDays = 14;
 
@@ -70,8 +74,11 @@ class TodayPlanner {
   /// was last done (capped at [unusedTemplateDays]) plus the mean rest of its
   /// muscle groups (capped at [restCapDays]); the highest score wins and ties
   /// go to the template listed first. A workout counts as a template's when
-  /// its name matches, ignoring case and outer spaces, which is how
-  /// `WorkoutProvider.startWorkoutFromTemplate` names it.
+  /// its name matches (ignoring case and outer spaces, which is how
+  /// `WorkoutProvider.startWorkoutFromTemplate` names it) or when it trained
+  /// at least half of the template's exercises, and at least
+  /// [minSharedExercises]: a lifter who repeats past workouts instead of
+  /// starting templates leaves them unnamed.
   NextWorkoutPick? pick({
     required List<PlanTemplate> templates,
     required List<TrainedSession> sessions,
@@ -88,7 +95,8 @@ class TodayPlanner {
       final key = _nameKey(t.name);
       int? best;
       for (final s in sessions) {
-        if (s.name == null || _nameKey(s.name!) != key) continue;
+        final named = s.name != null && _nameKey(s.name!) == key;
+        if (!named && !_coversTemplate(s, t)) continue;
         final days = calendarDaysBetween(s.date, now);
         if (days < 0) continue;
         if (best == null || days < best) best = days;
@@ -174,6 +182,12 @@ class TodayPlanner {
   }
 
   static String _nameKey(String name) => name.trim().toLowerCase();
+
+  static bool _coversTemplate(TrainedSession s, PlanTemplate t) {
+    final ids = t.exerciseIds.toSet();
+    final shared = ids.where(s.exerciseIds.contains).length;
+    return shared >= minSharedExercises && shared * 2 >= ids.length;
+  }
 }
 
 /// Whole calendar days from [from] to [to], by their local dates, so a

@@ -91,6 +91,37 @@ void main() {
       expect(pick.daysSinceDone, 6);
     });
 
+    test(
+      'an unnamed workout with half the exercises counts as the template',
+      () {
+        const pull = PlanTemplate(
+          id: 2,
+          name: 'Pull',
+          exerciseIds: [20, 21, 22, 23],
+        );
+        final pick = _pick(
+          [pull],
+          [
+            _session(5, null, {20, 21, 30}), // half of Pull: counts
+            _session(1, null, {20, 30, 10}), // one of four: doesn't
+            _session(2, 'Legs', {30}),
+          ],
+        );
+        expect(pick!.daysSinceDone, 5);
+
+        // A one-exercise overlap never counts, even on a 2-exercise template.
+        final small = _pick(
+          [
+            const PlanTemplate(id: 3, name: 'Arms', exerciseIds: [20, 21]),
+          ],
+          [
+            _session(1, null, {20}),
+          ],
+        );
+        expect(small!.daysSinceDone, isNull);
+      },
+    );
+
     test('templates outside the rotation only compete when none is used', () {
       // Legs was never done in the window: the rotation is Push and Pull.
       final inRotation = _pick(
@@ -106,7 +137,7 @@ void main() {
       final fresh = _pick(
         [_push, _pull, _legs],
         [
-          _session(1, 'Free session', {10, 11, 20, 21}),
+          _session(1, 'Free session', {10, 20}),
         ],
       );
       expect(fresh!.templateId, _legs.id);

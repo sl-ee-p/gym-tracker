@@ -124,13 +124,9 @@ class _LiftRow extends StatelessWidget {
       3 => l10n.coachStatusWelcomeBack,
       _ => null,
     };
-    final deload = report.deload;
-    final target = deload != null
-        ? l10n.coachWeightTimesReps(
-            text.weight(deload.weight),
-            '${deload.reps}',
-          )
-        : report.suggestion == null
+    // The session target, as the card above and the workout row show it;
+    // a due deload is the chip's news and the row's banner.
+    final target = report.suggestion == null
         ? null
         : text.suggestion(report.suggestion!);
 
