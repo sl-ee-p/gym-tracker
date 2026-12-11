@@ -727,6 +727,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set {set} · RPE {rpe}'**
   String coachRpeChipValue(int set, String rpe);
+
+  /// Shown on the Coach tab when the coach is switched off in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach is off'**
+  String get coachTabOffTitle;
+
+  /// Body of the Coach tab when the coach is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on in Settings to get a pick for your next workout and a status board for your lifts.'**
+  String get coachTabOffBody;
+
+  /// Button on the Coach tab's off state.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get coachTabOpenSettings;
+
+  /// Title of the Coach tab card that picks the next template.
+  ///
+  /// In en, this message translates to:
+  /// **'Next workout'**
+  String get coachNextWorkout;
+
+  /// When the picked template was last trained.
+  ///
+  /// In en, this message translates to:
+  /// **'Last done {days, plural, =0{today} =1{yesterday} other{{days} days ago}}'**
+  String coachNextLastDone(int days);
+
+  /// The picked template has no workout in the coach's 8-week window.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done in the last 8 weeks'**
+  String get coachNextNotRecent;
+
+  /// Mean days of rest of the picked template's muscle groups (capped at 7).
+  ///
+  /// In en, this message translates to:
+  /// **'Its muscles have rested {days, plural, =1{1 day} other{{days} days}} on average'**
+  String coachNextRested(int days);
+
+  /// Next-workout list: an exercise the coach has no first-set target for.
+  ///
+  /// In en, this message translates to:
+  /// **'No target yet'**
+  String get coachNextNoTarget;
+
+  /// Next-workout list: exercises not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{+1 more exercise} other{+{count} more exercises}}'**
+  String coachNextMore(int count);
+
+  /// Starts a workout from the picked template.
+  ///
+  /// In en, this message translates to:
+  /// **'Start workout'**
+  String get coachNextStart;
+
+  /// Opens the workout already in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue workout'**
+  String get coachNextContinue;
+
+  /// Next-workout card when there are no templates.
+  ///
+  /// In en, this message translates to:
+  /// **'No templates yet'**
+  String get coachNextNoTemplatesTitle;
+
+  /// Next-workout card when there are no templates.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your workouts as templates and the coach will pick which one to train next.'**
+  String get coachNextNoTemplatesBody;
+
+  /// Button to the templates screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open templates'**
+  String get coachNextOpenTemplates;
+
+  /// Title of the lift board on the Coach tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Your lifts'**
+  String get coachBoardTitle;
+
+  /// Subtitle of the lift board.
+  ///
+  /// In en, this message translates to:
+  /// **'Trained in the last 8 weeks, what needs attention first'**
+  String get coachBoardSubtitle;
+
+  /// Lift board with nothing to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifts you train with weight and reps show up here.'**
+  String get coachBoardEmpty;
+
+  /// Lift board chip: the coach recommends a deload for this lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload due'**
+  String get coachStatusDeloadDue;
+
+  /// Lift board chip: the lift was not trained for a while, so the coach restarts it lighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Back from a break'**
+  String get coachStatusWelcomeBack;
+
+  /// Lift board: 4-week trend up.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}%'**
+  String coachBoardChangeUp(String percent);
+
+  /// Lift board: 4-week trend down.
+  ///
+  /// In en, this message translates to:
+  /// **'−{percent}%'**
+  String coachBoardChangeDown(String percent);
+
+  /// Button on Progress → Body Weight that opens the weight log (it replaced the Weight tab).
+  ///
+  /// In en, this message translates to:
+  /// **'Log weight'**
+  String get progressLogWeight;
+
+  /// Snackbar when starting the picked template fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the workout.'**
+  String get coachNextStartFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -67,10 +67,12 @@ class _Header extends StatelessWidget {
 }
 
 /// Small pill with the coach's status, coloured by how good the news is.
+/// [label] replaces the status name (the lift board's "Deload due").
 class CoachStatusChip extends StatelessWidget {
-  const CoachStatusChip({super.key, required this.status});
+  const CoachStatusChip({super.key, required this.status, this.label});
 
   final CoachStatus status;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +97,7 @@ class CoachStatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Text(
-        CoachText.of(context, 'kg').status(status),
+        label ?? CoachText.of(context, 'kg').status(status),
         style: theme.textTheme.labelMedium?.copyWith(color: fg),
       ),
     );

@@ -544,4 +544,106 @@ class AppLocalizationsIt extends AppLocalizations {
   String coachRpeChipValue(int set, String rpe) {
     return 'Serie $set · RPE $rpe';
   }
+
+  @override
+  String get coachTabOffTitle => 'Il coach è disattivato';
+
+  @override
+  String get coachTabOffBody =>
+      'Attivalo nelle Impostazioni per avere il prossimo allenamento consigliato e un quadro dei tuoi esercizi.';
+
+  @override
+  String get coachTabOpenSettings => 'Apri Impostazioni';
+
+  @override
+  String get coachNextWorkout => 'Prossimo allenamento';
+
+  @override
+  String coachNextLastDone(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni fa',
+      one: 'ieri',
+      zero: 'oggi',
+    );
+    return 'Ultima volta $_temp0';
+  }
+
+  @override
+  String get coachNextNotRecent => 'Non fatto nelle ultime 8 settimane';
+
+  @override
+  String coachNextRested(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    return 'I suoi muscoli riposano in media da $_temp0';
+  }
+
+  @override
+  String get coachNextNoTarget => 'Ancora nessun obiettivo';
+
+  @override
+  String coachNextMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count altri esercizi',
+      one: '+1 altro esercizio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachNextStart => 'Inizia allenamento';
+
+  @override
+  String get coachNextContinue => 'Continua allenamento';
+
+  @override
+  String get coachNextNoTemplatesTitle => 'Ancora nessuna scheda';
+
+  @override
+  String get coachNextNoTemplatesBody =>
+      'Salva i tuoi allenamenti come schede e il coach sceglierà quale fare dopo.';
+
+  @override
+  String get coachNextOpenTemplates => 'Apri le schede';
+
+  @override
+  String get coachBoardTitle => 'I tuoi esercizi';
+
+  @override
+  String get coachBoardSubtitle =>
+      'Allenati nelle ultime 8 settimane, prima quelli da seguire';
+
+  @override
+  String get coachBoardEmpty =>
+      'Qui compaiono gli esercizi con peso e ripetizioni che alleni.';
+
+  @override
+  String get coachStatusDeloadDue => 'Scarico consigliato';
+
+  @override
+  String get coachStatusWelcomeBack => 'Rientro da una pausa';
+
+  @override
+  String coachBoardChangeUp(String percent) {
+    return '+$percent%';
+  }
+
+  @override
+  String coachBoardChangeDown(String percent) {
+    return '−$percent%';
+  }
+
+  @override
+  String get progressLogWeight => 'Registra peso';
+
+  @override
+  String get coachNextStartFailed => 'Impossibile avviare l\'allenamento.';
 }

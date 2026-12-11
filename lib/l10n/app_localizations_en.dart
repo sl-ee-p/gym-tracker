@@ -543,4 +543,106 @@ class AppLocalizationsEn extends AppLocalizations {
   String coachRpeChipValue(int set, String rpe) {
     return 'Set $set · RPE $rpe';
   }
+
+  @override
+  String get coachTabOffTitle => 'Coach is off';
+
+  @override
+  String get coachTabOffBody =>
+      'Turn it on in Settings to get a pick for your next workout and a status board for your lifts.';
+
+  @override
+  String get coachTabOpenSettings => 'Open Settings';
+
+  @override
+  String get coachNextWorkout => 'Next workout';
+
+  @override
+  String coachNextLastDone(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days ago',
+      one: 'yesterday',
+      zero: 'today',
+    );
+    return 'Last done $_temp0';
+  }
+
+  @override
+  String get coachNextNotRecent => 'Not done in the last 8 weeks';
+
+  @override
+  String coachNextRested(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Its muscles have rested $_temp0 on average';
+  }
+
+  @override
+  String get coachNextNoTarget => 'No target yet';
+
+  @override
+  String coachNextMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count more exercises',
+      one: '+1 more exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachNextStart => 'Start workout';
+
+  @override
+  String get coachNextContinue => 'Continue workout';
+
+  @override
+  String get coachNextNoTemplatesTitle => 'No templates yet';
+
+  @override
+  String get coachNextNoTemplatesBody =>
+      'Save your workouts as templates and the coach will pick which one to train next.';
+
+  @override
+  String get coachNextOpenTemplates => 'Open templates';
+
+  @override
+  String get coachBoardTitle => 'Your lifts';
+
+  @override
+  String get coachBoardSubtitle =>
+      'Trained in the last 8 weeks, what needs attention first';
+
+  @override
+  String get coachBoardEmpty =>
+      'Lifts you train with weight and reps show up here.';
+
+  @override
+  String get coachStatusDeloadDue => 'Deload due';
+
+  @override
+  String get coachStatusWelcomeBack => 'Back from a break';
+
+  @override
+  String coachBoardChangeUp(String percent) {
+    return '+$percent%';
+  }
+
+  @override
+  String coachBoardChangeDown(String percent) {
+    return '−$percent%';
+  }
+
+  @override
+  String get progressLogWeight => 'Log weight';
+
+  @override
+  String get coachNextStartFailed => 'Could not start the workout.';
 }

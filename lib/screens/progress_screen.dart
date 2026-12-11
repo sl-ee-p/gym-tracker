@@ -1,3 +1,5 @@
+import 'weight_tracking_screen.dart';
+import '../l10n/app_localizations.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1238,8 +1240,28 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
     });
   }
 
+  // The Weight tab became the Coach tab, so logging a weight starts here.
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      body: _buildContent(context),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'progress_log_weight',
+        onPressed: () async {
+          final progress = context.read<ProgressProvider>();
+          await Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const WeightTrackingScreen()),
+          );
+          progress.loadWeightProgress();
+        },
+        icon: const Icon(Icons.monitor_weight),
+        label: Text(AppLocalizations.of(context).progressLogWeight),
+      ),
+    );
+  }
+
+  /// The charts and cards; the list pads its bottom clear of the button.
+  Widget _buildContent(BuildContext context) {
     return Consumer<ProgressProvider>(
       builder: (context, progressProvider, child) {
         if (progressProvider.isWeightLoading) {
@@ -1286,7 +1308,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
         final trend = progressProvider.calculateWeightTrend();
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

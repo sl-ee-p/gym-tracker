@@ -835,5 +835,122 @@
         "type": "String"
       }
     }
+  },
+  "coachTabOffTitle": "Coach is off",
+  "@coachTabOffTitle": {
+    "description": "Shown on the Coach tab when the coach is switched off in Settings."
+  },
+  "coachTabOffBody": "Turn it on in Settings to get a pick for your next workout and a status board for your lifts.",
+  "@coachTabOffBody": {
+    "description": "Body of the Coach tab when the coach is off."
+  },
+  "coachTabOpenSettings": "Open Settings",
+  "@coachTabOpenSettings": {
+    "description": "Button on the Coach tab's off state."
+  },
+  "coachNextWorkout": "Next workout",
+  "@coachNextWorkout": {
+    "description": "Title of the Coach tab card that picks the next template."
+  },
+  "coachNextLastDone": "Last done {days, plural, =0{today} =1{yesterday} other{{days} days ago}}",
+  "@coachNextLastDone": {
+    "description": "When the picked template was last trained.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachNextNotRecent": "Not done in the last 8 weeks",
+  "@coachNextNotRecent": {
+    "description": "The picked template has no workout in the coach's 8-week window."
+  },
+  "coachNextRested": "Its muscles have rested {days, plural, =1{1 day} other{{days} days}} on average",
+  "@coachNextRested": {
+    "description": "Mean days of rest of the picked template's muscle groups (capped at 7).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachNextNoTarget": "No target yet",
+  "@coachNextNoTarget": {
+    "description": "Next-workout list: an exercise the coach has no first-set target for."
+  },
+  "coachNextMore": "{count, plural, =1{+1 more exercise} other{+{count} more exercises}}",
+  "@coachNextMore": {
+    "description": "Next-workout list: exercises not shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachNextStart": "Start workout",
+  "@coachNextStart": {
+    "description": "Starts a workout from the picked template."
+  },
+  "coachNextContinue": "Continue workout",
+  "@coachNextContinue": {
+    "description": "Opens the workout already in progress."
+  },
+  "coachNextNoTemplatesTitle": "No templates yet",
+  "@coachNextNoTemplatesTitle": {
+    "description": "Next-workout card when there are no templates."
+  },
+  "coachNextNoTemplatesBody": "Save your workouts as templates and the coach will pick which one to train next.",
+  "@coachNextNoTemplatesBody": {
+    "description": "Next-workout card when there are no templates."
+  },
+  "coachNextOpenTemplates": "Open templates",
+  "@coachNextOpenTemplates": {
+    "description": "Button to the templates screen."
+  },
+  "coachBoardTitle": "Your lifts",
+  "@coachBoardTitle": {
+    "description": "Title of the lift board on the Coach tab."
+  },
+  "coachBoardSubtitle": "Trained in the last 8 weeks, what needs attention first",
+  "@coachBoardSubtitle": {
+    "description": "Subtitle of the lift board."
+  },
+  "coachBoardEmpty": "Lifts you train with weight and reps show up here.",
+  "@coachBoardEmpty": {
+    "description": "Lift board with nothing to show."
+  },
+  "coachStatusDeloadDue": "Deload due",
+  "@coachStatusDeloadDue": {
+    "description": "Lift board chip: the coach recommends a deload for this lift."
+  },
+  "coachStatusWelcomeBack": "Back from a break",
+  "@coachStatusWelcomeBack": {
+    "description": "Lift board chip: the lift was not trained for a while, so the coach restarts it lighter."
+  },
+  "coachBoardChangeUp": "+{percent}%",
+  "@coachBoardChangeUp": {
+    "description": "Lift board: 4-week trend up.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBoardChangeDown": "−{percent}%",
+  "@coachBoardChangeDown": {
+    "description": "Lift board: 4-week trend down.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "progressLogWeight": "Log weight",
+  "@progressLogWeight": {
+    "description": "Button on Progress → Body Weight that opens the weight log (it replaced the Weight tab)."
+  },
+  "coachNextStartFailed": "Could not start the workout.",
+  "@coachNextStartFailed": {
+    "description": "Snackbar when starting the picked template fails."
   }
 }

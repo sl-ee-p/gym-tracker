@@ -17,11 +17,13 @@ Iterable<String> _messageKeys(Map<String, dynamic> arb) =>
     arb.keys.where((k) => !k.startsWith('@'));
 
 /// Placeholder names a message uses: `{name}` and the `{name, plural, …}`
-/// selector. Plural bodies like `=1{1 session}` don't match.
-Set<String> _placeholdersIn(String message) => RegExp(r'\{(\w+)[},]')
-    .allMatches(message)
-    .map((m) => m.group(1)!)
-    .toSet();
+/// selector. Plural bodies like `=1{1 session}` or `=0{today}` don't match:
+/// their brace follows the case's selector, never a space or another brace.
+Set<String> _placeholdersIn(String message) =>
+    RegExp(r'(?<![\w=])\{(\w+)[},]')
+        .allMatches(message)
+        .map((m) => m.group(1)!)
+        .toSet();
 
 void main() {
   final en = _arb('en');
@@ -35,8 +37,7 @@ void main() {
     for (final key in _messageKeys(en)) {
       final meta = en['@$key'] as Map<String, dynamic>?;
       final declared =
-          ((meta?['placeholders'] as Map<String, dynamic>?) ?? const {})
-              .keys
+          ((meta?['placeholders'] as Map<String, dynamic>?) ?? const {}).keys
               .toSet();
       expect(
         _placeholdersIn(it[key] as String),

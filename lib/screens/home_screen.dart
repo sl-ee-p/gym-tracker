@@ -8,6 +8,8 @@ import 'workout_screen.dart';
 import 'exercises_screen.dart';
 import 'progress_screen.dart';
 import 'weight_tracking_screen.dart';
+import '../l10n/app_localizations.dart';
+import '../widgets/coach/coach_tab.dart';
 import 'settings_screen.dart';
 import 'workout_detail_screen.dart';
 import 'templates_screen.dart';
@@ -31,7 +33,9 @@ class _HomeScreenState extends State<HomeScreen> {
     const WorkoutScreen(),
     const ExercisesScreen(),
     const ProgressScreen(),
-    const WeightTrackingScreen(),
+    // Coach replaced Weight (docs/COACH_V2.md B0): body weight is logged
+    // from Progress → Body Weight and Home's quick actions.
+    const CoachTab(),
   ];
 
   void _onItemTapped(int index) {
@@ -71,31 +75,31 @@ class _HomeScreenState extends State<HomeScreen> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _selectedIndex,
           onDestinationSelected: _onItemTapped,
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home),
               label: 'Home',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.fitness_center_outlined),
               selectedIcon: Icon(Icons.fitness_center),
               label: 'Workout',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.list_outlined),
               selectedIcon: Icon(Icons.list),
               label: 'Exercises',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.trending_up_outlined),
               selectedIcon: Icon(Icons.trending_up),
               label: 'Progress',
             ),
             NavigationDestination(
-              icon: Icon(Icons.monitor_weight_outlined),
-              selectedIcon: Icon(Icons.monitor_weight),
-              label: 'Weight',
+              icon: const Icon(Icons.auto_graph_outlined),
+              selectedIcon: const Icon(Icons.auto_graph),
+              label: AppLocalizations.of(context).coachTitle,
             ),
           ],
         ),
