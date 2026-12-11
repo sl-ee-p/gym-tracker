@@ -629,6 +629,29 @@ class ProgressionEngine {
       }
     }
 
+    // A lift that would resume after its own deload (or an earlier week)
+    // while a deload week runs deloads with the others, from the weight it
+    // would resume at.
+    if (activeWeek != null && suggestion.action == CoachAction.resume) {
+      final from = suggestion.weight;
+      reasons
+        ..clear()
+        ..add(
+          CoachReason(
+            CoachReasonCode.deloadWeek,
+            days: _days(now, activeWeek.end),
+            weight: from,
+          ),
+        );
+      suggestion = make(
+        CoachAction.deload,
+        grid.down(from, from * (1 - c.deloadFraction)),
+        range.lo,
+        range.lo,
+      );
+      status = CoachStatus.deloading;
+    }
+
     // ----- Layoffs -----
     final usualGap = _usualGap(sessions);
     final shortBreak = math.max(c.shortBreakDays, 2 * usualGap);

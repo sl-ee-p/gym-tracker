@@ -113,6 +113,21 @@ void main() {
     expect(r.suggestion!.reasons.single.code, CoachReasonCode.deloadDone);
   });
 
+  test('a lift resuming after its own deload joins a running week', () {
+    // Its own one-session deload on day 66, then a week starts on day 70:
+    // it would resume now, but deloads with the other lifts instead.
+    final history = [
+      ..._stalled,
+      _ex(66, [(80, 6), (80, 6)]),
+    ];
+    expect(_analyze(history, 70).suggestion!.action, CoachAction.resume);
+    final r = _analyze(history, 70, [DeloadWindow(_d(70), _d(77))]);
+    expect(r.status, CoachStatus.deloading);
+    expect(r.suggestion!.action, CoachAction.deload);
+    expect(r.suggestion!.reasons.single.code, CoachReasonCode.deloadWeek);
+    expect(r.suggestion!.weight, lessThan(85));
+  });
+
   test('a deload week replaces the welcome-back cut', () {
     // 30 days off, then the week starts: one deload, not a deload plus a
     // layoff cut.
