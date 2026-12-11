@@ -10,6 +10,8 @@ library;
 
 import 'package:flutter/services.dart';
 
+import '../l10n/app_locale.dart';
+
 /// Pounds per kilogram. Matches the factor the app has always used, so
 /// switching units round-trips to the same stored number.
 const double lbsPerKg = 2.20462;
@@ -27,13 +29,16 @@ double unitToKg(double value, String unit) =>
 /// Two decimals because that is what the set-entry field accepts — rounding
 /// the display to one decimal (as this app used to) silently hid the
 /// difference between a 92.25 kg and a 92.3 kg lift.
+///
+/// The separator follows the app's language ([AppLocale]): "92,5" in
+/// Italian. Exports never come through here; they write raw numbers.
 String formatDecimal(double value) {
   var text = value.toStringAsFixed(2);
   if (text.contains('.')) {
     text = text.replaceFirst(RegExp(r'0+$'), '');
     text = text.replaceFirst(RegExp(r'\.$'), '');
   }
-  return text;
+  return text.replaceAll('.', AppLocale.decimalSeparator);
 }
 
 /// A stored kilogram weight as a bare number string in the display unit,
@@ -81,9 +86,11 @@ class DecimalWeightInputFormatter extends TextInputFormatter {
     final pattern = RegExp(r'^\d*\.?\d{0,' + decimalRange.toString() + r'}$');
     if (!pattern.hasMatch(text)) return oldValue;
 
-    // Comma->dot is a 1:1 substitution, so the caret stays where it was.
+    // Either separator is typed as the language's own (a 1:1 substitution,
+    // so the caret stays where it was): "92,5" in Italian, "92.5" in
+    // English. Parsing accepts both.
     return TextEditingValue(
-      text: text,
+      text: text.replaceAll('.', AppLocale.decimalSeparator),
       selection: newValue.selection,
       composing: TextRange.empty,
     );

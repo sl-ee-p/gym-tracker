@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/utils/weight_format.dart';
 
 void main() {
@@ -133,6 +135,38 @@ void main() {
 
     test('allows clearing the field', () {
       expect(apply('92.5', ''), '');
+    });
+  });
+
+  group('Italian (decimal comma)', () {
+    setUp(() => AppLocale.update(const Locale('it')));
+    tearDown(AppLocale.reset);
+
+    test('display uses a comma', () {
+      expect(formatDecimal(92.5), '92,5');
+      expect(formatDecimal(92.0), '92');
+      expect(formatWeight(82.5, unit: 'kg'), '82,5 kg');
+    });
+
+    test('either separator is typed as a comma, and parses', () {
+      const formatter = DecimalWeightInputFormatter();
+      String type(String text) => formatter
+          .formatEditUpdate(
+            TextEditingValue.empty,
+            TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            ),
+          )
+          .text;
+      expect(type('82.5'), '82,5');
+      expect(type('82,5'), '82,5');
+      expect(parseWeightToKg('82,5', unit: 'kg'), 82.5);
+    });
+
+    test('an unsupported system language falls back to English', () {
+      AppLocale.update(const Locale('fr'));
+      expect(formatDecimal(92.5), '92.5');
     });
   });
 }

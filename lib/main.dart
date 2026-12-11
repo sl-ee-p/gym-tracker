@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/coach_provider.dart';
 import 'providers/user_provider.dart';
@@ -83,6 +84,12 @@ class MyApp extends StatelessWidget {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             locale: userProvider.locale,
+            // Keeps the context-free locale (number format, notifications,
+            // widget, PDF) in step with the one the app resolved.
+            builder: (context, child) {
+              AppLocale.update(Localizations.localeOf(context));
+              return child!;
+            },
             // Custom colours are stored per brightness, so light and dark can
             // be tuned independently — the same accent rarely works in both.
             // Null values fall through to AppTheme's built-in palette.
