@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/reminder_schedule.dart';
 import '../theme/app_theme.dart';
 import '../utils/rest_duration_format.dart';
+import '../l10n/app_locale.dart';
 
 /// The name the main isolate's action port is registered under.
 ///
@@ -69,27 +70,27 @@ class NotificationService {
   static const int _restOngoingId = 1002;
 
   static const String _channelId = 'rest_timer';
-  static const String _channelName = 'Rest timer';
-  static const String _channelDescription =
-      'Alerts you when a rest period ends.';
+  static String get _channelName => AppLocale.l10n.notifChannelRest;
+  static String get _channelDescription => AppLocale.l10n.notifChannelRestBody;
 
   // Separate channels because Android fixes a channel's sound when it is
   // created: the sound setting can only choose which channel to post to.
   static const String _silentChannelId = 'rest_timer_silent';
-  static const String _silentChannelName = 'Rest timer (silent)';
+  static String get _silentChannelName => AppLocale.l10n.notifChannelRestSilent;
 
   static const String _ongoingChannelId = 'rest_timer_ongoing';
-  static const String _ongoingChannelName = 'Rest timer controls';
-  static const String _ongoingChannelDescription =
-      'The live rest countdown and its buttons, while a rest is running.';
+  static String get _ongoingChannelName => AppLocale.l10n.notifChannelOngoing;
+  static String get _ongoingChannelDescription =>
+      AppLocale.l10n.notifChannelOngoingBody;
 
   static const String _reminderChannelId = 'reminders';
-  static const String _reminderChannelName = 'Reminders';
-  static const String _reminderChannelDescription =
-      'Your weekly workout and weigh-in reminders.';
+  static String get _reminderChannelName => AppLocale.l10n.notifChannelReminders;
+  static String get _reminderChannelDescription =>
+      AppLocale.l10n.notifChannelRemindersBody;
 
   static const String _silentReminderChannelId = 'reminders_silent';
-  static const String _silentReminderChannelName = 'Reminders (silent)';
+  static String get _silentReminderChannelName =>
+      AppLocale.l10n.notifChannelRemindersSilent;
 
   /// Reminder ids are base + ISO weekday, so each weekday is its own
   /// repeating notification and can be cancelled on its own.
@@ -175,7 +176,7 @@ class NotificationService {
       // it exists, and this way the user can find and tune it in system
       // settings before their first rest rather than after.
       await _android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _channelId,
           _channelName,
           description: _channelDescription,
@@ -187,7 +188,7 @@ class NotificationService {
       );
 
       await _android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _silentChannelId,
           _silentChannelName,
           description: _channelDescription,
@@ -201,7 +202,7 @@ class NotificationService {
       // re-posted on every pause, resume and ±15 s; on a max-importance
       // channel each of those would be a heads-up banner with an alarm sound.
       await _android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _ongoingChannelId,
           _ongoingChannelName,
           description: _ongoingChannelDescription,
@@ -215,7 +216,7 @@ class NotificationService {
       // its sound, but it isn't an alarm and shouldn't pop over whatever is
       // on screen the way the rest-complete alert does.
       await _android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _reminderChannelId,
           _reminderChannelName,
           description: _reminderChannelDescription,
@@ -224,7 +225,7 @@ class NotificationService {
       );
 
       await _android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _silentReminderChannelId,
           _silentReminderChannelName,
           description: _reminderChannelDescription,
@@ -284,14 +285,14 @@ class NotificationService {
       await _scheduleWeekly(
         schedule: workout,
         baseId: _workoutReminderBaseId,
-        title: 'Time to train',
-        body: 'Your workout is on the schedule for today.',
+        title: AppLocale.l10n.notifWorkoutTitle,
+        body: AppLocale.l10n.notifWorkoutBody,
       );
       await _scheduleWeekly(
         schedule: weighIn,
         baseId: _weighInReminderBaseId,
-        title: 'Morning weigh-in',
-        body: 'Log your body weight while it is fresh.',
+        title: AppLocale.l10n.notifWeighInTitle,
+        body: AppLocale.l10n.notifWeighInBody,
       );
     } catch (e) {
       debugPrint('Error scheduling reminders: $e');
@@ -422,8 +423,8 @@ class NotificationService {
     try {
       await _plugin.zonedSchedule(
         id: _restTimerId,
-        title: 'Rest complete',
-        body: 'Time for your next set.',
+        title: AppLocale.l10n.notifRestDone,
+        body: AppLocale.l10n.notifRestDoneBody,
         // No flutter_timezone dependency: every instant scheduled here is a
         // relative offset of at most 15 minutes from now, so adding the delta
         // to tz.now() gives the correct absolute instant whatever tz.local
@@ -502,10 +503,10 @@ class NotificationService {
     try {
       await _plugin.show(
         id: _restOngoingId,
-        title: running ? 'Resting' : 'Rest paused',
+        title: running ? AppLocale.l10n.notifResting : AppLocale.l10n.notifRestPaused,
         // Running needs no body: the countdown is the chronometer, and text
         // here would be a second, frozen copy of it.
-        body: running ? null : '${formatRestDuration(remaining)} left',
+        body: running ? null : AppLocale.l10n.notifRestLeft(formatRestDuration(remaining)),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _ongoingChannelId,
@@ -581,16 +582,16 @@ class NotificationService {
           cancelNotification: false,
         ),
         if (running)
-          const AndroidNotificationAction(
+          AndroidNotificationAction(
             restPauseActionId,
-            'Pause',
+            AppLocale.l10n.notifPause,
             showsUserInterface: false,
             cancelNotification: false,
           )
         else
-          const AndroidNotificationAction(
+          AndroidNotificationAction(
             restResumeActionId,
-            'Resume',
+            AppLocale.l10n.notifResume,
             showsUserInterface: false,
             cancelNotification: false,
           ),

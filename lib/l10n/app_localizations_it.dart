@@ -3125,4 +3125,108 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get restRemaining => 'rimanenti';
+
+  @override
+  String get notifWorkoutBody => 'Oggi è in programma il tuo allenamento.';
+
+  @override
+  String get notifWeighInBody => 'Registra il tuo peso appena alzato.';
+
+  @override
+  String get notifRestDoneBody => 'Tocca alla prossima serie.';
+
+  @override
+  String get notifRestPaused => 'Recupero in pausa';
+
+  @override
+  String get notifChannelRest => 'Timer di recupero';
+
+  @override
+  String get notifChannelRestBody => 'Ti avvisa quando finisce un recupero.';
+
+  @override
+  String get notifChannelRestSilent => 'Timer di recupero (silenzioso)';
+
+  @override
+  String get notifChannelOngoing => 'Controlli del timer di recupero';
+
+  @override
+  String get notifChannelOngoingBody =>
+      'Il conto alla rovescia del recupero e i suoi pulsanti, mentre il recupero è in corso.';
+
+  @override
+  String get notifChannelReminders => 'Promemoria';
+
+  @override
+  String get notifChannelRemindersBody =>
+      'I promemoria settimanali per allenamento e pesata.';
+
+  @override
+  String get notifChannelRemindersSilent => 'Promemoria (silenziosi)';
+
+  @override
+  String get notifWorkoutTitle => 'È ora di allenarsi';
+
+  @override
+  String get notifWeighInTitle => 'Pesata del mattino';
+
+  @override
+  String get notifRestDone => 'Recupero finito';
+
+  @override
+  String get notifResting => 'Recupero';
+
+  @override
+  String notifRestLeft(String time) {
+    return 'Mancano $time';
+  }
+
+  @override
+  String get notifPause => 'Pausa';
+
+  @override
+  String get notifResume => 'Riprendi';
+
+  @override
+  String get pdfColSet => 'Serie';
+
+  @override
+  String get pdfColNote => 'Note';
+
+  @override
+  String get pdfDocTitle => 'PlateLog — storico allenamenti';
+
+  @override
+  String get pdfTitle => 'Storico allenamenti';
+
+  @override
+  String pdfPage(int page, int pages) {
+    return 'Pagina $page di $pages';
+  }
+
+  @override
+  String get pdfNoWorkouts => 'Ancora nessun allenamento completato.';
+
+  @override
+  String pdfGenerated(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti',
+      one: '1 allenamento',
+    );
+    return 'Creato il $date · $_temp0';
+  }
+
+  @override
+  String get pdfTime => 'Tempo';
+
+  @override
+  String get pdfNoSets => 'Nessuna serie registrata.';
+
+  @override
+  String get pdfColExercise => 'Esercizio';
+
+  @override
+  String get pdfWarmup => 'riscaldamento';
 }

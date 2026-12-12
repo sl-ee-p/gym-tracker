@@ -9,6 +9,7 @@ import '../models/workout_session.dart';
 import '../utils/weight_format.dart';
 import 'exercise_repository.dart';
 import 'workout_repository.dart';
+import '../l10n/app_locale.dart';
 
 /// Builds the printable workout-history report.
 ///
@@ -49,7 +50,7 @@ class PdfReportService {
     }
 
     final document = pw.Document(
-      title: 'PlateLog — workout history',
+      title: AppLocale.l10n.pdfDocTitle,
       author: 'PlateLog',
     );
 
@@ -62,13 +63,13 @@ class PdfReportService {
             : pw.Container(
                 alignment: pw.Alignment.centerRight,
                 margin: const pw.EdgeInsets.only(bottom: 12),
-                child: pw.Text('Workout history',
+                child: pw.Text(_ascii(AppLocale.l10n.pdfTitle),
                     style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
               ),
         footer: (context) => pw.Container(
           alignment: pw.Alignment.centerRight,
           child: pw.Text(
-            'Page ${context.pageNumber} of ${context.pagesCount}',
+            _ascii(AppLocale.l10n.pdfPage(context.pageNumber, context.pagesCount)),
             style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
           ),
         ),
@@ -78,7 +79,7 @@ class PdfReportService {
           _summaryTable(completed, setsByWorkout, weightUnit),
           pw.SizedBox(height: 24),
           if (completed.isEmpty)
-            pw.Text('No completed workouts yet.',
+            pw.Text(_ascii(AppLocale.l10n.pdfNoWorkouts),
                 style: const pw.TextStyle(fontSize: 11))
           else
             for (final workout in completed)
@@ -100,12 +101,11 @@ class PdfReportService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Text('Workout history',
+        pw.Text(_ascii(AppLocale.l10n.pdfTitle),
             style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
         pw.Text(
-          'Generated ${_date(generated)} · ${workouts.length} workout'
-          '${workouts.length == 1 ? '' : 's'}',
+          AppLocale.l10n.pdfGenerated(_date(generated), workouts.length),
           style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
         ),
       ],
@@ -134,10 +134,10 @@ class PdfReportService {
 
     return pw.Row(
       children: [
-        _statBox('Workouts', '${workouts.length}'),
-        _statBox('Sets', '$totalSets'),
-        _statBox('Volume', formatWeight(totalVolumeKg, unit: weightUnit)),
-        _statBox('Time', '${(totalMinutes / 60).floor()}h ${totalMinutes % 60}m'),
+        _statBox(_ascii(AppLocale.l10n.analyticsWorkouts), '${workouts.length}'),
+        _statBox(_ascii(AppLocale.l10n.detailSets), '$totalSets'),
+        _statBox(_ascii(AppLocale.l10n.metricVolume), formatWeight(totalVolumeKg, unit: weightUnit)),
+        _statBox(_ascii(AppLocale.l10n.pdfTime), _ascii(AppLocale.l10n.durationHoursMinutes((totalMinutes / 60).floor(), totalMinutes % 60))),
       ],
     );
   }
@@ -186,7 +186,7 @@ class PdfReportService {
             children: [
               pw.Expanded(
                 child: pw.Text(
-                  _ascii(workout.name ?? 'Workout'),
+                  _ascii(workout.name ?? AppLocale.l10n.commonWorkoutUnnamed),
                   style: pw.TextStyle(
                       fontSize: 13, fontWeight: pw.FontWeight.bold),
                 ),
@@ -199,12 +199,12 @@ class PdfReportService {
           ),
           if (workout.duration != null)
             pw.Text(
-              '${workout.duration!.inMinutes} min',
+              _ascii(AppLocale.l10n.durationMinutes(workout.duration!.inMinutes)),
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
             ),
           pw.SizedBox(height: 6),
           if (byExercise.isEmpty)
-            pw.Text('No sets logged.',
+            pw.Text(_ascii(AppLocale.l10n.pdfNoSets),
                 style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600))
           else
             pw.TableHelper.fromTextArray(
@@ -220,14 +220,23 @@ class PdfReportService {
                 3: const pw.FlexColumnWidth(1),
                 4: const pw.FlexColumnWidth(1.2),
               },
-              headers: ['Exercise', 'Set', 'Weight', 'Reps', 'Note'],
+              headers: [
+                for (final h in [
+                  AppLocale.l10n.pdfColExercise,
+                  AppLocale.l10n.pdfColSet,
+                  AppLocale.l10n.setWeight,
+                  AppLocale.l10n.setReps,
+                  AppLocale.l10n.pdfColNote,
+                ])
+                  _ascii(h),
+              ],
               data: [
                 for (final entry in byExercise.entries)
                   for (var i = 0; i < entry.value.length; i++)
                     _setRow(
                       exerciseName: i == 0
                           ? (exercisesById[entry.key]?.name ??
-                              '(deleted exercise)')
+                              AppLocale.l10n.commonDeletedExercise)
                           : '',
                       set: entry.value[i],
                       weightUnit: weightUnit,
@@ -252,7 +261,7 @@ class PdfReportService {
     required String weightUnit,
   }) {
     final markers = [
-      if (set.isWarmup) 'warm-up',
+      if (set.isWarmup) AppLocale.l10n.pdfWarmup,
       if (set.isPersonalRecord) 'PR',
       if (set.rpe != null) 'RPE ${formatRpe(set.rpe!)}',
     ];

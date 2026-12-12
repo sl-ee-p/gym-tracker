@@ -4280,5 +4280,146 @@
   "restRemaining": "remaining",
   "@restRemaining": {
     "description": "Rest timer, under the countdown."
+  },
+  "notifWorkoutBody": "Your workout is on the schedule for today.",
+  "@notifWorkoutBody": {
+    "description": "Workout reminder body."
+  },
+  "notifWeighInBody": "Log your body weight while it is fresh.",
+  "@notifWeighInBody": {
+    "description": "Weigh-in reminder body."
+  },
+  "notifRestDoneBody": "Time for your next set.",
+  "@notifRestDoneBody": {
+    "description": "Rest timer done."
+  },
+  "notifRestPaused": "Rest paused",
+  "@notifRestPaused": {
+    "description": "Ongoing rest notification title, paused."
+  },
+  "notifChannelRest": "Rest timer",
+  "@notifChannelRest": {
+    "description": "Notification channel name (Android settings)."
+  },
+  "notifChannelRestBody": "Alerts you when a rest period ends.",
+  "@notifChannelRestBody": {
+    "description": "Notification channel description."
+  },
+  "notifChannelRestSilent": "Rest timer (silent)",
+  "@notifChannelRestSilent": {
+    "description": "Notification channel name."
+  },
+  "notifChannelOngoing": "Rest timer controls",
+  "@notifChannelOngoing": {
+    "description": "Notification channel name."
+  },
+  "notifChannelOngoingBody": "The live rest countdown and its buttons, while a rest is running.",
+  "@notifChannelOngoingBody": {
+    "description": "Notification channel description."
+  },
+  "notifChannelReminders": "Reminders",
+  "@notifChannelReminders": {
+    "description": "Notification channel name."
+  },
+  "notifChannelRemindersBody": "Your weekly workout and weigh-in reminders.",
+  "@notifChannelRemindersBody": {
+    "description": "Notification channel description."
+  },
+  "notifChannelRemindersSilent": "Reminders (silent)",
+  "@notifChannelRemindersSilent": {
+    "description": "Notification channel name."
+  },
+  "notifWorkoutTitle": "Time to train",
+  "@notifWorkoutTitle": {
+    "description": "Workout reminder title."
+  },
+  "notifWeighInTitle": "Morning weigh-in",
+  "@notifWeighInTitle": {
+    "description": "Weigh-in reminder title."
+  },
+  "notifRestDone": "Rest complete",
+  "@notifRestDone": {
+    "description": "Rest timer done."
+  },
+  "notifResting": "Resting",
+  "@notifResting": {
+    "description": "Ongoing rest notification title."
+  },
+  "notifRestLeft": "{time} left",
+  "@notifRestLeft": {
+    "description": "Paused rest: time left.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPause": "Pause",
+  "@notifPause": {
+    "description": "Notification button."
+  },
+  "notifResume": "Resume",
+  "@notifResume": {
+    "description": "Notification button."
+  },
+  "pdfColSet": "Set",
+  "@pdfColSet": {
+    "description": "PDF table column."
+  },
+  "pdfColNote": "Note",
+  "@pdfColNote": {
+    "description": "PDF table column."
+  },
+  "pdfDocTitle": "PlateLog — workout history",
+  "@pdfDocTitle": {
+    "description": "PDF metadata title."
+  },
+  "pdfTitle": "Workout history",
+  "@pdfTitle": {
+    "description": "PDF heading."
+  },
+  "pdfPage": "Page {page} of {pages}",
+  "@pdfPage": {
+    "description": "PDF footer.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfNoWorkouts": "No completed workouts yet.",
+  "@pdfNoWorkouts": {
+    "description": "PDF, empty."
+  },
+  "pdfGenerated": "Generated {date} · {count, plural, =1{1 workout} other{{count} workouts}}",
+  "@pdfGenerated": {
+    "description": "PDF subtitle.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfTime": "Time",
+  "@pdfTime": {
+    "description": "PDF stat label."
+  },
+  "pdfNoSets": "No sets logged.",
+  "@pdfNoSets": {
+    "description": "PDF, empty workout."
+  },
+  "pdfColExercise": "Exercise",
+  "@pdfColExercise": {
+    "description": "PDF table column."
+  },
+  "pdfWarmup": "warm-up",
+  "@pdfWarmup": {
+    "description": "PDF set note marker."
   }
 }

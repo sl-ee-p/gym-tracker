@@ -4813,6 +4813,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'remaining'**
   String get restRemaining;
+
+  /// Workout reminder body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your workout is on the schedule for today.'**
+  String get notifWorkoutBody;
+
+  /// Weigh-in reminder body.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your body weight while it is fresh.'**
+  String get notifWeighInBody;
+
+  /// Rest timer done.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for your next set.'**
+  String get notifRestDoneBody;
+
+  /// Ongoing rest notification title, paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest paused'**
+  String get notifRestPaused;
+
+  /// Notification channel name (Android settings).
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer'**
+  String get notifChannelRest;
+
+  /// Notification channel description.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts you when a rest period ends.'**
+  String get notifChannelRestBody;
+
+  /// Notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer (silent)'**
+  String get notifChannelRestSilent;
+
+  /// Notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer controls'**
+  String get notifChannelOngoing;
+
+  /// Notification channel description.
+  ///
+  /// In en, this message translates to:
+  /// **'The live rest countdown and its buttons, while a rest is running.'**
+  String get notifChannelOngoingBody;
+
+  /// Notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get notifChannelReminders;
+
+  /// Notification channel description.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weekly workout and weigh-in reminders.'**
+  String get notifChannelRemindersBody;
+
+  /// Notification channel name.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders (silent)'**
+  String get notifChannelRemindersSilent;
+
+  /// Workout reminder title.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to train'**
+  String get notifWorkoutTitle;
+
+  /// Weigh-in reminder title.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning weigh-in'**
+  String get notifWeighInTitle;
+
+  /// Rest timer done.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest complete'**
+  String get notifRestDone;
+
+  /// Ongoing rest notification title.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting'**
+  String get notifResting;
+
+  /// Paused rest: time left.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String notifRestLeft(String time);
+
+  /// Notification button.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get notifPause;
+
+  /// Notification button.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get notifResume;
+
+  /// PDF table column.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get pdfColSet;
+
+  /// PDF table column.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get pdfColNote;
+
+  /// PDF metadata title.
+  ///
+  /// In en, this message translates to:
+  /// **'PlateLog — workout history'**
+  String get pdfDocTitle;
+
+  /// PDF heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout history'**
+  String get pdfTitle;
+
+  /// PDF footer.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String pdfPage(int page, int pages);
+
+  /// PDF, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed workouts yet.'**
+  String get pdfNoWorkouts;
+
+  /// PDF subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {date} · {count, plural, =1{1 workout} other{{count} workouts}}'**
+  String pdfGenerated(String date, int count);
+
+  /// PDF stat label.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get pdfTime;
+
+  /// PDF, empty workout.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets logged.'**
+  String get pdfNoSets;
+
+  /// PDF table column.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get pdfColExercise;
+
+  /// PDF set note marker.
+  ///
+  /// In en, this message translates to:
+  /// **'warm-up'**
+  String get pdfWarmup;
 }
 
 class _AppLocalizationsDelegate
