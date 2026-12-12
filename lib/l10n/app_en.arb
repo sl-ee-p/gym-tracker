@@ -2933,5 +2933,581 @@
         "type": "int"
       }
     }
+  },
+  "rangeLast30": "Last 30 Days",
+  "@rangeLast30": {
+    "description": "Progress date range."
+  },
+  "rangeLast90": "Last 90 Days",
+  "@rangeLast90": {
+    "description": "Progress date range."
+  },
+  "rangeLast6Months": "Last 6 Months",
+  "@rangeLast6Months": {
+    "description": "Progress date range."
+  },
+  "rangeLastYear": "Last Year",
+  "@rangeLastYear": {
+    "description": "Progress date range."
+  },
+  "rangeAll": "All Time",
+  "@rangeAll": {
+    "description": "Progress date range."
+  },
+  "rangeLast30Short": "30d",
+  "@rangeLast30Short": {
+    "description": "Date range chip, max 4 characters."
+  },
+  "rangeLast90Short": "90d",
+  "@rangeLast90Short": {
+    "description": "Date range chip, max 4 characters."
+  },
+  "rangeLast6MonthsShort": "6m",
+  "@rangeLast6MonthsShort": {
+    "description": "Date range chip, max 4 characters."
+  },
+  "rangeLastYearShort": "1y",
+  "@rangeLastYearShort": {
+    "description": "Date range chip, max 4 characters."
+  },
+  "rangeAllShort": "All",
+  "@rangeAllShort": {
+    "description": "Date range chip, max 4 characters (but 5 fits)."
+  },
+  "metricTopSet": "Top set",
+  "@metricTopSet": {
+    "description": "Chart metric."
+  },
+  "metricE1rm": "Est. 1RM",
+  "@metricE1rm": {
+    "description": "Chart metric."
+  },
+  "metricVolume": "Volume",
+  "@metricVolume": {
+    "description": "Chart metric."
+  },
+  "metricReps": "Reps",
+  "@metricReps": {
+    "description": "Chart metric."
+  },
+  "metricTopSetBody": "Heaviest weight lifted that session",
+  "@metricTopSetBody": {
+    "description": "Chart metric description."
+  },
+  "metricE1rmBody": "Epley estimate from the best set",
+  "@metricE1rmBody": {
+    "description": "Chart metric description."
+  },
+  "metricVolumeBody": "Weight x reps, warm-ups excluded",
+  "@metricVolumeBody": {
+    "description": "Chart metric description."
+  },
+  "metricRepsBody": "Total working reps that session",
+  "@metricRepsBody": {
+    "description": "Chart metric description."
+  },
+  "chartLine": "Line",
+  "@chartLine": {
+    "description": "Chart style."
+  },
+  "chartBars": "Bars",
+  "@chartBars": {
+    "description": "Chart style."
+  },
+  "bandStrength": "Strength",
+  "@bandStrength": {
+    "description": "Rep range band."
+  },
+  "bandHypertrophy": "Hypertrophy",
+  "@bandHypertrophy": {
+    "description": "Rep range band."
+  },
+  "bandEndurance": "Endurance",
+  "@bandEndurance": {
+    "description": "Rep range band."
+  },
+  "bandStrengthReps": "1–5 reps",
+  "@bandStrengthReps": {
+    "description": "Rep range band's reps."
+  },
+  "bandHypertrophyReps": "6–12 reps",
+  "@bandHypertrophyReps": {
+    "description": "Rep range band's reps."
+  },
+  "bandEnduranceReps": "13+ reps",
+  "@bandEnduranceReps": {
+    "description": "Rep range band's reps."
+  },
+  "measureWaist": "Waist",
+  "@measureWaist": {
+    "description": "Body measurement."
+  },
+  "measureChest": "Chest",
+  "@measureChest": {
+    "description": "Body measurement."
+  },
+  "measureHips": "Hips",
+  "@measureHips": {
+    "description": "Body measurement."
+  },
+  "measureNeck": "Neck",
+  "@measureNeck": {
+    "description": "Body measurement."
+  },
+  "measureLeftArm": "Left arm",
+  "@measureLeftArm": {
+    "description": "Body measurement."
+  },
+  "measureRightArm": "Right arm",
+  "@measureRightArm": {
+    "description": "Body measurement."
+  },
+  "measureLeftThigh": "Left thigh",
+  "@measureLeftThigh": {
+    "description": "Body measurement."
+  },
+  "measureRightThigh": "Right thigh",
+  "@measureRightThigh": {
+    "description": "Body measurement."
+  },
+  "measureCalves": "Calves",
+  "@measureCalves": {
+    "description": "Body measurement."
+  },
+  "measureBodyFat": "Body fat",
+  "@measureBodyFat": {
+    "description": "Body measurement (percentage)."
+  },
+  "homeBlockWorkout": "Start / resume workout",
+  "@homeBlockWorkout": {
+    "description": "Home section name (Customise home)."
+  },
+  "homeBlockWelcome": "Welcome card",
+  "@homeBlockWelcome": {
+    "description": "Home section name."
+  },
+  "homeBlockQuickActions": "Quick actions",
+  "@homeBlockQuickActions": {
+    "description": "Home section name."
+  },
+  "homeBlockHeatmap": "Consistency & achievements",
+  "@homeBlockHeatmap": {
+    "description": "Home section name."
+  },
+  "homeBlockRecent": "Recent workouts",
+  "@homeBlockRecent": {
+    "description": "Home section name."
+  },
+  "homeBlockWeightGoal": "Weight goal",
+  "@homeBlockWeightGoal": {
+    "description": "Home section name."
+  },
+  "progressTabAnalytics": "Analytics",
+  "@progressTabAnalytics": {
+    "description": "Progress tab."
+  },
+  "progressTabBodyWeight": "Body Weight",
+  "@progressTabBodyWeight": {
+    "description": "Progress tab."
+  },
+  "progressTabHistory": "History",
+  "@progressTabHistory": {
+    "description": "Progress tab."
+  },
+  "progressTapToChoose": "Tap to choose an exercise",
+  "@progressTapToChoose": {
+    "description": "Exercise selector."
+  },
+  "progressTrendDown": "{weight} decreasing",
+  "@progressTrendDown": {
+    "description": "Weight trend.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "progressTrendStable": "{weight} stable",
+  "@progressTrendStable": {
+    "description": "Weight trend.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "progressShowMore": "Show {count} more",
+  "@progressShowMore": {
+    "description": "Expands the recent entries list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressTabExercise": "Exercise",
+  "@progressTabExercise": {
+    "description": "Progress tab."
+  },
+  "progressDateRange": "Date range",
+  "@progressDateRange": {
+    "description": "Date range menu tooltip."
+  },
+  "progressRepMaxes": "Rep maxes",
+  "@progressRepMaxes": {
+    "description": "Card title."
+  },
+  "progressRepMaxesBody": "Heaviest weight for at least that many reps, all-time",
+  "@progressRepMaxesBody": {
+    "description": "Card subtitle."
+  },
+  "commonRepCount": "{count, plural, =1{1 rep} other{{count} reps}}",
+  "@commonRepCount": {
+    "description": "A number of reps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressNoExercises": "No exercises yet",
+  "@progressNoExercises": {
+    "description": "Exercise selector, empty library."
+  },
+  "progressSelectTitle": "Select an Exercise",
+  "@progressSelectTitle": {
+    "description": "Empty state title."
+  },
+  "progressSelectBody": "Choose an exercise from the dropdown above to view your progress",
+  "@progressSelectBody": {
+    "description": "Empty state."
+  },
+  "progressNoData": "No Progress Data",
+  "@progressNoData": {
+    "description": "Empty state title."
+  },
+  "progressNoDataBody": "Complete some workouts with this exercise to see your progress",
+  "@progressNoDataBody": {
+    "description": "Empty state."
+  },
+  "progressMaxWeight": "MAX WEIGHT",
+  "@progressMaxWeight": {
+    "description": "Stat label (all caps)."
+  },
+  "progressAllTime": "All-time: {weight}",
+  "@progressAllTime": {
+    "description": "All-time best weight.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "progressTotalVolume": "TOTAL VOLUME",
+  "@progressTotalVolume": {
+    "description": "Stat label (all caps)."
+  },
+  "progressRecentSessions": "Recent Sessions",
+  "@progressRecentSessions": {
+    "description": "Section title."
+  },
+  "progressWorkoutGone": "That workout is no longer available.",
+  "@progressWorkoutGone": {
+    "description": "Snackbar."
+  },
+  "progressNoMetricData": "No {metric} data for this exercise yet.",
+  "@progressNoMetricData": {
+    "description": "Empty chart; metric name in lower case.",
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
+  "progressNoWeight": "No Weight Data",
+  "@progressNoWeight": {
+    "description": "Empty state title."
+  },
+  "progressNoWeightBody": "Start logging your weight to track your progress",
+  "@progressNoWeightBody": {
+    "description": "Empty state."
+  },
+  "progressWeightTrend": "Weight Trend",
+  "@progressWeightTrend": {
+    "description": "Card title."
+  },
+  "progressTrendUp": "{weight} increasing",
+  "@progressTrendUp": {
+    "description": "Weight trend.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "progressWeightHistory": "Weight History",
+  "@progressWeightHistory": {
+    "description": "Card title."
+  },
+  "progressRecentEntries": "Recent Entries",
+  "@progressRecentEntries": {
+    "description": "Card title."
+  },
+  "progressGoalLine": "Goal",
+  "@progressGoalLine": {
+    "description": "Chart line for the target weight."
+  },
+  "progressMetric": "Metric",
+  "@progressMetric": {
+    "description": "Chart metric selector."
+  },
+  "achievementMilestone": "Milestone · ",
+  "@achievementMilestone": {
+    "description": "Achievement prefix (keep the trailing space)."
+  },
+  "heatmapWeekProgress": "{done} of {goal, plural, =1{1 workout} other{{goal} workouts}}",
+  "@heatmapWeekProgress": {
+    "description": "Weekly goal progress.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "heatmapGoalReached": "Goal reached — anything else is a bonus.",
+  "@heatmapGoalReached": {
+    "description": "Weekly goal met."
+  },
+  "heatmapResets": "Resets Monday · {days, plural, =1{1 day left} other{{days} days left}}",
+  "@heatmapResets": {
+    "description": "Weekly goal not met yet; days left, today included.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "achievementNewBest": "New best · ",
+  "@achievementNewBest": {
+    "description": "Achievement prefix (keep the trailing space)."
+  },
+  "achievementWorkouts": "{count} workouts",
+  "@achievementWorkouts": {
+    "description": "Milestone title (always 10 or more).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achievementWorkoutsDetail": "logged since you started",
+  "@achievementWorkoutsDetail": {
+    "description": "Milestone detail."
+  },
+  "relativeToday": "today",
+  "@relativeToday": {
+    "description": "Relative date, lower case."
+  },
+  "relativeYesterday": "yesterday",
+  "@relativeYesterday": {
+    "description": "Relative date, lower case."
+  },
+  "relativeDaysAgo": "{days}d ago",
+  "@relativeDaysAgo": {
+    "description": "Relative date, compact.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeWeeksAgo": "{weeks}w ago",
+  "@relativeWeeksAgo": {
+    "description": "Relative date, compact.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "detailRepeat": "Repeat workout",
+  "@detailRepeat": {
+    "description": "Tooltip."
+  },
+  "detailAlreadyActiveBody": "You already have a workout in progress. Finish or cancel it before starting a repeat of this workout.",
+  "@detailAlreadyActiveBody": {
+    "description": "Dialog body, unnamed workout."
+  },
+  "detailRepeatBody": "Start a new workout with the same exercises as this workout?",
+  "@detailRepeatBody": {
+    "description": "Dialog body, unnamed workout."
+  },
+  "detailTitle": "Workout Details",
+  "@detailTitle": {
+    "description": "Title of an unnamed workout's details."
+  },
+  "detailNothingToRepeat": "No exercises to repeat",
+  "@detailNothingToRepeat": {
+    "description": "Tooltip, disabled."
+  },
+  "detailNoExercises": "No exercises recorded",
+  "@detailNoExercises": {
+    "description": "Empty workout."
+  },
+  "detailDate": "Date",
+  "@detailDate": {
+    "description": "Stat label."
+  },
+  "detailSets": "Sets",
+  "@detailSets": {
+    "description": "Stat label."
+  },
+  "detailNotes": "Notes",
+  "@detailNotes": {
+    "description": "Section title."
+  },
+  "detailUnknownExercise": "Unknown Exercise (ID: {id})",
+  "@detailUnknownExercise": {
+    "description": "Missing exercise.",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "detailSaveSetError": "Could not save the set: {error}",
+  "@detailSaveSetError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dateTodayAt": "Today, {time}",
+  "@dateTodayAt": {
+    "description": "Date with time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dateYesterdayAt": "Yesterday, {time}",
+  "@dateYesterdayAt": {
+    "description": "Date with time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dateAt": "{date}, {time}",
+  "@dateAt": {
+    "description": "A date and a time.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "detailAlreadyActive": "Workout Already in Progress",
+  "@detailAlreadyActive": {
+    "description": "Dialog title."
+  },
+  "detailAlreadyActiveNamed": "You already have \"{name}\" in progress. Finish or cancel it before starting a repeat of this workout.",
+  "@detailAlreadyActiveNamed": {
+    "description": "Dialog body, named workout.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailGoToActive": "Go to Active Workout",
+  "@detailGoToActive": {
+    "description": "Button."
+  },
+  "detailRepeatTitle": "Repeat Workout",
+  "@detailRepeatTitle": {
+    "description": "Dialog title."
+  },
+  "detailRepeatNamed": "Start a new workout with the same exercises as \"{name}\"?",
+  "@detailRepeatNamed": {
+    "description": "Dialog body, named workout.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailRepeatNote": "Sets are not copied — you start from an empty log.",
+  "@detailRepeatNote": {
+    "description": "Dialog note."
+  },
+  "detailRepeatError": "Could not repeat workout: {error}",
+  "@detailRepeatError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDeletedExercise": "(deleted exercise)",
+  "@commonDeletedExercise": {
+    "description": "Name of an exercise that no longer exists."
+  },
+  "editSetTitle": "Edit set {number}",
+  "@editSetTitle": {
+    "description": "Dialog title.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "historyTitle": "Workout History",
+  "@historyTitle": {
+    "description": "Screen title."
+  },
+  "historyNone": "No Workouts Yet",
+  "@historyNone": {
+    "description": "Empty state."
+  },
+  "historyNoneBody": "Complete your first workout to see it here",
+  "@historyNoneBody": {
+    "description": "Empty state."
+  },
+  "historyVolumeTotal": "{weight} total",
+  "@historyVolumeTotal": {
+    "description": "Workout volume.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "heatmapTitle": "Training Consistency",
+  "@heatmapTitle": {
+    "description": "Screen title."
+  },
+  "heatmapLast12Months": "Last 12 months",
+  "@heatmapLast12Months": {
+    "description": "Section title."
+  },
+  "heatmapRecentAchievements": "Recent achievements",
+  "@heatmapRecentAchievements": {
+    "description": "Section title."
+  },
+  "heatmapNoAchievements": "Beat a previous best and it will show up here.",
+  "@heatmapNoAchievements": {
+    "description": "Empty state."
   }
 }

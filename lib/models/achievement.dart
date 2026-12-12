@@ -13,6 +13,7 @@ class Achievement {
     required this.date,
     this.weightKg,
     this.reps,
+    this.workouts,
   });
 
   final AchievementKind kind;
@@ -35,6 +36,11 @@ class Achievement {
 
   /// The record set's reps. Only set for personal records.
   final int? reps;
+
+  /// The workout total of a milestone. When set, the UI words the title and
+  /// detail itself, in the app's language; [title] and [detail] are the
+  /// English fallback.
+  final int? workouts;
 }
 
 enum AchievementKind {

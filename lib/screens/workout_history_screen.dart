@@ -7,6 +7,8 @@ import '../utils/weight_format.dart';
 import 'workout_detail_screen.dart';
 import '../utils/app_date.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
@@ -35,7 +37,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: const Text('Workout History'),
+        title: Text(AppLocalizations.of(context).historyTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -69,14 +71,14 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No Workouts Yet',
+                    AppLocalizations.of(context).historyNone,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: Theme.of(context).colorScheme.outline,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Complete your first workout to see it here',
+                    AppLocalizations.of(context).historyNoneBody,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.outline,
                     ),
@@ -111,7 +113,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         title: Text(
-          workout.name ?? 'Workout',
+          workout.name ?? AppLocalizations.of(context).commonWorkoutUnnamed,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -165,7 +167,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '${stats['exercises']} exercise${stats['exercises'] != 1 ? 's' : ''}',
+                  AppLocalizations.of(context).workoutExerciseCount(stats['exercises'] as int),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 
@@ -179,7 +181,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  '${stats['sets']} set${stats['sets'] != 1 ? 's' : ''}',
+                  AppLocalizations.of(context).workoutSetCount(stats['sets'] as int),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -197,7 +199,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${formatWeight(stats['volume'] as double, unit: weightUnit)} total',
+                    AppLocalizations.of(context).historyVolumeTotal(formatWeight(stats['volume'] as double, unit: weightUnit)),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w500,
@@ -214,8 +216,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
             IconButton(
               icon: const Icon(Icons.replay),
               tooltip: (stats['exercises'] as int) > 0
-                  ? 'Repeat workout'
-                  : 'No exercises to repeat',
+                  ? AppLocalizations.of(context).detailRepeat
+                  : AppLocalizations.of(context).detailNothingToRepeat,
               onPressed: (stats['exercises'] as int) > 0
                   ? () => repeatPastWorkout(context, workout)
                   : null,
@@ -260,21 +262,18 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final difference = daysBetween(date, DateTime.now());
 
     if (difference == 0) {
-      return 'Today ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateTodayAt(_formatTime(date));
     } else if (difference == 1) {
-      return 'Yesterday ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateYesterdayAt(_formatTime(date));
     } else if (difference < 7) {
-      final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return '${weekdays[date.weekday - 1]} ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateAt(L10nFormat.weekdayShort(date.weekday), _formatTime(date));
     } else {
-      return '${date.day}/${date.month}/${date.year} ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateAt(L10nFormat.date(date), _formatTime(date));
     }
   }
   
   String _formatTime(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
+    return L10nFormat.clock(date);
   }
 
   String _formatDuration(Duration duration) {
@@ -282,9 +281,9 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final minutes = duration.inMinutes % 60;
     
     if (hours > 0) {
-      return '${hours}h ${minutes}m';
+      return AppLocalizations.of(context).durationHoursMinutes(hours, minutes);
     } else {
-      return '${minutes}m';
+      return AppLocalizations.of(context).durationMinutes(minutes);
     }
   }
 }

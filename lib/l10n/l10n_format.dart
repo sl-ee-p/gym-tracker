@@ -30,6 +30,10 @@ class L10nFormat {
     _locale,
   ).format(d);
 
+  /// "12 Mar 2026" / "12 mar 2026".
+  static String dayMonthYear(DateTime d) =>
+      DateFormat('d MMM y', _locale).format(d);
+
   /// "Mar 12" / "12 mar".
   static String monthDay(DateTime d) => DateFormat.MMMd(_locale).format(d);
 

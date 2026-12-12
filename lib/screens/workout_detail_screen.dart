@@ -13,6 +13,8 @@ import '../widgets/exercise_sets_card.dart';
 import 'workout_screen.dart';
 import '../utils/app_date.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
 
 class WorkoutDetailScreen extends StatefulWidget {
   final WorkoutSession workout;
@@ -65,11 +67,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: Text(widget.workout.name ?? 'Workout Details'),
+        title: Text(widget.workout.name ?? AppLocalizations.of(context).detailTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.replay),
-            tooltip: _workoutSets.isEmpty ? 'No exercises to repeat' : 'Repeat workout',
+            tooltip: _workoutSets.isEmpty ? AppLocalizations.of(context).detailNothingToRepeat : AppLocalizations.of(context).detailRepeat,
             onPressed: _isLoading || _workoutSets.isEmpty
                 ? null
                 : () => repeatPastWorkout(context, widget.workout),
@@ -91,7 +93,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                   // Exercises
                   if (_workoutSets.isNotEmpty) ...[
                     Text(
-                      'Exercises',
+                      AppLocalizations.of(context).navExercises,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
@@ -109,7 +111,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'No exercises recorded',
+                            AppLocalizations.of(context).detailNoExercises,
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: Theme.of(context).colorScheme.outline,
                             ),
@@ -141,7 +143,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Date',
+                        AppLocalizations.of(context).detailDate,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -160,7 +162,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Duration',
+                          AppLocalizations.of(context).setsColumnDuration,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -183,14 +185,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               children: [
                 Expanded(
                   child: _buildStatItem(
-                    'Exercises',
+                    AppLocalizations.of(context).navExercises,
                     stats['exercises'].toString(),
                     Icons.fitness_center,
                   ),
                 ),
                 Expanded(
                   child: _buildStatItem(
-                    'Sets',
+                    AppLocalizations.of(context).detailSets,
                     stats['sets'].toString(),
                     Icons.repeat,
                   ),
@@ -198,7 +200,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 if (stats['volume'] > 0)
                   Expanded(
                     child: _buildStatItem(
-                      'Volume',
+                      AppLocalizations.of(context).metricVolume,
                       formatWeight(stats['volume'] as double, unit: weightUnit),
                       Icons.scale,
                     ),
@@ -212,7 +214,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               const Divider(),
               const SizedBox(height: 16),
               Text(
-                'Notes',
+                AppLocalizations.of(context).detailNotes,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -278,7 +280,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Unknown Exercise (ID: $exerciseId)',
+                  AppLocalizations.of(context).detailUnknownExercise(exerciseId),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: Theme.of(context).colorScheme.error,
                   ),
@@ -317,7 +319,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save the set: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).detailSaveSetError('$e'))),
       );
       return;
     }
@@ -354,20 +356,16 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final difference = daysBetween(date, DateTime.now());
 
     if (difference == 0) {
-      return 'Today, ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateTodayAt(_formatTime(date));
     } else if (difference == 1) {
-      return 'Yesterday, ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateYesterdayAt(_formatTime(date));
     } else {
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return '${date.day} ${months[date.month - 1]} ${date.year}, ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateAt(L10nFormat.dayMonthYear(date), _formatTime(date));
     }
   }
   
   String _formatTime(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
+    return L10nFormat.clock(date);
   }
 
   String _formatDuration(Duration duration) {
@@ -375,9 +373,9 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final minutes = duration.inMinutes % 60;
     
     if (hours > 0) {
-      return '${hours}h ${minutes}m';
+      return AppLocalizations.of(context).durationHoursMinutes(hours, minutes);
     } else {
-      return '${minutes}m';
+      return AppLocalizations.of(context).durationMinutes(minutes);
     }
   }
 }
@@ -400,16 +398,16 @@ Future<void> repeatPastWorkout(
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Workout Already in Progress'),
+        title: Text(AppLocalizations.of(context).detailAlreadyActive),
         content: Text(
-          'You already have "${activeWorkout.name ?? 'a workout'}" in '
-          'progress. Finish or cancel it before starting a repeat of this '
-          'workout.',
+          activeWorkout.name == null
+              ? AppLocalizations.of(context).detailAlreadyActiveBody
+              : AppLocalizations.of(context).detailAlreadyActiveNamed(activeWorkout.name!),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: Text(AppLocalizations.of(context).commonOk),
           ),
           TextButton(
             onPressed: () {
@@ -418,7 +416,7 @@ Future<void> repeatPastWorkout(
                 MaterialPageRoute(builder: (_) => const WorkoutScreen()),
               );
             },
-            child: const Text('Go to Active Workout'),
+            child: Text(AppLocalizations.of(context).detailGoToActive),
           ),
         ],
       ),
@@ -437,14 +435,15 @@ Future<void> repeatPastWorkout(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Repeat Workout'),
+      title: Text(AppLocalizations.of(context).detailRepeatTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Start a new workout with the same exercises as '
-            '"${sourceWorkout.name ?? 'this workout'}"?',
+            sourceWorkout.name == null
+                ? AppLocalizations.of(context).detailRepeatBody
+                : AppLocalizations.of(context).detailRepeatNamed(sourceWorkout.name!),
           ),
           if (exerciseNames.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -457,7 +456,7 @@ Future<void> repeatPastWorkout(
           ],
           const SizedBox(height: 12),
           Text(
-            'Sets are not copied — you start from an empty log.',
+            AppLocalizations.of(context).detailRepeatNote,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -467,11 +466,11 @@ Future<void> repeatPastWorkout(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Start Workout'),
+          child: Text(AppLocalizations.of(context).commonStartWorkout),
         ),
       ],
     ),
@@ -484,7 +483,7 @@ Future<void> repeatPastWorkout(
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not repeat workout: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).detailRepeatError('$e'))),
       );
     }
     return;
@@ -507,6 +506,7 @@ Future<List<String>> _exerciseNamesForWorkout(
   try {
     final workoutProvider = context.read<WorkoutProvider>();
     final exerciseProvider = context.read<ExerciseProvider>();
+    final deleted = AppLocalizations.of(context).commonDeletedExercise;
     final sets = await workoutProvider.getWorkoutSets(workoutId);
     // Same ordering duplicateWorkout uses: getWorkoutSets returns
     // "exerciseId, setNumber" order, which is not the order exercises were
@@ -519,8 +519,7 @@ Future<List<String>> _exerciseNamesForWorkout(
     return [
       for (final set in ordered)
         if (seen.add(set.exerciseId))
-          exerciseProvider.getExerciseById(set.exerciseId)?.name ??
-              '(deleted exercise)',
+          exerciseProvider.getExerciseById(set.exerciseId)?.name ?? deleted,
     ];
   } catch (e) {
     debugPrint('Could not list exercises for repeat confirmation: $e');

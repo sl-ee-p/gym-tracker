@@ -8,6 +8,7 @@ import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import '../widgets/rpe_picker_sheet.dart';
+import '../l10n/app_localizations.dart';
 
 /// Edits a logged set. Resolves to the edited copy, or null on cancel.
 ///
@@ -93,7 +94,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
     final showRpe = userProvider.rpeEnabled || widget.set.rpe != null;
 
     return AlertDialog(
-      title: Text('Edit set ${widget.set.setNumber}'),
+      title: Text(AppLocalizations.of(context).editSetTitle(widget.set.setNumber)),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -105,7 +106,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                 TextFormField(
                   controller: _weightController,
                   decoration: InputDecoration(
-                    labelText: 'Weight',
+                    labelText: AppLocalizations.of(context).setWeight,
                     suffixText: unit,
                     border: const OutlineInputBorder(),
                   ),
@@ -114,10 +115,10 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                   inputFormatters: const [DecimalWeightInputFormatter()],
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Required';
+                      return AppLocalizations.of(context).validationRequired;
                     }
                     final kg = parseWeightToKg(value, unit: unit);
-                    return kg == null || kg <= 0 ? 'Invalid' : null;
+                    return kg == null || kg <= 0 ? AppLocalizations.of(context).validationInvalid : null;
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -129,8 +130,8 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                     Expanded(
                       child: TextFormField(
                         controller: _repsController,
-                        decoration: const InputDecoration(
-                          labelText: 'Reps',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).setReps,
                           border: OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.number,
@@ -139,7 +140,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                         ],
                         validator: (value) {
                           final reps = int.tryParse(value ?? '');
-                          return reps == null || reps <= 0 ? 'Invalid' : null;
+                          return reps == null || reps <= 0 ? AppLocalizations.of(context).validationInvalid : null;
                         },
                       ),
                     ),
@@ -148,8 +149,8 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                       Expanded(
                         child: TextFormField(
                           controller: _partialRepsController,
-                          decoration: const InputDecoration(
-                            labelText: 'Partials',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context).setPartials,
                             border: OutlineInputBorder(),
                           ),
                           keyboardType: TextInputType.number,
@@ -169,8 +170,8 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                     Expanded(
                       child: TextFormField(
                         controller: _minutesController,
-                        decoration: const InputDecoration(
-                          labelText: 'Minutes',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).setMinutes,
                           border: OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.number,
@@ -183,8 +184,8 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                     Expanded(
                       child: TextFormField(
                         controller: _secondsController,
-                        decoration: const InputDecoration(
-                          labelText: 'Seconds',
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).setSeconds,
                           border: OutlineInputBorder(),
                         ),
                         keyboardType: TextInputType.number,
@@ -194,7 +195,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                         validator: (value) {
                           final seconds = int.tryParse(value ?? '');
                           return seconds != null && seconds >= 60
-                              ? 'Max 59'
+                              ? AppLocalizations.of(context).validationMax59
                               : null;
                         },
                       ),
@@ -205,8 +206,8 @@ class _EditSetDialogState extends State<_EditSetDialog> {
               ],
               TextFormField(
                 controller: _notesController,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).setNotesOptional,
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 2,
@@ -216,7 +217,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                 spacing: AppSpacing.sm,
                 children: [
                   FilterChip(
-                    label: const Text('Warm-up'),
+                    label: Text(AppLocalizations.of(context).setWarmup),
                     selected: _isWarmup,
                     onSelected: (value) => setState(() => _isWarmup = value),
                   ),
@@ -224,7 +225,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                     ActionChip(
                       avatar: const Icon(Icons.speed, size: 18),
                       label: Text(
-                          _rpe == null ? 'RPE' : 'RPE ${formatRpe(_rpe!)}'),
+                          _rpe == null ? AppLocalizations.of(context).setRpe : AppLocalizations.of(context).setRpeValue(formatRpe(_rpe!))),
                       onPressed: () async {
                         final choice =
                             await showRpePicker(context, current: _rpe);
@@ -242,11 +243,11 @@ class _EditSetDialogState extends State<_EditSetDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
         FilledButton(
           onPressed: () => _save(unit),
-          child: const Text('Save'),
+          child: Text(AppLocalizations.of(context).commonSave),
         ),
       ],
     );

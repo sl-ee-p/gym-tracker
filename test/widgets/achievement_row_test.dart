@@ -7,14 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/achievement.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/workout_heatmap_card.dart';
+import 'package:gym_app/l10n/app_localizations.dart';
 
 void main() {
   Future<String> renderedText(
     WidgetTester tester,
     Achievement achievement, {
     String weightUnit = 'kg',
+    Locale? locale,
   }) async {
     await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light(),
       home: Scaffold(
         body: AchievementRow(achievement: achievement, weightUnit: weightUnit),
@@ -67,5 +72,23 @@ void main() {
     );
     expect(text, contains('100 workouts'));
     expect(text, contains('logged since you started'));
+  });
+  testWidgets('a milestone with a count is worded in the app language',
+      (tester) async {
+    final text = await renderedText(
+      tester,
+      Achievement(
+        kind: AchievementKind.milestone,
+        title: '50 workouts',
+        detail: 'logged since you started',
+        date: DateTime.now(),
+        workouts: 50,
+      ),
+      locale: const Locale('it'),
+    );
+    expect(text, contains('Traguardo'));
+    expect(text, contains('50 allenamenti'));
+    expect(text, contains('registrati da quando hai iniziato'));
+    expect(text, isNot(contains('workouts')));
   });
 }

@@ -2115,4 +2115,419 @@ class AppLocalizationsEn extends AppLocalizations {
   String pickerSelectAtLeast(int count) {
     return 'Select at least $count';
   }
+
+  @override
+  String get rangeLast30 => 'Last 30 Days';
+
+  @override
+  String get rangeLast90 => 'Last 90 Days';
+
+  @override
+  String get rangeLast6Months => 'Last 6 Months';
+
+  @override
+  String get rangeLastYear => 'Last Year';
+
+  @override
+  String get rangeAll => 'All Time';
+
+  @override
+  String get rangeLast30Short => '30d';
+
+  @override
+  String get rangeLast90Short => '90d';
+
+  @override
+  String get rangeLast6MonthsShort => '6m';
+
+  @override
+  String get rangeLastYearShort => '1y';
+
+  @override
+  String get rangeAllShort => 'All';
+
+  @override
+  String get metricTopSet => 'Top set';
+
+  @override
+  String get metricE1rm => 'Est. 1RM';
+
+  @override
+  String get metricVolume => 'Volume';
+
+  @override
+  String get metricReps => 'Reps';
+
+  @override
+  String get metricTopSetBody => 'Heaviest weight lifted that session';
+
+  @override
+  String get metricE1rmBody => 'Epley estimate from the best set';
+
+  @override
+  String get metricVolumeBody => 'Weight x reps, warm-ups excluded';
+
+  @override
+  String get metricRepsBody => 'Total working reps that session';
+
+  @override
+  String get chartLine => 'Line';
+
+  @override
+  String get chartBars => 'Bars';
+
+  @override
+  String get bandStrength => 'Strength';
+
+  @override
+  String get bandHypertrophy => 'Hypertrophy';
+
+  @override
+  String get bandEndurance => 'Endurance';
+
+  @override
+  String get bandStrengthReps => '1–5 reps';
+
+  @override
+  String get bandHypertrophyReps => '6–12 reps';
+
+  @override
+  String get bandEnduranceReps => '13+ reps';
+
+  @override
+  String get measureWaist => 'Waist';
+
+  @override
+  String get measureChest => 'Chest';
+
+  @override
+  String get measureHips => 'Hips';
+
+  @override
+  String get measureNeck => 'Neck';
+
+  @override
+  String get measureLeftArm => 'Left arm';
+
+  @override
+  String get measureRightArm => 'Right arm';
+
+  @override
+  String get measureLeftThigh => 'Left thigh';
+
+  @override
+  String get measureRightThigh => 'Right thigh';
+
+  @override
+  String get measureCalves => 'Calves';
+
+  @override
+  String get measureBodyFat => 'Body fat';
+
+  @override
+  String get homeBlockWorkout => 'Start / resume workout';
+
+  @override
+  String get homeBlockWelcome => 'Welcome card';
+
+  @override
+  String get homeBlockQuickActions => 'Quick actions';
+
+  @override
+  String get homeBlockHeatmap => 'Consistency & achievements';
+
+  @override
+  String get homeBlockRecent => 'Recent workouts';
+
+  @override
+  String get homeBlockWeightGoal => 'Weight goal';
+
+  @override
+  String get progressTabAnalytics => 'Analytics';
+
+  @override
+  String get progressTabBodyWeight => 'Body Weight';
+
+  @override
+  String get progressTabHistory => 'History';
+
+  @override
+  String get progressTapToChoose => 'Tap to choose an exercise';
+
+  @override
+  String progressTrendDown(String weight) {
+    return '$weight decreasing';
+  }
+
+  @override
+  String progressTrendStable(String weight) {
+    return '$weight stable';
+  }
+
+  @override
+  String progressShowMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get progressTabExercise => 'Exercise';
+
+  @override
+  String get progressDateRange => 'Date range';
+
+  @override
+  String get progressRepMaxes => 'Rep maxes';
+
+  @override
+  String get progressRepMaxesBody =>
+      'Heaviest weight for at least that many reps, all-time';
+
+  @override
+  String commonRepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reps',
+      one: '1 rep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressNoExercises => 'No exercises yet';
+
+  @override
+  String get progressSelectTitle => 'Select an Exercise';
+
+  @override
+  String get progressSelectBody =>
+      'Choose an exercise from the dropdown above to view your progress';
+
+  @override
+  String get progressNoData => 'No Progress Data';
+
+  @override
+  String get progressNoDataBody =>
+      'Complete some workouts with this exercise to see your progress';
+
+  @override
+  String get progressMaxWeight => 'MAX WEIGHT';
+
+  @override
+  String progressAllTime(String weight) {
+    return 'All-time: $weight';
+  }
+
+  @override
+  String get progressTotalVolume => 'TOTAL VOLUME';
+
+  @override
+  String get progressRecentSessions => 'Recent Sessions';
+
+  @override
+  String get progressWorkoutGone => 'That workout is no longer available.';
+
+  @override
+  String progressNoMetricData(String metric) {
+    return 'No $metric data for this exercise yet.';
+  }
+
+  @override
+  String get progressNoWeight => 'No Weight Data';
+
+  @override
+  String get progressNoWeightBody =>
+      'Start logging your weight to track your progress';
+
+  @override
+  String get progressWeightTrend => 'Weight Trend';
+
+  @override
+  String progressTrendUp(String weight) {
+    return '$weight increasing';
+  }
+
+  @override
+  String get progressWeightHistory => 'Weight History';
+
+  @override
+  String get progressRecentEntries => 'Recent Entries';
+
+  @override
+  String get progressGoalLine => 'Goal';
+
+  @override
+  String get progressMetric => 'Metric';
+
+  @override
+  String get achievementMilestone => 'Milestone · ';
+
+  @override
+  String heatmapWeekProgress(int done, int goal) {
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$goal workouts',
+      one: '1 workout',
+    );
+    return '$done of $_temp0';
+  }
+
+  @override
+  String get heatmapGoalReached => 'Goal reached — anything else is a bonus.';
+
+  @override
+  String heatmapResets(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+    );
+    return 'Resets Monday · $_temp0';
+  }
+
+  @override
+  String get achievementNewBest => 'New best · ';
+
+  @override
+  String achievementWorkouts(int count) {
+    return '$count workouts';
+  }
+
+  @override
+  String get achievementWorkoutsDetail => 'logged since you started';
+
+  @override
+  String get relativeToday => 'today';
+
+  @override
+  String get relativeYesterday => 'yesterday';
+
+  @override
+  String relativeDaysAgo(int days) {
+    return '${days}d ago';
+  }
+
+  @override
+  String relativeWeeksAgo(int weeks) {
+    return '${weeks}w ago';
+  }
+
+  @override
+  String get detailRepeat => 'Repeat workout';
+
+  @override
+  String get detailAlreadyActiveBody =>
+      'You already have a workout in progress. Finish or cancel it before starting a repeat of this workout.';
+
+  @override
+  String get detailRepeatBody =>
+      'Start a new workout with the same exercises as this workout?';
+
+  @override
+  String get detailTitle => 'Workout Details';
+
+  @override
+  String get detailNothingToRepeat => 'No exercises to repeat';
+
+  @override
+  String get detailNoExercises => 'No exercises recorded';
+
+  @override
+  String get detailDate => 'Date';
+
+  @override
+  String get detailSets => 'Sets';
+
+  @override
+  String get detailNotes => 'Notes';
+
+  @override
+  String detailUnknownExercise(int id) {
+    return 'Unknown Exercise (ID: $id)';
+  }
+
+  @override
+  String detailSaveSetError(String error) {
+    return 'Could not save the set: $error';
+  }
+
+  @override
+  String dateTodayAt(String time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String dateYesterdayAt(String time) {
+    return 'Yesterday, $time';
+  }
+
+  @override
+  String dateAt(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String get detailAlreadyActive => 'Workout Already in Progress';
+
+  @override
+  String detailAlreadyActiveNamed(String name) {
+    return 'You already have \"$name\" in progress. Finish or cancel it before starting a repeat of this workout.';
+  }
+
+  @override
+  String get detailGoToActive => 'Go to Active Workout';
+
+  @override
+  String get detailRepeatTitle => 'Repeat Workout';
+
+  @override
+  String detailRepeatNamed(String name) {
+    return 'Start a new workout with the same exercises as \"$name\"?';
+  }
+
+  @override
+  String get detailRepeatNote =>
+      'Sets are not copied — you start from an empty log.';
+
+  @override
+  String detailRepeatError(String error) {
+    return 'Could not repeat workout: $error';
+  }
+
+  @override
+  String get commonDeletedExercise => '(deleted exercise)';
+
+  @override
+  String editSetTitle(int number) {
+    return 'Edit set $number';
+  }
+
+  @override
+  String get historyTitle => 'Workout History';
+
+  @override
+  String get historyNone => 'No Workouts Yet';
+
+  @override
+  String get historyNoneBody => 'Complete your first workout to see it here';
+
+  @override
+  String historyVolumeTotal(String weight) {
+    return '$weight total';
+  }
+
+  @override
+  String get heatmapTitle => 'Training Consistency';
+
+  @override
+  String get heatmapLast12Months => 'Last 12 months';
+
+  @override
+  String get heatmapRecentAchievements => 'Recent achievements';
+
+  @override
+  String get heatmapNoAchievements =>
+      'Beat a previous best and it will show up here.';
 }

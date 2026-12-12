@@ -7,6 +7,7 @@ import '../utils/app_spacing.dart';
 import '../widgets/workout_heatmap.dart';
 import '../widgets/workout_heatmap_card.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
 
 /// The full-year view of the same data the dashboard card shows.
 ///
@@ -34,7 +35,7 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
-      appBar: AppBar(title: const Text('Training Consistency')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).heatmapTitle)),
       body: Consumer2<ProgressProvider, UserProvider>(
         builder: (context, progressProvider, userProvider, child) {
           final achievements = progressProvider.achievements;
@@ -50,7 +51,7 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Text(
-                  'Last 12 months',
+                  AppLocalizations.of(context).heatmapLast12Months,
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -66,13 +67,13 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Text(
-                  'Recent achievements',
+                  AppLocalizations.of(context).heatmapRecentAchievements,
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (achievements.isEmpty)
                   Text(
-                    'Beat a previous best and it will show up here.',
+                    AppLocalizations.of(context).heatmapNoAchievements,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),

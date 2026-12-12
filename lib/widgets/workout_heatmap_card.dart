@@ -10,6 +10,9 @@ import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import 'workout_heatmap.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
+import '../l10n/app_locale.dart';
 
 /// The dashboard's training-consistency card: a weekly goal ring, the day
 /// grid, and recent achievements.
@@ -141,17 +144,17 @@ class WeeklyGoalSummary extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('This week', style: theme.textTheme.labelMedium),
+              Text(AppLocalizations.of(context).coachReviewTitle, style: theme.textTheme.labelMedium),
               const SizedBox(height: 2),
               Text(
-                '$completed of $safeGoal workout${safeGoal == 1 ? '' : 's'}',
+                AppLocalizations.of(context).heatmapWeekProgress(completed, safeGoal),
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 2),
               Text(
                 metGoal
-                    ? 'Goal reached — anything else is a bonus.'
-                    : 'Resets Monday · ${_daysLeftLabel()}',
+                    ? AppLocalizations.of(context).heatmapGoalReached
+                    : AppLocalizations.of(context).heatmapResets(_daysLeft()),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: metGoal ? success : theme.colorScheme.onSurfaceVariant,
                 ),
@@ -163,11 +166,10 @@ class WeeklyGoalSummary extends StatelessWidget {
     );
   }
 
-  String _daysLeftLabel() {
+  int _daysLeft() {
     final now = DateTime.now();
     // Including today: on a Sunday there is still one day left, not zero.
-    final daysLeft = 7 - (daysBetween(startOfWeek(now), now));
-    return '$daysLeft day${daysLeft == 1 ? '' : 's'} left';
+    return 7 - (daysBetween(startOfWeek(now), now));
   }
 }
 
@@ -192,7 +194,11 @@ class AchievementRow extends StatelessWidget {
     // Records arrive as raw kg + reps; converting and labelling them is a
     // display concern and belongs here. Unit goes with the weight, reps last:
     // "100 kg × 8".
-    final detail = isRecord ? _describeRecord() : achievement.detail;
+    final detail = isRecord
+        ? _describeRecord()
+        : achievement.workouts == null
+        ? achievement.detail
+        : AppLocalizations.of(context).achievementWorkoutsDetail;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -211,11 +217,11 @@ class AchievementRow extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
                 children: [
                   TextSpan(
-                    text: isRecord ? 'New best · ' : 'Milestone · ',
+                    text: isRecord ? AppLocalizations.of(context).achievementNewBest : AppLocalizations.of(context).achievementMilestone,
                     style: TextStyle(color: color, fontWeight: FontWeight.w600),
                   ),
                   TextSpan(
-                    text: achievement.title,
+                    text: achievement.workouts == null ? achievement.title : AppLocalizations.of(context).achievementWorkouts(achievement.workouts!),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   if (detail.isNotEmpty) TextSpan(text: '  $detail'),
@@ -245,10 +251,10 @@ class AchievementRow extends StatelessWidget {
 
   String _relativeDate(DateTime date) {
     final days = daysBetween(date, DateTime.now());
-    if (days <= 0) return 'today';
-    if (days == 1) return 'yesterday';
-    if (days < 7) return '${days}d ago';
-    if (days < 35) return '${(days / 7).floor()}w ago';
-    return '${date.day}/${date.month}/${date.year}';
+    if (days <= 0) return AppLocale.l10n.relativeToday;
+    if (days == 1) return AppLocale.l10n.relativeYesterday;
+    if (days < 7) return AppLocale.l10n.relativeDaysAgo(days);
+    if (days < 35) return AppLocale.l10n.relativeWeeksAgo((days / 7).floor());
+    return L10nFormat.date(date);
   }
 }

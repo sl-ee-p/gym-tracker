@@ -3199,6 +3199,696 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select at least {count}'**
   String pickerSelectAtLeast(int count);
+
+  /// Progress date range.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 Days'**
+  String get rangeLast30;
+
+  /// Progress date range.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 90 Days'**
+  String get rangeLast90;
+
+  /// Progress date range.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 Months'**
+  String get rangeLast6Months;
+
+  /// Progress date range.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Year'**
+  String get rangeLastYear;
+
+  /// Progress date range.
+  ///
+  /// In en, this message translates to:
+  /// **'All Time'**
+  String get rangeAll;
+
+  /// Date range chip, max 4 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'30d'**
+  String get rangeLast30Short;
+
+  /// Date range chip, max 4 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'90d'**
+  String get rangeLast90Short;
+
+  /// Date range chip, max 4 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'6m'**
+  String get rangeLast6MonthsShort;
+
+  /// Date range chip, max 4 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'1y'**
+  String get rangeLastYearShort;
+
+  /// Date range chip, max 4 characters (but 5 fits).
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get rangeAllShort;
+
+  /// Chart metric.
+  ///
+  /// In en, this message translates to:
+  /// **'Top set'**
+  String get metricTopSet;
+
+  /// Chart metric.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. 1RM'**
+  String get metricE1rm;
+
+  /// Chart metric.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get metricVolume;
+
+  /// Chart metric.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get metricReps;
+
+  /// Chart metric description.
+  ///
+  /// In en, this message translates to:
+  /// **'Heaviest weight lifted that session'**
+  String get metricTopSetBody;
+
+  /// Chart metric description.
+  ///
+  /// In en, this message translates to:
+  /// **'Epley estimate from the best set'**
+  String get metricE1rmBody;
+
+  /// Chart metric description.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight x reps, warm-ups excluded'**
+  String get metricVolumeBody;
+
+  /// Chart metric description.
+  ///
+  /// In en, this message translates to:
+  /// **'Total working reps that session'**
+  String get metricRepsBody;
+
+  /// Chart style.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get chartLine;
+
+  /// Chart style.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get chartBars;
+
+  /// Rep range band.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get bandStrength;
+
+  /// Rep range band.
+  ///
+  /// In en, this message translates to:
+  /// **'Hypertrophy'**
+  String get bandHypertrophy;
+
+  /// Rep range band.
+  ///
+  /// In en, this message translates to:
+  /// **'Endurance'**
+  String get bandEndurance;
+
+  /// Rep range band's reps.
+  ///
+  /// In en, this message translates to:
+  /// **'1–5 reps'**
+  String get bandStrengthReps;
+
+  /// Rep range band's reps.
+  ///
+  /// In en, this message translates to:
+  /// **'6–12 reps'**
+  String get bandHypertrophyReps;
+
+  /// Rep range band's reps.
+  ///
+  /// In en, this message translates to:
+  /// **'13+ reps'**
+  String get bandEnduranceReps;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get measureWaist;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get measureChest;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips'**
+  String get measureHips;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get measureNeck;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Left arm'**
+  String get measureLeftArm;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Right arm'**
+  String get measureRightArm;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Left thigh'**
+  String get measureLeftThigh;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Right thigh'**
+  String get measureRightThigh;
+
+  /// Body measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Calves'**
+  String get measureCalves;
+
+  /// Body measurement (percentage).
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get measureBodyFat;
+
+  /// Home section name (Customise home).
+  ///
+  /// In en, this message translates to:
+  /// **'Start / resume workout'**
+  String get homeBlockWorkout;
+
+  /// Home section name.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome card'**
+  String get homeBlockWelcome;
+
+  /// Home section name.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get homeBlockQuickActions;
+
+  /// Home section name.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency & achievements'**
+  String get homeBlockHeatmap;
+
+  /// Home section name.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent workouts'**
+  String get homeBlockRecent;
+
+  /// Home section name.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight goal'**
+  String get homeBlockWeightGoal;
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get progressTabAnalytics;
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Body Weight'**
+  String get progressTabBodyWeight;
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get progressTabHistory;
+
+  /// Exercise selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to choose an exercise'**
+  String get progressTapToChoose;
+
+  /// Weight trend.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} decreasing'**
+  String progressTrendDown(String weight);
+
+  /// Weight trend.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} stable'**
+  String progressTrendStable(String weight);
+
+  /// Expands the recent entries list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String progressShowMore(int count);
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get progressTabExercise;
+
+  /// Date range menu tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get progressDateRange;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep maxes'**
+  String get progressRepMaxes;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heaviest weight for at least that many reps, all-time'**
+  String get progressRepMaxesBody;
+
+  /// A number of reps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rep} other{{count} reps}}'**
+  String commonRepCount(int count);
+
+  /// Exercise selector, empty library.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises yet'**
+  String get progressNoExercises;
+
+  /// Empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an Exercise'**
+  String get progressSelectTitle;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an exercise from the dropdown above to view your progress'**
+  String get progressSelectBody;
+
+  /// Empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'No Progress Data'**
+  String get progressNoData;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete some workouts with this exercise to see your progress'**
+  String get progressNoDataBody;
+
+  /// Stat label (all caps).
+  ///
+  /// In en, this message translates to:
+  /// **'MAX WEIGHT'**
+  String get progressMaxWeight;
+
+  /// All-time best weight.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time: {weight}'**
+  String progressAllTime(String weight);
+
+  /// Stat label (all caps).
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL VOLUME'**
+  String get progressTotalVolume;
+
+  /// Section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Sessions'**
+  String get progressRecentSessions;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'That workout is no longer available.'**
+  String get progressWorkoutGone;
+
+  /// Empty chart; metric name in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'No {metric} data for this exercise yet.'**
+  String progressNoMetricData(String metric);
+
+  /// Empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'No Weight Data'**
+  String get progressNoWeight;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Start logging your weight to track your progress'**
+  String get progressNoWeightBody;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight Trend'**
+  String get progressWeightTrend;
+
+  /// Weight trend.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} increasing'**
+  String progressTrendUp(String weight);
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight History'**
+  String get progressWeightHistory;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Entries'**
+  String get progressRecentEntries;
+
+  /// Chart line for the target weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get progressGoalLine;
+
+  /// Chart metric selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric'**
+  String get progressMetric;
+
+  /// Achievement prefix (keep the trailing space).
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone · '**
+  String get achievementMilestone;
+
+  /// Weekly goal progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {goal, plural, =1{1 workout} other{{goal} workouts}}'**
+  String heatmapWeekProgress(int done, int goal);
+
+  /// Weekly goal met.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached — anything else is a bonus.'**
+  String get heatmapGoalReached;
+
+  /// Weekly goal not met yet; days left, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets Monday · {days, plural, =1{1 day left} other{{days} days left}}'**
+  String heatmapResets(int days);
+
+  /// Achievement prefix (keep the trailing space).
+  ///
+  /// In en, this message translates to:
+  /// **'New best · '**
+  String get achievementNewBest;
+
+  /// Milestone title (always 10 or more).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} workouts'**
+  String achievementWorkouts(int count);
+
+  /// Milestone detail.
+  ///
+  /// In en, this message translates to:
+  /// **'logged since you started'**
+  String get achievementWorkoutsDetail;
+
+  /// Relative date, lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get relativeToday;
+
+  /// Relative date, lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get relativeYesterday;
+
+  /// Relative date, compact.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d ago'**
+  String relativeDaysAgo(int days);
+
+  /// Relative date, compact.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks}w ago'**
+  String relativeWeeksAgo(int weeks);
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat workout'**
+  String get detailRepeat;
+
+  /// Dialog body, unnamed workout.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a workout in progress. Finish or cancel it before starting a repeat of this workout.'**
+  String get detailAlreadyActiveBody;
+
+  /// Dialog body, unnamed workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new workout with the same exercises as this workout?'**
+  String get detailRepeatBody;
+
+  /// Title of an unnamed workout's details.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout Details'**
+  String get detailTitle;
+
+  /// Tooltip, disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises to repeat'**
+  String get detailNothingToRepeat;
+
+  /// Empty workout.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises recorded'**
+  String get detailNoExercises;
+
+  /// Stat label.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get detailDate;
+
+  /// Stat label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get detailSets;
+
+  /// Section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get detailNotes;
+
+  /// Missing exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Exercise (ID: {id})'**
+  String detailUnknownExercise(int id);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the set: {error}'**
+  String detailSaveSetError(String error);
+
+  /// Date with time.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String dateTodayAt(String time);
+
+  /// Date with time.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {time}'**
+  String dateYesterdayAt(String time);
+
+  /// A date and a time.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String dateAt(String date, String time);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout Already in Progress'**
+  String get detailAlreadyActive;
+
+  /// Dialog body, named workout.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have \"{name}\" in progress. Finish or cancel it before starting a repeat of this workout.'**
+  String detailAlreadyActiveNamed(String name);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Active Workout'**
+  String get detailGoToActive;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat Workout'**
+  String get detailRepeatTitle;
+
+  /// Dialog body, named workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new workout with the same exercises as \"{name}\"?'**
+  String detailRepeatNamed(String name);
+
+  /// Dialog note.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets are not copied — you start from an empty log.'**
+  String get detailRepeatNote;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not repeat workout: {error}'**
+  String detailRepeatError(String error);
+
+  /// Name of an exercise that no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'(deleted exercise)'**
+  String get commonDeletedExercise;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit set {number}'**
+  String editSetTitle(int number);
+
+  /// Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout History'**
+  String get historyTitle;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No Workouts Yet'**
+  String get historyNone;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your first workout to see it here'**
+  String get historyNoneBody;
+
+  /// Workout volume.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} total'**
+  String historyVolumeTotal(String weight);
+
+  /// Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Training Consistency'**
+  String get heatmapTitle;
+
+  /// Section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get heatmapLast12Months;
+
+  /// Section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent achievements'**
+  String get heatmapRecentAchievements;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat a previous best and it will show up here.'**
+  String get heatmapNoAchievements;
 }
 
 class _AppLocalizationsDelegate

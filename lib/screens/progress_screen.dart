@@ -22,6 +22,9 @@ import '../widgets/weight_goal_card.dart';
 import 'analytics_tab.dart';
 import 'workout_detail_screen.dart';
 import 'workout_history_screen.dart';
+import '../l10n/l10n_format.dart';
+import '../l10n/enum_labels.dart';
+import '../l10n/app_locale.dart';
 
 /// Shown when a progress query throws, instead of the friendly "no data yet"
 /// empty state — those look identical to the user but mean opposite things,
@@ -52,7 +55,7 @@ class _ChartLoadError extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(AppLocalizations.of(context).commonRetry),
             ),
           ],
         ),
@@ -204,7 +207,7 @@ class _RecentEntriesListState extends State<_RecentEntriesList> {
                     _visibleCount = visibleCount + _RecentEntriesList.batchSize;
                   });
                 },
-                child: Text('Show ${math.min(_RecentEntriesList.batchSize, remaining)} more'),
+                child: Text(AppLocalizations.of(context).progressShowMore(math.min(_RecentEntriesList.batchSize, remaining))),
               ),
             ),
           ),
@@ -301,12 +304,12 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Progress'),
+              Text(AppLocalizations.of(context).navProgress),
               const SizedBox(width: AppSpacing.sm),
               // The active range has to be visible on the screen itself: a
               // filter you can't see is indistinguishable from missing data.
               Chip(
-                label: Text(_selectedRange.shortLabel),
+                label: Text(_selectedRange.localizedShortLabel(AppLocalizations.of(context))),
                 labelStyle: Theme.of(context).textTheme.labelSmall,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -320,21 +323,21 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
             // labels to the point of truncation on a narrow phone.
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            tabs: const [
-              Tab(text: 'Exercise'),
-              Tab(text: 'Analytics'),
-              Tab(text: 'Body Weight'),
-              Tab(text: 'History'),
+            tabs: [
+              Tab(text: AppLocalizations.of(context).progressTabExercise),
+              Tab(text: AppLocalizations.of(context).progressTabAnalytics),
+              Tab(text: AppLocalizations.of(context).progressTabBodyWeight),
+              Tab(text: AppLocalizations.of(context).progressTabHistory),
             ],
           ),
           actions: [
             AppOverflowMenu(
               icon: Icons.date_range,
-              tooltip: 'Date range',
+              tooltip: AppLocalizations.of(context).progressDateRange,
               items: [
                 for (final range in ProgressDateRange.values)
                   AppMenuItem(
-                    label: range.label,
+                    label: range.localizedLabel(AppLocalizations.of(context)),
                     icon: range.icon,
                     isSelected: range == _selectedRange,
                     onSelected: () => _applyDateRange(range),
@@ -377,8 +380,8 @@ class _RepMaxCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Rep maxes', style: theme.textTheme.titleMedium),
-            Text('Heaviest weight for at least that many reps, all-time',
+            Text(AppLocalizations.of(context).progressRepMaxes, style: theme.textTheme.titleMedium),
+            Text(AppLocalizations.of(context).progressRepMaxesBody,
                 style: muted),
             const SizedBox(height: 8),
             for (final repMax in repMaxes)
@@ -389,7 +392,7 @@ class _RepMaxCard extends StatelessWidget {
                     SizedBox(
                       width: 72,
                       child: Text(
-                        '${repMax.reps} rep${repMax.reps == 1 ? '' : 's'}',
+                        AppLocalizations.of(context).commonRepCount(repMax.reps),
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
@@ -402,7 +405,7 @@ class _RepMaxCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${repMax.date.day}/${repMax.date.month}/${repMax.date.year}',
+                      L10nFormat.date(repMax.date),
                       style: muted,
                     ),
                   ],
@@ -570,8 +573,8 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                 borderRadius: BorderRadius.circular(4),
                 onTap: exerciseProvider.exercises.isEmpty ? null : _pickExercise,
                 child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Select Exercise',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).pickerSelectExercise,
                     prefixIcon: Icon(Icons.fitness_center),
                     suffixIcon: Icon(Icons.arrow_drop_down),
                     border: OutlineInputBorder(),
@@ -579,8 +582,8 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                   child: Text(
                     selectedExercise?.name ??
                         (exerciseProvider.exercises.isEmpty
-                            ? 'No exercises yet'
-                            : 'Tap to choose an exercise'),
+                            ? AppLocalizations.of(context).progressNoExercises
+                            : AppLocalizations.of(context).progressTapToChoose),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -605,12 +608,12 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Select an Exercise',
+                        AppLocalizations.of(context).progressSelectTitle,
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Choose an exercise from the dropdown above to view your progress',
+                        AppLocalizations.of(context).progressSelectBody,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -647,12 +650,12 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'No Progress Data',
+                        AppLocalizations.of(context).progressNoData,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Complete some workouts with this exercise to see your progress',
+                        AppLocalizations.of(context).progressNoDataBody,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -696,7 +699,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          'MAX WEIGHT',
+                                          AppLocalizations.of(context).progressMaxWeight,
                                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                                 letterSpacing: 0.5,
                                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -714,7 +717,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                                     if (showAllTimeCaption) ...[
                                       const SizedBox(height: 2),
                                       Text(
-                                        'All-time: ${formatWeight(allTimeMaxWeight, unit: weightUnit)}',
+                                        AppLocalizations.of(context).progressAllTime(formatWeight(allTimeMaxWeight, unit: weightUnit)),
                                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             ),
@@ -742,7 +745,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
-                                        'TOTAL VOLUME',
+                                        AppLocalizations.of(context).progressTotalVolume,
                                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                               letterSpacing: 0.5,
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -786,11 +789,11 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _metric.label,
+                              _metric.localizedLabel(AppLocalizations.of(context)),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             Text(
-                              _metric.description,
+                              _metric.localizedDescription(AppLocalizations.of(context)),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -829,7 +832,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Recent Sessions',
+                              AppLocalizations.of(context).progressRecentSessions,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 12),
@@ -846,7 +849,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(_formatDate(date)),
-                                  subtitle: Text('$totalSets sets'),
+                                  subtitle: Text(AppLocalizations.of(context).workoutSetCount(totalSets)),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -877,9 +880,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
-  }
+  String _formatDate(DateTime date) => L10nFormat.date(date);
 
   /// The bar rendering of the same series.
   ///
@@ -1013,7 +1014,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
   /// Formats a metric value for a tooltip, with a unit only where one applies.
   String _formatMetric(double value) => _metric.isWeight
       ? formatWeight(value, unit: weightUnit)
-      : '${value.round()} reps';
+      : AppLocale.l10n.commonRepCount(value.round());
 
   /// Opens the workout behind a Recent Sessions row.
   ///
@@ -1029,7 +1030,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
 
     if (workout == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('That workout is no longer available.')),
+        SnackBar(content: Text(AppLocalizations.of(context).progressWorkoutGone)),
       );
       return;
     }
@@ -1066,7 +1067,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
     if (points.isEmpty) {
       return Center(
         child: Text(
-          'No ${_metric.label.toLowerCase()} data for this exercise yet.',
+          AppLocalizations.of(context).progressNoMetricData(_metric.localizedLabel(AppLocalizations.of(context)).toLowerCase()),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1299,12 +1300,12 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'No Weight Data',
+                  AppLocalizations.of(context).progressNoWeight,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Start logging your weight to track your progress',
+                  AppLocalizations.of(context).progressNoWeightBody,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1334,7 +1335,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Weight Trend',
+                          AppLocalizations.of(context).progressWeightTrend,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
@@ -1354,7 +1355,11 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '${formatWeight((trend['change'] as double).abs(), unit: weightUnit)} ${trend['trend']}',
+                              switch (trend['trend']) {
+                                'increasing' => AppLocalizations.of(context).progressTrendUp(formatWeight((trend['change'] as double).abs(), unit: weightUnit)),
+                                'decreasing' => AppLocalizations.of(context).progressTrendDown(formatWeight((trend['change'] as double).abs(), unit: weightUnit)),
+                                _ => AppLocalizations.of(context).progressTrendStable(formatWeight((trend['change'] as double).abs(), unit: weightUnit)),
+                              },
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ],
@@ -1374,7 +1379,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Weight History',
+                        AppLocalizations.of(context).progressWeightHistory,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
@@ -1397,7 +1402,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Recent Entries',
+                        AppLocalizations.of(context).progressRecentEntries,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),
@@ -1429,9 +1434,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
-  }
+  String _formatDate(DateTime date) => L10nFormat.date(date);
 
   Widget _buildWeightChart(
     BuildContext context,
@@ -1477,7 +1480,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
                       show: true,
                       alignment: Alignment.topRight,
                       style: Theme.of(context).textTheme.labelSmall,
-                      labelResolver: (_) => 'Goal',
+                      labelResolver: (_) => AppLocalizations.of(context).progressGoalLine,
                     ),
                   ),
                 ],
@@ -1495,7 +1498,7 @@ class _WeightProgressTabState extends State<_WeightProgressTab> {
             final weight = (weightData[index]['weight'] as num).toDouble();
             final note = weightData[index]['notes'] as String?;
             return _TooltipContent(
-              header: '${date.day}/${date.month}/${date.year}',
+              header: L10nFormat.date(date),
               value: formatWeight(weight, unit: weightUnit),
               note: note,
             );
@@ -1611,14 +1614,14 @@ class _ChartControls extends StatelessWidget {
           child: DropdownButtonFormField<ExerciseMetric>(
             value: metric,
             isDense: true,
-            decoration: const InputDecoration(
-              labelText: 'Metric',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).progressMetric,
               isDense: true,
               border: OutlineInputBorder(),
             ),
             items: [
               for (final option in ExerciseMetric.values)
-                DropdownMenuItem(value: option, child: Text(option.label)),
+                DropdownMenuItem(value: option, child: Text(option.localizedLabel(AppLocalizations.of(context)))),
             ],
             onChanged: (value) {
               if (value != null) onMetricChanged(value);
@@ -1628,16 +1631,16 @@ class _ChartControls extends StatelessWidget {
         const SizedBox(width: AppSpacing.md),
         SegmentedButton<ChartStyle>(
           showSelectedIcon: false,
-          segments: const [
+          segments: [
             ButtonSegment(
               value: ChartStyle.line,
-              icon: Icon(Icons.show_chart, size: 18),
-              tooltip: 'Line',
+              icon: const Icon(Icons.show_chart, size: 18),
+              tooltip: ChartStyle.line.localizedLabel(AppLocalizations.of(context)),
             ),
             ButtonSegment(
               value: ChartStyle.bar,
-              icon: Icon(Icons.bar_chart, size: 18),
-              tooltip: 'Bars',
+              icon: const Icon(Icons.bar_chart, size: 18),
+              tooltip: ChartStyle.bar.localizedLabel(AppLocalizations.of(context)),
             ),
           ],
           selected: {style},

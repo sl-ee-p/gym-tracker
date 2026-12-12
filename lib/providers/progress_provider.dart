@@ -7,6 +7,7 @@ import '../services/workout_repository.dart';
 import '../services/weight_repository.dart';
 import '../utils/app_date.dart';
 import '../utils/personal_records.dart';
+import '../l10n/app_locale.dart';
 
 class ProgressProvider extends ChangeNotifier {
   final WorkoutRepository _workoutRepository = WorkoutRepository();
@@ -300,7 +301,7 @@ class ProgressProvider extends ChangeNotifier {
         for (final row in records)
           Achievement(
             kind: AchievementKind.personalRecord,
-            title: (row['exerciseName'] as String?) ?? '(deleted exercise)',
+            title: (row['exerciseName'] as String?) ?? AppLocale.l10n.commonDeletedExercise,
             date: DateTime.parse(row['timestamp'] as String),
             weightKg: (row['weight'] as num?)?.toDouble(),
             reps: (row['reps'] as num?)?.toInt(),
@@ -335,6 +336,7 @@ class ProgressProvider extends ChangeNotifier {
       title: '$latest workouts',
       detail: 'logged since you started',
       date: date,
+      workouts: latest,
     );
   }
 
