@@ -3889,6 +3889,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Beat a previous best and it will show up here.'**
   String get heatmapNoAchievements;
+
+  /// Delta tile.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% vs last week'**
+  String analyticsVsLastWeek(int percent);
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a few workouts and a trend will appear here.'**
+  String get analyticsTrendEmpty;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By calendar month'**
+  String get analyticsByMonth;
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a full week of training to see your adherence here.'**
+  String get analyticsConsistencyEmpty;
+
+  /// Weeks on target.
+  ///
+  /// In en, this message translates to:
+  /// **'{met} of {weeks} weeks · {percent}%'**
+  String analyticsWeeksMet(int met, int weeks, int percent);
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'Log some weighted sets and this fills in.'**
+  String get analyticsWeightedEmpty;
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag exercises with muscle groups to see this.'**
+  String get analyticsBalanceEmpty;
+
+  /// Balance summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Under-trained: {groups}'**
+  String analyticsUnderTrained(String groups);
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'Log some sets and this fills in.'**
+  String get analyticsFocusEmpty;
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'No weighted sets in this range yet.'**
+  String get analyticsVolumeSplitEmpty;
+
+  /// Empty card.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat a previous best and it will be listed here.'**
+  String get analyticsRecordsEmpty;
+
+  /// Error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your analytics.'**
+  String get analyticsLoadError;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'This week vs last'**
+  String get analyticsWeekVsLast;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday to Sunday'**
+  String get analyticsMondayToSunday;
+
+  /// Stat label.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get analyticsWorkouts;
+
+  /// Delta tile, nothing to compare.
+  ///
+  /// In en, this message translates to:
+  /// **'no data last week'**
+  String get analyticsNoDataLastWeek;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Training trend'**
+  String get analyticsTrend;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By week'**
+  String get analyticsByWeek;
+
+  /// Granularity.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get analyticsWeek;
+
+  /// Granularity.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get analyticsMonth;
+
+  /// A number of workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 workout} other{{count} workouts}}'**
+  String analyticsWorkoutCount(int count);
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency vs. goal'**
+  String get analyticsConsistency;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed workouts per week against a goal of {goal}'**
+  String analyticsConsistencyBody(int goal);
+
+  /// Empty value.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get analyticsNoData;
+
+  /// Bar tooltip: workouts of the weekly goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {goal}'**
+  String analyticsOfGoal(int done, int goal);
+
+  /// Streak chip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week on target} other{{count} weeks on target}}'**
+  String analyticsStreak(int count);
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume by muscle group'**
+  String get analyticsVolumeByGroup;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A set counts toward every muscle it trains, so the segments add up to more than the session total.'**
+  String get analyticsVolumeByGroupBody;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle group balance'**
+  String get analyticsBalance;
+
+  /// Balance summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks balanced across your trained muscle groups.'**
+  String get analyticsBalanced;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets per group against the average, over the selected range'**
+  String get analyticsBalanceBody;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Training focus'**
+  String get analyticsFocus;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets by rep range, over the selected range'**
+  String get analyticsFocusBody;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Where your volume goes'**
+  String get analyticsVolumeSplit;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By exercise category, over the selected range'**
+  String get analyticsVolumeSplitBody;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal records'**
+  String get analyticsRecords;
+
+  /// Records card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} logged'**
+  String analyticsRecordsCount(int count);
+
+  /// Collapse a list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get analyticsShowLess;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading measurements: {error}'**
+  String measureLoadError(String error);
+
+  /// Button and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Log measurements'**
+  String get measureLog;
+
+  /// Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lengths follow your weight unit: cm with kg, inches with lbs.'**
+  String get measureUnitsHint;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Measurement saved} other{{count} measurements saved}}'**
+  String measureSaved(int count);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Error saving measurements: {error}'**
+  String measureSaveError(String error);
+
+  /// Change since the previous entry.
+  ///
+  /// In en, this message translates to:
+  /// **'no change'**
+  String get measureNoChange;
+
+  /// Measurement row, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries yet'**
+  String get measureNoEntries;
+
+  /// Dialog hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in any you measured'**
+  String get measureFillIn;
+
+  /// Empty history.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries yet. Use \"Log measurements\" to add one.'**
+  String get measureNoEntriesBody;
+
+  /// Overflow tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry options'**
+  String get measureEntryOptions;
+
+  /// Dialog title; measurement name in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {type}'**
+  String measureEditTitle(String type);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid value'**
+  String get measureInvalid;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Error updating entry: {error}'**
+  String measureUpdateError(String error);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entry'**
+  String get measureDeleteTitle;
+
+  /// Dialog body; measurement name in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the {type} entry from {date}?'**
+  String measureDeleteBody(String type, String date);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Error deleting entry: {error}'**
+  String measureDeleteError(String error);
+
+  /// Body tracking tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get weightTabWeight;
+
+  /// Body tracking tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get weightTabMeasurements;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this weight entry?'**
+  String get weightDeleteBody;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading weight entries: {error}'**
+  String weightLoadError(String error);
+
+  /// Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Body Tracking'**
+  String get weightTitle;
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Your Weight'**
+  String get weightLogTitle;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No Weight Entries'**
+  String get weightNone;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first weight entry above'**
+  String get weightNoneBody;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a weight value'**
+  String get weightRequired;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid weight'**
+  String get weightInvalid;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight entry added successfully'**
+  String get weightAdded;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Error adding weight entry: {error}'**
+  String weightAddError(String error);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Weight Entry'**
+  String get weightEditTitle;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight entry updated'**
+  String get weightUpdated;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Weight Entry'**
+  String get weightDeleteTitle;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight entry deleted'**
+  String get weightDeleted;
+
+  /// Card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a target to track progress towards it'**
+  String get goalNoneBody;
+
+  /// Weight left to the goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} to lose'**
+  String goalToLose(String weight);
+
+  /// Weight left to the goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} to gain'**
+  String goalToGain(String weight);
+
+  /// Card title.
+  ///
+  /// In en, this message translates to:
+  /// **'No weight goal'**
+  String get goalNone;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a target'**
+  String get goalSet;
+
+  /// Status.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached'**
+  String get goalReached;
+
+  /// Status.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a weight to see progress'**
+  String get goalLogWeight;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get targetLabel;
+
+  /// Field helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress is measured from your current weight'**
+  String get targetHelp;
 }
 
 class _AppLocalizationsDelegate

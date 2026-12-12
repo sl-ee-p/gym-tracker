@@ -7,6 +7,7 @@ import '../providers/user_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
+import '../l10n/app_localizations.dart';
 
 /// Progress towards the body-weight goal: a bar from the starting weight to
 /// the target, with the distance left. Used on the Body Weight tab and as a
@@ -35,11 +36,11 @@ class WeightGoalCard extends StatelessWidget {
       return Card(
         child: ListTile(
           leading: const Icon(Icons.flag_outlined),
-          title: const Text('No weight goal'),
-          subtitle: const Text('Set a target to track progress towards it'),
+          title: Text(AppLocalizations.of(context).goalNone),
+          subtitle: Text(AppLocalizations.of(context).goalNoneBody),
           trailing: TextButton(
             onPressed: () => showTargetWeightDialog(context),
-            child: const Text('Set a target'),
+            child: Text(AppLocalizations.of(context).goalSet),
           ),
         ),
       );
@@ -47,13 +48,13 @@ class WeightGoalCard extends StatelessWidget {
 
     final start = userProvider.userProfile?.targetWeightStart;
     final current = userProvider.currentWeight;
-    final verb =
-        progress.direction == WeightGoalDirection.lose ? 'to lose' : 'to gain';
     final status = progress.reached
-        ? 'Goal reached'
+        ? AppLocalizations.of(context).goalReached
         : (progress.remainingKg == null
-            ? 'Log a weight to see progress'
-            : '${formatWeight(progress.remainingKg!, unit: unit)} $verb');
+            ? AppLocalizations.of(context).goalLogWeight
+            : progress.direction == WeightGoalDirection.lose
+            ? AppLocalizations.of(context).goalToLose(formatWeight(progress.remainingKg!, unit: unit))
+            : AppLocalizations.of(context).goalToGain(formatWeight(progress.remainingKg!, unit: unit)));
 
     return Card(
       child: InkWell(
@@ -74,7 +75,7 @@ class WeightGoalCard extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text('Weight goal',
+                    child: Text(AppLocalizations.of(context).homeBlockWeightGoal,
                         style: theme.textTheme.titleMedium),
                   ),
                   Text(

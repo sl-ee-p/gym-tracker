@@ -10,6 +10,9 @@ import '../utils/length_format.dart';
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/chart_axis.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
+import '../l10n/enum_labels.dart';
 
 /// Body measurements: the latest value of each type, with the change since
 /// the entry before it, plus a per-type history. Lives next to body weight
@@ -49,7 +52,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading measurements: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).measureLoadError('$e'))),
       );
     }
   }
@@ -67,7 +70,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
         FilledButton.icon(
           onPressed: () => _logMeasurements(lengthUnit),
           icon: const Icon(Icons.add),
-          label: const Text('Log measurements'),
+          label: Text(AppLocalizations.of(context).measureLog),
         ),
         const SizedBox(height: AppSpacing.lg),
         Card(
@@ -85,7 +88,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Lengths follow your weight unit: cm with kg, inches with lbs.',
+          AppLocalizations.of(context).measureUnitsHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -111,15 +114,13 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(entries.length == 1
-              ? 'Measurement saved'
-              : '${entries.length} measurements saved'),
+          content: Text(AppLocalizations.of(context).measureSaved(entries.length)),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error saving measurements: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).measureSaveError('$e'))),
       );
     }
   }
@@ -146,7 +147,7 @@ String _formatValue(MeasurementType type, double value, String lengthUnit) =>
         ? formatLength(value, lengthUnit: lengthUnit)
         : '${formatDecimal(value)}%';
 
-String _formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
+String _formatDate(DateTime date) => L10nFormat.date(date);
 
 class _MeasurementRow extends StatelessWidget {
   const _MeasurementRow({
@@ -178,14 +179,14 @@ class _MeasurementRow extends StatelessWidget {
       final shown = type.isLength ? cmToUnit(delta.abs(), lengthUnit) : delta.abs();
       final suffix = type.isLength ? ' $lengthUnit' : '%';
       change = delta == 0
-          ? 'no change'
+          ? AppLocalizations.of(context).measureNoChange
           : '${delta > 0 ? '+' : '−'}${formatDecimal(shown)}$suffix';
     }
 
     return ListTile(
-      title: Text(type.label),
+      title: Text(type.localizedLabel(AppLocalizations.of(context))),
       subtitle: Text(
-        latest == null ? 'No entries yet' : _formatDate(latest.date),
+        latest == null ? AppLocalizations.of(context).measureNoEntries : _formatDate(latest.date),
         style: muted,
       ),
       trailing: latest == null
@@ -232,7 +233,7 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Log measurements'),
+      title: Text(AppLocalizations.of(context).measureLog),
       content: SizedBox(
         width: double.maxFinite,
         child: ListView(
@@ -242,7 +243,7 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event),
               title: Text(_formatDate(_date)),
-              subtitle: const Text('Fill in any you measured'),
+              subtitle: Text(AppLocalizations.of(context).measureFillIn),
               onTap: _pickDate,
             ),
             for (final type in MeasurementType.values)
@@ -254,7 +255,7 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: const [DecimalWeightInputFormatter()],
                   decoration: InputDecoration(
-                    labelText: type.label,
+                    labelText: type.localizedLabel(AppLocalizations.of(context)),
                     suffixText: type.isLength ? widget.lengthUnit : '%',
                     border: const OutlineInputBorder(),
                     isDense: true,
@@ -267,9 +268,9 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(AppLocalizations.of(context).commonSave)),
       ],
     );
   }
@@ -359,13 +360,13 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
           padding: EdgeInsets.fromLTRB(
               AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg + MediaQuery.paddingOf(context).bottom),
           children: [
-            Text(widget.type.label, style: theme.textTheme.titleLarge),
+            Text(widget.type.localizedLabel(AppLocalizations.of(context)), style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.md),
             if (_entries.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
                 child: Text(
-                  'No entries yet. Use "Log measurements" to add one.',
+                  AppLocalizations.of(context).measureNoEntriesBody,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -387,15 +388,15 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
                       : '${_formatDate(entry.date)} · ${entry.notes}',
                 ),
                 trailing: AppOverflowMenu(
-                  tooltip: 'Entry options',
+                  tooltip: AppLocalizations.of(context).measureEntryOptions,
                   items: [
                     AppMenuItem(
-                      label: 'Edit',
+                      label: AppLocalizations.of(context).commonEdit,
                       icon: Icons.edit,
                       onSelected: () => _edit(entry, lengthUnit),
                     ),
                     AppMenuItem(
-                      label: 'Delete',
+                      label: AppLocalizations.of(context).commonDelete,
                       icon: Icons.delete,
                       isDestructive: true,
                       onSelected: () => _delete(entry),
@@ -472,7 +473,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Edit ${widget.type.label.toLowerCase()}'),
+        title: Text(AppLocalizations.of(context).measureEditTitle(widget.type.localizedLabel(AppLocalizations.of(context)).toLowerCase())),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -481,7 +482,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: const [DecimalWeightInputFormatter()],
               decoration: InputDecoration(
-                labelText: widget.type.label,
+                labelText: widget.type.localizedLabel(AppLocalizations.of(context)),
                 suffixText: isLength ? lengthUnit : '%',
                 border: const OutlineInputBorder(),
               ),
@@ -489,8 +490,8 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: notesController,
-              decoration: const InputDecoration(
-                labelText: 'Notes (optional)',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).setNotesOptional,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -499,11 +500,11 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).commonSave),
           ),
         ],
       ),
@@ -520,7 +521,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
         : double.tryParse(text.trim().replaceAll(',', '.'));
     if (value == null || value <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid value')),
+        SnackBar(content: Text(AppLocalizations.of(context).measureInvalid)),
       );
       return;
     }
@@ -537,7 +538,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error updating entry: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).measureUpdateError('$e'))),
       );
     }
   }
@@ -546,14 +547,12 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete entry'),
-        content: Text(
-            'Delete the ${widget.type.label.toLowerCase()} entry from '
-            '${_formatDate(entry.date)}?'),
+        title: Text(AppLocalizations.of(context).measureDeleteTitle),
+        content: Text(AppLocalizations.of(context).measureDeleteBody(widget.type.localizedLabel(AppLocalizations.of(context)).toLowerCase(), _formatDate(entry.date))),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -561,7 +560,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).commonDelete),
           ),
         ],
       ),
@@ -574,7 +573,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error deleting entry: $e')),
+        SnackBar(content: Text(AppLocalizations.of(context).measureDeleteError('$e'))),
       );
     }
   }

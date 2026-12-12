@@ -2546,4 +2546,309 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get heatmapNoAchievements => 'Supera un tuo record e comparirà qui.';
+
+  @override
+  String analyticsVsLastWeek(int percent) {
+    return '$percent% rispetto alla scorsa';
+  }
+
+  @override
+  String get analyticsTrendEmpty =>
+      'Registra qualche allenamento e qui comparirà l\'andamento.';
+
+  @override
+  String get analyticsByMonth => 'Per mese';
+
+  @override
+  String get analyticsConsistencyEmpty =>
+      'Completa una settimana intera di allenamenti per vedere qui la tua costanza.';
+
+  @override
+  String analyticsWeeksMet(int met, int weeks, int percent) {
+    return '$met di $weeks settimane · $percent%';
+  }
+
+  @override
+  String get analyticsWeightedEmpty =>
+      'Registra qualche serie con peso e qui si riempirà.';
+
+  @override
+  String get analyticsBalanceEmpty =>
+      'Assegna dei gruppi muscolari agli esercizi per vederlo.';
+
+  @override
+  String analyticsUnderTrained(String groups) {
+    return 'Poco allenati: $groups';
+  }
+
+  @override
+  String get analyticsFocusEmpty => 'Registra qualche serie e qui si riempirà.';
+
+  @override
+  String get analyticsVolumeSplitEmpty =>
+      'Ancora nessuna serie con peso in questo periodo.';
+
+  @override
+  String get analyticsRecordsEmpty => 'Supera un tuo record e comparirà qui.';
+
+  @override
+  String get analyticsLoadError => 'Impossibile caricare le analisi.';
+
+  @override
+  String get analyticsWeekVsLast => 'Questa settimana e la scorsa';
+
+  @override
+  String get analyticsMondayToSunday => 'Da lunedì a domenica';
+
+  @override
+  String get analyticsWorkouts => 'Allenamenti';
+
+  @override
+  String get analyticsNoDataLastWeek => 'nessun dato la settimana scorsa';
+
+  @override
+  String get analyticsTrend => 'Andamento degli allenamenti';
+
+  @override
+  String get analyticsByWeek => 'Per settimana';
+
+  @override
+  String get analyticsWeek => 'Settimana';
+
+  @override
+  String get analyticsMonth => 'Mese';
+
+  @override
+  String analyticsWorkoutCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti',
+      one: '1 allenamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get analyticsConsistency => 'Costanza rispetto all\'obiettivo';
+
+  @override
+  String analyticsConsistencyBody(int goal) {
+    return 'Allenamenti completati a settimana rispetto a un obiettivo di $goal';
+  }
+
+  @override
+  String get analyticsNoData => 'Ancora nessun dato';
+
+  @override
+  String analyticsOfGoal(int done, int goal) {
+    return '$done di $goal';
+  }
+
+  @override
+  String analyticsStreak(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settimane in linea',
+      one: '1 settimana in linea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get analyticsVolumeByGroup => 'Volume per gruppo muscolare';
+
+  @override
+  String get analyticsVolumeByGroupBody =>
+      'Una serie conta per ogni muscolo che allena, quindi i segmenti superano il totale della sessione.';
+
+  @override
+  String get analyticsBalance => 'Equilibrio tra gruppi muscolari';
+
+  @override
+  String get analyticsBalanced =>
+      'Sembra equilibrato tra i gruppi muscolari allenati.';
+
+  @override
+  String get analyticsBalanceBody =>
+      'Serie per gruppo rispetto alla media, nel periodo scelto';
+
+  @override
+  String get analyticsFocus => 'Tipo di allenamento';
+
+  @override
+  String get analyticsFocusBody =>
+      'Serie per fascia di ripetizioni, nel periodo scelto';
+
+  @override
+  String get analyticsVolumeSplit => 'Dove va il tuo volume';
+
+  @override
+  String get analyticsVolumeSplitBody =>
+      'Per categoria di esercizio, nel periodo scelto';
+
+  @override
+  String get analyticsRecords => 'Record personali';
+
+  @override
+  String analyticsRecordsCount(int count) {
+    return '$count registrati';
+  }
+
+  @override
+  String get analyticsShowLess => 'Mostra meno';
+
+  @override
+  String measureLoadError(String error) {
+    return 'Errore nel caricare le misure: $error';
+  }
+
+  @override
+  String get measureLog => 'Registra misure';
+
+  @override
+  String get measureUnitsHint =>
+      'Le lunghezze seguono l\'unità di peso: cm con kg, pollici con lbs.';
+
+  @override
+  String measureSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count misure salvate',
+      one: 'Misura salvata',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String measureSaveError(String error) {
+    return 'Errore nel salvare le misure: $error';
+  }
+
+  @override
+  String get measureNoChange => 'invariato';
+
+  @override
+  String get measureNoEntries => 'Ancora nessuna voce';
+
+  @override
+  String get measureFillIn => 'Compila quelle che hai misurato';
+
+  @override
+  String get measureNoEntriesBody =>
+      'Ancora nessuna voce. Usa \"Registra misure\" per aggiungerne una.';
+
+  @override
+  String get measureEntryOptions => 'Opzioni voce';
+
+  @override
+  String measureEditTitle(String type) {
+    return 'Modifica $type';
+  }
+
+  @override
+  String get measureInvalid => 'Inserisci un valore valido';
+
+  @override
+  String measureUpdateError(String error) {
+    return 'Errore nell\'aggiornare la voce: $error';
+  }
+
+  @override
+  String get measureDeleteTitle => 'Elimina voce';
+
+  @override
+  String measureDeleteBody(String type, String date) {
+    return 'Eliminare la voce $type del $date?';
+  }
+
+  @override
+  String measureDeleteError(String error) {
+    return 'Errore nell\'eliminare la voce: $error';
+  }
+
+  @override
+  String get weightTabWeight => 'Peso';
+
+  @override
+  String get weightTabMeasurements => 'Misure';
+
+  @override
+  String get weightDeleteBody => 'Vuoi davvero eliminare questa pesata?';
+
+  @override
+  String weightLoadError(String error) {
+    return 'Errore nel caricare le pesate: $error';
+  }
+
+  @override
+  String get weightTitle => 'Misure corporee';
+
+  @override
+  String get weightLogTitle => 'Registra il tuo peso';
+
+  @override
+  String get weightNone => 'Nessuna pesata';
+
+  @override
+  String get weightNoneBody => 'Aggiungi qui sopra la tua prima pesata';
+
+  @override
+  String get weightRequired => 'Inserisci un peso';
+
+  @override
+  String get weightInvalid => 'Inserisci un peso valido';
+
+  @override
+  String get weightAdded => 'Pesata aggiunta';
+
+  @override
+  String weightAddError(String error) {
+    return 'Errore nell\'aggiungere la pesata: $error';
+  }
+
+  @override
+  String get weightEditTitle => 'Modifica pesata';
+
+  @override
+  String get weightUpdated => 'Pesata aggiornata';
+
+  @override
+  String get weightDeleteTitle => 'Elimina pesata';
+
+  @override
+  String get weightDeleted => 'Pesata eliminata';
+
+  @override
+  String get goalNoneBody => 'Imposta un obiettivo per seguire i progressi';
+
+  @override
+  String goalToLose(String weight) {
+    return '$weight da perdere';
+  }
+
+  @override
+  String goalToGain(String weight) {
+    return '$weight da prendere';
+  }
+
+  @override
+  String get goalNone => 'Nessun obiettivo di peso';
+
+  @override
+  String get goalSet => 'Imposta un obiettivo';
+
+  @override
+  String get goalReached => 'Obiettivo raggiunto';
+
+  @override
+  String get goalLogWeight => 'Registra un peso per vedere i progressi';
+
+  @override
+  String get targetLabel => 'Obiettivo';
+
+  @override
+  String get targetHelp => 'I progressi si misurano dal peso attuale';
 }

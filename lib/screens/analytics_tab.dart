@@ -11,6 +11,9 @@ import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import '../widgets/chart_axis.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
+import '../l10n/enum_labels.dart';
 
 /// The Progress screen's fourth tab: figures that need more than one exercise
 /// to be meaningful — week-over-week, volume by muscle group, and the full
@@ -167,13 +170,13 @@ class _AnalyticsError extends StatelessWidget {
             Icon(Icons.error_outline,
                 size: 48, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: AppSpacing.lg),
-            const Text('Could not load your analytics.',
+            Text(AppLocalizations.of(context).analyticsLoadError,
                 textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.lg),
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(AppLocalizations.of(context).commonRetry),
             ),
           ],
         ),
@@ -235,19 +238,19 @@ class _WeekOverWeekCard extends StatelessWidget {
     final current = comparison.current;
 
     return _AnalyticsCard(
-      title: 'This week vs last',
-      subtitle: 'Monday to Sunday',
+      title: AppLocalizations.of(context).analyticsWeekVsLast,
+      subtitle: AppLocalizations.of(context).analyticsMondayToSunday,
       child: Column(
         children: [
           Row(
             children: [
               _DeltaTile(
-                label: 'Workouts',
+                label: AppLocalizations.of(context).analyticsWorkouts,
                 value: '${current.workouts}',
                 percent: comparison.percentChange((s) => s.workouts),
               ),
               _DeltaTile(
-                label: 'Sets',
+                label: AppLocalizations.of(context).detailSets,
                 value: '${current.sets}',
                 percent: comparison.percentChange((s) => s.sets),
               ),
@@ -257,12 +260,12 @@ class _WeekOverWeekCard extends StatelessWidget {
           Row(
             children: [
               _DeltaTile(
-                label: 'Volume',
+                label: AppLocalizations.of(context).metricVolume,
                 value: formatWeight(current.volumeKg, unit: weightUnit),
                 percent: comparison.percentChange((s) => s.volumeKg),
               ),
               _DeltaTile(
-                label: 'Reps',
+                label: AppLocalizations.of(context).metricReps,
                 value: '${current.reps}',
                 percent: comparison.percentChange((s) => s.reps),
               ),
@@ -315,8 +318,8 @@ class _DeltaTile extends StatelessWidget {
               const SizedBox(width: 2),
               Text(
                 percent == null
-                    ? 'no data last week'
-                    : '${rounded.abs()}% vs last week',
+                    ? AppLocalizations.of(context).analyticsNoDataLastWeek
+                    : AppLocalizations.of(context).analyticsVsLastWeek(rounded.abs()),
                 style: theme.textTheme.labelSmall?.copyWith(color: color),
               ),
             ],
@@ -370,10 +373,10 @@ class _TrainingTrendCardState extends State<_TrainingTrendCard> {
   @override
   Widget build(BuildContext context) {
     if (widget.totals.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Training trend',
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsTrend,
         child: _EmptySection(
-          message: 'Log a few workouts and a trend will appear here.',
+          message: AppLocalizations.of(context).analyticsTrendEmpty,
         ),
       );
     }
@@ -391,10 +394,10 @@ class _TrainingTrendCardState extends State<_TrainingTrendCard> {
     final primary = theme.colorScheme.primary;
 
     return _AnalyticsCard(
-      title: 'Training trend',
+      title: AppLocalizations.of(context).analyticsTrend,
       subtitle: _granularity == TrendGranularity.week
-          ? 'By week'
-          : 'By calendar month',
+          ? AppLocalizations.of(context).analyticsByWeek
+          : AppLocalizations.of(context).analyticsByMonth,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -404,29 +407,33 @@ class _TrainingTrendCardState extends State<_TrainingTrendCard> {
                 child: DropdownButtonFormField<_TrendMetric>(
                   value: _metric,
                   isDense: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Metric',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).progressMetric,
                     isDense: true,
                     border: OutlineInputBorder(),
                   ),
                   items: [
                     for (final option in _TrendMetric.values)
                       DropdownMenuItem(
-                          value: option, child: Text(option.label)),
+                          value: option, child: Text(switch (option) {
+                            _TrendMetric.workouts => AppLocalizations.of(context).analyticsWorkouts,
+                            _TrendMetric.sets => AppLocalizations.of(context).detailSets,
+                            _TrendMetric.volume => AppLocalizations.of(context).metricVolume,
+                          })),
                   ],
                   onChanged: (value) {
                     if (value != null) setState(() => _metric = value);
                   },
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              SizedBox(width: AppSpacing.md),
               SegmentedButton<TrendGranularity>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
-                      value: TrendGranularity.week, label: Text('Week')),
+                      value: TrendGranularity.week, label: Text(AppLocalizations.of(context).analyticsWeek)),
                   ButtonSegment(
-                      value: TrendGranularity.month, label: Text('Month')),
+                      value: TrendGranularity.month, label: Text(AppLocalizations.of(context).analyticsMonth)),
                 ],
                 selected: {_granularity},
                 onSelectionChanged: (selection) =>
@@ -553,23 +560,17 @@ class _TrainingTrendCardState extends State<_TrainingTrendCard> {
 
   String _formatMetricValue(TrendPoint point) => switch (_metric) {
         _TrendMetric.workouts =>
-          '${point.workouts} workout${point.workouts == 1 ? '' : 's'}',
-        _TrendMetric.sets => '${point.sets} sets',
+          AppLocalizations.of(context).analyticsWorkoutCount(point.workouts),
+        _TrendMetric.sets => AppLocalizations.of(context).workoutSetCount(point.sets),
         _TrendMetric.volume => formatWeight(point.volumeKg,
             unit: widget.weightUnit),
       };
-
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
 
   String _bucketLabel(DateTime periodStart) {
     if (_granularity == TrendGranularity.week) {
       return '${periodStart.day}/${periodStart.month}';
     }
-    return '${_months[periodStart.month - 1]} '
-        "'${(periodStart.year % 100).toString().padLeft(2, '0')}";
+    return L10nFormat.monthYearShort(periodStart);
   }
 }
 
@@ -583,11 +584,10 @@ class _ConsistencyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (weeks.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Consistency vs. goal',
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsConsistency,
         child: _EmptySection(
-          message: 'Finish a full week of training to see your adherence '
-              'here.',
+          message: AppLocalizations.of(context).analyticsConsistencyEmpty,
         ),
       );
     }
@@ -608,8 +608,8 @@ class _ConsistencyCard extends StatelessWidget {
     final xLabelStep = weeks.length <= 8 ? 1 : (weeks.length / 8).ceil();
 
     return _AnalyticsCard(
-      title: 'Consistency vs. goal',
-      subtitle: 'Completed workouts per week against a goal of $goal',
+      title: AppLocalizations.of(context).analyticsConsistency,
+      subtitle: AppLocalizations.of(context).analyticsConsistencyBody(goal),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -619,9 +619,8 @@ class _ConsistencyCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   rate == null
-                      ? 'No data yet'
-                      : '${weeks.metCount} of ${weeks.length} weeks · '
-                          '${(rate * 100).round()}%',
+                      ? AppLocalizations.of(context).analyticsNoData
+                      : AppLocalizations.of(context).analyticsWeeksMet(weeks.metCount, weeks.length, (rate * 100).round()),
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -657,7 +656,7 @@ class _ConsistencyCard extends StatelessWidget {
                       final week = weeks[group.x.toInt()];
                       return BarTooltipItem(
                         '${_weekLabel(week.weekStart)}\n'
-                        '${week.workouts} of ${week.goal}',
+                        '${AppLocalizations.of(context).analyticsOfGoal(week.workouts, week.goal)}',
                         TextStyle(
                           color: theme.colorScheme.onInverseSurface,
                           fontSize: 12,
@@ -757,7 +756,7 @@ class _StreakChip extends StatelessWidget {
     return Chip(
       avatar:
           Icon(Icons.local_fire_department, size: 16, color: colors.success),
-      label: Text('$streak week${streak == 1 ? '' : 's'} on target'),
+      label: Text(AppLocalizations.of(context).analyticsStreak(streak)),
       labelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: colors.onSuccessContainer,
           ),
@@ -782,10 +781,10 @@ class _MuscleGroupVolumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (weeks.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Volume by muscle group',
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsVolumeByGroup,
         child: _EmptySection(
-          message: 'Log some weighted sets and this fills in.',
+          message: AppLocalizations.of(context).analyticsWeightedEmpty,
         ),
       );
     }
@@ -812,9 +811,8 @@ class _MuscleGroupVolumeCard extends StatelessWidget {
     final axis = computeNiceAxis(weekTotals, startAtZero: true);
 
     return _AnalyticsCard(
-      title: 'Volume by muscle group',
-      subtitle: 'A set counts toward every muscle it trains, so the segments '
-          'add up to more than the session total.',
+      title: AppLocalizations.of(context).analyticsVolumeByGroup,
+      subtitle: AppLocalizations.of(context).analyticsVolumeByGroupBody,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1017,10 +1015,10 @@ class _MuscleGroupBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (balances.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Muscle group balance',
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsBalance,
         child: _EmptySection(
-          message: 'Tag exercises with muscle groups to see this.',
+          message: AppLocalizations.of(context).analyticsBalanceEmpty,
         ),
       );
     }
@@ -1031,12 +1029,12 @@ class _MuscleGroupBalanceCard extends StatelessWidget {
         if (b.status == BalanceStatus.underTrained) b,
     ];
     final summary = underTrained.isEmpty
-        ? 'Looks balanced across your trained muscle groups.'
-        : 'Under-trained: ${underTrained.map((b) => b.muscleGroup).join(', ')}';
+        ? AppLocalizations.of(context).analyticsBalanced
+        : AppLocalizations.of(context).analyticsUnderTrained(underTrained.map((b) => b.muscleGroup).join(', '));
 
     return _AnalyticsCard(
-      title: 'Muscle group balance',
-      subtitle: 'Sets per group against the average, over the selected range',
+      title: AppLocalizations.of(context).analyticsBalance,
+      subtitle: AppLocalizations.of(context).analyticsBalanceBody,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1090,7 +1088,7 @@ class _MuscleGroupBalanceRow extends StatelessWidget {
               child: Text(balance.muscleGroup, style: theme.textTheme.bodyMedium),
             ),
             Text(
-              '${balance.sets} set${balance.sets == 1 ? '' : 's'}',
+              AppLocalizations.of(context).workoutSetCount(balance.sets),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -1135,9 +1133,9 @@ class _RepRangeBreakdownCard extends StatelessWidget {
     ];
 
     if (entries.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Training focus',
-        child: _EmptySection(message: 'Log some sets and this fills in.'),
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsFocus,
+        child: _EmptySection(message: AppLocalizations.of(context).analyticsFocusEmpty),
       );
     }
 
@@ -1155,8 +1153,8 @@ class _RepRangeBreakdownCard extends StatelessWidget {
     ];
 
     return _AnalyticsCard(
-      title: 'Training focus',
-      subtitle: 'Sets by rep range, over the selected range',
+      title: AppLocalizations.of(context).analyticsFocus,
+      subtitle: AppLocalizations.of(context).analyticsFocusBody,
       child: Row(
         children: [
           SizedBox(
@@ -1204,14 +1202,14 @@ class _RepRangeBreakdownCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            '${entries[i].band.label} · '
-                            '${entries[i].band.rangeLabel}',
+                            '${entries[i].band.localizedLabel(AppLocalizations.of(context))} · '
+                            '${entries[i].band.localizedRangeLabel(AppLocalizations.of(context))}',
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelMedium,
                           ),
                         ),
                         Text(
-                          '${entries[i].sets} set${entries[i].sets == 1 ? '' : 's'}',
+                          AppLocalizations.of(context).workoutSetCount(entries[i].sets),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -1241,9 +1239,9 @@ class _CategoryBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (volumeByCategory.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Where your volume goes',
-        child: _EmptySection(message: 'No weighted sets in this range yet.'),
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsVolumeSplit,
+        child: _EmptySection(message: AppLocalizations.of(context).analyticsVolumeSplitEmpty),
       );
     }
 
@@ -1262,8 +1260,8 @@ class _CategoryBreakdownCard extends StatelessWidget {
     ];
 
     return _AnalyticsCard(
-      title: 'Where your volume goes',
-      subtitle: 'By exercise category, over the selected range',
+      title: AppLocalizations.of(context).analyticsVolumeSplit,
+      subtitle: AppLocalizations.of(context).analyticsVolumeSplitBody,
       child: Row(
         children: [
           SizedBox(
@@ -1363,10 +1361,10 @@ class _PersonalRecordsCardState extends State<_PersonalRecordsCard> {
     final records = widget.records;
 
     if (records.isEmpty) {
-      return const _AnalyticsCard(
-        title: 'Personal records',
+      return _AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsRecords,
         child: _EmptySection(
-          message: 'Beat a previous best and it will be listed here.',
+          message: AppLocalizations.of(context).analyticsRecordsEmpty,
         ),
       );
     }
@@ -1376,8 +1374,8 @@ class _PersonalRecordsCardState extends State<_PersonalRecordsCard> {
     final hidden = records.length - visible.length;
 
     return _AnalyticsCard(
-      title: 'Personal records',
-      subtitle: '${records.length} logged',
+      title: AppLocalizations.of(context).analyticsRecords,
+      subtitle: AppLocalizations.of(context).analyticsRecordsCount(records.length),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1422,7 +1420,7 @@ class _PersonalRecordsCardState extends State<_PersonalRecordsCard> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () => setState(() => _expanded = !_expanded),
-                child: Text(_expanded ? 'Show less' : 'Show $hidden more'),
+                child: Text(_expanded ? AppLocalizations.of(context).analyticsShowLess : AppLocalizations.of(context).progressShowMore(hidden)),
               ),
             ),
         ],
@@ -1432,9 +1430,9 @@ class _PersonalRecordsCardState extends State<_PersonalRecordsCard> {
 
   String _shortDate(DateTime date) {
     final days = daysBetween(date, DateTime.now());
-    if (days == 0) return 'today';
-    if (days == 1) return 'yesterday';
-    if (days < 7) return '${days}d ago';
+    if (days == 0) return AppLocalizations.of(context).relativeToday;
+    if (days == 1) return AppLocalizations.of(context).relativeYesterday;
+    if (days < 7) return AppLocalizations.of(context).relativeDaysAgo(days);
     return '${date.day}/${date.month}/${date.year % 100}';
   }
 }

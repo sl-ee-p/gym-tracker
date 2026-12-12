@@ -3509,5 +3509,428 @@
   "heatmapNoAchievements": "Beat a previous best and it will show up here.",
   "@heatmapNoAchievements": {
     "description": "Empty state."
+  },
+  "analyticsVsLastWeek": "{percent}% vs last week",
+  "@analyticsVsLastWeek": {
+    "description": "Delta tile.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsTrendEmpty": "Log a few workouts and a trend will appear here.",
+  "@analyticsTrendEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsByMonth": "By calendar month",
+  "@analyticsByMonth": {
+    "description": "Card subtitle."
+  },
+  "analyticsConsistencyEmpty": "Finish a full week of training to see your adherence here.",
+  "@analyticsConsistencyEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsWeeksMet": "{met} of {weeks} weeks · {percent}%",
+  "@analyticsWeeksMet": {
+    "description": "Weeks on target.",
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsWeightedEmpty": "Log some weighted sets and this fills in.",
+  "@analyticsWeightedEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsBalanceEmpty": "Tag exercises with muscle groups to see this.",
+  "@analyticsBalanceEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsUnderTrained": "Under-trained: {groups}",
+  "@analyticsUnderTrained": {
+    "description": "Balance summary.",
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsFocusEmpty": "Log some sets and this fills in.",
+  "@analyticsFocusEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsVolumeSplitEmpty": "No weighted sets in this range yet.",
+  "@analyticsVolumeSplitEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsRecordsEmpty": "Beat a previous best and it will be listed here.",
+  "@analyticsRecordsEmpty": {
+    "description": "Empty card."
+  },
+  "analyticsLoadError": "Could not load your analytics.",
+  "@analyticsLoadError": {
+    "description": "Error state."
+  },
+  "analyticsWeekVsLast": "This week vs last",
+  "@analyticsWeekVsLast": {
+    "description": "Card title."
+  },
+  "analyticsMondayToSunday": "Monday to Sunday",
+  "@analyticsMondayToSunday": {
+    "description": "Card subtitle."
+  },
+  "analyticsWorkouts": "Workouts",
+  "@analyticsWorkouts": {
+    "description": "Stat label."
+  },
+  "analyticsNoDataLastWeek": "no data last week",
+  "@analyticsNoDataLastWeek": {
+    "description": "Delta tile, nothing to compare."
+  },
+  "analyticsTrend": "Training trend",
+  "@analyticsTrend": {
+    "description": "Card title."
+  },
+  "analyticsByWeek": "By week",
+  "@analyticsByWeek": {
+    "description": "Card subtitle."
+  },
+  "analyticsWeek": "Week",
+  "@analyticsWeek": {
+    "description": "Granularity."
+  },
+  "analyticsMonth": "Month",
+  "@analyticsMonth": {
+    "description": "Granularity."
+  },
+  "analyticsWorkoutCount": "{count, plural, =1{1 workout} other{{count} workouts}}",
+  "@analyticsWorkoutCount": {
+    "description": "A number of workouts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsConsistency": "Consistency vs. goal",
+  "@analyticsConsistency": {
+    "description": "Card title."
+  },
+  "analyticsConsistencyBody": "Completed workouts per week against a goal of {goal}",
+  "@analyticsConsistencyBody": {
+    "description": "Card subtitle.",
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsNoData": "No data yet",
+  "@analyticsNoData": {
+    "description": "Empty value."
+  },
+  "analyticsOfGoal": "{done} of {goal}",
+  "@analyticsOfGoal": {
+    "description": "Bar tooltip: workouts of the weekly goal.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsStreak": "{count, plural, =1{1 week on target} other{{count} weeks on target}}",
+  "@analyticsStreak": {
+    "description": "Streak chip.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsVolumeByGroup": "Volume by muscle group",
+  "@analyticsVolumeByGroup": {
+    "description": "Card title."
+  },
+  "analyticsVolumeByGroupBody": "A set counts toward every muscle it trains, so the segments add up to more than the session total.",
+  "@analyticsVolumeByGroupBody": {
+    "description": "Card subtitle."
+  },
+  "analyticsBalance": "Muscle group balance",
+  "@analyticsBalance": {
+    "description": "Card title."
+  },
+  "analyticsBalanced": "Looks balanced across your trained muscle groups.",
+  "@analyticsBalanced": {
+    "description": "Balance summary."
+  },
+  "analyticsBalanceBody": "Sets per group against the average, over the selected range",
+  "@analyticsBalanceBody": {
+    "description": "Card subtitle."
+  },
+  "analyticsFocus": "Training focus",
+  "@analyticsFocus": {
+    "description": "Card title."
+  },
+  "analyticsFocusBody": "Sets by rep range, over the selected range",
+  "@analyticsFocusBody": {
+    "description": "Card subtitle."
+  },
+  "analyticsVolumeSplit": "Where your volume goes",
+  "@analyticsVolumeSplit": {
+    "description": "Card title."
+  },
+  "analyticsVolumeSplitBody": "By exercise category, over the selected range",
+  "@analyticsVolumeSplitBody": {
+    "description": "Card subtitle."
+  },
+  "analyticsRecords": "Personal records",
+  "@analyticsRecords": {
+    "description": "Card title."
+  },
+  "analyticsRecordsCount": "{count} logged",
+  "@analyticsRecordsCount": {
+    "description": "Records card subtitle.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsShowLess": "Show less",
+  "@analyticsShowLess": {
+    "description": "Collapse a list."
+  },
+  "measureLoadError": "Error loading measurements: {error}",
+  "@measureLoadError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "measureLog": "Log measurements",
+  "@measureLog": {
+    "description": "Button and dialog title."
+  },
+  "measureUnitsHint": "Lengths follow your weight unit: cm with kg, inches with lbs.",
+  "@measureUnitsHint": {
+    "description": "Hint."
+  },
+  "measureSaved": "{count, plural, =1{Measurement saved} other{{count} measurements saved}}",
+  "@measureSaved": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "measureSaveError": "Error saving measurements: {error}",
+  "@measureSaveError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "measureNoChange": "no change",
+  "@measureNoChange": {
+    "description": "Change since the previous entry."
+  },
+  "measureNoEntries": "No entries yet",
+  "@measureNoEntries": {
+    "description": "Measurement row, empty."
+  },
+  "measureFillIn": "Fill in any you measured",
+  "@measureFillIn": {
+    "description": "Dialog hint."
+  },
+  "measureNoEntriesBody": "No entries yet. Use \"Log measurements\" to add one.",
+  "@measureNoEntriesBody": {
+    "description": "Empty history."
+  },
+  "measureEntryOptions": "Entry options",
+  "@measureEntryOptions": {
+    "description": "Overflow tooltip."
+  },
+  "measureEditTitle": "Edit {type}",
+  "@measureEditTitle": {
+    "description": "Dialog title; measurement name in lower case.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "measureInvalid": "Please enter a valid value",
+  "@measureInvalid": {
+    "description": "Snackbar."
+  },
+  "measureUpdateError": "Error updating entry: {error}",
+  "@measureUpdateError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "measureDeleteTitle": "Delete entry",
+  "@measureDeleteTitle": {
+    "description": "Dialog title."
+  },
+  "measureDeleteBody": "Delete the {type} entry from {date}?",
+  "@measureDeleteBody": {
+    "description": "Dialog body; measurement name in lower case.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "measureDeleteError": "Error deleting entry: {error}",
+  "@measureDeleteError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTabWeight": "Weight",
+  "@weightTabWeight": {
+    "description": "Body tracking tab."
+  },
+  "weightTabMeasurements": "Measurements",
+  "@weightTabMeasurements": {
+    "description": "Body tracking tab."
+  },
+  "weightDeleteBody": "Are you sure you want to delete this weight entry?",
+  "@weightDeleteBody": {
+    "description": "Dialog body."
+  },
+  "weightLoadError": "Error loading weight entries: {error}",
+  "@weightLoadError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTitle": "Body Tracking",
+  "@weightTitle": {
+    "description": "Screen title."
+  },
+  "weightLogTitle": "Log Your Weight",
+  "@weightLogTitle": {
+    "description": "Card title."
+  },
+  "weightNone": "No Weight Entries",
+  "@weightNone": {
+    "description": "Empty state."
+  },
+  "weightNoneBody": "Add your first weight entry above",
+  "@weightNoneBody": {
+    "description": "Empty state."
+  },
+  "weightRequired": "Please enter a weight value",
+  "@weightRequired": {
+    "description": "Snackbar."
+  },
+  "weightInvalid": "Please enter a valid weight",
+  "@weightInvalid": {
+    "description": "Snackbar."
+  },
+  "weightAdded": "Weight entry added successfully",
+  "@weightAdded": {
+    "description": "Snackbar."
+  },
+  "weightAddError": "Error adding weight entry: {error}",
+  "@weightAddError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "weightEditTitle": "Edit Weight Entry",
+  "@weightEditTitle": {
+    "description": "Dialog title."
+  },
+  "weightUpdated": "Weight entry updated",
+  "@weightUpdated": {
+    "description": "Snackbar."
+  },
+  "weightDeleteTitle": "Delete Weight Entry",
+  "@weightDeleteTitle": {
+    "description": "Dialog title."
+  },
+  "weightDeleted": "Weight entry deleted",
+  "@weightDeleted": {
+    "description": "Snackbar."
+  },
+  "goalNoneBody": "Set a target to track progress towards it",
+  "@goalNoneBody": {
+    "description": "Card subtitle."
+  },
+  "goalToLose": "{weight} to lose",
+  "@goalToLose": {
+    "description": "Weight left to the goal.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "goalToGain": "{weight} to gain",
+  "@goalToGain": {
+    "description": "Weight left to the goal.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "goalNone": "No weight goal",
+  "@goalNone": {
+    "description": "Card title."
+  },
+  "goalSet": "Set a target",
+  "@goalSet": {
+    "description": "Button."
+  },
+  "goalReached": "Goal reached",
+  "@goalReached": {
+    "description": "Status."
+  },
+  "goalLogWeight": "Log a weight to see progress",
+  "@goalLogWeight": {
+    "description": "Status."
+  },
+  "targetLabel": "Target",
+  "@targetLabel": {
+    "description": "Field."
+  },
+  "targetHelp": "Progress is measured from your current weight",
+  "@targetHelp": {
+    "description": "Field helper."
   }
 }

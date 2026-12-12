@@ -8,6 +8,8 @@ import '../widgets/app_overflow_menu.dart';
 import '../utils/app_date.dart';
 import '../utils/weight_format.dart';
 import 'measurements_tab.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
 
 class WeightTrackingScreen extends StatefulWidget {
   const WeightTrackingScreen({super.key});
@@ -51,7 +53,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading weight entries: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).weightLoadError('$e'))),
         );
       }
     } finally {
@@ -69,11 +71,11 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Body Tracking'),
-          bottom: const TabBar(
+          title: Text(AppLocalizations.of(context).weightTitle),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Weight'),
-              Tab(text: 'Measurements'),
+              Tab(text: AppLocalizations.of(context).weightTabWeight),
+              Tab(text: AppLocalizations.of(context).weightTabMeasurements),
             ],
           ),
         ),
@@ -99,7 +101,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Log Your Weight',
+                    AppLocalizations.of(context).weightLogTitle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -113,7 +115,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               inputFormatters: const [DecimalWeightInputFormatter()],
                               decoration: InputDecoration(
-                                labelText: 'Weight',
+                                labelText: AppLocalizations.of(context).setWeight,
                                 suffixText: userProvider.weightUnit,
                                 border: const OutlineInputBorder(),
                                 prefixIcon: const Icon(Icons.monitor_weight),
@@ -123,7 +125,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                           const SizedBox(width: 16),
                           FilledButton(
                             onPressed: () => _addWeightEntry(),
-                            child: const Text('Add'),
+                            child: Text(AppLocalizations.of(context).commonAdd),
                           ),
                         ],
                       );
@@ -132,8 +134,8 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _notesController,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes (optional)',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).setNotesOptional,
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.note),
                     ),
@@ -160,12 +162,12 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'No Weight Entries',
+                              AppLocalizations.of(context).weightNone,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Add your first weight entry above',
+                              AppLocalizations.of(context).weightNoneBody,
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
@@ -179,7 +181,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Text(
-                              'Weight History',
+                              AppLocalizations.of(context).progressWeightHistory,
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
@@ -226,16 +228,16 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
                                           ],
                                         ),
                                         trailing: AppOverflowMenu(
-                                          tooltip: 'Entry options',
+                                          tooltip: AppLocalizations.of(context).measureEntryOptions,
                                           items: [
                                             AppMenuItem(
-                                              label: 'Edit',
+                                              label: AppLocalizations.of(context).commonEdit,
                                               icon: Icons.edit,
                                               onSelected: () =>
                                                   _editWeightEntry(entry),
                                             ),
                                             AppMenuItem(
-                                              label: 'Delete',
+                                              label: AppLocalizations.of(context).commonDelete,
                                               icon: Icons.delete,
                                               isDestructive: true,
                                               onSelected: () =>
@@ -260,7 +262,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
   Future<void> _addWeightEntry() async {
     if (_weightController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a weight value')),
+        SnackBar(content: Text(AppLocalizations.of(context).weightRequired)),
       );
       return;
     }
@@ -273,7 +275,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     );
     if (weightInKg == null || weightInKg <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid weight')),
+        SnackBar(content: Text(AppLocalizations.of(context).weightInvalid)),
       );
       return;
     }
@@ -302,13 +304,13 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Weight entry added successfully')),
+          SnackBar(content: Text(AppLocalizations.of(context).weightAdded)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error adding weight entry: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).weightAddError('$e'))),
         );
       }
     }
@@ -324,7 +326,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit Weight Entry'),
+        title: Text(AppLocalizations.of(context).weightEditTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -333,7 +335,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: const [DecimalWeightInputFormatter()],
               decoration: InputDecoration(
-                labelText: 'Weight',
+                labelText: AppLocalizations.of(context).setWeight,
                 suffixText: userProvider.weightUnit,
                 border: const OutlineInputBorder(),
               ),
@@ -341,8 +343,8 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: editNotesController,
-              decoration: const InputDecoration(
-                labelText: 'Notes (optional)',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).setNotesOptional,
                 border: OutlineInputBorder(),
               ),
               maxLines: 2,
@@ -352,11 +354,11 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).commonSave),
           ),
         ],
       ),
@@ -375,7 +377,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     if (weightInKg == null || weightInKg <= 0) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a valid weight')),
+          SnackBar(content: Text(AppLocalizations.of(context).weightInvalid)),
         );
       }
       editWeightController.dispose();
@@ -400,13 +402,13 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Weight entry updated')),
+          SnackBar(content: Text(AppLocalizations.of(context).weightUpdated)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error updating entry: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).measureUpdateError('$e'))),
         );
       }
     } finally {
@@ -419,12 +421,12 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Weight Entry'),
-        content: const Text('Are you sure you want to delete this weight entry?'),
+        title: Text(AppLocalizations.of(context).weightDeleteTitle),
+        content: Text(AppLocalizations.of(context).weightDeleteBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -432,7 +434,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).commonDelete),
           ),
         ],
       ),
@@ -447,13 +449,13 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
         
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Weight entry deleted')),
+            SnackBar(content: Text(AppLocalizations.of(context).weightDeleted)),
           );
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error deleting entry: $e')),
+            SnackBar(content: Text(AppLocalizations.of(context).measureDeleteError('$e'))),
           );
         }
       }
@@ -489,19 +491,17 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     final difference = daysBetween(date, DateTime.now());
 
     if (difference == 0) {
-      return 'Today at ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateTodayAt(_formatTime(date));
     } else if (difference == 1) {
-      return 'Yesterday at ${_formatTime(date)}';
+      return AppLocalizations.of(context).dateYesterdayAt(_formatTime(date));
     } else if (difference < 7) {
-      return '$difference days ago';
+      return AppLocalizations.of(context).commonDaysAgo(difference);
     } else {
-      return '${date.day}/${date.month}/${date.year}';
+      return L10nFormat.date(date);
     }
   }
 
   String _formatTime(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
+    return L10nFormat.clock(date);
   }
 }

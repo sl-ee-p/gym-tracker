@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/user_provider.dart';
 import '../utils/weight_format.dart';
+import '../l10n/app_localizations.dart';
 
 /// Sets, changes or removes the body-weight goal. Entered in the display
 /// unit, stored as kg like every other weight. Shared by Settings, the Body
@@ -19,27 +20,27 @@ Future<void> showTargetWeightDialog(BuildContext context) async {
   final result = await showDialog<({double? kg})>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Target body weight'),
+      title: Text(AppLocalizations.of(context).settingsTargetWeight),
       content: TextField(
         controller: controller,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: const [DecimalWeightInputFormatter()],
         decoration: InputDecoration(
-          labelText: 'Target',
+          labelText: AppLocalizations.of(context).targetLabel,
           suffixText: unit,
-          helperText: 'Progress is measured from your current weight',
+          helperText: AppLocalizations.of(context).targetHelp,
         ),
       ),
       actions: [
         if (current != null)
           TextButton(
             onPressed: () => Navigator.of(context).pop((kg: null)),
-            child: const Text('Remove'),
+            child: Text(AppLocalizations.of(context).commonRemove),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
         FilledButton(
           onPressed: () {
@@ -47,7 +48,7 @@ Future<void> showTargetWeightDialog(BuildContext context) async {
             if (kg == null || kg <= 0) return;
             Navigator.of(context).pop((kg: kg));
           },
-          child: const Text('Save'),
+          child: Text(AppLocalizations.of(context).commonSave),
         ),
       ],
     ),
