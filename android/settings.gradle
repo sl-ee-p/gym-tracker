@@ -28,7 +28,7 @@ plugins {
     // incompatible-metadata error. Still true, and comfortably satisfied —
     // Kotlin reads older metadata forward, so 2.4.0 against home_widget's
     // 1.9-compiled classes is fine.
-    id "com.android.application" version "9.1.0" apply false
+    id "com.android.application" version "9.1.1" apply false
     id "org.jetbrains.kotlin.android" version "2.4.0" apply false
 }
 
