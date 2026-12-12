@@ -115,8 +115,23 @@ A 10-second, skippable prompt when starting a workout: sleep / soreness / energy
 ### B5. Coach reset
 Per-exercise "Reset what the coach learned" (deletes that exercise's `coach_feedback` rows, with a confirm dialog), and a global one in Settings. This was already listed in `HANDOFF.md` as a possible extra.
 
-### B6. Goals and mesocycles (later, lowest priority)
-A goal setting (strength / size / maintain) that only tunes `CoachConfig`: rep-range bias, progression speed, deload frequency. Optional 4–6 week block that ends in a deload week, built on B3. Skipped if earlier milestones eat the time.
+### B6. Goals and mesocycles (N9)
+A goal setting (strength / size / maintain) that only tunes `CoachConfig`: rep-range bias, progression speed, deload frequency. Optional 4–6 week block that ends in a deload week, built on B3.
+
+**N9 plan (2026-12-12, branch `feature/coach-goals` off `feature/coach-v2`, 1.6.0+28):**
+- **Goal** (`lib/coach/coach_goal.dart`, `CoachGoal`): Balanced (default), Strength, Size, Maintain. Stored in `user_profiles.coachGoal` (schema v13, TEXT, default `balanced`), so it travels in backups. `CoachConfig.forGoal(goal)`; Balanced is `const CoachConfig()` exactly, so the session backtest stays byte-identical and nothing changes until the lifter picks a goal.
+
+  | | Rep range (top of the learned range) | Progression | Deload |
+  |---|---|---|---|
+  | Balanced | as learned | as v1 | deload week when 3 of 6 main lifts stall |
+  | Strength | × 0.75, top kept in 5–8 | two steps from top + 2 reps (v1: + 3) | when 2 of 6 stall |
+  | Size | top kept in 10–15 | as v1 | as v1 |
+  | Maintain | as learned | set 2 must reach the top too; never two steps | stall blocks span 42 days; no deload-week advice |
+
+  The bottom of a moved range follows the v1 rule (top − max(2, 20%)). A range the goal leaves alone keeps its bottom (the 8–12 default stays 8–12 under Size). The Why sheet and the coach card say when the goal moved the range ("Rep range 4–6 for strength, your usual top is 8").
+- **Training block** (`lib/coach/training_block.dart`): 4, 5 (default) or 6 weeks from the day it starts; the last week is a deload week. Starting one saves the block (SharedPreferences `coach_block`, per-device like N5's weeks) and its deload week as a planned week, so N5's engine path, strip and End button run that week unchanged. While a block runs the cross-lift deload advice stays quiet (the block already ends in one).
+- **UI:** Settings → Coach → Training goal (a dialog with the four goals and one line each). Coach tab: a Training block card under the deload planner. With no block running it shows "Plan a block" (a sheet: goal, length, Start). During weeks 1 to n−1 it shows "Strength block · week 2 of 5", a strip of week pills with the deload week last, when the deload starts, and End block (confirm; it removes the block's future deload week). From the deload week on, N5's strip takes over and the card hides.
+- **Not in N9:** per-block rep schemes (undulating, wave loading), a goal per exercise, goal backtests (the backtest scores against what the owner actually lifted, which followed no goal).
 
 ---
 
@@ -181,7 +196,7 @@ Effort is the recommendation for **Opus** implementing it. Per working agreement
 | N6 | Readiness check-in (schema v12 `readiness`), coach reset | high |
 | N7 | Retrofit Italian across the old screens (script + hand review + decimal comma + native strings) | high (long, mechanical but fussy) |
 | N8 | Italian device pass, store listing text, docs, CLAUDE.md, final DoD wrap-up | low |
-| N9 (optional) | Goals and mesocycles | high |
+| N9 (optional) | Goals and mesocycles (plan in B6) | high |
 
 Order rationale: N1 first because it is the owner's top ask and the riskiest maths; N0 before it so no new string is ever English-only; N7 late so the UI it touches has stopped changing. Release 1.3.0 after N2 would already be shippable; 1.4.0 after N6; 1.5.0 with full Italian.
 

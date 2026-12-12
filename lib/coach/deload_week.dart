@@ -64,15 +64,20 @@ class DeloadWeekPlanner {
     return ids.take(mainLiftCount).toList();
   }
 
-  /// Recommends a deload week when at least [minStalled] of [mainLifts] are
+  /// Recommends a deload week when at least [stalledNeeded] (the goal's
+  /// [CoachConfig.deloadWeekStalled], 0 for never) of [mainLifts] are
   /// stalled ([statuses] holds each lift's report status, null while it
-  /// loads). Nothing while a week runs or within [cooldownDays] after one.
+  /// loads). Nothing while a week or a training block runs (the block ends
+  /// in one), or within [cooldownDays] after a week.
   DeloadWeekAdvice? recommend({
     required List<int> mainLifts,
     required Map<int, CoachStatus?> statuses,
     required List<DeloadWindow> weeks,
     required DateTime now,
+    int stalledNeeded = minStalled,
+    bool blockRunning = false,
   }) {
+    if (stalledNeeded <= 0 || blockRunning) return null;
     for (final w in weeks) {
       if (!now.isBefore(w.start) &&
           calendarDaysBetween(w.end, now) < cooldownDays) {
@@ -83,7 +88,7 @@ class DeloadWeekPlanner {
       for (final id in mainLifts)
         if (statuses[id] == CoachStatus.stalled) id,
     ];
-    if (stalled.length < minStalled) return null;
+    if (stalled.length < stalledNeeded) return null;
     return DeloadWeekAdvice(stalledLifts: stalled, mainLifts: mainLifts.length);
   }
 

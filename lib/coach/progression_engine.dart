@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
 import '../models/analytics.dart';
+import 'coach_goal.dart';
 import 'coach_models.dart';
 import 'load_grid.dart';
 import 'next_set.dart';
 import 'readiness.dart';
+
+export 'coach_goal.dart';
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
@@ -43,7 +46,34 @@ class CoachConfig {
     this.feedbackThreshold = 1,
     this.loggedSignalWeight = 0.5,
     this.nextSet = const NextSetConfig(),
+    this.rangeScale = 1,
+    this.rangeMinHi,
+    this.rangeMaxHi,
+    this.deloadWeekStalled = 3,
   });
+
+  /// The rules for [goal] (docs/COACH.md § 15). [CoachGoal.balanced] is the
+  /// default config exactly.
+  factory CoachConfig.forGoal(CoachGoal goal) => switch (goal) {
+    CoachGoal.balanced => const CoachConfig(),
+    CoachGoal.strength => const CoachConfig(
+      rangeScale: 0.75,
+      rangeMinHi: 5,
+      rangeMaxHi: 8,
+      doubleStepExtraReps: 2,
+      deloadWeekStalled: 2,
+    ),
+    CoachGoal.size => const CoachConfig(rangeMinHi: 10, rangeMaxHi: 15),
+    CoachGoal.maintain => const CoachConfig(
+      secondSetSlack: 0,
+      doubleStepExtraReps: noDoubleStep,
+      stallDays: 42,
+      deloadWeekStalled: 0,
+    ),
+  };
+
+  /// [doubleStepExtraReps] that never earns two steps.
+  static const int noDoubleStep = 1 << 20;
 
   /// Sessions needed before trend, stall and the learned rep range apply.
   final int baselineExposures;
@@ -114,6 +144,17 @@ class CoachConfig {
 
   /// The in-workout layer ([ProgressionEngine.nextSet]).
   final NextSetConfig nextSet;
+
+  /// The goal's rep-range bias: the range's top is scaled by [rangeScale]
+  /// and kept within [rangeMinHi]..[rangeMaxHi]; its bottom then follows
+  /// the learned-range rule. A top the bias leaves alone keeps its range.
+  final double rangeScale;
+  final int? rangeMinHi;
+  final int? rangeMaxHi;
+
+  /// Stalled main lifts that call for a deload week across lifts
+  /// ([DeloadWeekPlanner.recommend]); 0 never recommends one.
+  final int deloadWeekStalled;
 }
 
 /// The result of [ProgressionEngine]'s feedback calibration.
@@ -204,7 +245,7 @@ class ProgressionEngine {
     if (sessions.isEmpty) {
       return CoachReport(
         status: CoachStatus.noData,
-        range: c.defaultRange,
+        range: _forGoal(c.defaultRange),
         step: equipment.plateLoaded
             ? LoadGrid.learn(
                 usedWeights: const [],
@@ -238,7 +279,8 @@ class ProgressionEngine {
     final last = sessions.last;
     final grid = _grid(sessions, unit, equipment);
 
-    final showsOneRepMax = range.hi <= 12;
+    // From the lifter's own range: a goal must not change how sets score.
+    final showsOneRepMax = (range.usualHi ?? range.hi) <= 12;
     final repCap = showsOneRepMax ? 12 : 20;
     // A one-set session of a lift normally done for 2+ sets has no fair
     // score: its single best set would beat every normal session's average.
@@ -280,7 +322,7 @@ class ProgressionEngine {
         ? 1 <<
               20 // never two steps at once
         : push
-        ? c.doubleStepExtraReps - 1
+        ? math.max(2, c.doubleStepExtraReps - 1)
         : c.doubleStepExtraReps;
 
     // ----- Trend -----
@@ -906,7 +948,21 @@ class ProgressionEngine {
     return _Session(e.date, working[topIndex], second, working);
   }
 
-  RepRange _learnRange(List<_Session> sessions) {
+  RepRange _learnRange(List<_Session> sessions) =>
+      _forGoal(_learnedRange(sessions));
+
+  /// [range] with the goal's bias applied (see [CoachConfig.rangeScale]).
+  RepRange _forGoal(RepRange range) {
+    final c = config;
+    var hi = (range.hi * c.rangeScale).round();
+    if (c.rangeMinHi != null) hi = math.max(hi, c.rangeMinHi!);
+    if (c.rangeMaxHi != null) hi = math.min(hi, c.rangeMaxHi!);
+    if (hi == range.hi) return range;
+    final int lo = math.max(1, hi - math.max(2, (0.2 * hi).round()));
+    return RepRange(lo, hi, learned: range.learned, usualHi: range.hi);
+  }
+
+  RepRange _learnedRange(List<_Session> sessions) {
     final c = config;
     if (sessions.length < c.baselineExposures) return c.defaultRange;
     final recent = sessions.length > c.rangeWindow

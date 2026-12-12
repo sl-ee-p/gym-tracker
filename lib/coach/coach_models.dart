@@ -314,13 +314,18 @@ class CoachTrendPoint {
 }
 
 class RepRange {
-  const RepRange(this.lo, this.hi, {required this.learned});
+  const RepRange(this.lo, this.hi, {required this.learned, this.usualHi});
 
   final int lo;
   final int hi;
 
   /// False when there was too little history and the default was used.
   final bool learned;
+
+  /// Set when the training goal moved the range: the top it had before.
+  final int? usualHi;
+
+  bool get goalAdjusted => usualHi != null;
 
   @override
   String toString() => '$lo-$hi';
