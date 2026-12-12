@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N7 done** (1.5.0+26, 2026-12-12) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N8. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N0–N8 done** (1.5.0+27, 2026-12-12) on `feature/coach-v2` off `main` (1.2.1+18), ready to merge. The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Left: N9 (optional). Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -242,3 +242,6 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
   - **Tests:** an Italian smoke test (`test/l10n/italian_smoke_test.dart`: real providers on SQLite, a 360 dp phone, every tab and Progress sub-tab, an active workout and its picker; any Flutter error fails with the widget that caused it). It found two overflows, both fixed: the chart-metric dropdowns now ellipsize, the analytics delta line wraps. Plus lookup, milestone and widget-canvas tests in Italian. Full suite 660 green; `flutter analyze` only the 8 earlier infos.
   - Fixed on the way: ending a deload week used the wall clock instead of the Coach tab's (a test pinned to 11 Dec failed from the 12th).
   - **Checked on the a16 emulator** (owner's choice; phone had wireless debugging off), upgraded in place from +25 with the owner's 10 Dec data, in Italian: Home, every tab and Progress sub-tab, Settings, a set logged as 82,5 kg with the coach planning set 2 from it, the rest notification and its buttons, the channel names after a relaunch, the PDF export, the home-screen widget image. Screens in `~/scratch/coach-v2/n7/dev/`. Three fixes came from it: the set table's headers broke mid-word ("N." and "Rip." now), the theme picker's "Sistema" wrapped (labels only now, like the language picker), and RPE kept a decimal point ("9,5" now).
+
+- **N8 (2026-12-12, 1.5.0+27):** wrap-up. The Italian device pass was done with N7 (a16 emulator, owner's choice). Italian Play listing in `~/platelog-store/` (`1-short-description/short-description-it.txt`, 72/80 characters; `2-full-description/full-description-it.txt`, 2708/4000), a translation of the English text plus one line saying the app speaks Italian and English; `~/platelog-store.zip` rebuilt. No screenshots regenerated, privacy policy unchanged (C5). `CLAUDE.md` now describes the bilingual app instead of "older screens are English". No code changes.
+

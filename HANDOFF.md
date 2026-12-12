@@ -90,6 +90,10 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 
 - The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
+## N8 (2026-12-12, 1.5.0+27): done
+- Italian Play listing in `~/platelog-store/` (`*-it.txt`), zip rebuilt; CLAUDE.md updated for the bilingual app. No code changes.
+- Not done (C5 says only if asked): Italian screenshots, an Italian privacy policy page.
+
 ## N7 (2026-12-11–12, 1.5.0+26): done
 - Italian across every screen, dialog, sheet, notification, the home-screen widget and the PDF. 620 new EN + IT strings. Details in the `docs/COACH_V2.md` progress log.
 - New helpers in `lib/l10n/`: `app_locale.dart` (context-free locale, decimal separator, `changes` notifier), `l10n_format.dart` (intl dates), `enum_labels.dart` (model enums), `data_labels.dart` (stored default muscle groups and categories).
@@ -98,4 +102,5 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 - Retrofit tooling (one-off, not in the repo): `~/scratch/coach-v2/n7/` (`l10n.py`, `_k.py`, `addimport.py`, `testdelegates.py`, one spec per screen). Note that `l10n.py list` skips single lowercase words (it treats them as identifiers): grep for those separately.
 
 ## Next
-- **N8** (effort **low**): Italian device pass of the whole app, store listing text (C5), docs, CLAUDE.md ("Only English ships" goes), final DoD wrap-up.
+- Coach v2 is complete (N0–N8, 1.5.0+27). Next decisions for the owner: merge `feature/coach-v2` into `main`, a release AAB (only when asked), whether to start N9 (optional: goals and mesocycles, effort high), and whether to keep "Push/Pull/Legs" in English.
+- Then `feature/pro-unlock` still needs a rebase onto main before it can merge.
