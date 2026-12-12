@@ -2455,5 +2455,295 @@
         "type": "String"
       }
     }
+  },
+  "exercisesMuscleMap": "Muscle map",
+  "@exercisesMuscleMap": {
+    "description": "Opens the muscle map."
+  },
+  "exercisesSearchHint": "Search exercises...",
+  "@exercisesSearchHint": {
+    "description": "Search field hint."
+  },
+  "exercisesFilterAll": "All",
+  "@exercisesFilterAll": {
+    "description": "Category filter chip: no filter."
+  },
+  "exercisesNoneFound": "No exercises found",
+  "@exercisesNoneFound": {
+    "description": "Empty list title."
+  },
+  "exercisesNoneFoundFiltered": "Try adjusting your search or filters",
+  "@exercisesNoneFoundFiltered": {
+    "description": "Empty list with a search/filter."
+  },
+  "exercisesNoneYet": "Add your first exercise to get started",
+  "@exercisesNoneYet": {
+    "description": "Empty library."
+  },
+  "exercisesClearFilters": "Clear Filters",
+  "@exercisesClearFilters": {
+    "description": "Button."
+  },
+  "exercisesUnfavorite": "Remove from favorites",
+  "@exercisesUnfavorite": {
+    "description": "Star tooltip."
+  },
+  "exercisesFavorite": "Add to favorites",
+  "@exercisesFavorite": {
+    "description": "Star tooltip."
+  },
+  "exercisesOptions": "Exercise options",
+  "@exercisesOptions": {
+    "description": "Overflow menu tooltip."
+  },
+  "exercisesAdd": "Add Exercise",
+  "@exercisesAdd": {
+    "description": "FAB."
+  },
+  "exercisesDeleteTitle": "Delete Exercise",
+  "@exercisesDeleteTitle": {
+    "description": "Dialog title."
+  },
+  "exercisesDeleteBody": "Are you sure you want to delete this exercise? This action cannot be undone.",
+  "@exercisesDeleteBody": {
+    "description": "Delete dialog."
+  },
+  "categoriesTitle": "Exercise Categories",
+  "@categoriesTitle": {
+    "description": "Screen title."
+  },
+  "categoriesExerciseCount": "{count, plural, =1{1 exercise} other{{count} exercises}}",
+  "@categoriesExerciseCount": {
+    "description": "Exercises in a category.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoriesOptions": "Category options",
+  "@categoriesOptions": {
+    "description": "Overflow menu tooltip."
+  },
+  "categoriesNew": "New Category",
+  "@categoriesNew": {
+    "description": "FAB and dialog title."
+  },
+  "categoriesExists": "A category named \"{name}\" already exists.",
+  "@categoriesExists": {
+    "description": "Save error.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesSaveError": "Could not save the category: {error}",
+  "@categoriesSaveError": {
+    "description": "Save error.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesDeleteTitle": "Delete Category",
+  "@categoriesDeleteTitle": {
+    "description": "Dialog title."
+  },
+  "categoriesDeleteBody": "Delete \"{name}\"?",
+  "@categoriesDeleteBody": {
+    "description": "Delete dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesDeleted": "Deleted \"{name}\"",
+  "@categoriesDeleted": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesDeleteError": "Could not delete the category: {error}",
+  "@categoriesDeleteError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesDeleteNamed": "Delete \"{name}\"",
+  "@categoriesDeleteNamed": {
+    "description": "Reassign dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesMoveExercises": "{count, plural, =1{1 exercise still uses this category. Move it to:} other{{count} exercises still use this category. Move them to:}}",
+  "@categoriesMoveExercises": {
+    "description": "Reassign dialog.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoriesNone": "No categories",
+  "@categoriesNone": {
+    "description": "Empty state."
+  },
+  "categoriesNoneBody": "Add one to start grouping your exercises.",
+  "@categoriesNoneBody": {
+    "description": "Empty state."
+  },
+  "categoriesColourTitle": "Category colour",
+  "@categoriesColourTitle": {
+    "description": "Colour picker title."
+  },
+  "categoriesEdit": "Edit Category",
+  "@categoriesEdit": {
+    "description": "Dialog title."
+  },
+  "categoriesNameLabel": "Name *",
+  "@categoriesNameLabel": {
+    "description": "Required field label."
+  },
+  "categoriesNameRequired": "Enter a name",
+  "@categoriesNameRequired": {
+    "description": "Validator."
+  },
+  "categoriesDescription": "Description",
+  "@categoriesDescription": {
+    "description": "Field label."
+  },
+  "categoriesDescriptionHint": "e.g. Chest, Shoulders, Triceps",
+  "@categoriesDescriptionHint": {
+    "description": "Field hint."
+  },
+  "categoriesColour": "Colour",
+  "@categoriesColour": {
+    "description": "Field label."
+  },
+  "exerciseFormUpdated": "Exercise updated successfully",
+  "@exerciseFormUpdated": {
+    "description": "Snackbar."
+  },
+  "exerciseFormEdit": "Edit Exercise",
+  "@exerciseFormEdit": {
+    "description": "Dialog title."
+  },
+  "exerciseFormName": "Exercise Name *",
+  "@exerciseFormName": {
+    "description": "Required field."
+  },
+  "exerciseFormNameRequired": "Please enter an exercise name",
+  "@exerciseFormNameRequired": {
+    "description": "Validator."
+  },
+  "exerciseFormNameExists": "\"{name}\" already exists",
+  "@exerciseFormNameExists": {
+    "description": "Validator.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseFormCategory": "Category *",
+  "@exerciseFormCategory": {
+    "description": "Required field."
+  },
+  "exerciseFormCategoryRequired": "Please select a category",
+  "@exerciseFormCategoryRequired": {
+    "description": "Validator."
+  },
+  "exerciseFormNotes": "Instructions/Notes",
+  "@exerciseFormNotes": {
+    "description": "Field."
+  },
+  "exerciseFormMuscles": "Muscle Groups (comma separated)",
+  "@exerciseFormMuscles": {
+    "description": "Field."
+  },
+  "exerciseFormMusclesHint": "e.g., chest, triceps, shoulders",
+  "@exerciseFormMusclesHint": {
+    "description": "Field hint. Muscle groups are stored in English, so the example stays English."
+  },
+  "exerciseFormType": "Exercise Type",
+  "@exerciseFormType": {
+    "description": "Section."
+  },
+  "exerciseFormWeightBased": "Weight-based",
+  "@exerciseFormWeightBased": {
+    "description": "Switch."
+  },
+  "exerciseFormWeightBasedBody": "Track weight lifted",
+  "@exerciseFormWeightBasedBody": {
+    "description": "Switch subtitle."
+  },
+  "exerciseFormTimeBased": "Time-based",
+  "@exerciseFormTimeBased": {
+    "description": "Switch."
+  },
+  "exerciseFormTimeBasedBody": "Track duration",
+  "@exerciseFormTimeBasedBody": {
+    "description": "Switch subtitle."
+  },
+  "exerciseFormRepsBased": "Reps-based",
+  "@exerciseFormRepsBased": {
+    "description": "Switch."
+  },
+  "exerciseFormRepsBasedBody": "Track repetitions",
+  "@exerciseFormRepsBasedBody": {
+    "description": "Switch subtitle."
+  },
+  "exerciseFormPlates": "Loaded with plates",
+  "@exerciseFormPlates": {
+    "description": "Switch."
+  },
+  "exerciseFormPlatesBody": "Show the plate calculator",
+  "@exerciseFormPlatesBody": {
+    "description": "Switch subtitle."
+  },
+  "exerciseFormBarWeight": "Bar weight",
+  "@exerciseFormBarWeight": {
+    "description": "Field."
+  },
+  "exerciseFormBarWeightHelp": "Leave empty to use the default bar",
+  "@exerciseFormBarWeightHelp": {
+    "description": "Field helper."
+  },
+  "exerciseFormBarWeightInvalid": "Enter a positive weight, or leave empty",
+  "@exerciseFormBarWeightInvalid": {
+    "description": "Validator."
+  },
+  "exerciseFormSaveChanges": "Save Changes",
+  "@exerciseFormSaveChanges": {
+    "description": "Button."
+  },
+  "exerciseFormTypeRequired": "Enable at least one of Weight-based, Time-based or Reps-based",
+  "@exerciseFormTypeRequired": {
+    "description": "Snackbar."
+  },
+  "exerciseFormAdded": "Exercise added successfully",
+  "@exerciseFormAdded": {
+    "description": "Snackbar."
+  },
+  "commonErrorDetail": "Error: {error}",
+  "@commonErrorDetail": {
+    "description": "Generic error with detail.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

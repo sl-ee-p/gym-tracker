@@ -5,6 +5,7 @@ import '../providers/exercise_provider.dart';
 import '../providers/user_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/weight_format.dart';
+import '../l10n/app_localizations.dart';
 
 class ExerciseFormDialog extends StatefulWidget {
   final Exercise? exercise; // null for add, non-null for edit
@@ -91,7 +92,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     Row(
                       children: [
                         Text(
-                          widget.exercise == null ? 'Add Exercise' : 'Edit Exercise',
+                          widget.exercise == null ? AppLocalizations.of(context).exercisesAdd : AppLocalizations.of(context).exerciseFormEdit,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const Spacer(),
@@ -106,15 +107,15 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // Exercise Name
                     TextFormField(
                       controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Exercise Name *',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).exerciseFormName,
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.fitness_center),
                       ),
                       validator: (value) {
                         final name = value?.trim() ?? '';
                         if (name.isEmpty) {
-                          return 'Please enter an exercise name';
+                          return AppLocalizations.of(context).exerciseFormNameRequired;
                         }
                         // excludingId is null when adding, and the exercise's
                         // own id when editing — so renaming an exercise to
@@ -124,7 +125,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                           excludingId: widget.exercise?.id,
                         );
                         if (clash != null) {
-                          return '"${clash.name}" already exists';
+                          return AppLocalizations.of(context).exerciseFormNameExists(clash.name);
                         }
                         return null;
                       },
@@ -134,8 +135,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // Category Selection
                     DropdownButtonFormField<int>(
                       value: _selectedCategoryId,
-                      decoration: const InputDecoration(
-                        labelText: 'Category *',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).exerciseFormCategory,
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.category),
                       ),
@@ -160,7 +161,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                       }).toList(),
                       validator: (value) {
                         if (value == null) {
-                          return 'Please select a category';
+                          return AppLocalizations.of(context).exerciseFormCategoryRequired;
                         }
                         return null;
                       },
@@ -175,8 +176,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // Instructions/Notes
                     TextFormField(
                       controller: _instructionsController,
-                      decoration: const InputDecoration(
-                        labelText: 'Instructions/Notes',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).exerciseFormNotes,
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.notes),
                         alignLabelWithHint: true,
@@ -189,25 +190,25 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // Muscle Groups
                     TextFormField(
                       controller: _muscleGroupsController,
-                      decoration: const InputDecoration(
-                        labelText: 'Muscle Groups (comma separated)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context).exerciseFormMuscles,
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.accessibility_new),
-                        hintText: 'e.g., chest, triceps, shoulders',
+                        hintText: AppLocalizations.of(context).exerciseFormMusclesHint,
                       ),
                     ),
                     const SizedBox(height: 16),
 
                     // Exercise Type Switches
                     Text(
-                      'Exercise Type',
+                      AppLocalizations.of(context).exerciseFormType,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
                     
                     SwitchListTile(
-                      title: const Text('Weight-based'),
-                      subtitle: const Text('Track weight lifted'),
+                      title: Text(AppLocalizations.of(context).exerciseFormWeightBased),
+                      subtitle: Text(AppLocalizations.of(context).exerciseFormWeightBasedBody),
                       value: _isWeightBased,
                       onChanged: (value) {
                         setState(() {
@@ -218,8 +219,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     ),
                     
                     SwitchListTile(
-                      title: const Text('Time-based'),
-                      subtitle: const Text('Track duration'),
+                      title: Text(AppLocalizations.of(context).exerciseFormTimeBased),
+                      subtitle: Text(AppLocalizations.of(context).exerciseFormTimeBasedBody),
                       value: _isTimeBased,
                       onChanged: (value) {
                         setState(() {
@@ -230,8 +231,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     ),
                     
                     SwitchListTile(
-                      title: const Text('Reps-based'),
-                      subtitle: const Text('Track repetitions'),
+                      title: Text(AppLocalizations.of(context).exerciseFormRepsBased),
+                      subtitle: Text(AppLocalizations.of(context).exerciseFormRepsBasedBody),
                       value: _isRepsBased,
                       onChanged: (value) {
                         setState(() {
@@ -247,8 +248,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // just an extra icon in the weight field.
                     if (_isWeightBased) ...[
                       SwitchListTile(
-                        title: const Text('Loaded with plates'),
-                        subtitle: const Text('Show the plate calculator'),
+                        title: Text(AppLocalizations.of(context).exerciseFormPlates),
+                        subtitle: Text(AppLocalizations.of(context).exerciseFormPlatesBody),
                         value: _usesPlateCalculator,
                         onChanged: (value) {
                           setState(() {
@@ -262,11 +263,11 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                         TextFormField(
                           controller: _barWeightController,
                           decoration: InputDecoration(
-                            labelText: 'Bar weight',
+                            labelText: AppLocalizations.of(context).exerciseFormBarWeight,
                             border: const OutlineInputBorder(),
                             prefixIcon: const Icon(Icons.straighten),
                             suffixText: context.watch<UserProvider>().weightUnit,
-                            helperText: 'Leave empty to use the default bar',
+                            helperText: AppLocalizations.of(context).exerciseFormBarWeightHelp,
                           ),
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
@@ -278,7 +279,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                             final unit = context.read<UserProvider>().weightUnit;
                             final parsed = parseWeightToKg(value, unit: unit);
                             if (parsed == null || parsed <= 0) {
-                              return 'Enter a positive weight, or leave empty';
+                              return AppLocalizations.of(context).exerciseFormBarWeightInvalid;
                             }
                             return null;
                           },
@@ -294,7 +295,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: _isLoading ? null : () => Navigator.pop(context),
-                            child: const Text('Cancel'),
+                            child: Text(AppLocalizations.of(context).commonCancel),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -309,7 +310,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Text(widget.exercise == null ? 'Add Exercise' : 'Save Changes'),
+                                : Text(widget.exercise == null ? AppLocalizations.of(context).exercisesAdd : AppLocalizations.of(context).exerciseFormSaveChanges),
                           ),
                         ),
                       ],
@@ -331,8 +332,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
 
     if (!_isWeightBased && !_isTimeBased && !_isRepsBased) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enable at least one of Weight-based, Time-based or Reps-based'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).exerciseFormTypeRequired),
         ),
       );
       return;
@@ -405,8 +406,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           SnackBar(
             content: Text(
               widget.exercise == null 
-                  ? 'Exercise added successfully' 
-                  : 'Exercise updated successfully',
+                  ? AppLocalizations.of(context).exerciseFormAdded
+                  : AppLocalizations.of(context).exerciseFormUpdated,
             ),
             backgroundColor: context.semanticColors.success,
           ),
@@ -420,7 +421,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
             // "Error:" prefix would only make it worse.
             content: Text(e is DuplicateExerciseNameException
                 ? e.toString()
-                : 'Error: $e'),
+                : AppLocalizations.of(context).commonErrorDetail('$e')),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );

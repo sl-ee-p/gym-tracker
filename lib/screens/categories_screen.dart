@@ -7,6 +7,7 @@ import '../utils/app_spacing.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/hex_color_picker.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
 
 /// Add, rename, recolour and delete exercise categories.
 ///
@@ -21,7 +22,7 @@ class CategoriesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
-      appBar: AppBar(title: const Text('Exercise Categories')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).categoriesTitle)),
       body: Consumer<ExerciseProvider>(
         builder: (context, exerciseProvider, child) {
           final categories = exerciseProvider.categories;
@@ -54,19 +55,19 @@ class CategoriesScreen extends StatelessWidget {
                     if (category.description != null &&
                         category.description!.trim().isNotEmpty)
                       category.description!.trim(),
-                    '$exerciseCount exercise${exerciseCount == 1 ? '' : 's'}',
+                    AppLocalizations.of(context).categoriesExerciseCount(exerciseCount),
                   ].join(' · '),
                 ),
                 trailing: AppOverflowMenu(
-                  tooltip: 'Category options',
+                  tooltip: AppLocalizations.of(context).categoriesOptions,
                   items: [
                     AppMenuItem(
-                      label: 'Edit',
+                      label: AppLocalizations.of(context).commonEdit,
                       icon: Icons.edit,
                       onSelected: () => _editCategory(context, category),
                     ),
                     AppMenuItem(
-                      label: 'Delete',
+                      label: AppLocalizations.of(context).commonDelete,
                       icon: Icons.delete,
                       isDestructive: true,
                       // Never let the last category go: Exercise.categoryId is
@@ -86,7 +87,7 @@ class CategoriesScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _editCategory(context, null),
         icon: const Icon(Icons.add),
-        label: const Text('New Category'),
+        label: Text(AppLocalizations.of(context).categoriesNew),
       ),
     );
   }
@@ -96,6 +97,7 @@ class CategoriesScreen extends StatelessWidget {
     ExerciseCategory? category,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final result = await showDialog<ExerciseCategory>(
       context: context,
       builder: (context) => _CategoryFormDialog(category: category),
@@ -115,8 +117,8 @@ class CategoriesScreen extends StatelessWidget {
         SnackBar(
           content: Text(
             e.toString().contains('UNIQUE')
-                ? 'A category named "${result.name}" already exists.'
-                : 'Could not save the category: $e',
+                ? l10n.categoriesExists(result.name)
+                : l10n.categoriesSaveError('$e'),
           ),
         ),
       );
@@ -130,6 +132,7 @@ class CategoriesScreen extends StatelessWidget {
     if (category.id == null) return;
     final exerciseProvider = context.read<ExerciseProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
 
     final count = await exerciseProvider.countExercisesInCategory(category.id!);
     if (!context.mounted) return;
@@ -146,12 +149,12 @@ class CategoriesScreen extends StatelessWidget {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Delete Category'),
-          content: Text('Delete "${category.name}"?'),
+          title: Text(AppLocalizations.of(context).categoriesDeleteTitle),
+          content: Text(AppLocalizations.of(context).categoriesDeleteBody(category.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context).commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -159,7 +162,7 @@ class CategoriesScreen extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.onError,
               ),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Delete'),
+              child: Text(AppLocalizations.of(context).commonDelete),
             ),
           ],
         ),
@@ -173,11 +176,11 @@ class CategoriesScreen extends StatelessWidget {
       }
       await exerciseProvider.deleteCategory(category.id!);
       messenger.showSnackBar(
-        SnackBar(content: Text('Deleted "${category.name}"')),
+        SnackBar(content: Text(l10n.categoriesDeleted(category.name))),
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not delete the category: $e')),
+        SnackBar(content: Text(l10n.categoriesDeleteError('$e'))),
       );
     }
   }
@@ -198,15 +201,13 @@ class CategoriesScreen extends StatelessWidget {
     return showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete "${category.name}"'),
+        title: Text(AppLocalizations.of(context).categoriesDeleteNamed(category.name)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$count exercise${count == 1 ? '' : 's'} still '
-              '${count == 1 ? 'uses' : 'use'} this category. '
-              'Move ${count == 1 ? 'it' : 'them'} to:',
+              AppLocalizations.of(context).categoriesMoveExercises(count),
             ),
             const SizedBox(height: AppSpacing.md),
             Flexible(
@@ -237,7 +238,7 @@ class CategoriesScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
         ],
       ),
@@ -262,10 +263,10 @@ class _EmptyCategories extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('No categories', style: Theme.of(context).textTheme.titleMedium),
+            Text(AppLocalizations.of(context).categoriesNone, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Add one to start grouping your exercises.',
+              AppLocalizations.of(context).categoriesNoneBody,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -314,7 +315,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
   Future<void> _pickColor() async {
     final picked = await showHexColorPicker(
       context,
-      title: 'Category colour',
+      title: AppLocalizations.of(context).categoriesColourTitle,
       initialColor: _color,
     );
     if (picked != null && mounted) setState(() => _color = picked);
@@ -335,7 +336,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.category == null ? 'New Category' : 'Edit Category'),
+      title: Text(widget.category == null ? AppLocalizations.of(context).categoriesNew : AppLocalizations.of(context).categoriesEdit),
       content: Form(
         key: _formKey,
         child: Column(
@@ -345,20 +346,20 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
               controller: _nameController,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Name *',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).categoriesNameLabel,
                 border: OutlineInputBorder(),
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Enter a name'
+                  ? AppLocalizations.of(context).categoriesNameRequired
                   : null,
             ),
             const SizedBox(height: AppSpacing.md),
             TextFormField(
               controller: _descriptionController,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                hintText: 'e.g. Chest, Shoulders, Triceps',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).categoriesDescription,
+                hintText: AppLocalizations.of(context).categoriesDescriptionHint,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -367,8 +368,8 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
               onTap: _pickColor,
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Colour',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).categoriesColour,
                   border: OutlineInputBorder(),
                 ),
                 child: Row(
@@ -393,9 +394,9 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
+        FilledButton(onPressed: _submit, child: Text(AppLocalizations.of(context).commonSave)),
       ],
     );
   }

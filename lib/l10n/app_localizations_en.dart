@@ -1764,4 +1764,220 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsColourDefault(String hex) {
     return '$hex · default';
   }
+
+  @override
+  String get exercisesMuscleMap => 'Muscle map';
+
+  @override
+  String get exercisesSearchHint => 'Search exercises...';
+
+  @override
+  String get exercisesFilterAll => 'All';
+
+  @override
+  String get exercisesNoneFound => 'No exercises found';
+
+  @override
+  String get exercisesNoneFoundFiltered =>
+      'Try adjusting your search or filters';
+
+  @override
+  String get exercisesNoneYet => 'Add your first exercise to get started';
+
+  @override
+  String get exercisesClearFilters => 'Clear Filters';
+
+  @override
+  String get exercisesUnfavorite => 'Remove from favorites';
+
+  @override
+  String get exercisesFavorite => 'Add to favorites';
+
+  @override
+  String get exercisesOptions => 'Exercise options';
+
+  @override
+  String get exercisesAdd => 'Add Exercise';
+
+  @override
+  String get exercisesDeleteTitle => 'Delete Exercise';
+
+  @override
+  String get exercisesDeleteBody =>
+      'Are you sure you want to delete this exercise? This action cannot be undone.';
+
+  @override
+  String get categoriesTitle => 'Exercise Categories';
+
+  @override
+  String categoriesExerciseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises',
+      one: '1 exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoriesOptions => 'Category options';
+
+  @override
+  String get categoriesNew => 'New Category';
+
+  @override
+  String categoriesExists(String name) {
+    return 'A category named \"$name\" already exists.';
+  }
+
+  @override
+  String categoriesSaveError(String error) {
+    return 'Could not save the category: $error';
+  }
+
+  @override
+  String get categoriesDeleteTitle => 'Delete Category';
+
+  @override
+  String categoriesDeleteBody(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String categoriesDeleted(String name) {
+    return 'Deleted \"$name\"';
+  }
+
+  @override
+  String categoriesDeleteError(String error) {
+    return 'Could not delete the category: $error';
+  }
+
+  @override
+  String categoriesDeleteNamed(String name) {
+    return 'Delete \"$name\"';
+  }
+
+  @override
+  String categoriesMoveExercises(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises still use this category. Move them to:',
+      one: '1 exercise still uses this category. Move it to:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoriesNone => 'No categories';
+
+  @override
+  String get categoriesNoneBody => 'Add one to start grouping your exercises.';
+
+  @override
+  String get categoriesColourTitle => 'Category colour';
+
+  @override
+  String get categoriesEdit => 'Edit Category';
+
+  @override
+  String get categoriesNameLabel => 'Name *';
+
+  @override
+  String get categoriesNameRequired => 'Enter a name';
+
+  @override
+  String get categoriesDescription => 'Description';
+
+  @override
+  String get categoriesDescriptionHint => 'e.g. Chest, Shoulders, Triceps';
+
+  @override
+  String get categoriesColour => 'Colour';
+
+  @override
+  String get exerciseFormUpdated => 'Exercise updated successfully';
+
+  @override
+  String get exerciseFormEdit => 'Edit Exercise';
+
+  @override
+  String get exerciseFormName => 'Exercise Name *';
+
+  @override
+  String get exerciseFormNameRequired => 'Please enter an exercise name';
+
+  @override
+  String exerciseFormNameExists(String name) {
+    return '\"$name\" already exists';
+  }
+
+  @override
+  String get exerciseFormCategory => 'Category *';
+
+  @override
+  String get exerciseFormCategoryRequired => 'Please select a category';
+
+  @override
+  String get exerciseFormNotes => 'Instructions/Notes';
+
+  @override
+  String get exerciseFormMuscles => 'Muscle Groups (comma separated)';
+
+  @override
+  String get exerciseFormMusclesHint => 'e.g., chest, triceps, shoulders';
+
+  @override
+  String get exerciseFormType => 'Exercise Type';
+
+  @override
+  String get exerciseFormWeightBased => 'Weight-based';
+
+  @override
+  String get exerciseFormWeightBasedBody => 'Track weight lifted';
+
+  @override
+  String get exerciseFormTimeBased => 'Time-based';
+
+  @override
+  String get exerciseFormTimeBasedBody => 'Track duration';
+
+  @override
+  String get exerciseFormRepsBased => 'Reps-based';
+
+  @override
+  String get exerciseFormRepsBasedBody => 'Track repetitions';
+
+  @override
+  String get exerciseFormPlates => 'Loaded with plates';
+
+  @override
+  String get exerciseFormPlatesBody => 'Show the plate calculator';
+
+  @override
+  String get exerciseFormBarWeight => 'Bar weight';
+
+  @override
+  String get exerciseFormBarWeightHelp => 'Leave empty to use the default bar';
+
+  @override
+  String get exerciseFormBarWeightInvalid =>
+      'Enter a positive weight, or leave empty';
+
+  @override
+  String get exerciseFormSaveChanges => 'Save Changes';
+
+  @override
+  String get exerciseFormTypeRequired =>
+      'Enable at least one of Weight-based, Time-based or Reps-based';
+
+  @override
+  String get exerciseFormAdded => 'Exercise added successfully';
+
+  @override
+  String commonErrorDetail(String error) {
+    return 'Error: $error';
+  }
 }

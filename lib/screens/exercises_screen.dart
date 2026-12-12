@@ -5,6 +5,7 @@ import '../dialogs/exercise_form_dialog.dart';
 import '../widgets/app_overflow_menu.dart';
 import 'exercise_details_screen.dart';
 import 'muscle_map_screen.dart';
+import '../l10n/app_localizations.dart';
 
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
@@ -26,11 +27,11 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Exercises'),
+        title: Text(AppLocalizations.of(context).navExercises),
         actions: [
           IconButton(
             icon: const Icon(Icons.accessibility_new),
-            tooltip: 'Muscle map',
+            tooltip: AppLocalizations.of(context).exercisesMuscleMap,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const MuscleMapScreen()),
@@ -51,7 +52,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                       controller: _searchController,
                       onChanged: exerciseProvider.setSearchQuery,
                       decoration: InputDecoration(
-                        hintText: 'Search exercises...',
+                        hintText: AppLocalizations.of(context).exercisesSearchHint,
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: exerciseProvider.searchQuery.isNotEmpty
                             ? IconButton(
@@ -87,7 +88,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: FilterChip(
-                              label: const Text('All'),
+                              label: Text(AppLocalizations.of(context).exercisesFilterAll),
                               selected: exerciseProvider.selectedCategoryId == null,
                               onSelected: (selected) {
                                 if (selected) {
@@ -143,14 +144,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No exercises found',
+                    AppLocalizations.of(context).exercisesNoneFound,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     exerciseProvider.searchQuery.isNotEmpty 
-                        ? 'Try adjusting your search or filters'
-                        : 'Add your first exercise to get started',
+                        ? AppLocalizations.of(context).exercisesNoneFoundFiltered
+                        : AppLocalizations.of(context).exercisesNoneYet,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -164,7 +165,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         _searchController.clear();
                         exerciseProvider.clearFilters();
                       },
-                      child: const Text('Clear Filters'),
+                      child: Text(AppLocalizations.of(context).exercisesClearFilters),
                     ),
                   ],
                 ],
@@ -217,21 +218,21 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                               ? Colors.amber
                               : Theme.of(context).colorScheme.outline,
                         ),
-                        tooltip: exercise.isFavorite ? 'Remove from favorites' : 'Add to favorites',
+                        tooltip: exercise.isFavorite ? AppLocalizations.of(context).exercisesUnfavorite : AppLocalizations.of(context).exercisesFavorite,
                         onPressed: () => context
                             .read<ExerciseProvider>()
                             .setFavorite(exercise.id!, !exercise.isFavorite),
                       ),
                       AppOverflowMenu(
-                        tooltip: 'Exercise options',
+                        tooltip: AppLocalizations.of(context).exercisesOptions,
                         items: [
                           AppMenuItem(
-                            label: 'Edit',
+                            label: AppLocalizations.of(context).commonEdit,
                             icon: Icons.edit,
                             onSelected: () => _editExercise(exercise.id!),
                           ),
                           AppMenuItem(
-                            label: 'Delete',
+                            label: AppLocalizations.of(context).commonDelete,
                             icon: Icons.delete,
                             isDestructive: true,
                             onSelected: () => _deleteExercise(exercise.id!),
@@ -250,7 +251,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addExercise,
         icon: const Icon(Icons.add),
-        label: const Text('Add Exercise'),
+        label: Text(AppLocalizations.of(context).exercisesAdd),
       ),
     );
   }
@@ -286,12 +287,12 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Exercise'),
-        content: const Text('Are you sure you want to delete this exercise? This action cannot be undone.'),
+        title: Text(AppLocalizations.of(context).exercisesDeleteTitle),
+        content: Text(AppLocalizations.of(context).exercisesDeleteBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -299,7 +300,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).commonDelete),
           ),
         ],
       ),

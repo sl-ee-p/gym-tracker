@@ -2617,6 +2617,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{hex} · default'**
   String settingsColourDefault(String hex);
+
+  /// Opens the muscle map.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle map'**
+  String get exercisesMuscleMap;
+
+  /// Search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search exercises...'**
+  String get exercisesSearchHint;
+
+  /// Category filter chip: no filter.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get exercisesFilterAll;
+
+  /// Empty list title.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises found'**
+  String get exercisesNoneFound;
+
+  /// Empty list with a search/filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Try adjusting your search or filters'**
+  String get exercisesNoneFoundFiltered;
+
+  /// Empty library.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first exercise to get started'**
+  String get exercisesNoneYet;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Filters'**
+  String get exercisesClearFilters;
+
+  /// Star tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get exercisesUnfavorite;
+
+  /// Star tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get exercisesFavorite;
+
+  /// Overflow menu tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise options'**
+  String get exercisesOptions;
+
+  /// FAB.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Exercise'**
+  String get exercisesAdd;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Exercise'**
+  String get exercisesDeleteTitle;
+
+  /// Delete dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this exercise? This action cannot be undone.'**
+  String get exercisesDeleteBody;
+
+  /// Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise Categories'**
+  String get categoriesTitle;
+
+  /// Exercises in a category.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exercise} other{{count} exercises}}'**
+  String categoriesExerciseCount(int count);
+
+  /// Overflow menu tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Category options'**
+  String get categoriesOptions;
+
+  /// FAB and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'New Category'**
+  String get categoriesNew;
+
+  /// Save error.
+  ///
+  /// In en, this message translates to:
+  /// **'A category named \"{name}\" already exists.'**
+  String categoriesExists(String name);
+
+  /// Save error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the category: {error}'**
+  String categoriesSaveError(String error);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Category'**
+  String get categoriesDeleteTitle;
+
+  /// Delete dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String categoriesDeleteBody(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted \"{name}\"'**
+  String categoriesDeleted(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the category: {error}'**
+  String categoriesDeleteError(String error);
+
+  /// Reassign dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"'**
+  String categoriesDeleteNamed(String name);
+
+  /// Reassign dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exercise still uses this category. Move it to:} other{{count} exercises still use this category. Move them to:}}'**
+  String categoriesMoveExercises(int count);
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories'**
+  String get categoriesNone;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one to start grouping your exercises.'**
+  String get categoriesNoneBody;
+
+  /// Colour picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Category colour'**
+  String get categoriesColourTitle;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Category'**
+  String get categoriesEdit;
+
+  /// Required field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name *'**
+  String get categoriesNameLabel;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get categoriesNameRequired;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get categoriesDescription;
+
+  /// Field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Chest, Shoulders, Triceps'**
+  String get categoriesDescriptionHint;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get categoriesColour;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise updated successfully'**
+  String get exerciseFormUpdated;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Exercise'**
+  String get exerciseFormEdit;
+
+  /// Required field.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise Name *'**
+  String get exerciseFormName;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an exercise name'**
+  String get exerciseFormNameRequired;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" already exists'**
+  String exerciseFormNameExists(String name);
+
+  /// Required field.
+  ///
+  /// In en, this message translates to:
+  /// **'Category *'**
+  String get exerciseFormCategory;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a category'**
+  String get exerciseFormCategoryRequired;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions/Notes'**
+  String get exerciseFormNotes;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle Groups (comma separated)'**
+  String get exerciseFormMuscles;
+
+  /// Field hint. Muscle groups are stored in English, so the example stays English.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., chest, triceps, shoulders'**
+  String get exerciseFormMusclesHint;
+
+  /// Section.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise Type'**
+  String get exerciseFormType;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight-based'**
+  String get exerciseFormWeightBased;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track weight lifted'**
+  String get exerciseFormWeightBasedBody;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Time-based'**
+  String get exerciseFormTimeBased;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track duration'**
+  String get exerciseFormTimeBasedBody;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps-based'**
+  String get exerciseFormRepsBased;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track repetitions'**
+  String get exerciseFormRepsBasedBody;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded with plates'**
+  String get exerciseFormPlates;
+
+  /// Switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the plate calculator'**
+  String get exerciseFormPlatesBody;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar weight'**
+  String get exerciseFormBarWeight;
+
+  /// Field helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use the default bar'**
+  String get exerciseFormBarWeightHelp;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive weight, or leave empty'**
+  String get exerciseFormBarWeightInvalid;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get exerciseFormSaveChanges;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable at least one of Weight-based, Time-based or Reps-based'**
+  String get exerciseFormTypeRequired;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise added successfully'**
+  String get exerciseFormAdded;
+
+  /// Generic error with detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String commonErrorDetail(String error);
 }
 
 class _AppLocalizationsDelegate
