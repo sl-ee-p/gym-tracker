@@ -40,6 +40,7 @@ void main() {
       'weightUnit': 'lbs',
       'targetWeight': 80.0,
       'readinessPrompt': 1,
+      'coachGoal': 'strength',
     });
     final workoutId = await db.insert('workout_sessions', {
       'date': DateTime(2026, 1, 1, 10).toIso8601String(),
@@ -150,6 +151,22 @@ void main() {
 
     expect(await db.query('readiness'), isEmpty);
     expect((await db.query('user_profiles')).single['readinessPrompt'], 0);
+  });
+
+  test('the training goal round-trips; a v12 export loads as balanced', () async {
+    await seed();
+    var backup = await exportRoundTripped();
+    await helper.importAllTables(backup);
+    expect((await db.query('user_profiles')).single['coachGoal'], 'strength');
+
+    backup = await exportRoundTripped();
+    backup['schemaVersion'] = 12;
+    for (final row in ((backup['tables'] as Map)['user_profiles'] as List)
+        .cast<Map>()) {
+      row.remove('coachGoal');
+    }
+    await helper.importAllTables(backup);
+    expect((await db.query('user_profiles')).single['coachGoal'], 'balanced');
   });
 
   test('unknown columns in a row are ignored', () async {

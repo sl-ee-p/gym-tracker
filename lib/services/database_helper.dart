@@ -59,7 +59,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 12;
+  static const int _databaseVersion = 13;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -138,6 +138,15 @@ class DatabaseHelper {
     if (oldVersion < 12) {
       await _upgradeToV12(db);
     }
+    if (oldVersion < 13) {
+      await _upgradeToV13(db);
+    }
+  }
+
+  /// The training goal (docs/COACH.md § 15). Balanced is the coach as it
+  /// was, so nothing changes for an existing install until a goal is set.
+  Future<void> _upgradeToV13(Database db) async {
+    await db.execute("ALTER TABLE user_profiles ADD COLUMN coachGoal TEXT NOT NULL DEFAULT 'balanced'");
   }
 
   /// The readiness check-in (docs/COACH.md § 14): the Settings switch,
@@ -522,7 +531,8 @@ class DatabaseHelper {
         notificationSoundEnabled INTEGER NOT NULL DEFAULT 1,
         coachEnabled INTEGER NOT NULL DEFAULT 1,
         languageCode TEXT,
-        readinessPrompt INTEGER NOT NULL DEFAULT 0
+        readinessPrompt INTEGER NOT NULL DEFAULT 0,
+        coachGoal TEXT NOT NULL DEFAULT 'balanced'
       )
     ''');
 

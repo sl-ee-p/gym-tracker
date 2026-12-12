@@ -1,3 +1,5 @@
+import '../coach/coach_goal.dart';
+
 class UserProfile {
   int? id;
   String name;
@@ -70,6 +72,9 @@ class UserProfile {
   /// Whether a workout starts with the coach's readiness check-in.
   bool readinessPrompt;
 
+  /// The training goal the coach's rules follow (a [CoachGoal] name).
+  CoachGoal coachGoal;
+
   /// Goal body weight in kg. Null means no goal.
   double? targetWeight;
 
@@ -115,6 +120,7 @@ class UserProfile {
     this.coachEnabled = true,
     this.languageCode,
     this.readinessPrompt = false,
+    this.coachGoal = CoachGoal.balanced,
     this.targetWeight,
     this.targetWeightStart,
     this.workoutReminderDays,
@@ -149,6 +155,7 @@ class UserProfile {
       'coachEnabled': coachEnabled ? 1 : 0,
       'languageCode': languageCode,
       'readinessPrompt': readinessPrompt ? 1 : 0,
+      'coachGoal': coachGoal.name,
       'targetWeight': targetWeight,
       'targetWeightStart': targetWeightStart,
       'workoutReminderDays': workoutReminderDays,
@@ -190,6 +197,8 @@ class UserProfile {
       languageCode: map['languageCode'],
       // Defaults to off: rows written before v12 have the column's DEFAULT 0.
       readinessPrompt: map['readinessPrompt'] == 1,
+      // Rows written before v13 have the column's DEFAULT 'balanced'.
+      coachGoal: CoachGoal.parse(map['coachGoal'] as String?),
       targetWeight: map['targetWeight']?.toDouble(),
       targetWeightStart: map['targetWeightStart']?.toDouble(),
       workoutReminderDays: map['workoutReminderDays'],
@@ -228,6 +237,7 @@ class UserProfile {
     bool? coachEnabled,
     String? languageCode,
     bool? readinessPrompt,
+    CoachGoal? coachGoal,
     double? targetWeight,
     double? targetWeightStart,
     String? workoutReminderDays,
@@ -283,6 +293,7 @@ class UserProfile {
       languageCode:
           clearLanguageCode ? null : (languageCode ?? this.languageCode),
       readinessPrompt: readinessPrompt ?? this.readinessPrompt,
+      coachGoal: coachGoal ?? this.coachGoal,
       // Clearing the goal clears its starting point too: a start without a
       // target means nothing.
       targetWeight:

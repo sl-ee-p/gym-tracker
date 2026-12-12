@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../coach/coach_goal.dart';
 import '../models/exercise.dart';
 import '../models/reminder_schedule.dart';
 import '../models/user_profile.dart';
@@ -59,6 +60,7 @@ class UserProvider extends ChangeNotifier {
       _userProfile?.notificationSoundEnabled ?? true;
   bool get coachEnabled => _userProfile?.coachEnabled ?? true;
   bool get readinessPrompt => _userProfile?.readinessPrompt ?? false;
+  CoachGoal get coachGoal => _userProfile?.coachGoal ?? CoachGoal.balanced;
 
   /// The chosen app language, or null to follow the system. MaterialApp
   /// falls back to English when the system language isn't supported.
@@ -322,6 +324,11 @@ class UserProvider extends ChangeNotifier {
       _userProfile!.copyWith(readinessPrompt: enabled),
       'check-in setting',
     );
+  }
+
+  Future<void> updateCoachGoal(CoachGoal goal) async {
+    if (_userProfile == null) return;
+    await _persist(_userProfile!.copyWith(coachGoal: goal), 'training goal');
   }
 
   Future<void> updateNotificationSoundEnabled(bool enabled) async {
