@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
+import 'coach_goal_picker.dart';
 import 'coach_sparkline.dart';
 import 'coach_reset.dart';
 import 'coach_text.dart';
@@ -203,15 +204,7 @@ class _CoachBody extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                report.range.learned
-                    ? l10n.coachRepRangeLearned(
-                        report.range.lo,
-                        report.range.hi,
-                      )
-                    : l10n.coachRepRangeDefault(
-                        report.range.lo,
-                        report.range.hi,
-                      ),
+                coachRangeText(context, report.range),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

@@ -3215,4 +3215,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setsColumnReps => 'Reps';
+
+  @override
+  String get coachGoalSettingTitle => 'Training goal';
+
+  @override
+  String get coachGoalBalanced => 'Balanced';
+
+  @override
+  String get coachGoalStrength => 'Strength';
+
+  @override
+  String get coachGoalSize => 'Size';
+
+  @override
+  String get coachGoalMaintain => 'Maintain';
+
+  @override
+  String get coachGoalBalancedBody => 'Follows the rep ranges you already use.';
+
+  @override
+  String get coachGoalStrengthBody =>
+      'Fewer reps, heavier weights, a deload week sooner.';
+
+  @override
+  String get coachGoalSizeBody =>
+      'At least 10 reps a set before the weight goes up.';
+
+  @override
+  String get coachGoalMaintainBody =>
+      'Keeps your weights; they go up only when every set reaches the top of the range.';
+
+  @override
+  String coachRepRangeGoal(int min, int max, String goal, int usual) {
+    return 'Rep range $min–$max for your goal ($goal), your usual top is $usual';
+  }
+
+  @override
+  String get coachBlockTitle => 'Training block';
+
+  @override
+  String get coachBlockIdleBody =>
+      'Plan 4–6 weeks of training that end in a deload week.';
+
+  @override
+  String get coachBlockPlan => 'Plan a block';
+
+  @override
+  String get coachBlockSheetTitle => 'Plan a training block';
+
+  @override
+  String get coachBlockGoalLabel => 'Goal';
+
+  @override
+  String get coachBlockLengthLabel => 'Length';
+
+  @override
+  String coachBlockWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachBlockSummary(int last, int weeks, String date) {
+    return 'Weeks 1–$last: normal training. Week $weeks: deload, from $date.';
+  }
+
+  @override
+  String get coachBlockStart => 'Start block';
+
+  @override
+  String get coachBlockNameBalanced => 'Training block';
+
+  @override
+  String get coachBlockNameStrength => 'Strength block';
+
+  @override
+  String get coachBlockNameSize => 'Size block';
+
+  @override
+  String get coachBlockNameMaintain => 'Maintenance block';
+
+  @override
+  String coachBlockRunningTitle(String name, int week, int weeks) {
+    return '$name · week $week of $weeks';
+  }
+
+  @override
+  String coachBlockDeloadFrom(String date) {
+    return 'Deload week from $date.';
+  }
+
+  @override
+  String get coachBlockDeloadPill => 'Deload';
+
+  @override
+  String get coachBlockStripLabel => 'Weeks of the training block';
+
+  @override
+  String get coachBlockEnd => 'End block';
+
+  @override
+  String get coachBlockEndTitle => 'End the training block?';
+
+  @override
+  String get coachBlockEndBody =>
+      'Its deload week comes off the plan. Your goal stays as it is.';
+
+  @override
+  String get coachBlockEndConfirm => 'End it';
 }

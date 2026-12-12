@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../coach/coach_models.dart';
 import '../../coach/deload_week.dart';
 import '../../coach/today_plan.dart';
+import '../../coach/training_block.dart';
 import '../../coach/weekly_review.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
@@ -27,6 +28,7 @@ class CoachToday {
     this.deloadWeeks,
     this.activeDeloadWeek,
     this.deloadAdvice,
+    this.trainingBlock,
   });
 
   /// Exercise id → exercise.
@@ -59,6 +61,10 @@ class CoachToday {
 
   /// "Take a deload week", when most main lifts are stalled.
   final DeloadWeekAdvice? deloadAdvice;
+
+  /// The training block the lifter started, running or not; null with none
+  /// or while loading.
+  final TrainingBlock? trainingBlock;
 
   bool get hasTemplates => templates.any((t) => t.exerciseIds.isNotEmpty);
 
@@ -112,6 +118,7 @@ class CoachToday {
     final sessions = coach.recentSessions();
     final records = coach.recentRecords();
     final weeks = coach.deloadWeeks();
+    final block = weeks == null ? null : coach.trainingBlock;
     const planner = DeloadWeekPlanner();
     final activeWeek = weeks == null ? null : planner.active(weeks, today);
     DeloadWeekAdvice? advice;
@@ -175,6 +182,8 @@ class CoachToday {
           statuses: statuses,
           weeks: weeks,
           now: today,
+          stalledNeeded: coach.config.deloadWeekStalled,
+          blockRunning: block?.weekAt(today) != null,
         );
       }
       if (records != null && dismissed != null) {
@@ -202,6 +211,7 @@ class CoachToday {
       deloadWeeks: weeks,
       activeDeloadWeek: activeWeek,
       deloadAdvice: advice,
+      trainingBlock: block,
     );
   }
 

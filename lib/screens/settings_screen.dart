@@ -22,6 +22,7 @@ import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../widgets/coach/coach_goal_picker.dart';
 import '../widgets/coach/coach_reset.dart';
 import '../widgets/hex_color_picker.dart';
 import 'categories_screen.dart';
@@ -390,6 +391,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onChanged: userProvider.updateCoachEnabled,
                           ),
                           if (userProvider.coachEnabled) ...[
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.flag_outlined),
+                              title: Text(
+                                AppLocalizations.of(context)
+                                    .coachGoalSettingTitle,
+                              ),
+                              subtitle: Text(
+                                coachGoalName(
+                                  AppLocalizations.of(context),
+                                  userProvider.coachGoal,
+                                ),
+                              ),
+                              onTap: () => showCoachGoalDialog(context),
+                            ),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
                               secondary: const Icon(Icons.bedtime_outlined),

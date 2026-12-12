@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import '../coach/coach_models.dart';
 import '../coach/deload_week.dart';
+import '../coach/progression_engine.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
+import '../coach/training_block.dart';
 import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
 import '../services/coach_review_store.dart';
@@ -32,12 +34,14 @@ class CoachProvider extends ChangeNotifier {
   String _unit = 'kg';
   double _defaultBarWeightKg = 20;
   bool _enabled = true;
+  CoachGoal _goal = CoachGoal.balanced;
   bool _disposed = false;
   List<TrainedSession>? _sessions;
   List<DeloadWindow>? _deloadWeeks;
   Future<List<DeloadWindow>>? _deloadWeeksFuture;
   int? _deloadWeeksGeneration;
   List<DeloadWindow> _plannedWeeks = const [];
+  TrainingBlock? _block;
   List<WeekRecord>? _records;
   DateTime? _dismissedWeek;
   Set<String>? _dismissedKeys;
@@ -50,6 +54,12 @@ class CoachProvider extends ChangeNotifier {
 
   /// The display unit the reports are in ('kg' or 'lbs').
   String get unit => _unit;
+
+  /// The training goal the rules follow (docs/COACH.md § 15).
+  CoachGoal get goal => _goal;
+
+  /// The rules of [goal].
+  CoachConfig get config => _service.engine.config;
 
   /// Workout id → exercise ids the user dismissed for that workout.
   final Map<int?, Set<int>> _dismissed = {};
@@ -86,9 +96,15 @@ class CoachProvider extends ChangeNotifier {
     required String unit,
     required double defaultBarWeightKg,
     bool enabled = true,
+    CoachGoal goal = CoachGoal.balanced,
   }) {
-    final settingsChanged =
+    var settingsChanged =
         unit != _unit || defaultBarWeightKg != _defaultBarWeightKg;
+    if (goal != _goal) {
+      _goal = goal;
+      _service.engine = ProgressionEngine(CoachConfig.forGoal(goal));
+      settingsChanged = true;
+    }
     _unit = unit;
     _defaultBarWeightKg = defaultBarWeightKg;
     _enabled = enabled;
@@ -310,6 +326,14 @@ class CoachProvider extends ChangeNotifier {
     return _deloadWeeksFuture = () async {
       var planned = const <DeloadWindow>[];
       var detected = const <DeloadWindow>[];
+      TrainingBlock? block;
+      try {
+        block = await _reviewStore.trainingBlock().timeout(
+          const Duration(seconds: 2),
+        );
+      } catch (e) {
+        debugPrint('Coach: could not read the training block: $e');
+      }
       try {
         // Every report waits for this, so a stuck store must not block them.
         planned = await _reviewStore.plannedDeloadWeeks().timeout(
@@ -325,7 +349,8 @@ class CoachProvider extends ChangeNotifier {
       }
       final merged = const DeloadWeekPlanner().merge(planned, detected);
       if (!_disposed) {
-        final changed = !listEquals(merged, _deloadWeeks);
+        final changed = !listEquals(merged, _deloadWeeks) || block != _block;
+        _block = block;
         _plannedWeeks = planned;
         _deloadWeeks = merged;
         if (changed) scheduleMicrotask(notifyListeners);
@@ -346,6 +371,57 @@ class CoachProvider extends ChangeNotifier {
     return _saveDeloadWeek(
       DeloadWindow(week.start, DateTime(today.year, today.month, today.day)),
     );
+  }
+
+  /// The training block the lifter started, or null (also once loaded
+  /// with [deloadWeeks], which reads it).
+  TrainingBlock? get trainingBlock => _enabled ? _block : null;
+
+  /// Starts a training block of [weeks] today, with its deload week
+  /// planned as the last one.
+  Future<void> startTrainingBlock(int weeks, {DateTime? now}) async {
+    final block = TrainingBlock.startingOn(now ?? DateTime.now(), weeks);
+    try {
+      final old = await _reviewStore.trainingBlock();
+      if (old != null) await _forgetBlockDeload(old, now ?? DateTime.now());
+      await _reviewStore.saveTrainingBlock(block);
+      await _reviewStore.saveDeloadWeek(block.deloadWeek);
+    } catch (e) {
+      debugPrint('Coach: could not start a training block: $e');
+      return;
+    }
+    _changed();
+  }
+
+  /// Ends the training block early. Its deload week is dropped if it hasn't
+  /// started yet; a running one ends today, like [endDeloadWeek].
+  Future<void> endTrainingBlock({DateTime? now}) async {
+    try {
+      final block = await _reviewStore.trainingBlock();
+      if (block != null) await _forgetBlockDeload(block, now ?? DateTime.now());
+      await _reviewStore.saveTrainingBlock(null);
+    } catch (e) {
+      debugPrint('Coach: could not end the training block: $e');
+      return;
+    }
+    _changed();
+  }
+
+  Future<void> _forgetBlockDeload(TrainingBlock block, DateTime now) async {
+    final week = block.deloadWeek;
+    if (now.isBefore(week.start)) {
+      await _reviewStore.removeDeloadWeek(week.start);
+    } else if (now.isBefore(week.end)) {
+      await _reviewStore.saveDeloadWeek(
+        DeloadWindow(week.start, DateTime(now.year, now.month, now.day)),
+      );
+    }
+  }
+
+  void _changed() {
+    if (_disposed) return;
+    _refresh();
+    notifyListeners();
   }
 
   Future<void> _saveDeloadWeek(DeloadWindow week) async {

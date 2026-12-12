@@ -53,6 +53,7 @@ class MyApp extends StatelessWidget {
               unit: user.weightUnit,
               defaultBarWeightKg: user.defaultBarWeightKg,
               enabled: user.coachEnabled,
+              goal: user.coachGoal,
             ),
         ),
         // Left lazy: the first read is the workout screen's header pill, long

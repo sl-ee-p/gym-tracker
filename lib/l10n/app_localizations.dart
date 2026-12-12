@@ -4999,6 +4999,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reps'**
   String get setsColumnReps;
+
+  /// Settings tile and the goal dialog's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Training goal'**
+  String get coachGoalSettingTitle;
+
+  /// Goal name: the coach as it always was.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get coachGoalBalanced;
+
+  /// Goal name.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get coachGoalStrength;
+
+  /// Goal name (muscle size, hypertrophy).
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get coachGoalSize;
+
+  /// Goal name.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintain'**
+  String get coachGoalMaintain;
+
+  /// Goal description.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the rep ranges you already use.'**
+  String get coachGoalBalancedBody;
+
+  /// Goal description.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer reps, heavier weights, a deload week sooner.'**
+  String get coachGoalStrengthBody;
+
+  /// Goal description.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 10 reps a set before the weight goes up.'**
+  String get coachGoalSizeBody;
+
+  /// Goal description.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps your weights; they go up only when every set reaches the top of the range.'**
+  String get coachGoalMaintainBody;
+
+  /// Why sheet / coach card when the goal moved the rep range; goal = goal name.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep range {min}–{max} for your goal ({goal}), your usual top is {usual}'**
+  String coachRepRangeGoal(int min, int max, String goal, int usual);
+
+  /// Coach tab card title with no block running.
+  ///
+  /// In en, this message translates to:
+  /// **'Training block'**
+  String get coachBlockTitle;
+
+  /// Coach tab card body with no block running.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan 4–6 weeks of training that end in a deload week.'**
+  String get coachBlockIdleBody;
+
+  /// Button opening the block sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a block'**
+  String get coachBlockPlan;
+
+  /// Block sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a training block'**
+  String get coachBlockSheetTitle;
+
+  /// Block sheet section label.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get coachBlockGoalLabel;
+
+  /// Block sheet section label.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get coachBlockLengthLabel;
+
+  /// Block length choice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String coachBlockWeeks(int count);
+
+  /// Block sheet summary; last = weeks − 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks 1–{last}: normal training. Week {weeks}: deload, from {date}.'**
+  String coachBlockSummary(int last, int weeks, String date);
+
+  /// Block sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Start block'**
+  String get coachBlockStart;
+
+  /// Running block's name with the Balanced goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Training block'**
+  String get coachBlockNameBalanced;
+
+  /// Running block's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength block'**
+  String get coachBlockNameStrength;
+
+  /// Running block's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Size block'**
+  String get coachBlockNameSize;
+
+  /// Running block's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance block'**
+  String get coachBlockNameMaintain;
+
+  /// Running block card title; name = block name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · week {week} of {weeks}'**
+  String coachBlockRunningTitle(String name, int week, int weeks);
+
+  /// Running block card body.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload week from {date}.'**
+  String coachBlockDeloadFrom(String date);
+
+  /// Last pill of the block's week strip (about 70 dp wide).
+  ///
+  /// In en, this message translates to:
+  /// **'Deload'**
+  String get coachBlockDeloadPill;
+
+  /// Semantics label of the week strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks of the training block'**
+  String get coachBlockStripLabel;
+
+  /// Running block card button.
+  ///
+  /// In en, this message translates to:
+  /// **'End block'**
+  String get coachBlockEnd;
+
+  /// Confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'End the training block?'**
+  String get coachBlockEndTitle;
+
+  /// Confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Its deload week comes off the plan. Your goal stays as it is.'**
+  String get coachBlockEndBody;
+
+  /// Confirm dialog button.
+  ///
+  /// In en, this message translates to:
+  /// **'End it'**
+  String get coachBlockEndConfirm;
 }
 
 class _AppLocalizationsDelegate

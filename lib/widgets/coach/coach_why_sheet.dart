@@ -4,6 +4,7 @@ import '../../coach/coach_models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
+import 'coach_goal_picker.dart';
 import 'coach_sparkline.dart';
 import 'coach_text.dart';
 
@@ -191,9 +192,7 @@ class CoachWhySheet extends StatelessWidget {
             ],
             _FactLine(
               icon: Icons.straighten,
-              text: report.range.learned
-                  ? l10n.coachRepRangeLearned(report.range.lo, report.range.hi)
-                  : l10n.coachRepRangeDefault(report.range.lo, report.range.hi),
+              text: coachRangeText(context, report.range),
             ),
             const SizedBox(height: AppSpacing.sm),
             _FactLine(

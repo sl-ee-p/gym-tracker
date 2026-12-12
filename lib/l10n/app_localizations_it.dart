@@ -3232,4 +3232,119 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get setsColumnReps => 'Rip.';
+
+  @override
+  String get coachGoalSettingTitle => 'Obiettivo di allenamento';
+
+  @override
+  String get coachGoalBalanced => 'Equilibrato';
+
+  @override
+  String get coachGoalStrength => 'Forza';
+
+  @override
+  String get coachGoalSize => 'Massa';
+
+  @override
+  String get coachGoalMaintain => 'Mantenimento';
+
+  @override
+  String get coachGoalBalancedBody =>
+      'Segue gli intervalli di ripetizioni che usi già.';
+
+  @override
+  String get coachGoalStrengthBody =>
+      'Meno ripetizioni, carichi più alti, settimana di scarico prima.';
+
+  @override
+  String get coachGoalSizeBody =>
+      'Almeno 10 ripetizioni a serie prima di aumentare il carico.';
+
+  @override
+  String get coachGoalMaintainBody =>
+      'Mantiene i tuoi carichi: salgono solo quando ogni serie arriva in cima all\'intervallo.';
+
+  @override
+  String coachRepRangeGoal(int min, int max, String goal, int usual) {
+    return 'Ripetizioni $min–$max per il tuo obiettivo ($goal), di solito arrivi a $usual';
+  }
+
+  @override
+  String get coachBlockTitle => 'Blocco di allenamento';
+
+  @override
+  String get coachBlockIdleBody =>
+      'Pianifica 4–6 settimane di allenamento che finiscono con una settimana di scarico.';
+
+  @override
+  String get coachBlockPlan => 'Pianifica un blocco';
+
+  @override
+  String get coachBlockSheetTitle => 'Pianifica un blocco di allenamento';
+
+  @override
+  String get coachBlockGoalLabel => 'Obiettivo';
+
+  @override
+  String get coachBlockLengthLabel => 'Durata';
+
+  @override
+  String coachBlockWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settimane',
+      one: '1 settimana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachBlockSummary(int last, int weeks, String date) {
+    return 'Settimane 1–$last: allenamento normale. Settimana $weeks: scarico, da $date.';
+  }
+
+  @override
+  String get coachBlockStart => 'Inizia il blocco';
+
+  @override
+  String get coachBlockNameBalanced => 'Blocco di allenamento';
+
+  @override
+  String get coachBlockNameStrength => 'Blocco di forza';
+
+  @override
+  String get coachBlockNameSize => 'Blocco di massa';
+
+  @override
+  String get coachBlockNameMaintain => 'Blocco di mantenimento';
+
+  @override
+  String coachBlockRunningTitle(String name, int week, int weeks) {
+    return '$name · settimana $week di $weeks';
+  }
+
+  @override
+  String coachBlockDeloadFrom(String date) {
+    return 'Settimana di scarico da $date.';
+  }
+
+  @override
+  String get coachBlockDeloadPill => 'Scarico';
+
+  @override
+  String get coachBlockStripLabel => 'Settimane del blocco di allenamento';
+
+  @override
+  String get coachBlockEnd => 'Termina il blocco';
+
+  @override
+  String get coachBlockEndTitle => 'Terminare il blocco di allenamento?';
+
+  @override
+  String get coachBlockEndBody =>
+      'La sua settimana di scarico viene tolta dal piano. Il tuo obiettivo resta com\'è.';
+
+  @override
+  String get coachBlockEndConfirm => 'Termina';
 }

@@ -23,7 +23,9 @@ class CoachService {
   }) : _repository = repository ?? WorkoutRepository();
 
   final WorkoutRepository _repository;
-  final ProgressionEngine engine;
+
+  /// Swapped by [CoachProvider] when the training goal changes.
+  ProgressionEngine engine;
   final ReadinessModel model;
 
   /// True for exercises the coach can steer: weight × reps, not timed.

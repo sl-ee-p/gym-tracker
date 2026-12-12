@@ -4425,5 +4425,175 @@
   "setsColumnReps": "Reps",
   "@setsColumnReps": {
     "description": "Set table column header (about 50 dp wide)."
+  },
+  "coachGoalSettingTitle": "Training goal",
+  "@coachGoalSettingTitle": {
+    "description": "Settings tile and the goal dialog's title."
+  },
+  "coachGoalBalanced": "Balanced",
+  "@coachGoalBalanced": {
+    "description": "Goal name: the coach as it always was."
+  },
+  "coachGoalStrength": "Strength",
+  "@coachGoalStrength": {
+    "description": "Goal name."
+  },
+  "coachGoalSize": "Size",
+  "@coachGoalSize": {
+    "description": "Goal name (muscle size, hypertrophy)."
+  },
+  "coachGoalMaintain": "Maintain",
+  "@coachGoalMaintain": {
+    "description": "Goal name."
+  },
+  "coachGoalBalancedBody": "Follows the rep ranges you already use.",
+  "@coachGoalBalancedBody": {
+    "description": "Goal description."
+  },
+  "coachGoalStrengthBody": "Fewer reps, heavier weights, a deload week sooner.",
+  "@coachGoalStrengthBody": {
+    "description": "Goal description."
+  },
+  "coachGoalSizeBody": "At least 10 reps a set before the weight goes up.",
+  "@coachGoalSizeBody": {
+    "description": "Goal description."
+  },
+  "coachGoalMaintainBody": "Keeps your weights; they go up only when every set reaches the top of the range.",
+  "@coachGoalMaintainBody": {
+    "description": "Goal description."
+  },
+  "coachRepRangeGoal": "Rep range {min}–{max} for your goal ({goal}), your usual top is {usual}",
+  "@coachRepRangeGoal": {
+    "description": "Why sheet / coach card when the goal moved the rep range; goal = goal name.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "int"
+      }
+    }
+  },
+  "coachBlockTitle": "Training block",
+  "@coachBlockTitle": {
+    "description": "Coach tab card title with no block running."
+  },
+  "coachBlockIdleBody": "Plan 4–6 weeks of training that end in a deload week.",
+  "@coachBlockIdleBody": {
+    "description": "Coach tab card body with no block running."
+  },
+  "coachBlockPlan": "Plan a block",
+  "@coachBlockPlan": {
+    "description": "Button opening the block sheet."
+  },
+  "coachBlockSheetTitle": "Plan a training block",
+  "@coachBlockSheetTitle": {
+    "description": "Block sheet title."
+  },
+  "coachBlockGoalLabel": "Goal",
+  "@coachBlockGoalLabel": {
+    "description": "Block sheet section label."
+  },
+  "coachBlockLengthLabel": "Length",
+  "@coachBlockLengthLabel": {
+    "description": "Block sheet section label."
+  },
+  "coachBlockWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@coachBlockWeeks": {
+    "description": "Block length choice.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachBlockSummary": "Weeks 1–{last}: normal training. Week {weeks}: deload, from {date}.",
+  "@coachBlockSummary": {
+    "description": "Block sheet summary; last = weeks − 1.",
+    "placeholders": {
+      "last": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockStart": "Start block",
+  "@coachBlockStart": {
+    "description": "Block sheet button."
+  },
+  "coachBlockNameBalanced": "Training block",
+  "@coachBlockNameBalanced": {
+    "description": "Running block's name with the Balanced goal."
+  },
+  "coachBlockNameStrength": "Strength block",
+  "@coachBlockNameStrength": {
+    "description": "Running block's name."
+  },
+  "coachBlockNameSize": "Size block",
+  "@coachBlockNameSize": {
+    "description": "Running block's name."
+  },
+  "coachBlockNameMaintain": "Maintenance block",
+  "@coachBlockNameMaintain": {
+    "description": "Running block's name."
+  },
+  "coachBlockRunningTitle": "{name} · week {week} of {weeks}",
+  "@coachBlockRunningTitle": {
+    "description": "Running block card title; name = block name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "week": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachBlockDeloadFrom": "Deload week from {date}.",
+  "@coachBlockDeloadFrom": {
+    "description": "Running block card body.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockDeloadPill": "Deload",
+  "@coachBlockDeloadPill": {
+    "description": "Last pill of the block's week strip (about 70 dp wide)."
+  },
+  "coachBlockStripLabel": "Weeks of the training block",
+  "@coachBlockStripLabel": {
+    "description": "Semantics label of the week strip."
+  },
+  "coachBlockEnd": "End block",
+  "@coachBlockEnd": {
+    "description": "Running block card button."
+  },
+  "coachBlockEndTitle": "End the training block?",
+  "@coachBlockEndTitle": {
+    "description": "Confirm dialog title."
+  },
+  "coachBlockEndBody": "Its deload week comes off the plan. Your goal stays as it is.",
+  "@coachBlockEndBody": {
+    "description": "Confirm dialog body."
+  },
+  "coachBlockEndConfirm": "End it",
+  "@coachBlockEndConfirm": {
+    "description": "Confirm dialog button."
   }
 }

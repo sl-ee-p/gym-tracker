@@ -1,13 +1,15 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../coach/coach_models.dart';
+import '../coach/training_block.dart';
 
 /// The coach's per-device state, kept in SharedPreferences rather than the
 /// database so it never travels in a backup:
 /// - which weekly-review suggestions the lifter dismissed, for the week they
 ///   were dismissed in (`<week start yyyy-mm-dd>|<suggestion key>`; other
 ///   weeks' entries are dropped on the next write);
-/// - the deload weeks the lifter started (`<start>|<end>`).
+/// - the deload weeks the lifter started (`<start>|<end>`);
+/// - the training block running (`<start>|<weeks>`).
 class CoachReviewStore {
   static const String prefsKey = 'coach_review_dismissed';
 
@@ -66,6 +68,45 @@ class CoachReviewStore {
     await prefs.setStringList(deloadKey, [
       for (final w in kept) '${_week(w.start)}|${_week(w.end)}',
     ]);
+  }
+
+  /// Forgets the planned week starting on [start] (a training block's
+  /// deload week when the block ends before it).
+  Future<void> removeDeloadWeek(DateTime start) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(deloadKey, [
+      for (final w in await plannedDeloadWeeks())
+        if (w.start != start) '${_week(w.start)}|${_week(w.end)}',
+    ]);
+  }
+
+  static const String blockKey = 'coach_block';
+
+  /// The training block the lifter started (docs/COACH.md § 15), or null.
+  /// Per-device like the deload weeks.
+  Future<TrainingBlock?> trainingBlock() async {
+    final prefs = await SharedPreferences.getInstance();
+    final parts = (prefs.getString(blockKey) ?? '').split('|');
+    if (parts.length != 2) return null;
+    final start = DateTime.tryParse(parts[0]);
+    final weeks = int.tryParse(parts[1]);
+    if (start == null ||
+        weeks == null ||
+        weeks < TrainingBlock.minWeeks ||
+        weeks > TrainingBlock.maxWeeks) {
+      return null;
+    }
+    return TrainingBlock(start, weeks);
+  }
+
+  /// Saves [block], or forgets the stored one when null.
+  Future<void> saveTrainingBlock(TrainingBlock? block) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (block == null) {
+      await prefs.remove(blockKey);
+    } else {
+      await prefs.setString(blockKey, '${_week(block.start)}|${block.weeks}');
+    }
   }
 
   static DeloadWindow? _parseWindow(String entry) {

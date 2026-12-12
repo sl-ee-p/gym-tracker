@@ -8,11 +8,12 @@ import '../../utils/app_spacing.dart';
 import 'deload_planner.dart';
 import 'lift_board.dart';
 import 'next_workout_card.dart';
+import 'training_block_card.dart';
 import 'weekly_review_card.dart';
 
 /// The Coach tab (it replaced Weight in the bottom bar): the Today hub with
 /// the next workout, the weekly review and the lift board. See docs/COACH.md
-/// §§ 11–12.
+/// §§ 11–15.
 class CoachTab extends StatelessWidget {
   const CoachTab({super.key});
 
@@ -30,7 +31,9 @@ class CoachTab extends StatelessWidget {
                 NextWorkoutCard(),
                 SizedBox(height: AppSpacing.lg),
                 WeeklyReviewCard(),
-                SizedBox(height: AppSpacing.xl),
+                SizedBox(height: AppSpacing.lg),
+                TrainingBlockCard(),
+                SizedBox(height: AppSpacing.sm),
                 LiftBoard(),
               ],
             )
