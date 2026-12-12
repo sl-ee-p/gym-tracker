@@ -1,6 +1,6 @@
 # Flutter upgrade plan (3.47 → 3.50)
 
-Status: plan only (2026-12-12). Branch to use: `chore/flutter-3.50`, off `main`.
+Status: steps 1–4 run on 2026-12-12 on `chore/flutter-3.50` (see "Results" at the end); next is step 5.
 
 ## Where we are
 - CI is pinned to Flutter **3.47.9** (`.github/workflows/*.yml`). The dev box has **3.47.7**: bring it to 3.47.9 first so local and CI agree.
@@ -30,3 +30,14 @@ Status: plan only (2026-12-12). Branch to use: `chore/flutter-3.50`, off `main`.
 - `flutter_body_atlas` sets the SDK floor: confirm it resolves on 3.50 before anything else in step 5.
 
 Estimated effort: medium (mostly mechanical, with two fiddly spots: Built-in Kotlin and the font frame).
+
+## Results (2026-12-12)
+1. **Baseline:** the dev box is now on Flutter 3.47.9 (like CI). 697 tests green, `flutter analyze` 8 infos, the 3 session backtests byte-identical.
+2. **AGP 9.1.1:** done. The debug build is fine, and the release merged manifest is byte-identical to 9.1.0's (no INTERNET). R8 is not checked yet: there is one x86_64 release build in step 8.
+3. **Built-in Kotlin: blocked, reverted.** The app-side change (drop `kotlin-android`, `kotlinOptions` → `kotlin { compilerOptions { jvmTarget = JVM_17 } }`, `android.builtInKotlin=true`) fails while evaluating `:media_store_plus`: "The 'org.jetbrains.kotlin.android' plugin is no longer required … Remove [it] from this project's build file". With `builtInKotlin=false` the app must keep applying `kotlin-android` itself (it has Kotlin sources), so the app can't go first. Today it is only a warning; Flutter says the KGP allowance goes away in a future release.
+4. **Plugins: nothing to upgrade.** media_store_plus 0.1.3 is the latest. home_widget 0.10.0 (latest) still applies KGP the same way as 0.9.4 and has breaking changes, so we stay on 0.9.4. Ways forward when it becomes urgent:
+   - (a) wait for the authors;
+   - (b) file the "Migrate plugin to built-in Kotlin" issue on both repos;
+   - (c) vendor patched copies (each plugin is one `android/build.gradle` to edit) through `dependency_overrides` with a path.
+
+   None of this blocks Flutter 3.50.
