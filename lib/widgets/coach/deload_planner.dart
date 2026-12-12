@@ -217,7 +217,7 @@ class _Running extends StatelessWidget {
         ],
       ),
     );
-    if (end ?? false) await coach.endDeloadWeek(week);
+    if (end ?? false) await coach.endDeloadWeek(week, now: CoachToday.now());
   }
 }
 
