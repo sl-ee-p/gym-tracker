@@ -1,6 +1,6 @@
 # Flutter upgrade plan (3.47 → 3.50)
 
-Status: steps 1–4 run on 2026-12-12 on `chore/flutter-3.50` (see "Results" at the end); next is step 5.
+Status: steps 1–6 run on 2026-12-12 on `chore/flutter-3.50` (see "Results" at the end); next are step 7 (full verification, mostly done in 6) and step 8 (device pass).
 
 ## Where we are
 - CI is pinned to Flutter **3.47.9** (`.github/workflows/*.yml`). The dev box has **3.47.7**: bring it to 3.47.9 first so local and CI agree.
@@ -41,3 +41,9 @@ Estimated effort: medium (mostly mechanical, with two fiddly spots: Built-in Kot
    - (c) vendor patched copies (each plugin is one `android/build.gradle` to edit) through `dependency_overrides` with a path.
 
    None of this blocks Flutter 3.50.
+5. **Flutter 3.50.3** (latest 3.50 patch, Dart 3.14.3).
+   - `pub get` changed only the lock (SDK package hashes, a new transitive `listen`) and the generated localizations.
+   - `flutter_body_atlas` resolves.
+   - `flutter analyze`: 89 infos, no warnings or errors. 80 of them are 3.50's new deprecation of `package:flutter/material.dart` in favour of the separate **`package:material_ui`**, and 1 is the generated `GlobalMaterialLocalizations.delegates`. The other 8 predate this upgrade.
+   - CI runs `--no-fatal-infos`, so nothing blocks. Moving the imports to `material_ui` (a new dependency plus one import line in about 80 files) is its own later change, best done in a single sweep.
+6. **Font-frame failures:** on 3.50, 10 files failed their first widget test, because the first google_fonts load of the bundled Inter ends with a late system-fonts frame callback. The new `test/flutter_test_config.dart` loads the four weights the app uses before any test runs. No test changed. 697 green twice, and the session backtests are byte-identical on Dart 3.14. A debug APK builds on 3.50.3 (first build about 10 minutes while the new engine artifacts download).
