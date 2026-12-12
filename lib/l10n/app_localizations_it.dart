@@ -1289,7 +1289,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get setsRemoveFromWorkout => 'Togli dall\'allenamento';
 
   @override
-  String get setsColumnSet => 'Serie';
+  String get setsColumnSet => 'N.';
 
   @override
   String get setsColumnDuration => 'Durata';
@@ -3229,4 +3229,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pdfWarmup => 'riscaldamento';
+
+  @override
+  String get setsColumnReps => 'Rip.';
 }

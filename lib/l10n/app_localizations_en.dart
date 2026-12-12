@@ -3212,4 +3212,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdfWarmup => 'warm-up';
+
+  @override
+  String get setsColumnReps => 'Reps';
 }

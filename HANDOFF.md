@@ -58,7 +58,7 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
   - **Emulator pass**, EN + IT, upgraded in place from +24 (v11 → v12 kept the data): screenshots in `~/scratch/coach-v2/n6/`. Lat Machine 100 → 95 kg × 7 after "slept badly"; set 2 re-planned from 95; good day and Skip leave 100 × 7. One fix: the card's left edge now lines up with the exercise cards.
 
 ## Not verified
-- **N7 on a device at all** (the phone was on the network but wireless debugging was off; no emulator pass either). To check in Italian: every tab and Progress sub-tab, the workout screen with a set logged using a decimal comma (82,5), Settings, the PDF export, a reminder notification, the rest notification and its buttons, the home-screen widget (re-rendered after a language switch), notification channel names after a relaunch.
+- N7 on the real phone (emulator only). A scheduled reminder firing (channels and text checked, no reminder waited for).
 - N6 on the real phone (emulator only; the phone was on the network but wireless debugging was off). The "your low days usually go fine" line on a device (needs 3+ low check-ins on completed workouts; widget and unit tests only). The confirmed reset itself on a device (dialogs were cancelled to keep the owner's 29 ratings; widget and repository tests cover it).
 - N5 on the real phone (emulator only; the phone wasn't reachable over adb). The "Start deload week" recommendation banner on a device: the owner's data has fewer than 3 main lifts stalled, so only widget tests cover it (the running week was started through SharedPreferences on the emulator). The "Deload week done. Back to …" reason after a week ends (unit tests only).
 - N4 on the real phone (emulator only). The "sessions behind" nudge, a new-best line and the no-history state on a device (widget tests only: today's data shows a group nudge instead).
@@ -90,12 +90,12 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 
 - The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
-## N7 (2026-12-11–12, 1.5.0+26): code complete, device pass pending
+## N7 (2026-12-11–12, 1.5.0+26): done
 - Italian across every screen, dialog, sheet, notification, the home-screen widget and the PDF. 620 new EN + IT strings. Details in the `docs/COACH_V2.md` progress log.
 - New helpers in `lib/l10n/`: `app_locale.dart` (context-free locale, decimal separator, `changes` notifier), `l10n_format.dart` (intl dates), `enum_labels.dart` (model enums), `data_labels.dart` (stored default muscle groups and categories).
 - Tests: Italian smoke test on a 360 dp phone (found and fixed 2 overflows), lookup, milestone and widget-canvas tests; full suite 660 green; analyze only the 8 earlier infos.
+- Emulator pass in Italian (screens in `~/scratch/coach-v2/n7/dev/`); fixes: set-table headers, theme picker wrap, RPE decimal comma.
 - Retrofit tooling (one-off, not in the repo): `~/scratch/coach-v2/n7/` (`l10n.py`, `_k.py`, `addimport.py`, `testdelegates.py`, one spec per screen). Note that `l10n.py list` skips single lowercase words (it treats them as identifiers): grep for those separately.
 
 ## Next
-- **N7 device pass** (see Not verified), then mark N7 done.
 - **N8** (effort **low**): Italian device pass of the whole app, store listing text (C5), docs, CLAUDE.md ("Only English ships" goes), final DoD wrap-up.

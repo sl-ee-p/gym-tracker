@@ -1,3 +1,5 @@
+import '../l10n/app_locale.dart';
+
 class ExerciseSet {
   int? id;
   int workoutSessionId;
@@ -155,5 +157,7 @@ class ExerciseSet {
 }
 
 /// "8" for 8.0, "8.5" for 8.5 — RPE only ever moves in half steps.
-String formatRpe(double rpe) =>
-    rpe == rpe.roundToDouble() ? rpe.toStringAsFixed(0) : rpe.toStringAsFixed(1);
+String formatRpe(double rpe) => rpe == rpe.roundToDouble()
+    ? rpe.toStringAsFixed(0)
+    // "9,5" in Italian, like every other decimal shown.
+    : rpe.toStringAsFixed(1).replaceAll('.', AppLocale.decimalSeparator);

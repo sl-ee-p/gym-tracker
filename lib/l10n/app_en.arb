@@ -4421,5 +4421,9 @@
   "pdfWarmup": "warm-up",
   "@pdfWarmup": {
     "description": "PDF set note marker."
+  },
+  "setsColumnReps": "Reps",
+  "@setsColumnReps": {
+    "description": "Set table column header (about 50 dp wide)."
   }
 }

@@ -287,7 +287,7 @@
   "setsAddWarmups": "Aggiungi serie di riscaldamento",
   "setsRemoveFromSuperset": "Togli dalla superserie",
   "setsRemoveFromWorkout": "Togli dall'allenamento",
-  "setsColumnSet": "Serie",
+  "setsColumnSet": "N.",
   "setsColumnDuration": "Durata",
   "setsNone": "Nessuna serie registrata",
   "setsSetOptions": "Opzioni serie",
@@ -815,5 +815,6 @@
   "pdfTime": "Tempo",
   "pdfNoSets": "Nessuna serie registrata.",
   "pdfColExercise": "Esercizio",
-  "pdfWarmup": "riscaldamento"
+  "pdfWarmup": "riscaldamento",
+  "setsColumnReps": "Rip."
 }

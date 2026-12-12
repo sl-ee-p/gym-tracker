@@ -4993,6 +4993,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'warm-up'**
   String get pdfWarmup;
+
+  /// Set table column header (about 50 dp wide).
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get setsColumnReps;
 }
 
 class _AppLocalizationsDelegate

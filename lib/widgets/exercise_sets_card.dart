@@ -213,7 +213,7 @@ class ExerciseSetsCard extends StatelessWidget {
                     ],
                     if (exercise.isRepsBased) ...[
                       const SizedBox(width: 16),
-                      SizedBox(width: 50, child: Text(AppLocalizations.of(context).setReps, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                      SizedBox(width: 50, child: Text(AppLocalizations.of(context).setsColumnReps, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
                     ],
                     if (exercise.isTimeBased) ...[
                       const SizedBox(width: 16),

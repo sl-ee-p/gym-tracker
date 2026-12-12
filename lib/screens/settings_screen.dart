@@ -541,21 +541,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         leading: const Icon(Icons.brightness_6),
                         title: Text(AppLocalizations.of(context).settingsTheme),
                         subtitle: SegmentedButton<ThemeMode>(
+                          // Labels only, like the language picker: "Sistema" broke mid-word
+                          // beside an icon.
+                          showSelectedIcon: false,
                           segments: [
                             ButtonSegment(
                               value: ThemeMode.light,
                               label: Text(AppLocalizations.of(context).settingsThemeLight),
-                              icon: Icon(Icons.light_mode),
                             ),
                             ButtonSegment(
                               value: ThemeMode.dark,
                               label: Text(AppLocalizations.of(context).settingsThemeDark),
-                              icon: Icon(Icons.dark_mode),
                             ),
                             ButtonSegment(
                               value: ThemeMode.system,
                               label: Text(AppLocalizations.of(context).settingsThemeSystem),
-                              icon: Icon(Icons.brightness_auto),
                             ),
                           ],
                           selected: {userProvider.themeMode},

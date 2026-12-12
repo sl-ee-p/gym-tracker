@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
+import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/utils/weight_format.dart';
 
 void main() {
@@ -143,6 +144,11 @@ void main() {
   group('Italian (decimal comma)', () {
     setUp(() => AppLocale.update(const Locale('it')));
     tearDown(AppLocale.reset);
+
+    test('RPE uses a comma too', () {
+      expect(formatRpe(9.5), '9,5');
+      expect(formatRpe(10), '10');
+    });
 
     test('display uses a comma', () {
       expect(formatDecimal(92.5), '92,5');
