@@ -241,7 +241,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               // Exercise List
               Expanded(
                 child: currentWorkoutExercises.isEmpty
-                    ? Center(
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                        children: [
+                          ReadinessCheckInCard(
+                            workoutId: workoutProvider.activeWorkout?.id,
+                            hasSets: workoutProvider.currentSets.isNotEmpty,
+                          ),
+                          const SizedBox(height: 48),
+                          Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -270,6 +278,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                             ),
                           ],
                         ),
+                          ),
+                        ],
                       )
                     : ListView.builder(
                         // The bottom clears the Rest Timer button, so the
