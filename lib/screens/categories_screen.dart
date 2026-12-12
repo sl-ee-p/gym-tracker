@@ -306,6 +306,20 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
     _color = widget.category?.color ?? const Color(0xFF0B6E77);
   }
 
+  /// A default category shows translated ("Gambe" for "Legs"), so the
+  /// field does too; saving it unchanged keeps the stored English name.
+  String? _shownLabel;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stored = widget.category?.name;
+    if (stored == null || _shownLabel != null) return;
+    final label = categoryLabel(AppLocalizations.of(context), stored);
+    _shownLabel = label;
+    if (label != stored) _nameController.text = label;
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -327,7 +341,9 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
     final description = _descriptionController.text.trim();
     Navigator.of(context).pop(
       (widget.category ?? ExerciseCategory(name: '')).copyWith(
-        name: _nameController.text.trim(),
+        name: _nameController.text.trim() == _shownLabel
+            ? widget.category!.name
+            : _nameController.text.trim(),
         description: description.isEmpty ? null : description,
         colorValue: _color.toARGB32(),
       ),

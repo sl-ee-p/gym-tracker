@@ -22,6 +22,7 @@ import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../app_version.dart';
 import '../widgets/coach/coach_goal_picker.dart';
 import '../widgets/coach/coach_reset.dart';
 import '../widgets/hex_color_picker.dart';
@@ -718,7 +719,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.info),
                     title: Text(AppLocalizations.of(context).settingsAppVersion),
-                    subtitle: const Text('1.0.0'),
+                    subtitle: const Text(appVersion),
                   ),
                   
                   ListTile(

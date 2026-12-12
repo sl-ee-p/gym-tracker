@@ -51,13 +51,9 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
     final theme = Theme.of(context);
     final complete = _sleep != null && _soreness != null && _energy != null;
 
+    // The first item of the workout's list, which pads the sides.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        0,
-      ),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Card(
         // Lined up with the exercise cards below (the list's default card
         // margin).

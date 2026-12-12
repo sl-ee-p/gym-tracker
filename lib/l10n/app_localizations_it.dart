@@ -3054,13 +3054,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get muscleUntagged => 'Senza gruppo';
 
   @override
-  String get categoryPush => 'Spinta';
+  String get categoryPush => 'Push';
 
   @override
-  String get categoryPull => 'Tirata';
+  String get categoryPull => 'Pull';
 
   @override
-  String get categoryLegs => 'Gambe';
+  String get categoryLegs => 'Legs';
 
   @override
   String get categoryArms => 'Braccia';

@@ -34,7 +34,7 @@ void main() {
   });
 
   test('default categories and the uncategorised bucket', () {
-    expect(categoryLabel(it, 'Push'), 'Spinta');
+    expect(categoryLabel(it, 'Push'), 'Push');
     expect(categoryLabel(it, 'Full Body'), 'Corpo intero');
     expect(categoryLabel(it, 'Uncategorised'), 'Senza categoria');
   });

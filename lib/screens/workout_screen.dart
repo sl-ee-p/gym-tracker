@@ -238,12 +238,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
               ),
               
-              // The coach's readiness check-in, before the first set.
-              ReadinessCheckInCard(
-                workoutId: workoutProvider.activeWorkout?.id,
-                hasSets: workoutProvider.currentSets.isNotEmpty,
-              ),
-
               // Exercise List
               Expanded(
                 child: currentWorkoutExercises.isEmpty
@@ -278,10 +272,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: groupedRows.length,
+                        // The bottom clears the Rest Timer button, so the
+                        // last card's rating chips can scroll out from under
+                        // it.
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                        itemCount: groupedRows.length + 1,
                         itemBuilder: (context, index) {
-                          final row = groupedRows[index];
+                          // The coach's readiness check-in, before the first
+                          // set. In the list, so it scrolls away instead of
+                          // holding the set form below the fold.
+                          if (index == 0) {
+                            return ReadinessCheckInCard(
+                              workoutId: workoutProvider.activeWorkout?.id,
+                              hasSets: workoutProvider.currentSets.isNotEmpty,
+                            );
+                          }
+                          final row = groupedRows[index - 1];
 
                           if (row.length == 1) {
                             return Padding(

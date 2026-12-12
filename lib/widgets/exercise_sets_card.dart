@@ -279,14 +279,19 @@ class ExerciseSetsCard extends StatelessWidget {
     // they need to read as a different kind of row at a glance — otherwise a
     // logged warm-up looks like a working set you failed to beat.
     final warmupSide = BorderSide(color: colorScheme.tertiary, width: 3);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
+    // Flutter can't paint a borderRadius on a Border whose sides differ (the
+    // warm-up's left accent): it asserts in debug and the row came out blank.
+    // So the corners are clipped instead.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
       decoration: BoxDecoration(
         color: set.isWarmup
             ? colorScheme.surfaceContainerLowest
             : colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(6),
         border: Border(
           top: rowBorderSide,
           bottom: rowBorderSide,
@@ -462,6 +467,8 @@ class ExerciseSetsCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+        ),
       ),
     );
   }
