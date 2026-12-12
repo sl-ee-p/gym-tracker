@@ -1,6 +1,6 @@
 # Coach v2: adaptive sets, a Coach tab, Italian
 
-Status: **N6 done** (1.4.0+25, 2026-12-11) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N7. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
+Status: **N7 code complete, device pass pending** (1.5.0+26, 2026-12-12) on `feature/coach-v2` off `main` (1.2.1+18). The N1 review defaults (open questions 6–8) were accepted when the owner started N2. Next: N8. Everything stays **free**: no `ProFeature.coach`, no `ProGate` (the Pro follow-up in `docs/COACH.md` § Free vs Pro is shelved).
 
 Builds on `docs/COACH.md`. The v1 rules (rep range, double progression, stall, deload, ratings) stay as they are; v2 adds the in-workout layer, a tab, and a second language.
 
@@ -231,3 +231,14 @@ Versioning: N0–N2 → 1.3.0, N3–N6 → 1.4.0, N7–N8 → 1.5.0 (build numbe
 11. **N4, the group nudge's action** repeats a past workout instead of appending an exercise to a template (see the N4 log). Default: as built. Template editing is a possible extra.
 12. **N5, started deload weeks are per-device** (SharedPreferences, not in backups). After a restore, a week in progress is found again only once 3+ lifts have had their light session. Default: as built, no schema change.
 13. **N6, what the global reset clears:** only the ratings (`coach_feedback`), as B5 says; readiness check-ins stay, so the low-day calibration survives a reset. Default: as built. Say if "Reset" should clear check-ins too.
+
+- **N7 (2026-12-11–12, 1.5.0+26, device pass pending):** Italian across the whole app. 620 new EN + IT strings (816 in all), every old screen, dialog, sheet and snackbar, ICU plurals instead of glued sentences.
+  - **Context-free locale:** `lib/l10n/app_locale.dart` (`AppLocale`, kept in step by `MaterialApp.builder`) serves numbers, notifications, the home-screen widget and the PDF. Its `changes` notifier re-renders the widget and re-schedules the reminders when the language changes.
+  - **Decimal comma:** `formatDecimal` (so every weight and length) uses the language's separator; the decimal input formatter types either separator as the language's own; parsing accepts both. Exports still write raw numbers.
+  - **Dates:** `lib/l10n/l10n_format.dart` (intl): weekday names, day-first dates, `12 mar 2026`, `mar '26`, `18:04`.
+  - **Enum labels** (date ranges, chart metrics and styles, rep bands, measurement types, home sections) through `lib/l10n/enum_labels.dart`; the models keep their English labels for tests and logs.
+  - **Stored data (C3's open question, default applied):** exercise names stay as stored. Default muscle groups (plus Front/Side/Rear Delts, Lats, Lower Back, Traps, Adductors, Neck) and the 6 default categories show translated through `lib/l10n/data_labels.dart`, keyed by the stored English name; custom ones show as typed; the data never changes. The weekly review's group names are now Italian too (the N4 note).
+  - **Native and generated text:** notification channels, reminders, the rest notification and its buttons; the home-screen widget image (and `values-it` for its picker label and placeholder); PDF headings and table (Latin-1 for the built-in font). A workout-count milestone carries its count so the row words it live.
+  - **Tests:** an Italian smoke test (`test/l10n/italian_smoke_test.dart`: real providers on SQLite, a 360 dp phone, every tab and Progress sub-tab, an active workout and its picker; any Flutter error fails with the widget that caused it). It found two overflows, both fixed: the chart-metric dropdowns now ellipsize, the analytics delta line wraps. Plus lookup, milestone and widget-canvas tests in Italian. Full suite 660 green; `flutter analyze` only the 8 earlier infos.
+  - Fixed on the way: ending a deload week used the wall clock instead of the Coach tab's (a test pinned to 11 Dec failed from the 12th).
+  - **Not yet:** the device pass (phone on the network, wireless debugging off). Native channel names follow the language from the next launch.
