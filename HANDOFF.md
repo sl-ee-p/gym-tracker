@@ -90,11 +90,12 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 
 - The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
-## N9 (2026-12-12, 1.6.0+28): done, on `feature/coach-goals`
+## N9 (2026-12-12, 1.6.0+28/+29): done, on `feature/coach-goals`
 - Training goal (Settings → Workout → Training goal: Balanced, Strength, Size, Maintain; schema v13 `user_profiles.coachGoal`) and training blocks (Coach tab → Training block: 4–6 weeks ending in a deload week). Rules in `docs/COACH.md` § 15, log and open questions 14–16 in `docs/COACH_V2.md`.
 - Balanced is the default config exactly: session backtest reports byte-identical on all three baselines.
 - Full suite 689 green; analyze only the 8 earlier infos.
-- **Real-phone pass** (192.168.0.13, IT + EN), upgraded in place from 1.3.0+21: screenshots in `~/scratch/coach-v2/n9/` (ui.py and shot.sh there point at port 38103). The phone now has debug 1.6.0+28, goal Balanced, no block, no SharedPreferences, language Italiano, and still the old unfinished test workout from N2.
+- **Real-phone pass** (192.168.0.13, IT + EN), upgraded in place from 1.3.0+21: screenshots in `~/scratch/coach-v2/n9/` (ui.py and shot.sh there point at port 38103). The phone now has debug 1.6.0+29 (schema v14), the five both-sides lifts flagged, goal Balanced, no block, no SharedPreferences, language Italiano, and still the old unfinished test workout from N2.
+- **1.6.0+29, after the owner's review:** Low Row, Lat Pulley (Single Arm), Bayesian Curls, Hammer Curls and Bicep Curls (inclined seat) are logged as the total of both arms (16 = 8 a side). New exercise switch "Reps count both sides" (schema v14 `exercises.repsBothSides`); goals now set their ranges per side. On the test phone all five are flagged (through the form) and Low Row under Strength reads "97,5 kg × 8–12 … 4–6 per lato"; goal back to Balanced. **On your own phone, flag the same five in Exercises → ⋮ → Modifica.**
 - Not verified on a device: a block's deload week reached by the calendar (simulated by editing prefs on the debug build), the block card after a block has fully ended (widget test only), a workout logged under a goal.
 
 ## N8 (2026-12-12, 1.5.0+27): done
