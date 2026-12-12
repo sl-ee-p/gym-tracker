@@ -226,6 +226,25 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
 - **Reset what the coach learned:** in the Why sheet's "What the coach learned" section when the exercise has ratings (deletes that exercise's `coach_feedback` rows), and in Settings → Workout for all of them. Both confirm first with the count ("Your 4 ratings of the suggestions for Lat Machine will be deleted…"), then every report re-plans. Workouts and check-ins stay.
 - **Regression guard:** none of this runs in `analyze`, so the session backtest reports stay byte-identical on all three baselines.
 
+### 15. Training goals and blocks (coach v2, N9)
+`COACH_V2.md` B6. The goal is `lib/coach/coach_goal.dart` (`CoachGoal`) and `CoachConfig.forGoal`; the block is `lib/coach/training_block.dart`; the widgets are `lib/widgets/coach/coach_goal_picker.dart` and `training_block_card.dart`.
+- **Goal:** Settings → Workout → **Training goal** (shown with the coach on; `user_profiles.coachGoal`, schema v13, default `balanced`, in backups). It only tunes the rules; `CoachProvider` swaps the engine when it changes and every report re-plans.
+
+  | Goal | Rep range | Progression | Deload |
+  |---|---|---|---|
+  | Balanced | as learned | as above | a deload week when 3 of the 6 main lifts stall |
+  | Strength | top × 0.75, kept in 5–8 | two steps from the top + 2 reps | when 2 of 6 stall |
+  | Size | top kept in 10–15 | as above | as above |
+  | Maintain | as learned | set 2 must reach the top too; never two steps | stall blocks span 42 days; no deload-week advice |
+
+  A moved range's bottom follows the learned-range rule (top − max(2, 20% of the top)); a range the goal leaves alone keeps its bottom, so the 8–12 default stays 8–12 under Size (and becomes 6–8 under Strength). Sets are still **scored** on the lifter's own range (the 1RM-or-index choice and the e1RM rep cap use the range before the goal), so the trend and bests don't move with the goal. A stall still shows only when the suggestion isn't to add weight (§ 6), so a goal can turn one into "add weight": under Strength, a lift done for 16 reps is far above its new 6–8 range (seen on the owner's Low Row). "Pushing" ratings never bring the two-step threshold below +2. The coach card and the Why sheet say when the goal moved the range: "Rep range 4–6 for your goal (Strength), your usual top is 8".
+- **Switching goal mid-history:** the first session after switching to Strength usually adds weight, often two steps (8 reps against a 4–6 range is +2). That is the point of the goal: a 6-rep max is heavier than an 8-rep one. Size holds the weight and asks for more reps.
+- **Training block:** Coach tab → Training block → **Plan a block**: the goal (saved if changed), 4, 5 or 6 weeks, a preview strip and "Weeks 1–4: normal training. Week 5: deload, from Fri, Jan 8." **Start block** saves the block from today (SharedPreferences `coach_block`, `<start>|<weeks>`, per-device like the deload weeks) and its last week as a planned deload week, so § 13 runs that week unchanged (the engine's deload rules, the calendar strip, End deload week).
+  - While the block builds (weeks 1 to n−1) the card shows "Strength block · week 2 of 5", when the deload week starts, a strip of the weeks (done, current, the deload week last) and **End block** (confirm). Ending it drops a deload week that hasn't started, or ends a running one today. Starting a new block replaces the old one the same way.
+  - From the deload week on the card steps aside for the deload planner; once the block is over it offers "Plan a block" again.
+  - The cross-lift deload advice stays quiet while a block runs, because the block already ends in a deload week. Per-lift deloads (§ 7) are unchanged.
+- **Regression guard:** Balanced is `const CoachConfig()`, so the session backtest reports stay byte-identical on all three baselines. No goal backtest: the backtest scores against what the owner lifted, and that followed no goal.
+
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
   - **Header:** "Coach", with a status chip: Progressing / Holding / Stalled / Deload.

@@ -1,4 +1,4 @@
-# Handoff: coach v2 (`feature/coach-v2`, off `main` 1.2.1+18)
+# Handoff: coach v2 (`feature/coach-v2`, off `main` 1.2.1+18) and N9 (`feature/coach-goals`, off `feature/coach-v2`)
 
 Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/COACH.md` § 10. The previous handoff (coach feedback, merged as 1.2.1+18) is in git history.
 
@@ -90,6 +90,13 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 
 - The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
+## N9 (2026-12-12, 1.6.0+28): done, on `feature/coach-goals`
+- Training goal (Settings → Workout → Training goal: Balanced, Strength, Size, Maintain; schema v13 `user_profiles.coachGoal`) and training blocks (Coach tab → Training block: 4–6 weeks ending in a deload week). Rules in `docs/COACH.md` § 15, log and open questions 14–16 in `docs/COACH_V2.md`.
+- Balanced is the default config exactly: session backtest reports byte-identical on all three baselines.
+- Full suite 689 green; analyze only the 8 earlier infos.
+- **Real-phone pass** (192.168.0.13, IT + EN), upgraded in place from 1.3.0+21: screenshots in `~/scratch/coach-v2/n9/` (ui.py and shot.sh there point at port 38103). The phone now has debug 1.6.0+28, goal Balanced, no block, no SharedPreferences, language Italiano, and still the old unfinished test workout from N2.
+- Not verified on a device: a block's deload week reached by the calendar (simulated by editing prefs on the debug build), the block card after a block has fully ended (widget test only), a workout logged under a goal.
+
 ## N8 (2026-12-12, 1.5.0+27): done
 - Italian Play listing in `~/platelog-store/` (`*-it.txt`), zip rebuilt; CLAUDE.md updated for the bilingual app. No code changes.
 - Not done (C5 says only if asked): Italian screenshots, an Italian privacy policy page.
@@ -102,5 +109,6 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 - Retrofit tooling (one-off, not in the repo): `~/scratch/coach-v2/n7/` (`l10n.py`, `_k.py`, `addimport.py`, `testdelegates.py`, one spec per screen). Note that `l10n.py list` skips single lowercase words (it treats them as identifiers): grep for those separately.
 
 ## Next
-- Coach v2 is complete (N0–N8, 1.5.0+27). Next decisions for the owner: merge `feature/coach-v2` into `main`, a release AAB (only when asked), whether to start N9 (optional: goals and mesocycles, effort high), and whether to keep "Push/Pull/Legs" in English.
+- N9 is on `feature/coach-goals` (pushed), branched from `feature/coach-v2`. Merge order: `feature/coach-v2` into `main`, then `feature/coach-goals` (a fast-forward on top of it).
+- Coach v2 is complete (N0–N8, 1.5.0+27). Next decisions for the owner: merge `feature/coach-v2` into `main`, a release AAB (only when asked), and whether to keep "Push/Pull/Legs" in English.
 - Then `feature/pro-unlock` still needs a rebase onto main before it can merge.
