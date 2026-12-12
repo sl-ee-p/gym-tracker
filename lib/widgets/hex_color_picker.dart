@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../utils/app_spacing.dart';
+import '../l10n/app_localizations.dart';
 
 /// Parses `#RRGGBB`, `RRGGBB`, `#AARRGGBB` or a 3-digit `#RGB` shorthand into
 /// an opaque [Color], or null if the text isn't a valid hex colour.
@@ -162,11 +163,11 @@ class _HexColorPickerDialogState extends State<_HexColorPickerDialog> {
                     FilteringTextInputFormatter.allow(RegExp(r'[#0-9a-fA-F]')),
                   ],
                   decoration: InputDecoration(
-                    labelText: 'Hex colour',
+                    labelText: AppLocalizations.of(context).hexLabel,
                     hintText: '#0B6E77',
                     errorText: _controller.text.trim().isEmpty || isValid
                         ? null
-                        : 'Not a hex colour',
+                        : AppLocalizations.of(context).hexInvalid,
                   ),
                   onChanged: _onTextChanged,
                 ),
@@ -204,11 +205,11 @@ class _HexColorPickerDialogState extends State<_HexColorPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).commonCancel),
         ),
         FilledButton(
           onPressed: isValid ? () => Navigator.of(context).pop(_color) : null,
-          child: const Text('Use colour'),
+          child: Text(AppLocalizations.of(context).hexUse),
         ),
       ],
     );

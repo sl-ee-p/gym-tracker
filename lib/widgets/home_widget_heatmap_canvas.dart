@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_date.dart';
 import 'workout_heatmap.dart';
+import '../l10n/app_locale.dart';
 
 /// What gets rendered to the PNG behind the home-screen widget: the weekly
 /// goal ring the dashboard leads with, beside the 12-week day grid.
@@ -188,7 +189,7 @@ class _WeeklyGoal extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionLabel('THIS WEEK'),
+        _SectionLabel(AppLocale.l10n.widgetThisWeek),
         Row(
           children: [
             _GoalRing(
@@ -207,7 +208,7 @@ class _WeeklyGoal extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'of $safeGoal',
+                    AppLocale.l10n.widgetOfGoal(safeGoal),
                     // Every label in this file is capped at one line and fades
                     // rather than wrapping. The bitmap cannot reflow, so a
                     // font with wider metrics than the one this was measured
@@ -225,7 +226,7 @@ class _WeeklyGoal extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    safeGoal == 1 ? 'workout' : 'workouts',
+                    AppLocale.l10n.widgetWorkoutsWord(safeGoal),
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.fade,
@@ -242,7 +243,7 @@ class _WeeklyGoal extends StatelessWidget {
           ],
         ),
         Text(
-          metGoal ? 'Goal reached' : _daysLeftLabel(),
+          metGoal ? AppLocale.l10n.goalReached : _daysLeftLabel(),
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.fade,
@@ -261,7 +262,7 @@ class _WeeklyGoal extends StatelessWidget {
     // Including today: on a Sunday there is still one day left, not zero.
     // Same arithmetic as WeeklyGoalSummary._daysLeftLabel.
     final daysLeft = 7 - daysBetween(startOfWeek(now), now);
-    return '$daysLeft day${daysLeft == 1 ? '' : 's'} left';
+    return AppLocale.l10n.widgetDaysLeft(daysLeft);
   }
 }
 
@@ -426,9 +427,9 @@ class _GridBlock extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(child: _SectionLabel('LAST $weeksToShow WEEKS')),
+            Flexible(child: _SectionLabel(AppLocale.l10n.widgetLastWeeks(weeksToShow))),
             Text(
-              '$sessions session${sessions == 1 ? '' : 's'}',
+              AppLocale.l10n.widgetSessions(sessions),
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.fade,

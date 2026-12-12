@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/services/home_widget_service.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/home_widget_heatmap_canvas.dart';
@@ -155,6 +156,19 @@ void main() {
       expect(find.text('of 1'), findsOneWidget);
       expect(find.text('workout'), findsOneWidget);
     });
+  });
+
+  testWidgets('fits in Italian, the longer language', (tester) async {
+    AppLocale.update(const Locale('it'));
+    addTearDown(AppLocale.reset);
+    await pump(tester, canvas(AppTheme.light(), completed: 1, goal: 4));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('di 4'), findsOneWidget);
+    expect(find.text('allenamenti'), findsOneWidget);
+    expect(find.text('SETTIMANA'), findsOneWidget);
+    expect(find.text('ULTIME 12 SETT.'), findsOneWidget);
+    expect(find.text('mancano 4 giorni'), findsOneWidget);
   });
 
   testWidgets('counts only the sessions the grid shows', (tester) async {

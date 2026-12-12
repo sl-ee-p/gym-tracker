@@ -330,7 +330,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      isRunning ? 'remaining' : 'paused',
+                      isRunning ? AppLocalizations.of(context).restRemaining : AppLocalizations.of(context).restPaused,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),

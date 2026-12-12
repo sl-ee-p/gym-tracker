@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_body_atlas/flutter_body_atlas.dart';
+import '../l10n/app_localizations.dart';
 
 /// An anatomical front/back muscle chart with [activeMuscles] highlighted.
 ///
@@ -87,15 +88,15 @@ class _MuscleDiagramState extends State<MuscleDiagram> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SegmentedButton<AtlasAsset>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: AtlasAsset.musclesFront,
-              label: Text('Front'),
+              label: Text(AppLocalizations.of(context).diagramFront),
               icon: Icon(Icons.accessibility_new),
             ),
             ButtonSegment(
               value: AtlasAsset.musclesBack,
-              label: Text('Back'),
+              label: Text(AppLocalizations.of(context).diagramBack),
               icon: Icon(Icons.accessibility),
             ),
           ],

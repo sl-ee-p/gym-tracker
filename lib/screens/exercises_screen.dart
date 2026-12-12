@@ -6,6 +6,7 @@ import '../widgets/app_overflow_menu.dart';
 import 'exercise_details_screen.dart';
 import 'muscle_map_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
@@ -103,7 +104,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: FilterChip(
-                            label: Text(category.name),
+                            label: Text(categoryLabel(AppLocalizations.of(context), category.name)),
                             selected: exerciseProvider.selectedCategoryId == category.id,
                             onSelected: (selected) {
                               exerciseProvider.setSelectedCategory(
@@ -198,10 +199,10 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (category != null) Text(category.name),
+                      if (category != null) Text(categoryLabel(AppLocalizations.of(context), category.name)),
                       if (exercise.muscleGroups.isNotEmpty)
                         Text(
-                          exercise.muscleGroups.join(', '),
+                          muscleGroupsLabel(AppLocalizations.of(context), exercise.muscleGroups),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),

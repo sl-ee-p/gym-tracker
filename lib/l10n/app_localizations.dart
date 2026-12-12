@@ -4363,6 +4363,456 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Progress is measured from your current weight'**
   String get targetHelp;
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded down to the nearest {step}'**
+  String warmupRoundedStep(String step);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Log 1 warm-up set} other{Log {count} warm-up sets}}'**
+  String warmupLogCount(int count);
+
+  /// Muscle map, nothing drawable.
+  ///
+  /// In en, this message translates to:
+  /// **'None of this exercise\'s muscle groups can be shown on the diagram.'**
+  String get muscleMapNoneDrawable;
+
+  /// Picker title and button.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Exercise'**
+  String get muscleMapChoose;
+
+  /// Screen title / section.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle Map'**
+  String get muscleMapTitle;
+
+  /// Change the exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get muscleMapChange;
+
+  /// Empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'See what an exercise works'**
+  String get muscleMapEmpty;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an exercise to highlight it on the muscle map.'**
+  String get muscleMapEmptyBody;
+
+  /// Details of a deleted exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise was deleted'**
+  String get exerciseDeleted;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit exercise'**
+  String get exerciseEditTooltip;
+
+  /// Section.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions'**
+  String get exerciseInstructions;
+
+  /// Section.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle Groups'**
+  String get exerciseMuscleGroups;
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate Calculator'**
+  String get plateTitle;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Target weight'**
+  String get plateTarget;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get plateBar;
+
+  /// Section.
+  ///
+  /// In en, this message translates to:
+  /// **'Per side'**
+  String get platePerSide;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a target weight'**
+  String get plateEnterTarget;
+
+  /// Result.
+  ///
+  /// In en, this message translates to:
+  /// **'No plates needed'**
+  String get plateNone;
+
+  /// Plates can't make the exact weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Closest achievable: {achieved} ({missing} short)'**
+  String plateClosest(String achieved, String missing);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this weight'**
+  String get plateUse;
+
+  /// Sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up sets'**
+  String get warmupTitle;
+
+  /// Sheet subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded down to what your plates can load'**
+  String get warmupRoundedPlates;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Working weight'**
+  String get warmupWorking;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a working weight above the bar to see the ramp.'**
+  String get warmupEmpty;
+
+  /// Button, nothing to log.
+  ///
+  /// In en, this message translates to:
+  /// **'Log warm-ups'**
+  String get warmupLog;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex colour'**
+  String get hexLabel;
+
+  /// Validator.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a hex colour'**
+  String get hexInvalid;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Use colour'**
+  String get hexUse;
+
+  /// Body view.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get diagramFront;
+
+  /// Body view.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get diagramBack;
+
+  /// Screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Customise Home'**
+  String get customiseTitle;
+
+  /// Help text.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder. Anything switched off is hidden from the home screen but keeps its place here, so you can switch it back on without losing your order.'**
+  String get customiseBody;
+
+  /// Warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Every section is switched off, so the home screen is empty.'**
+  String get customiseAllOff;
+
+  /// Section switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get customiseHidden;
+
+  /// Muscle map, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No muscle groups recorded for this exercise yet — add some with Edit to see them highlighted.'**
+  String get muscleMapNoGroups;
+
+  /// Legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles worked'**
+  String get muscleMapWorked;
+
+  /// Groups the diagram can't draw.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown on the diagram: {groups}'**
+  String muscleMapNotShown(String groups);
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Abs'**
+  String get muscleAbs;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get muscleBack;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps'**
+  String get muscleBiceps;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Calves'**
+  String get muscleCalves;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get muscleChest;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get muscleCore;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Forearms'**
+  String get muscleForearms;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Body'**
+  String get muscleFullBody;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Glutes'**
+  String get muscleGlutes;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Hamstrings'**
+  String get muscleHamstrings;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Obliques'**
+  String get muscleObliques;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Quadriceps'**
+  String get muscleQuadriceps;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get muscleShoulders;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps'**
+  String get muscleTriceps;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Front Delts'**
+  String get muscleFrontDelts;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Side Delts'**
+  String get muscleSideDelts;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Rear Delts'**
+  String get muscleRearDelts;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Lats'**
+  String get muscleLats;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower Back'**
+  String get muscleLowerBack;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Traps'**
+  String get muscleTraps;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Adductors'**
+  String get muscleAdductors;
+
+  /// Muscle group label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get muscleNeck;
+
+  /// Bucket for exercises with no muscle group.
+  ///
+  /// In en, this message translates to:
+  /// **'Untagged'**
+  String get muscleUntagged;
+
+  /// Category label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get categoryPush;
+
+  /// Category label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull'**
+  String get categoryPull;
+
+  /// Category label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Legs'**
+  String get categoryLegs;
+
+  /// Category label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Arms'**
+  String get categoryArms;
+
+  /// Category label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get categoryCore;
+
+  /// Category label for a stored default name.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Body'**
+  String get categoryFullBody;
+
+  /// Volume of exercises whose category was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorised'**
+  String get categoryNone;
+
+  /// Home-screen widget section label (caps, narrow).
+  ///
+  /// In en, this message translates to:
+  /// **'THIS WEEK'**
+  String get widgetThisWeek;
+
+  /// Home-screen widget: next to the ring's count.
+  ///
+  /// In en, this message translates to:
+  /// **'of {goal}'**
+  String widgetOfGoal(int goal);
+
+  /// Home-screen widget: days left in the week, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day left} other{{days} days left}}'**
+  String widgetDaysLeft(int days);
+
+  /// Home-screen widget section label (caps, narrow).
+  ///
+  /// In en, this message translates to:
+  /// **'LAST {weeks} WEEKS'**
+  String widgetLastWeeks(int weeks);
+
+  /// Home-screen widget: sessions in the grid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
+  String widgetSessions(int count);
+
+  /// Home-screen widget: under 'of {goal}'.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{workout} other{workouts}}'**
+  String widgetWorkoutsWord(int count);
+
+  /// Rest timer, under the countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'paused'**
+  String get restPaused;
+
+  /// Rest timer, under the countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'remaining'**
+  String get restRemaining;
 }
 
 class _AppLocalizationsDelegate

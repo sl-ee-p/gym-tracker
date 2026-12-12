@@ -275,7 +275,8 @@ void main() {
     await _pump(tester, locale: const Locale('it'));
     expect(find.text('Questa settimana'), findsOneWidget);
     expect(find.text('Settimana del 7 dic · ancora 3 giorni'), findsOneWidget);
-    expect(find.text('Chest è indietro questa settimana'), findsOneWidget);
+    // Default muscle groups show in the app's language (stored as "Chest").
+    expect(find.text('Petto è indietro questa settimana'), findsOneWidget);
     expect(find.text('Ripeti l\'allenamento del 3 dic'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -18,6 +18,7 @@ import '../widgets/workout_heatmap_card.dart';
 import '../widgets/weight_goal_card.dart';
 import '../utils/app_date.dart';
 import '../l10n/app_locale.dart';
+import '../l10n/l10n_format.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -467,7 +468,7 @@ class DashboardTab extends StatelessWidget {
     } else if (difference < 7) {
       return AppLocale.l10n.commonDaysAgo(difference);
     } else {
-      return '${date.day}/${date.month}/${date.year}';
+      return L10nFormat.date(date);
     }
   }
 }

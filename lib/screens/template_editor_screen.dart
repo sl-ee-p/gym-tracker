@@ -6,6 +6,7 @@ import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 class TemplateEditorScreen extends StatefulWidget {
   const TemplateEditorScreen({super.key});
@@ -249,7 +250,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                   ...exerciseProvider.categories.map(
                     (category) => DropdownMenuItem<int?>(
                       value: category.id,
-                      child: Text(category.name),
+                      child: Text(categoryLabel(AppLocalizations.of(context), category.name)),
                     ),
                   ),
                 ],

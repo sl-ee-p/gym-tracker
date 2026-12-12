@@ -5,6 +5,8 @@ import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/utils/weight_format.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('formatDecimal', () {
     test('keeps a single decimal', () {
       expect(formatDecimal(92.5), '92.5');

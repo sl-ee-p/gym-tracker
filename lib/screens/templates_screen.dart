@@ -7,6 +7,7 @@ import 'template_editor_screen.dart';
 import 'workout_screen.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 class TemplatesScreen extends StatelessWidget {
   const TemplatesScreen({super.key});
@@ -91,7 +92,7 @@ class _TemplateCard extends StatelessWidget {
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (category != null) Text(category.name),
+                if (category != null) Text(categoryLabel(AppLocalizations.of(context), category.name)),
                 Text(
                   AppLocalizations.of(context).categoriesExerciseCount(template.exerciseIds.length),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(

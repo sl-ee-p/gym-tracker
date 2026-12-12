@@ -4,6 +4,7 @@ import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 class ExerciseSelectionScreen extends StatefulWidget {
   final List<int> excludeExerciseIds; // Exercises already in workout
@@ -141,7 +142,7 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: FilterChip(
-                            label: Text(category.name),
+                            label: Text(categoryLabel(AppLocalizations.of(context), category.name)),
                             selected: _selectedCategoryId == category.id,
                             onSelected: (selected) {
                               setState(() {
@@ -243,14 +244,14 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(category.name),
+                            Text(categoryLabel(AppLocalizations.of(context), category.name)),
                           ],
                         ),
                       ],
                       if (exercise.muscleGroups.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
-                          exercise.muscleGroups.join(', '),
+                          muscleGroupsLabel(AppLocalizations.of(context), exercise.muscleGroups),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
                           ),

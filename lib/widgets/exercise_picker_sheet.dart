@@ -6,6 +6,7 @@ import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
 import '../utils/exercise_search.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 /// Opens a modal bottom sheet that lets the user search for and pick an
 /// [Exercise] from the catalog (typo-tolerant, via [ExerciseSearch]).
@@ -321,7 +322,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                                     title: Text(exercise.name),
                                     subtitle: exercise.muscleGroups.isNotEmpty
                                         ? Text(
-                                            exercise.muscleGroups.take(2).join(' • '),
+                                            muscleGroupsLabel(AppLocalizations.of(context), exercise.muscleGroups.take(2), separator: ' • '),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           )

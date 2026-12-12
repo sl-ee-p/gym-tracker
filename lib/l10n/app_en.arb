@@ -3932,5 +3932,353 @@
   "targetHelp": "Progress is measured from your current weight",
   "@targetHelp": {
     "description": "Field helper."
+  },
+  "warmupRoundedStep": "Rounded down to the nearest {step}",
+  "@warmupRoundedStep": {
+    "description": "Sheet subtitle.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "warmupLogCount": "{count, plural, =1{Log 1 warm-up set} other{Log {count} warm-up sets}}",
+  "@warmupLogCount": {
+    "description": "Button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "muscleMapNoneDrawable": "None of this exercise's muscle groups can be shown on the diagram.",
+  "@muscleMapNoneDrawable": {
+    "description": "Muscle map, nothing drawable."
+  },
+  "muscleMapChoose": "Choose Exercise",
+  "@muscleMapChoose": {
+    "description": "Picker title and button."
+  },
+  "muscleMapTitle": "Muscle Map",
+  "@muscleMapTitle": {
+    "description": "Screen title / section."
+  },
+  "muscleMapChange": "Change",
+  "@muscleMapChange": {
+    "description": "Change the exercise."
+  },
+  "muscleMapEmpty": "See what an exercise works",
+  "@muscleMapEmpty": {
+    "description": "Empty state title."
+  },
+  "muscleMapEmptyBody": "Pick an exercise to highlight it on the muscle map.",
+  "@muscleMapEmptyBody": {
+    "description": "Empty state."
+  },
+  "exerciseDeleted": "This exercise was deleted",
+  "@exerciseDeleted": {
+    "description": "Details of a deleted exercise."
+  },
+  "exerciseEditTooltip": "Edit exercise",
+  "@exerciseEditTooltip": {
+    "description": "Tooltip."
+  },
+  "exerciseInstructions": "Instructions",
+  "@exerciseInstructions": {
+    "description": "Section."
+  },
+  "exerciseMuscleGroups": "Muscle Groups",
+  "@exerciseMuscleGroups": {
+    "description": "Section."
+  },
+  "plateTitle": "Plate Calculator",
+  "@plateTitle": {
+    "description": "Sheet title."
+  },
+  "plateTarget": "Target weight",
+  "@plateTarget": {
+    "description": "Field."
+  },
+  "plateBar": "Bar",
+  "@plateBar": {
+    "description": "Field."
+  },
+  "platePerSide": "Per side",
+  "@platePerSide": {
+    "description": "Section."
+  },
+  "plateEnterTarget": "Enter a target weight",
+  "@plateEnterTarget": {
+    "description": "Empty state."
+  },
+  "plateNone": "No plates needed",
+  "@plateNone": {
+    "description": "Result."
+  },
+  "plateClosest": "Closest achievable: {achieved} ({missing} short)",
+  "@plateClosest": {
+    "description": "Plates can't make the exact weight.",
+    "placeholders": {
+      "achieved": {
+        "type": "String"
+      },
+      "missing": {
+        "type": "String"
+      }
+    }
+  },
+  "plateUse": "Use this weight",
+  "@plateUse": {
+    "description": "Button."
+  },
+  "warmupTitle": "Warm-up sets",
+  "@warmupTitle": {
+    "description": "Sheet title."
+  },
+  "warmupRoundedPlates": "Rounded down to what your plates can load",
+  "@warmupRoundedPlates": {
+    "description": "Sheet subtitle."
+  },
+  "warmupWorking": "Working weight",
+  "@warmupWorking": {
+    "description": "Field."
+  },
+  "warmupEmpty": "Enter a working weight above the bar to see the ramp.",
+  "@warmupEmpty": {
+    "description": "Empty state."
+  },
+  "warmupLog": "Log warm-ups",
+  "@warmupLog": {
+    "description": "Button, nothing to log."
+  },
+  "hexLabel": "Hex colour",
+  "@hexLabel": {
+    "description": "Field."
+  },
+  "hexInvalid": "Not a hex colour",
+  "@hexInvalid": {
+    "description": "Validator."
+  },
+  "hexUse": "Use colour",
+  "@hexUse": {
+    "description": "Button."
+  },
+  "diagramFront": "Front",
+  "@diagramFront": {
+    "description": "Body view."
+  },
+  "diagramBack": "Back",
+  "@diagramBack": {
+    "description": "Body view."
+  },
+  "customiseTitle": "Customise Home",
+  "@customiseTitle": {
+    "description": "Screen title."
+  },
+  "customiseBody": "Drag to reorder. Anything switched off is hidden from the home screen but keeps its place here, so you can switch it back on without losing your order.",
+  "@customiseBody": {
+    "description": "Help text."
+  },
+  "customiseAllOff": "Every section is switched off, so the home screen is empty.",
+  "@customiseAllOff": {
+    "description": "Warning."
+  },
+  "customiseHidden": "Hidden",
+  "@customiseHidden": {
+    "description": "Section switched off."
+  },
+  "muscleMapNoGroups": "No muscle groups recorded for this exercise yet — add some with Edit to see them highlighted.",
+  "@muscleMapNoGroups": {
+    "description": "Muscle map, empty."
+  },
+  "muscleMapWorked": "Muscles worked",
+  "@muscleMapWorked": {
+    "description": "Legend."
+  },
+  "muscleMapNotShown": "Not shown on the diagram: {groups}",
+  "@muscleMapNotShown": {
+    "description": "Groups the diagram can't draw.",
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "muscleAbs": "Abs",
+  "@muscleAbs": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleBack": "Back",
+  "@muscleBack": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleBiceps": "Biceps",
+  "@muscleBiceps": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleCalves": "Calves",
+  "@muscleCalves": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleChest": "Chest",
+  "@muscleChest": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleCore": "Core",
+  "@muscleCore": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleForearms": "Forearms",
+  "@muscleForearms": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleFullBody": "Full Body",
+  "@muscleFullBody": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleGlutes": "Glutes",
+  "@muscleGlutes": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleHamstrings": "Hamstrings",
+  "@muscleHamstrings": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleObliques": "Obliques",
+  "@muscleObliques": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleQuadriceps": "Quadriceps",
+  "@muscleQuadriceps": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleShoulders": "Shoulders",
+  "@muscleShoulders": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleTriceps": "Triceps",
+  "@muscleTriceps": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleFrontDelts": "Front Delts",
+  "@muscleFrontDelts": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleSideDelts": "Side Delts",
+  "@muscleSideDelts": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleRearDelts": "Rear Delts",
+  "@muscleRearDelts": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleLats": "Lats",
+  "@muscleLats": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleLowerBack": "Lower Back",
+  "@muscleLowerBack": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleTraps": "Traps",
+  "@muscleTraps": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleAdductors": "Adductors",
+  "@muscleAdductors": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleNeck": "Neck",
+  "@muscleNeck": {
+    "description": "Muscle group label for a stored default name."
+  },
+  "muscleUntagged": "Untagged",
+  "@muscleUntagged": {
+    "description": "Bucket for exercises with no muscle group."
+  },
+  "categoryPush": "Push",
+  "@categoryPush": {
+    "description": "Category label for a stored default name."
+  },
+  "categoryPull": "Pull",
+  "@categoryPull": {
+    "description": "Category label for a stored default name."
+  },
+  "categoryLegs": "Legs",
+  "@categoryLegs": {
+    "description": "Category label for a stored default name."
+  },
+  "categoryArms": "Arms",
+  "@categoryArms": {
+    "description": "Category label for a stored default name."
+  },
+  "categoryCore": "Core",
+  "@categoryCore": {
+    "description": "Category label for a stored default name."
+  },
+  "categoryFullBody": "Full Body",
+  "@categoryFullBody": {
+    "description": "Category label for a stored default name."
+  },
+  "categoryNone": "Uncategorised",
+  "@categoryNone": {
+    "description": "Volume of exercises whose category was deleted."
+  },
+  "widgetThisWeek": "THIS WEEK",
+  "@widgetThisWeek": {
+    "description": "Home-screen widget section label (caps, narrow)."
+  },
+  "widgetOfGoal": "of {goal}",
+  "@widgetOfGoal": {
+    "description": "Home-screen widget: next to the ring's count.",
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@widgetDaysLeft": {
+    "description": "Home-screen widget: days left in the week, today included.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetLastWeeks": "LAST {weeks} WEEKS",
+  "@widgetLastWeeks": {
+    "description": "Home-screen widget section label (caps, narrow).",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetSessions": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@widgetSessions": {
+    "description": "Home-screen widget: sessions in the grid.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetWorkoutsWord": "{count, plural, =1{workout} other{workouts}}",
+  "@widgetWorkoutsWord": {
+    "description": "Home-screen widget: under 'of {goal}'.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restPaused": "paused",
+  "@restPaused": {
+    "description": "Rest timer, under the countdown."
+  },
+  "restRemaining": "remaining",
+  "@restRemaining": {
+    "description": "Rest timer, under the countdown."
   }
 }

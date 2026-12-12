@@ -8,6 +8,7 @@ import '../widgets/app_overflow_menu.dart';
 import '../widgets/hex_color_picker.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 /// Add, rename, recolour and delete exercise categories.
 ///
@@ -49,7 +50,7 @@ class CategoriesScreen extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                 ),
-                title: Text(category.name),
+                title: Text(categoryLabel(AppLocalizations.of(context), category.name)),
                 subtitle: Text(
                   [
                     if (category.description != null &&
@@ -226,7 +227,7 @@ class CategoriesScreen extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                         ),
-                        title: Text(other.name),
+                        title: Text(categoryLabel(AppLocalizations.of(context), other.name)),
                         onTap: () => Navigator.of(context).pop(other.id),
                       ),
                   ],

@@ -12,6 +12,7 @@ import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
 import 'coach_today.dart';
+import '../../l10n/data_labels.dart';
 
 /// The Coach tab's weekly review (docs/COACH.md § 12): this week against the
 /// lifter's usual, new bests, stalled lifts, sets per muscle group and up to
@@ -205,11 +206,11 @@ class _Suggestion extends StatelessWidget {
     final (icon, title, body) = switch (s.kind) {
       ReviewSuggestionKind.volumeBehind => (
         Icons.fitness_center,
-        l10n.coachReviewVolumeTitle(s.group!),
+        l10n.coachReviewVolumeTitle(muscleGroupLabel(l10n, s.group!)),
         [
           l10n.coachReviewVolumeBody(s.sets!, _whole(s.usual!)),
           if (s.alsoGroups.isNotEmpty)
-            l10n.coachReviewAlso(s.alsoGroups.join(', ')),
+            l10n.coachReviewAlso(muscleGroupsLabel(l10n, s.alsoGroups)),
         ].join('\n'),
       ),
       ReviewSuggestionKind.sessionsBehind => (
@@ -375,7 +376,7 @@ class _GroupsState extends State<_Groups> {
                 SizedBox(
                   width: 104,
                   child: Text(
-                    g.group,
+                    muscleGroupLabel(AppLocalizations.of(context), g.group),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,

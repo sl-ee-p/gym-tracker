@@ -2851,4 +2851,278 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get targetHelp => 'I progressi si misurano dal peso attuale';
+
+  @override
+  String warmupRoundedStep(String step) {
+    return 'Arrotondato per difetto a $step';
+  }
+
+  @override
+  String warmupLogCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Registra $count serie di riscaldamento',
+      one: 'Registra 1 serie di riscaldamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get muscleMapNoneDrawable =>
+      'Nessuno dei gruppi muscolari di questo esercizio si può mostrare sul diagramma.';
+
+  @override
+  String get muscleMapChoose => 'Scegli esercizio';
+
+  @override
+  String get muscleMapTitle => 'Mappa muscolare';
+
+  @override
+  String get muscleMapChange => 'Cambia';
+
+  @override
+  String get muscleMapEmpty => 'Guarda cosa allena un esercizio';
+
+  @override
+  String get muscleMapEmptyBody =>
+      'Scegli un esercizio per evidenziarlo sulla mappa muscolare.';
+
+  @override
+  String get exerciseDeleted => 'Questo esercizio è stato eliminato';
+
+  @override
+  String get exerciseEditTooltip => 'Modifica esercizio';
+
+  @override
+  String get exerciseInstructions => 'Istruzioni';
+
+  @override
+  String get exerciseMuscleGroups => 'Gruppi muscolari';
+
+  @override
+  String get plateTitle => 'Calcolo dischi';
+
+  @override
+  String get plateTarget => 'Peso da caricare';
+
+  @override
+  String get plateBar => 'Bilanciere';
+
+  @override
+  String get platePerSide => 'Per lato';
+
+  @override
+  String get plateEnterTarget => 'Inserisci il peso da caricare';
+
+  @override
+  String get plateNone => 'Nessun disco necessario';
+
+  @override
+  String plateClosest(String achieved, String missing) {
+    return 'Il più vicino possibile: $achieved (mancano $missing)';
+  }
+
+  @override
+  String get plateUse => 'Usa questo peso';
+
+  @override
+  String get warmupTitle => 'Serie di riscaldamento';
+
+  @override
+  String get warmupRoundedPlates =>
+      'Arrotondato per difetto a ciò che i tuoi dischi possono caricare';
+
+  @override
+  String get warmupWorking => 'Peso di lavoro';
+
+  @override
+  String get warmupEmpty =>
+      'Inserisci un peso di lavoro superiore al bilanciere per vedere la progressione.';
+
+  @override
+  String get warmupLog => 'Registra riscaldamento';
+
+  @override
+  String get hexLabel => 'Colore esadecimale';
+
+  @override
+  String get hexInvalid => 'Non è un colore esadecimale';
+
+  @override
+  String get hexUse => 'Usa colore';
+
+  @override
+  String get diagramFront => 'Fronte';
+
+  @override
+  String get diagramBack => 'Retro';
+
+  @override
+  String get customiseTitle => 'Personalizza la home';
+
+  @override
+  String get customiseBody =>
+      'Trascina per riordinare. Ciò che spegni sparisce dalla home ma resta al suo posto qui, così puoi riaccenderlo senza perdere l\'ordine.';
+
+  @override
+  String get customiseAllOff =>
+      'Tutte le sezioni sono spente, quindi la home è vuota.';
+
+  @override
+  String get customiseHidden => 'Nascosta';
+
+  @override
+  String get muscleMapNoGroups =>
+      'Ancora nessun gruppo muscolare per questo esercizio: aggiungine con Modifica per vederli evidenziati.';
+
+  @override
+  String get muscleMapWorked => 'Muscoli allenati';
+
+  @override
+  String muscleMapNotShown(String groups) {
+    return 'Non mostrati sul diagramma: $groups';
+  }
+
+  @override
+  String get muscleAbs => 'Addominali';
+
+  @override
+  String get muscleBack => 'Schiena';
+
+  @override
+  String get muscleBiceps => 'Bicipiti';
+
+  @override
+  String get muscleCalves => 'Polpacci';
+
+  @override
+  String get muscleChest => 'Petto';
+
+  @override
+  String get muscleCore => 'Core';
+
+  @override
+  String get muscleForearms => 'Avambracci';
+
+  @override
+  String get muscleFullBody => 'Corpo intero';
+
+  @override
+  String get muscleGlutes => 'Glutei';
+
+  @override
+  String get muscleHamstrings => 'Femorali';
+
+  @override
+  String get muscleObliques => 'Obliqui';
+
+  @override
+  String get muscleQuadriceps => 'Quadricipiti';
+
+  @override
+  String get muscleShoulders => 'Spalle';
+
+  @override
+  String get muscleTriceps => 'Tricipiti';
+
+  @override
+  String get muscleFrontDelts => 'Deltoidi anteriori';
+
+  @override
+  String get muscleSideDelts => 'Deltoidi laterali';
+
+  @override
+  String get muscleRearDelts => 'Deltoidi posteriori';
+
+  @override
+  String get muscleLats => 'Dorsali';
+
+  @override
+  String get muscleLowerBack => 'Lombari';
+
+  @override
+  String get muscleTraps => 'Trapezi';
+
+  @override
+  String get muscleAdductors => 'Adduttori';
+
+  @override
+  String get muscleNeck => 'Collo';
+
+  @override
+  String get muscleUntagged => 'Senza gruppo';
+
+  @override
+  String get categoryPush => 'Spinta';
+
+  @override
+  String get categoryPull => 'Tirata';
+
+  @override
+  String get categoryLegs => 'Gambe';
+
+  @override
+  String get categoryArms => 'Braccia';
+
+  @override
+  String get categoryCore => 'Core';
+
+  @override
+  String get categoryFullBody => 'Corpo intero';
+
+  @override
+  String get categoryNone => 'Senza categoria';
+
+  @override
+  String get widgetThisWeek => 'SETTIMANA';
+
+  @override
+  String widgetOfGoal(int goal) {
+    return 'di $goal';
+  }
+
+  @override
+  String widgetDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'mancano $days giorni',
+      one: 'manca 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String widgetLastWeeks(int weeks) {
+    return 'ULTIME $weeks SETT.';
+  }
+
+  @override
+  String widgetSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessioni',
+      one: '1 sessione',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String widgetWorkoutsWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'allenamenti',
+      one: 'allenamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restPaused => 'in pausa';
+
+  @override
+  String get restRemaining => 'rimanenti';
 }

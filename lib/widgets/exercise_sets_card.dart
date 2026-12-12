@@ -11,6 +11,7 @@ import '../utils/weight_format.dart';
 import 'app_overflow_menu.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_locale.dart';
+import '../l10n/data_labels.dart';
 
 class ExerciseSetsCard extends StatelessWidget {
   final Exercise exercise;
@@ -103,7 +104,7 @@ class ExerciseSetsCard extends StatelessWidget {
                       if (exercise.muscleGroups.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
-                          exercise.muscleGroups.join(', '),
+                          muscleGroupsLabel(AppLocalizations.of(context), exercise.muscleGroups),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
                           ),

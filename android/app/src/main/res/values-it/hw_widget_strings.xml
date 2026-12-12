@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian for hw_widget_strings.xml. Android picks these from the system
+     language; the widget's own image follows the app's language setting. -->
+<resources>
+    <string name="hw_heatmap_label">Costanza negli allenamenti</string>
+    <string name="hw_heatmap_description">Il tuo obiettivo settimanale e le ultime 12 settimane di allenamenti.</string>
+    <string name="hw_heatmap_placeholder">Apri PlateLog per caricare i tuoi progressi</string>
+</resources>

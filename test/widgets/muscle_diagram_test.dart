@@ -3,8 +3,11 @@ import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/utils/muscle_region_mapping.dart';
 import 'package:gym_app/widgets/muscle_diagram.dart';
+import 'package:gym_app/l10n/app_localizations.dart';
 
 Widget _host(Widget child) => MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: SingleChildScrollView(child: child)),
     );
 
@@ -168,6 +171,8 @@ void main() {
           (tester) async {
         await tester.pumpWidget(
           MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
             theme: themeData,
             home: Scaffold(
               body: SingleChildScrollView(

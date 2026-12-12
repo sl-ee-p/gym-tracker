@@ -5,6 +5,8 @@ import '../models/exercise.dart';
 import '../utils/app_spacing.dart';
 import '../utils/muscle_region_mapping.dart';
 import 'muscle_diagram.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 /// The diagram plus the two bits of copy that only make sense next to it: what
 /// the highlight colour means, and which typed muscle groups aren't drawn.
@@ -35,10 +37,8 @@ class MuscleMapSection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: Text(
               exercise.muscleGroups.isEmpty
-                  ? 'No muscle groups recorded for this exercise yet — add some '
-                      'with Edit to see them highlighted.'
-                  : 'None of this exercise\'s muscle groups can be shown on the '
-                      'diagram.',
+                  ? AppLocalizations.of(context).muscleMapNoGroups
+                  : AppLocalizations.of(context).muscleMapNoneDrawable,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -59,7 +59,7 @@ class MuscleMapSection extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  'Muscles worked',
+                  AppLocalizations.of(context).muscleMapWorked,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -76,7 +76,7 @@ class MuscleMapSection extends StatelessWidget {
         if (undrawableGroups.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Not shown on the diagram: ${undrawableGroups.join(', ')}',
+            AppLocalizations.of(context).muscleMapNotShown(muscleGroupsLabel(AppLocalizations.of(context), undrawableGroups)),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

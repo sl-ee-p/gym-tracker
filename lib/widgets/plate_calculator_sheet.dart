@@ -4,6 +4,7 @@ import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../utils/plate_calculator.dart';
 import '../utils/weight_format.dart';
+import '../l10n/app_localizations.dart';
 
 /// Opens a modal plate-loading calculator.
 ///
@@ -114,7 +115,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Plate Calculator', style: theme.textTheme.titleLarge),
+            Text(AppLocalizations.of(context).plateTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.lg),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,7 +129,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: const [DecimalWeightInputFormatter()],
                     decoration: InputDecoration(
-                      labelText: 'Target weight',
+                      labelText: AppLocalizations.of(context).plateTarget,
                       suffixText: _unit,
                     ),
                     onChanged: (_) => setState(() {}),
@@ -143,7 +144,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: const [DecimalWeightInputFormatter()],
                     decoration: InputDecoration(
-                      labelText: 'Bar',
+                      labelText: AppLocalizations.of(context).plateBar,
                       suffixText: _unit,
                     ),
                     onChanged: (_) => setState(() {}),
@@ -152,18 +153,18 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            Text('Per side', style: theme.textTheme.titleSmall),
+            Text(AppLocalizations.of(context).platePerSide, style: theme.textTheme.titleSmall),
             const SizedBox(height: AppSpacing.sm),
             if (breakdown == null)
               Text(
-                'Enter a target weight',
+                AppLocalizations.of(context).plateEnterTarget,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               )
             else if (breakdown.platesPerSide.isEmpty)
               Text(
-                'No plates needed',
+                AppLocalizations.of(context).plateNone,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -181,9 +182,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
             if (breakdown != null && !breakdown.isExact) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Closest achievable: '
-                '${formatDecimal(breakdown.achievedWeight)} $_unit '
-                '(${formatDecimal(breakdown.remainder)} $_unit short)',
+                AppLocalizations.of(context).plateClosest('${formatDecimal(breakdown.achievedWeight)} $_unit', '${formatDecimal(breakdown.remainder)} $_unit'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -196,7 +195,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                 onPressed: breakdown != null
                     ? () => _useWeight(breakdown.achievedWeight)
                     : null,
-                child: const Text('Use this weight'),
+                child: Text(AppLocalizations.of(context).plateUse),
               ),
             ),
           ],

@@ -7,6 +7,8 @@ import '../utils/muscle_region_mapping.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/muscle_map_section.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 
 /// Browse the muscle map by exercise: pick a movement, see what it works.
 ///
@@ -30,7 +32,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
     // rather than growing a second exercise list here.
     final picked = await showExercisePickerSheet(
       context,
-      title: 'Choose Exercise',
+      title: AppLocalizations.of(context).muscleMapChoose,
     );
     if (picked == null || !mounted) return;
     setState(() => _exerciseId = picked.id);
@@ -40,7 +42,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
-      appBar: AppBar(title: const Text('Muscle Map')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).muscleMapTitle)),
       body: Consumer<ExerciseProvider>(
         builder: (context, exerciseProvider, child) {
           final id = _exerciseId;
@@ -65,7 +67,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                         if (exercise.muscleGroups.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            exercise.muscleGroups.join(', '),
+                            muscleGroupsLabel(AppLocalizations.of(context), exercise.muscleGroups),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -78,7 +80,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                   TextButton.icon(
                     onPressed: _pickExercise,
                     icon: const Icon(Icons.swap_horiz),
-                    label: const Text('Change'),
+                    label: Text(AppLocalizations.of(context).muscleMapChange),
                   ),
                 ],
               ),
@@ -117,10 +119,10 @@ class _EmptyState extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('See what an exercise works', style: theme.textTheme.titleMedium),
+            Text(AppLocalizations.of(context).muscleMapEmpty, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Pick an exercise to highlight it on the muscle map.',
+              AppLocalizations.of(context).muscleMapEmptyBody,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -130,7 +132,7 @@ class _EmptyState extends StatelessWidget {
             FilledButton.icon(
               onPressed: onPick,
               icon: const Icon(Icons.search),
-              label: const Text('Choose Exercise'),
+              label: Text(AppLocalizations.of(context).muscleMapChoose),
             ),
           ],
         ),

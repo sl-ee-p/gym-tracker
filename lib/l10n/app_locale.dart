@@ -21,13 +21,26 @@ class AppLocale {
   static String get decimalSeparator =>
       _current.languageCode == 'it' ? ',' : '.';
 
+  /// The resolved language, updated after the frame in which it changed, so
+  /// listeners can re-render what lives outside the widget tree (the
+  /// home-screen widget, scheduled reminders) without touching a build.
+  static final ValueNotifier<Locale> changes = ValueNotifier(
+    const Locale('en'),
+  );
+
   /// Called from [MaterialApp.builder] with the resolved locale.
   static void update(Locale locale) {
-    _current = AppLocalizations.supportedLocales.any(
+    final resolved =
+        AppLocalizations.supportedLocales.any(
           (l) => l.languageCode == locale.languageCode,
         )
         ? Locale(locale.languageCode)
         : const Locale('en');
+    if (resolved == _current) return;
+    _current = resolved;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      changes.value = _current;
+    });
   }
 
   /// For tests.

@@ -1,6 +1,7 @@
 import '../models/analytics.dart';
 import '../utils/app_date.dart';
 import 'database_helper.dart';
+import '../l10n/app_locale.dart';
 
 /// Read-only aggregation for the Progress screen's Analytics tab.
 ///
@@ -151,7 +152,8 @@ class AnalyticsService {
       for (final row in rows)
         PersonalRecordEntry(
           exerciseName:
-              (row['exerciseName'] as String?) ?? '(deleted exercise)',
+              (row['exerciseName'] as String?) ??
+              AppLocale.l10n.commonDeletedExercise,
           weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
           reps: (row['reps'] as num?)?.toInt(),
           date: DateTime.parse(row['timestamp'] as String),

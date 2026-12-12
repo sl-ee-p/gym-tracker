@@ -127,6 +127,7 @@ class _AppInitializerState extends State<AppInitializer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppLocale.changes.addListener(_onLanguageChanged);
     // Defer initialization until after the first frame is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeApp();
@@ -136,6 +137,7 @@ class _AppInitializerState extends State<AppInitializer>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    AppLocale.changes.removeListener(_onLanguageChanged);
     super.dispose();
   }
 
@@ -153,6 +155,14 @@ class _AppInitializerState extends State<AppInitializer>
   @override
   void didChangePlatformBrightness() {
     if (_isInitialized) _refreshHomeWidget();
+  }
+
+  /// The widget image and the reminders' text are baked in one language, so
+  /// a language change (in Settings or the system) re-renders both.
+  void _onLanguageChanged() {
+    if (!_isInitialized || !mounted) return;
+    _refreshHomeWidget();
+    unawaited(context.read<UserProvider>().syncReminders());
   }
 
   void _refreshHomeWidget() {

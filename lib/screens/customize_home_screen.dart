@@ -5,6 +5,8 @@ import '../models/home_block.dart';
 import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/enum_labels.dart';
 
 /// Choose which dashboard sections appear, and in what order.
 ///
@@ -46,12 +48,12 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: const Text('Customise Home'),
+        title: Text(AppLocalizations.of(context).customiseTitle),
         actions: [
           if (!_layout.isDefault)
             TextButton(
               onPressed: () => _apply(HomeLayout.defaultLayout),
-              child: const Text('Reset'),
+              child: Text(AppLocalizations.of(context).commonReset),
             ),
         ],
       ),
@@ -59,9 +61,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
-            'Drag to reorder. Anything switched off is hidden from the home '
-            'screen but keeps its place here, so you can switch it back on '
-            'without losing your order.',
+            AppLocalizations.of(context).customiseBody,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -87,8 +87,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
                             const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: Text(
-                                'Every section is switched off, so the home '
-                                'screen is empty.',
+                                AppLocalizations.of(context).customiseAllOff,
                                 style: TextStyle(
                                     color: theme.colorScheme.onErrorContainer),
                               ),
@@ -184,7 +183,7 @@ class _BlockTile extends StatelessWidget {
                   ? theme.colorScheme.onSurface
                   : theme.colorScheme.onSurfaceVariant,
             ),
-            child: Text(block.label),
+            child: Text(block.localizedLabel(AppLocalizations.of(context))),
           ),
           // AnimatedSize collapses the subtitle away rather than snapping the
           // row's height when the "Hidden" label appears.
@@ -195,7 +194,7 @@ class _BlockTile extends StatelessWidget {
             child: isVisible
                 ? const SizedBox(height: 0, width: double.infinity)
                 : Text(
-                    'Hidden',
+                    AppLocalizations.of(context).customiseHidden,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

@@ -8,6 +8,7 @@ import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../utils/warmup_generator.dart';
 import '../utils/weight_format.dart';
+import '../l10n/app_localizations.dart';
 
 /// Works out a warm-up ramp for a working weight and previews it. Resolves
 /// to the sets to log — weights in kg — or null if dismissed.
@@ -91,11 +92,11 @@ class _WarmupSheetState extends State<_WarmupSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Warm-up sets', style: theme.textTheme.titleMedium),
+          Text(AppLocalizations.of(context).warmupTitle, style: theme.textTheme.titleMedium),
           Text(
             widget.exercise.usesPlateCalculator
-                ? 'Rounded down to what your plates can load'
-                : 'Rounded down to the nearest ${_unit == 'lbs' ? '5 lbs' : '2.5 kg'}',
+                ? AppLocalizations.of(context).warmupRoundedPlates
+                : AppLocalizations.of(context).warmupRoundedStep(_unit == 'lbs' ? '5 lbs' : '${formatDecimal(2.5)} kg'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -107,7 +108,7 @@ class _WarmupSheetState extends State<_WarmupSheet> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: const [DecimalWeightInputFormatter()],
             decoration: InputDecoration(
-              labelText: 'Working weight',
+              labelText: AppLocalizations.of(context).warmupWorking,
               suffixText: _unit,
               border: const OutlineInputBorder(),
             ),
@@ -116,7 +117,7 @@ class _WarmupSheetState extends State<_WarmupSheet> {
           const SizedBox(height: AppSpacing.md),
           if (ramp.isEmpty)
             Text(
-              'Enter a working weight above the bar to see the ramp.',
+              AppLocalizations.of(context).warmupEmpty,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -145,8 +146,8 @@ class _WarmupSheetState extends State<_WarmupSheet> {
                       ]),
               icon: const Icon(Icons.whatshot_outlined),
               label: Text(ramp.isEmpty
-                  ? 'Log warm-ups'
-                  : 'Log ${ramp.length} warm-up set${ramp.length == 1 ? '' : 's'}'),
+                  ? AppLocalizations.of(context).warmupLog
+                  : AppLocalizations.of(context).warmupLogCount(ramp.length)),
             ),
           ),
         ],

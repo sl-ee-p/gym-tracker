@@ -14,6 +14,7 @@ import '../widgets/chart_axis.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../l10n/enum_labels.dart';
+import '../l10n/data_labels.dart';
 
 /// The Progress screen's fourth tab: figures that need more than one exercise
 /// to be meaningful — week-over-week, volume by muscle group, and the full
@@ -904,7 +905,7 @@ class _MuscleGroupVolumeCard extends StatelessWidget {
             runSpacing: AppSpacing.sm,
             children: [
               for (var i = 0; i < groups.length; i++)
-                _LegendChip(label: groups[i], color: palette[i]),
+                _LegendChip(label: muscleGroupLabel(AppLocalizations.of(context), groups[i]), color: palette[i]),
             ],
           ),
         ],
@@ -1030,7 +1031,7 @@ class _MuscleGroupBalanceCard extends StatelessWidget {
     ];
     final summary = underTrained.isEmpty
         ? AppLocalizations.of(context).analyticsBalanced
-        : AppLocalizations.of(context).analyticsUnderTrained(underTrained.map((b) => b.muscleGroup).join(', '));
+        : AppLocalizations.of(context).analyticsUnderTrained(muscleGroupsLabel(AppLocalizations.of(context), underTrained.map((b) => b.muscleGroup)));
 
     return _AnalyticsCard(
       title: AppLocalizations.of(context).analyticsBalance,
@@ -1085,7 +1086,7 @@ class _MuscleGroupBalanceRow extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(balance.muscleGroup, style: theme.textTheme.bodyMedium),
+              child: Text(muscleGroupLabel(AppLocalizations.of(context), balance.muscleGroup), style: theme.textTheme.bodyMedium),
             ),
             Text(
               AppLocalizations.of(context).workoutSetCount(balance.sets),
@@ -1311,7 +1312,7 @@ class _CategoryBreakdownCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            entries[i].key,
+                            categoryLabel(AppLocalizations.of(context), entries[i].key),
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelMedium,
                           ),
