@@ -1,6 +1,6 @@
 # Flutter upgrade plan (3.47 → 3.50)
 
-Status: steps 1–6 run on 2026-12-12 on `chore/flutter-3.50` (see "Results" at the end); next are step 7 (full verification, mostly done in 6) and step 8 (device pass).
+Status: **done** 2026-12-12 (1.6.2+31, Flutter 3.50.3). Left over: built-in Kotlin (blocked by two plugins, step 3) and the `material_ui` import move (step 5).
 
 ## Where we are
 - CI is pinned to Flutter **3.47.9** (`.github/workflows/*.yml`). The dev box has **3.47.7**: bring it to 3.47.9 first so local and CI agree.
@@ -47,3 +47,10 @@ Estimated effort: medium (mostly mechanical, with two fiddly spots: Built-in Kot
    - `flutter analyze`: 89 infos, no warnings or errors. 80 of them are 3.50's new deprecation of `package:flutter/material.dart` in favour of the separate **`package:material_ui`**, and 1 is the generated `GlobalMaterialLocalizations.delegates`. The other 8 predate this upgrade.
    - CI runs `--no-fatal-infos`, so nothing blocks. Moving the imports to `material_ui` (a new dependency plus one import line in about 80 files) is its own later change, best done in a single sweep.
 6. **Font-frame failures:** on 3.50, 10 files failed their first widget test, because the first google_fonts load of the bundled Inter ends with a late system-fonts frame callback. The new `test/flutter_test_config.dart` loads the four weights the app uses before any test runs. No test changed. 697 green twice, and the session backtests are byte-identical on Dart 3.14. A debug APK builds on 3.50.3 (first build about 10 minutes while the new engine artifacts download).
+7. **Full verification:** done in step 6. 697 tests, analyze with infos only, backtests byte-identical.
+8. **Device pass** on the a16 emulator (the phone was locked). Screens are in `~/scratch/coach-v2/n9/emu-350-*`.
+   - **Debug build**, over the 1.6.1 install and its data: home; a Pull Revised workout with the check-in card and a set from the coach's target; the rest notification with Pause → "Recupero in pausa" / RIPRENDI; JSON export and the PDF report (72 pages, warm-ups listed); restore of that JSON (schema 14, 86 workouts, 1450 sets); the widget image re-rendered.
+   - **x86_64 release build (R8 on):** builds without new keep rules. It launches on a fresh install, restores the same JSON, shows the Coach tab, and a set plus rest gives the ongoing notification (3 actions), where Pause works.
+   - Not checked: a weekly reminder firing, and the widget on a home screen (only its image).
+9. **CI:** both jobs pinned to 3.50.3.
+10. **Version:** 1.6.2+31.
