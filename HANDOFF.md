@@ -89,4 +89,7 @@ Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/
 - The emulator's `coach_deload_weeks` holds a test week started and ended on 11 Dec (`2026-12-11|2026-12-11`): it blocks a new recommendation for 28 days. Remove the key (or the whole prefs file) to test the banner again.
 
 ## Next
-- **N7** (effort **high**, long): retrofit Italian across the old screens (script + hand review + decimal comma + native strings). See `docs/COACH_V2.md` C1–C3.
+- **N7 in progress** (effort **high**, long; still 1.4.0+25, bump to 1.5.0 at the end): retrofit Italian across the old screens. See `docs/COACH_V2.md` C1–C3.
+  - Done and pushed: `AppLocale` (context-free locale, decimal comma in `formatDecimal` and the decimal input formatter), `L10nFormat` (intl weekdays/dates), Home + bottom bar, the workout screen and its widgets, Settings.
+  - Tooling (one-off, not in the repo): `~/scratch/coach-v2/n7/l10n.py` (`ctx FILE`, `apply SPEC`, `fixconst`, `fixctx`), one spec per screen next to it, `testdelegates.py` for tests that pump a bare `MaterialApp`.
+  - Left: Progress (analytics, measurements, body weight, muscle map, heatmap, history, workout detail), Exercises/Categories/exercise dialogs, Templates + editor, the remaining sheets/dialogs, notifications, PDF report, home widget (Kotlin), muscle-group/category label lookup, Italian smoke test, device pass.
