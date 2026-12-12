@@ -1614,6 +1614,9 @@ class _ChartControls extends StatelessWidget {
           child: DropdownButtonFormField<ExerciseMetric>(
             value: metric,
             isDense: true,
+            // Italian labels ("Serie migliore") are wider than the space left
+            // by the chart-style toggle on a 360 dp phone: ellipsize instead.
+            isExpanded: true,
             decoration: InputDecoration(
               labelText: AppLocalizations.of(context).progressMetric,
               isDense: true,
@@ -1621,7 +1624,13 @@ class _ChartControls extends StatelessWidget {
             ),
             items: [
               for (final option in ExerciseMetric.values)
-                DropdownMenuItem(value: option, child: Text(option.localizedLabel(AppLocalizations.of(context)))),
+                DropdownMenuItem(
+                  value: option,
+                  child: Text(
+                    option.localizedLabel(AppLocalizations.of(context)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
             onChanged: (value) {
               if (value != null) onMetricChanged(value);

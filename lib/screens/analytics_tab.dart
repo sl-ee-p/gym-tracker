@@ -317,11 +317,14 @@ class _DeltaTile extends StatelessWidget {
             children: [
               Icon(icon, size: 12, color: color),
               const SizedBox(width: 2),
-              Text(
-                percent == null
-                    ? AppLocalizations.of(context).analyticsNoDataLastWeek
-                    : AppLocalizations.of(context).analyticsVsLastWeek(rounded.abs()),
-                style: theme.textTheme.labelSmall?.copyWith(color: color),
+              // Flexible: the Italian wording wraps in a half-width tile.
+              Flexible(
+                child: Text(
+                  percent == null
+                      ? AppLocalizations.of(context).analyticsNoDataLastWeek
+                      : AppLocalizations.of(context).analyticsVsLastWeek(rounded.abs()),
+                  style: theme.textTheme.labelSmall?.copyWith(color: color),
+                ),
               ),
             ],
           ),
@@ -408,6 +411,7 @@ class _TrainingTrendCardState extends State<_TrainingTrendCard> {
                 child: DropdownButtonFormField<_TrendMetric>(
                   value: _metric,
                   isDense: true,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: AppLocalizations.of(context).progressMetric,
                     isDense: true,
