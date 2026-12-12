@@ -87,6 +87,18 @@ void main() {
             ),
           ),
           Text(coachRangeText(context, const RepRange(6, 8, learned: true))),
+          Text(
+            coachRangeText(
+              context,
+              const RepRange(
+                8,
+                12,
+                learned: true,
+                usualHi: 16,
+                bothSides: true,
+              ),
+            ),
+          ),
         ],
       ),
       coachGoal: CoachGoal.strength,
@@ -97,6 +109,13 @@ void main() {
     );
     expect(
       find.text('Rep range 6–8, learned from your sessions'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Rep range 8–12 for your goal (Strength), 4–6 a side, '
+        'your usual top is 16',
+      ),
       findsOneWidget,
     );
   });

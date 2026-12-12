@@ -229,6 +229,7 @@ class ProgressionEngine {
     List<CoachFeedback> feedback = const [],
     double prior = 0,
     List<DeloadWindow> deloadWeeks = const [],
+    bool repsBothSides = false,
   }) {
     final c = config;
     double toUnit(double kg) =>
@@ -245,7 +246,7 @@ class ProgressionEngine {
     if (sessions.isEmpty) {
       return CoachReport(
         status: CoachStatus.noData,
-        range: _forGoal(c.defaultRange),
+        range: _forGoal(c.defaultRange, bothSides: repsBothSides),
         step: equipment.plateLoaded
             ? LoadGrid.learn(
                 usedWeights: const [],
@@ -275,7 +276,7 @@ class ProgressionEngine {
       );
     }
 
-    final range = _learnRange(sessions);
+    final range = _forGoal(_learnRange(sessions), bothSides: repsBothSides);
     final last = sessions.last;
     final grid = _grid(sessions, unit, equipment);
 
@@ -948,21 +949,34 @@ class ProgressionEngine {
     return _Session(e.date, working[topIndex], second, working);
   }
 
-  RepRange _learnRange(List<_Session> sessions) =>
-      _forGoal(_learnedRange(sessions));
-
   /// [range] with the goal's bias applied (see [CoachConfig.rangeScale]).
-  RepRange _forGoal(RepRange range) {
+  /// With [bothSides] the reps are totals of two sides, so the bias works
+  /// on half of them and the result is doubled back.
+  RepRange _forGoal(RepRange range, {bool bothSides = false}) {
     final c = config;
-    var hi = (range.hi * c.rangeScale).round();
-    if (c.rangeMinHi != null) hi = math.max(hi, c.rangeMinHi!);
-    if (c.rangeMaxHi != null) hi = math.min(hi, c.rangeMaxHi!);
-    if (hi == range.hi) return range;
+    final sides = bothSides ? 2 : 1;
+    final side = range.hi / sides;
+    var target = side * c.rangeScale;
+    if (c.rangeMinHi != null && target < c.rangeMinHi!) {
+      target = c.rangeMinHi!.toDouble();
+    }
+    if (c.rangeMaxHi != null && target > c.rangeMaxHi!) {
+      target = c.rangeMaxHi!.toDouble();
+    }
+    if (target == side) return range;
+    final hi = target.round();
     final int lo = math.max(1, hi - math.max(2, (0.2 * hi).round()));
-    return RepRange(lo, hi, learned: range.learned, usualHi: range.hi);
+    if (hi * sides == range.hi) return range;
+    return RepRange(
+      lo * sides,
+      hi * sides,
+      learned: range.learned,
+      usualHi: range.hi,
+      bothSides: bothSides,
+    );
   }
 
-  RepRange _learnedRange(List<_Session> sessions) {
+  RepRange _learnRange(List<_Session> sessions) {
     final c = config;
     if (sessions.length < c.baselineExposures) return c.defaultRange;
     final recent = sessions.length > c.rangeWindow

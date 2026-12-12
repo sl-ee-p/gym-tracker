@@ -847,5 +847,8 @@
   "coachBlockEnd": "Termina il blocco",
   "coachBlockEndTitle": "Terminare il blocco di allenamento?",
   "coachBlockEndBody": "La sua settimana di scarico viene tolta dal piano. Il tuo obiettivo resta com'è.",
-  "coachBlockEndConfirm": "Termina"
+  "coachBlockEndConfirm": "Termina",
+  "exerciseFormRepsBothSides": "Ripetizioni di entrambi i lati",
+  "exerciseFormRepsBothSidesBody": "Per esercizi a un braccio o alternati registrati come totale: 16 vuol dire 8 per lato",
+  "coachRepRangeGoalBothSides": "Ripetizioni {min}–{max} per il tuo obiettivo ({goal}), {sideMin}–{sideMax} per lato, di solito arrivi a {usual}"
 }

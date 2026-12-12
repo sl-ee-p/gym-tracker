@@ -505,7 +505,7 @@ class CoachProvider extends ChangeNotifier {
   // editing it (e.g. switching on the plate calculator) gives a fresh report.
   String _key(Exercise e) =>
       '${e.id}|${e.isWeightBased}|${e.isRepsBased}|${e.isTimeBased}'
-      '|${e.usesPlateCalculator}|${e.barWeightKg}';
+      '|${e.usesPlateCalculator}|${e.barWeightKg}|${e.repsBothSides}';
 
   bool isDismissed(int? workoutId, int exerciseId) =>
       _dismissed[workoutId]?.contains(exerciseId) ?? false;

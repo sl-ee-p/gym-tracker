@@ -314,7 +314,13 @@ class CoachTrendPoint {
 }
 
 class RepRange {
-  const RepRange(this.lo, this.hi, {required this.learned, this.usualHi});
+  const RepRange(
+    this.lo,
+    this.hi, {
+    required this.learned,
+    this.usualHi,
+    this.bothSides = false,
+  });
 
   final int lo;
   final int hi;
@@ -326,6 +332,10 @@ class RepRange {
   final int? usualHi;
 
   bool get goalAdjusted => usualHi != null;
+
+  /// Set with [usualHi] when the reps count both sides: the goal moved the
+  /// range per side ([lo] and [hi] stay totals, as logged).
+  final bool bothSides;
 
   @override
   String toString() => '$lo-$hi';

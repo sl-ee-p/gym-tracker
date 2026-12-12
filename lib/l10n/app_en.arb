@@ -4595,5 +4595,37 @@
   "coachBlockEndConfirm": "End it",
   "@coachBlockEndConfirm": {
     "description": "Confirm dialog button."
+  },
+  "exerciseFormRepsBothSides": "Reps count both sides",
+  "@exerciseFormRepsBothSides": {
+    "description": "Exercise form switch."
+  },
+  "exerciseFormRepsBothSidesBody": "For one-arm or alternating lifts logged as the total: 16 means 8 a side",
+  "@exerciseFormRepsBothSidesBody": {
+    "description": "Exercise form switch subtitle."
+  },
+  "coachRepRangeGoalBothSides": "Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}",
+  "@coachRepRangeGoalBothSides": {
+    "description": "Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "sideMin": {
+        "type": "int"
+      },
+      "sideMax": {
+        "type": "int"
+      },
+      "usual": {
+        "type": "int"
+      }
+    }
   }
 }

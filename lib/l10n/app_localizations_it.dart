@@ -3347,4 +3347,23 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachBlockEndConfirm => 'Termina';
+
+  @override
+  String get exerciseFormRepsBothSides => 'Ripetizioni di entrambi i lati';
+
+  @override
+  String get exerciseFormRepsBothSidesBody =>
+      'Per esercizi a un braccio o alternati registrati come totale: 16 vuol dire 8 per lato';
+
+  @override
+  String coachRepRangeGoalBothSides(
+    int min,
+    int max,
+    String goal,
+    int sideMin,
+    int sideMax,
+    int usual,
+  ) {
+    return 'Ripetizioni $min–$max per il tuo obiettivo ($goal), $sideMin–$sideMax per lato, di solito arrivi a $usual';
+  }
 }

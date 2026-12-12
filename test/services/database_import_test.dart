@@ -169,6 +169,32 @@ void main() {
     expect((await db.query('user_profiles')).single['coachGoal'], 'balanced');
   });
 
+  test('repsBothSides round-trips; a v13 export loads with it off', () async {
+    await seed();
+    await db.insert('exercises', {
+      'id': 900,
+      'name': 'Low Row',
+      'categoryId': 1,
+      'repsBothSides': 1,
+    });
+    var backup = await exportRoundTripped();
+    await helper.importAllTables(backup);
+    Future<Object?> flag() async => (await db.query(
+      'exercises',
+      where: 'id = 900',
+    )).single['repsBothSides'];
+    expect(await flag(), 1);
+
+    backup = await exportRoundTripped();
+    backup['schemaVersion'] = 13;
+    for (final row
+        in ((backup['tables'] as Map)['exercises'] as List).cast<Map>()) {
+      row.remove('repsBothSides');
+    }
+    await helper.importAllTables(backup);
+    expect(await flag(), 0);
+  });
+
   test('unknown columns in a row are ignored', () async {
     await seed();
     final backup = await exportRoundTripped();

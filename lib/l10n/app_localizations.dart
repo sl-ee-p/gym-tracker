@@ -5185,6 +5185,31 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End it'**
   String get coachBlockEndConfirm;
+
+  /// Exercise form switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps count both sides'**
+  String get exerciseFormRepsBothSides;
+
+  /// Exercise form switch subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For one-arm or alternating lifts logged as the total: 16 means 8 a side'**
+  String get exerciseFormRepsBothSidesBody;
+
+  /// Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}'**
+  String coachRepRangeGoalBothSides(
+    int min,
+    int max,
+    String goal,
+    int sideMin,
+    int sideMax,
+    int usual,
+  );
 }
 
 class _AppLocalizationsDelegate

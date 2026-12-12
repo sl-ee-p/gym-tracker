@@ -81,6 +81,7 @@ class CoachService {
         now: now ?? DateTime.now(),
         unit: unit,
         equipment: equipment,
+        repsBothSides: exercise.repsBothSides,
         feedback: feedback,
         prior: priorFrom(others, engine.config),
         deloadWeeks: deloadWeeks,

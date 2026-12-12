@@ -29,6 +29,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
   bool _isTimeBased = false;
   bool _isRepsBased = true;
   bool _usesPlateCalculator = false;
+  bool _repsBothSides = false;
   bool _isLoading = false;
 
   @override
@@ -45,6 +46,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
       _isTimeBased = widget.exercise!.isTimeBased;
       _isRepsBased = widget.exercise!.isRepsBased;
       _usesPlateCalculator = widget.exercise!.usesPlateCalculator;
+      _repsBothSides = widget.exercise!.repsBothSides;
       // Shown in the display unit; converted back to kg on save.
       final barWeightKg = widget.exercise!.barWeightKg;
       if (barWeightKg != null) {
@@ -242,6 +244,21 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                       contentPadding: EdgeInsets.zero,
                     ),
 
+                    // One arm at a time or alternating, logged as the total:
+                    // the coach's goals set rep ranges per side.
+                    if (_isRepsBased)
+                      SwitchListTile(
+                        title: Text(AppLocalizations.of(context).exerciseFormRepsBothSides),
+                        subtitle: Text(AppLocalizations.of(context).exerciseFormRepsBothSidesBody),
+                        value: _repsBothSides,
+                        onChanged: (value) {
+                          setState(() {
+                            _repsBothSides = value;
+                          });
+                        },
+                        contentPadding: EdgeInsets.zero,
+                      ),
+
                     // Only meaningful for a weight-based exercise, and only
                     // worth offering on movements actually loaded with plates
                     // — on a machine or a dumbbell press the calculator is
@@ -376,6 +393,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           isRepsBased: _isRepsBased,
           usesPlateCalculator: usesPlates,
           barWeightKg: barWeightKg,
+          repsBothSides: _isRepsBased && _repsBothSides,
         );
         
         await exerciseProvider.addExercise(newExercise);
@@ -394,6 +412,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           usesPlateCalculator: usesPlates,
           barWeightKg: barWeightKg,
           clearBarWeight: barWeightKg == null,
+          repsBothSides: _isRepsBased && _repsBothSides,
         );
         
         await exerciseProvider.updateExercise(updatedExercise);

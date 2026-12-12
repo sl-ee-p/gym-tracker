@@ -59,7 +59,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 13;
+  static const int _databaseVersion = 14;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -141,6 +141,15 @@ class DatabaseHelper {
     if (oldVersion < 13) {
       await _upgradeToV13(db);
     }
+    if (oldVersion < 14) {
+      await _upgradeToV14(db);
+    }
+  }
+
+  /// One-arm and alternating lifts logged as the total of both sides
+  /// (docs/COACH.md § 15): off, so every exercise reads as before.
+  Future<void> _upgradeToV14(Database db) async {
+    await db.execute('ALTER TABLE exercises ADD COLUMN repsBothSides INTEGER NOT NULL DEFAULT 0');
   }
 
   /// The training goal (docs/COACH.md § 15). Balanced is the coach as it
@@ -560,6 +569,7 @@ class DatabaseHelper {
         isFavorite INTEGER NOT NULL DEFAULT 0,
         usesPlateCalculator INTEGER NOT NULL DEFAULT 0,
         barWeightKg REAL,
+        repsBothSides INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
       )
     ''');

@@ -140,6 +140,49 @@ void main() {
     });
   });
 
+  group('reps counted for both sides', () {
+    // Low Row, one arm at a time: 16 logged = 8 a side.
+    final row = [
+      ex(0, [(90, 16), (90, 14)]),
+      ex(7, [(90, 16), (90, 15)]),
+      ex(14, [(92.5, 16), (92.5, 14)]),
+    ];
+    CoachReport run(CoachGoal goal, {bool bothSides = true}) =>
+        ProgressionEngine(CoachConfig.forGoal(goal))
+            .analyze(row, now: _now, unit: 'kg', repsBothSides: bothSides);
+
+    test('balanced ignores the flag', () {
+      final a = run(CoachGoal.balanced, bothSides: false);
+      final b = run(CoachGoal.balanced);
+      expect(b.range.toString(), a.range.toString());
+      expect(b.range.goalAdjusted, isFalse);
+      expect(b.suggestion!.weightKg, a.suggestion!.weightKg);
+      expect(b.suggestion!.repsMax, a.suggestion!.repsMax);
+    });
+
+    test('strength works per side: 4-6 a side is 8-12 logged', () {
+      final r = run(CoachGoal.strength);
+      expect(r.range.toString(), '8-12');
+      expect(r.range.bothSides, isTrue);
+      expect(r.range.usualHi, 16);
+      // Without the flag, 16 reps would read as one long set: 6-8.
+      expect(run(CoachGoal.strength, bothSides: false).range.toString(), '6-8');
+    });
+
+    test('size: 8 a side is below 10, so 16-20 logged', () {
+      expect(run(CoachGoal.size).range.toString(), '16-20');
+      // Without the flag the 16 is already within 10-15's reach: capped.
+      expect(run(CoachGoal.size, bothSides: false).range.toString(), '12-15');
+    });
+
+    test('the default range of a new lift doubles too', () {
+      final r = ProgressionEngine(CoachConfig.forGoal(CoachGoal.strength))
+          .analyze(const [], now: _now, unit: 'kg', repsBothSides: true);
+      // 8-12 total = 6 a side -> 4.5 -> 5 a side, so 3-5 a side.
+      expect(r.range.toString(), '6-10');
+    });
+  });
+
   group('deload-week advice', () {
     const planner = DeloadWeekPlanner();
     final main = [1, 2, 3, 4, 5, 6];

@@ -3329,4 +3329,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachBlockEndConfirm => 'End it';
+
+  @override
+  String get exerciseFormRepsBothSides => 'Reps count both sides';
+
+  @override
+  String get exerciseFormRepsBothSidesBody =>
+      'For one-arm or alternating lifts logged as the total: 16 means 8 a side';
+
+  @override
+  String coachRepRangeGoalBothSides(
+    int min,
+    int max,
+    String goal,
+    int sideMin,
+    int sideMax,
+    int usual,
+  ) {
+    return 'Rep range $min–$max for your goal ($goal), $sideMin–$sideMax a side, your usual top is $usual';
+  }
 }

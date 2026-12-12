@@ -19,6 +19,11 @@ class Exercise {
   /// and a trap bar ~25 kg, so this is per-exercise rather than global.
   double? barWeightKg;
 
+  /// Reps are logged as the total of both sides (one arm at a time, or
+  /// alternating): 16 means 8 a side. The coach's training goals then set
+  /// rep ranges per side.
+  bool repsBothSides;
+
   Exercise({
     this.id,
     required this.name,
@@ -31,6 +36,7 @@ class Exercise {
     this.isFavorite = false,
     this.usesPlateCalculator = false,
     this.barWeightKg,
+    this.repsBothSides = false,
   });
 
   /// The comparison key for "is this name already taken": trimmed and
@@ -55,6 +61,7 @@ class Exercise {
       'isFavorite': isFavorite ? 1 : 0,
       'usesPlateCalculator': usesPlateCalculator ? 1 : 0,
       'barWeightKg': barWeightKg,
+      'repsBothSides': repsBothSides ? 1 : 0,
     };
   }
 
@@ -73,6 +80,7 @@ class Exercise {
       isFavorite: map['isFavorite'] == 1,
       usesPlateCalculator: map['usesPlateCalculator'] == 1,
       barWeightKg: map['barWeightKg']?.toDouble(),
+      repsBothSides: map['repsBothSides'] == 1,
     );
   }
 
@@ -88,6 +96,7 @@ class Exercise {
     bool? isFavorite,
     bool? usesPlateCalculator,
     double? barWeightKg,
+    bool? repsBothSides,
     // A plain `copyWith(barWeightKg: null)` can't clear the field —
     // `null ?? this.barWeightKg` keeps the old value — so reverting an
     // exercise to the global default bar has to be asked for explicitly.
@@ -105,6 +114,7 @@ class Exercise {
       isFavorite: isFavorite ?? this.isFavorite,
       usesPlateCalculator: usesPlateCalculator ?? this.usesPlateCalculator,
       barWeightKg: clearBarWeight ? null : (barWeightKg ?? this.barWeightKg),
+      repsBothSides: repsBothSides ?? this.repsBothSides,
     );
   }
   
