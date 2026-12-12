@@ -5,6 +5,7 @@ import '../providers/workout_provider.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
 
 class TemplateEditorScreen extends StatefulWidget {
   const TemplateEditorScreen({super.key});
@@ -36,7 +37,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   Future<void> _addExercise() async {
     final selected = await showExercisePickerSheet(
       context,
-      title: 'Add Exercise to Template',
+      title: AppLocalizations.of(context).templateAddExercise,
       excludeExerciseIds: _exerciseIds.toSet(),
       allowCreateNew: true,
     );
@@ -51,7 +52,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   Future<void> _addSuperset() async {
     final selected = await showMultiExercisePickerSheet(
       context,
-      title: 'Add Superset to Template',
+      title: AppLocalizations.of(context).templateAddSuperset,
       excludeExerciseIds: _exerciseIds.toSet(),
       allowCreateNew: true,
     );
@@ -76,7 +77,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     final selected = await showMultiExercisePickerSheet(
       context,
-      title: 'Group with…',
+      title: AppLocalizations.of(context).workoutGroupWith,
       restrictToIds: otherIds,
       minSelection: 1,
     );
@@ -175,13 +176,13 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a template name')),
+        SnackBar(content: Text(AppLocalizations.of(context).templateNameRequired)),
       );
       return;
     }
     if (_exerciseIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one exercise')),
+        SnackBar(content: Text(AppLocalizations.of(context).templateExerciseRequired)),
       );
       return;
     }
@@ -202,7 +203,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save template: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).templateSaveError('$e'))),
         );
       }
     } finally {
@@ -215,11 +216,11 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: const Text('New Template'),
+        title: Text(AppLocalizations.of(context).templatesNew),
         actions: [
           TextButton(
             onPressed: _isSaving ? null : _save,
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).commonSave),
           ),
         ],
       ),
@@ -228,8 +229,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         children: [
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'Template Name',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).templateName,
               border: OutlineInputBorder(),
             ),
             textInputAction: TextInputAction.next,
@@ -239,12 +240,12 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
             builder: (context, exerciseProvider, child) {
               return DropdownButtonFormField<int?>(
                 value: _categoryId,
-                decoration: const InputDecoration(
-                  labelText: 'Category (optional)',
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).templateCategory,
                   border: OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<int?>(value: null, child: Text('None')),
+                  DropdownMenuItem<int?>(value: null, child: Text(AppLocalizations.of(context).templateCategoryNone)),
                   ...exerciseProvider.categories.map(
                     (category) => DropdownMenuItem<int?>(
                       value: category.id,
@@ -259,8 +260,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _notesController,
-            decoration: const InputDecoration(
-              labelText: 'Notes (optional)',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).templateNotes,
               border: OutlineInputBorder(),
             ),
             maxLines: 2,
@@ -270,19 +271,19 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Exercises',
+                  AppLocalizations.of(context).navExercises,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               TextButton.icon(
                 onPressed: _addExercise,
                 icon: const Icon(Icons.add),
-                label: const Text('Add Exercise'),
+                label: Text(AppLocalizations.of(context).workoutAddExercise),
               ),
               TextButton.icon(
                 onPressed: _addSuperset,
                 icon: const Icon(Icons.link),
-                label: const Text('Add Superset'),
+                label: Text(AppLocalizations.of(context).workoutAddSuperset),
               ),
             ],
           ),
@@ -290,7 +291,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'No exercises added yet',
+                AppLocalizations.of(context).templateNoExercises,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -337,7 +338,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Superset',
+                                      AppLocalizations.of(context).workoutSuperset,
                                       style: Theme.of(context)
                                           .textTheme
                                           .labelMedium
@@ -379,25 +380,25 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         title: Text(
-          exerciseProvider.getExerciseById(exerciseId)?.name ?? 'Unknown Exercise',
+          exerciseProvider.getExerciseById(exerciseId)?.name ?? AppLocalizations.of(context).templateUnknownExercise,
         ),
         trailing: AppOverflowMenu(
-          tooltip: 'Exercise options',
+          tooltip: AppLocalizations.of(context).exercisesOptions,
           items: [
             AppMenuItem(
-              label: 'Group with…',
+              label: AppLocalizations.of(context).workoutGroupWith,
               icon: Icons.link,
               onSelected: () => _groupWithAnother(exerciseId),
             ),
             if (groupSize != null)
               AppMenuItem(
-                label: 'Remove from superset',
+                label: AppLocalizations.of(context).setsRemoveFromSuperset,
                 icon: Icons.link_off,
                 isDestructive: true,
                 onSelected: () => _ungroup(exerciseId),
               ),
             AppMenuItem(
-              label: 'Remove from template',
+              label: AppLocalizations.of(context).templateRemoveExercise,
               icon: Icons.close,
               isDestructive: true,
               onSelected: () => _removeExercise(exerciseId),

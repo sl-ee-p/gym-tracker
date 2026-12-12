@@ -6,6 +6,7 @@ import '../providers/workout_provider.dart';
 import 'template_editor_screen.dart';
 import 'workout_screen.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
 
 class TemplatesScreen extends StatelessWidget {
   const TemplatesScreen({super.key});
@@ -14,7 +15,7 @@ class TemplatesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
-      appBar: AppBar(title: const Text('Templates')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).commonTemplates)),
       body: Consumer<WorkoutProvider>(
         builder: (context, workoutProvider, child) {
           final templates = workoutProvider.templates;
@@ -31,12 +32,12 @@ class TemplatesScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No Templates Yet',
+                    AppLocalizations.of(context).templatesNone,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Create a template to quickly start a routine workout',
+                    AppLocalizations.of(context).templatesNoneBody,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -64,7 +65,7 @@ class TemplatesScreen extends StatelessWidget {
           );
         },
         icon: const Icon(Icons.add),
-        label: const Text('New Template'),
+        label: Text(AppLocalizations.of(context).templatesNew),
       ),
     );
   }
@@ -92,7 +93,7 @@ class _TemplateCard extends StatelessWidget {
               children: [
                 if (category != null) Text(category.name),
                 Text(
-                  '${template.exerciseIds.length} exercise${template.exerciseIds.length != 1 ? 's' : ''}',
+                  AppLocalizations.of(context).categoriesExerciseCount(template.exerciseIds.length),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -104,12 +105,12 @@ class _TemplateCard extends StatelessWidget {
               children: [
                 IconButton(
                   icon: const Icon(Icons.play_arrow),
-                  tooltip: 'Start workout',
+                  tooltip: AppLocalizations.of(context).templatesStart,
                   onPressed: () => _startFromTemplate(context),
                 ),
                 IconButton(
                   icon: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
-                  tooltip: 'Delete template',
+                  tooltip: AppLocalizations.of(context).templatesDelete,
                   onPressed: () => _confirmDelete(context),
                 ),
               ],
@@ -125,8 +126,8 @@ class _TemplateCard extends StatelessWidget {
 
     if (workoutProvider.hasActiveWorkout) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Finish or cancel your active workout before starting a template'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).templatesActiveWorkout),
         ),
       );
       return;
@@ -137,7 +138,7 @@ class _TemplateCard extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start template: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context).templatesStartError('$e'))),
         );
       }
       return;
@@ -154,12 +155,12 @@ class _TemplateCard extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Template'),
-        content: Text('Are you sure you want to delete "${template.name}"?'),
+        title: Text(AppLocalizations.of(context).templatesDeleteTitle),
+        content: Text(AppLocalizations.of(context).templatesDeleteBody(template.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -167,7 +168,7 @@ class _TemplateCard extends StatelessWidget {
               backgroundColor: Theme.of(context).colorScheme.error,
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).commonDelete),
           ),
         ],
       ),

@@ -2745,5 +2745,193 @@
         "type": "String"
       }
     }
+  },
+  "templatesNone": "No Templates Yet",
+  "@templatesNone": {
+    "description": "Empty state."
+  },
+  "templatesNoneBody": "Create a template to quickly start a routine workout",
+  "@templatesNoneBody": {
+    "description": "Empty state."
+  },
+  "templatesNew": "New Template",
+  "@templatesNew": {
+    "description": "FAB and editor title."
+  },
+  "templatesStart": "Start workout",
+  "@templatesStart": {
+    "description": "Play button tooltip."
+  },
+  "templatesDelete": "Delete template",
+  "@templatesDelete": {
+    "description": "Tooltip."
+  },
+  "templatesActiveWorkout": "Finish or cancel your active workout before starting a template",
+  "@templatesActiveWorkout": {
+    "description": "Snackbar."
+  },
+  "templatesStartError": "Could not start template: {error}",
+  "@templatesStartError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesDeleteTitle": "Delete Template",
+  "@templatesDeleteTitle": {
+    "description": "Dialog title."
+  },
+  "templatesDeleteBody": "Are you sure you want to delete \"{name}\"?",
+  "@templatesDeleteBody": {
+    "description": "Dialog body.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateAddExercise": "Add Exercise to Template",
+  "@templateAddExercise": {
+    "description": "Picker title."
+  },
+  "templateAddSuperset": "Add Superset to Template",
+  "@templateAddSuperset": {
+    "description": "Picker title."
+  },
+  "templateNameRequired": "Please enter a template name",
+  "@templateNameRequired": {
+    "description": "Snackbar."
+  },
+  "templateExerciseRequired": "Add at least one exercise",
+  "@templateExerciseRequired": {
+    "description": "Snackbar."
+  },
+  "templateSaveError": "Could not save template: {error}",
+  "@templateSaveError": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "templateName": "Template Name",
+  "@templateName": {
+    "description": "Field."
+  },
+  "templateCategory": "Category (optional)",
+  "@templateCategory": {
+    "description": "Field."
+  },
+  "templateCategoryNone": "None",
+  "@templateCategoryNone": {
+    "description": "No category."
+  },
+  "templateNotes": "Notes (optional)",
+  "@templateNotes": {
+    "description": "Field."
+  },
+  "templateNoExercises": "No exercises added yet",
+  "@templateNoExercises": {
+    "description": "Empty list."
+  },
+  "templateUnknownExercise": "Unknown Exercise",
+  "@templateUnknownExercise": {
+    "description": "Missing exercise."
+  },
+  "templateRemoveExercise": "Remove from template",
+  "@templateRemoveExercise": {
+    "description": "Menu item."
+  },
+  "pickerSelectExercise": "Select Exercise",
+  "@pickerSelectExercise": {
+    "description": "Picker title."
+  },
+  "pickerNoMore": "No more exercises available",
+  "@pickerNoMore": {
+    "description": "Empty list."
+  },
+  "pickerAllInWorkout": "All exercises are already in your workout",
+  "@pickerAllInWorkout": {
+    "description": "Empty list."
+  },
+  "exerciseTypeTime": "Time",
+  "@exerciseTypeTime": {
+    "description": "Exercise type chip: time-based."
+  },
+  "pickerSelectExercises": "Select Exercises",
+  "@pickerSelectExercises": {
+    "description": "Multi-select picker title."
+  },
+  "pickerAddedToSelection": "\"{name}\" added to selection.",
+  "@pickerAddedToSelection": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerAlreadyAdded": "\"{name}\" is already added.",
+  "@pickerAlreadyAdded": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerCreated": "Exercise created. Tap it below to add it.",
+  "@pickerCreated": {
+    "description": "Snackbar."
+  },
+  "pickerSearch": "Search exercises",
+  "@pickerSearch": {
+    "description": "Field label."
+  },
+  "pickerCreateNamed": "Create \"{name}\"",
+  "@pickerCreateNamed": {
+    "description": "Create an exercise with the searched name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerCreateNew": "Create new exercise",
+  "@pickerCreateNew": {
+    "description": "Button."
+  },
+  "pickerNoneYet": "No exercises available yet",
+  "@pickerNoneYet": {
+    "description": "Empty state."
+  },
+  "pickerCreateFirst": "Create first exercise",
+  "@pickerCreateFirst": {
+    "description": "Empty-state button."
+  },
+  "pickerNoMatch": "No exercises match your search",
+  "@pickerNoMatch": {
+    "description": "Empty state."
+  },
+  "pickerAddCount": "{count, plural, =1{Add 1 Exercise} other{Add {count} Exercises}}",
+  "@pickerAddCount": {
+    "description": "Multi-select confirm.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickerSelectAtLeast": "Select at least {count}",
+  "@pickerSelectAtLeast": {
+    "description": "Multi-select confirm, disabled.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

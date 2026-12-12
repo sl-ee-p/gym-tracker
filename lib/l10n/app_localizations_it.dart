@@ -1995,4 +1995,141 @@ class AppLocalizationsIt extends AppLocalizations {
   String commonErrorDetail(String error) {
     return 'Errore: $error';
   }
+
+  @override
+  String get templatesNone => 'Ancora nessun modello';
+
+  @override
+  String get templatesNoneBody =>
+      'Crea un modello per iniziare in fretta un allenamento abituale';
+
+  @override
+  String get templatesNew => 'Nuovo modello';
+
+  @override
+  String get templatesStart => 'Inizia allenamento';
+
+  @override
+  String get templatesDelete => 'Elimina modello';
+
+  @override
+  String get templatesActiveWorkout =>
+      'Termina o annulla l\'allenamento in corso prima di avviare un modello';
+
+  @override
+  String templatesStartError(String error) {
+    return 'Impossibile avviare il modello: $error';
+  }
+
+  @override
+  String get templatesDeleteTitle => 'Elimina modello';
+
+  @override
+  String templatesDeleteBody(String name) {
+    return 'Vuoi davvero eliminare \"$name\"?';
+  }
+
+  @override
+  String get templateAddExercise => 'Aggiungi esercizio al modello';
+
+  @override
+  String get templateAddSuperset => 'Aggiungi superserie al modello';
+
+  @override
+  String get templateNameRequired => 'Inserisci un nome per il modello';
+
+  @override
+  String get templateExerciseRequired => 'Aggiungi almeno un esercizio';
+
+  @override
+  String templateSaveError(String error) {
+    return 'Impossibile salvare il modello: $error';
+  }
+
+  @override
+  String get templateName => 'Nome del modello';
+
+  @override
+  String get templateCategory => 'Categoria (facoltativa)';
+
+  @override
+  String get templateCategoryNone => 'Nessuna';
+
+  @override
+  String get templateNotes => 'Note (facoltative)';
+
+  @override
+  String get templateNoExercises => 'Nessun esercizio aggiunto';
+
+  @override
+  String get templateUnknownExercise => 'Esercizio sconosciuto';
+
+  @override
+  String get templateRemoveExercise => 'Rimuovi dal modello';
+
+  @override
+  String get pickerSelectExercise => 'Scegli esercizio';
+
+  @override
+  String get pickerNoMore => 'Non ci sono altri esercizi';
+
+  @override
+  String get pickerAllInWorkout =>
+      'Tutti gli esercizi sono già nell\'allenamento';
+
+  @override
+  String get exerciseTypeTime => 'Tempo';
+
+  @override
+  String get pickerSelectExercises => 'Scegli esercizi';
+
+  @override
+  String pickerAddedToSelection(String name) {
+    return '\"$name\" aggiunto alla selezione.';
+  }
+
+  @override
+  String pickerAlreadyAdded(String name) {
+    return '\"$name\" è già stato aggiunto.';
+  }
+
+  @override
+  String get pickerCreated =>
+      'Esercizio creato. Toccalo qui sotto per aggiungerlo.';
+
+  @override
+  String get pickerSearch => 'Cerca esercizi';
+
+  @override
+  String pickerCreateNamed(String name) {
+    return 'Crea \"$name\"';
+  }
+
+  @override
+  String get pickerCreateNew => 'Crea nuovo esercizio';
+
+  @override
+  String get pickerNoneYet => 'Ancora nessun esercizio';
+
+  @override
+  String get pickerCreateFirst => 'Crea il primo esercizio';
+
+  @override
+  String get pickerNoMatch => 'Nessun esercizio corrisponde alla ricerca';
+
+  @override
+  String pickerAddCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aggiungi $count esercizi',
+      one: 'Aggiungi 1 esercizio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pickerSelectAtLeast(int count) {
+    return 'Scegline almeno $count';
+  }
 }

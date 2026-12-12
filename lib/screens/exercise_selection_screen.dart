@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../l10n/app_localizations.dart';
 
 class ExerciseSelectionScreen extends StatefulWidget {
   final List<int> excludeExerciseIds; // Exercises already in workout
@@ -77,7 +78,7 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: const Text('Select Exercise'),
+        title: Text(AppLocalizations.of(context).pickerSelectExercise),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(120),
           child: Column(
@@ -88,7 +89,7 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search exercises...',
+                    hintText: AppLocalizations.of(context).exercisesSearchHint,
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -124,7 +125,7 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: FilterChip(
-                              label: const Text('All'),
+                              label: Text(AppLocalizations.of(context).exercisesFilterAll),
                               selected: _selectedCategoryId == null,
                               onSelected: (selected) {
                                 setState(() {
@@ -189,8 +190,8 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                   const SizedBox(height: 16),
                   Text(
                     widget.excludeExerciseIds.isNotEmpty
-                        ? 'No more exercises available'
-                        : 'No exercises found',
+                        ? AppLocalizations.of(context).pickerNoMore
+                        : AppLocalizations.of(context).exercisesNoneFound,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: Theme.of(context).colorScheme.outline,
                     ),
@@ -198,8 +199,8 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                   const SizedBox(height: 8),
                   Text(
                     widget.excludeExerciseIds.isNotEmpty
-                        ? 'All exercises are already in your workout'
-                        : 'Try adjusting your search or filters',
+                        ? AppLocalizations.of(context).pickerAllInWorkout
+                        : AppLocalizations.of(context).exercisesNoneFoundFiltered,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.outline,
                     ),
@@ -273,11 +274,11 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
                     children: [
                       // Exercise type indicators
                       if (exercise.isWeightBased)
-                        _buildTypeChip(Icons.fitness_center, 'Weight', context),
+                        _buildTypeChip(Icons.fitness_center, AppLocalizations.of(context).setWeight, context),
                       if (exercise.isRepsBased)
-                        _buildTypeChip(Icons.repeat, 'Reps', context),
+                        _buildTypeChip(Icons.repeat, AppLocalizations.of(context).setReps, context),
                       if (exercise.isTimeBased)
-                        _buildTypeChip(Icons.timer, 'Time', context),
+                        _buildTypeChip(Icons.timer, AppLocalizations.of(context).exerciseTypeTime, context),
                       const SizedBox(width: 8),
                       const Icon(Icons.add_circle_outline),
                     ],

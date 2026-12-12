@@ -5,13 +5,14 @@ import '../dialogs/exercise_form_dialog.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
 import '../utils/exercise_search.dart';
+import '../l10n/app_localizations.dart';
 
 /// Opens a modal bottom sheet that lets the user search for and pick an
 /// [Exercise] from the catalog (typo-tolerant, via [ExerciseSearch]).
 /// Returns the picked exercise, or `null` if dismissed without a selection.
 Future<Exercise?> showExercisePickerSheet(
   BuildContext context, {
-  String title = 'Select Exercise',
+  String? title,
   Set<int> excludeExerciseIds = const {},
   bool allowCreateNew = false,
 }) {
@@ -38,7 +39,7 @@ Future<Exercise?> showExercisePickerSheet(
 /// this workout/template" only ever offers exercises already in it.
 Future<List<Exercise>?> showMultiExercisePickerSheet(
   BuildContext context, {
-  String title = 'Select Exercises',
+  String? title,
   Set<int> excludeExerciseIds = const {},
   Set<int>? restrictToIds,
   Set<int> preselectedIds = const {},
@@ -66,7 +67,8 @@ Future<List<Exercise>?> showMultiExercisePickerSheet(
 /// e.g. from the add-to-workout flow and the progress-screen exercise
 /// picker, which previously each had their own copy of this logic.
 class ExercisePickerSheet extends StatefulWidget {
-  final String title;
+  /// Defaults to "Select Exercise" ("Select Exercises" in multi-select).
+  final String? title;
   final Set<int> excludeExerciseIds;
 
   /// Whether to offer "create a new exercise" when nothing matches the
@@ -95,7 +97,7 @@ class ExercisePickerSheet extends StatefulWidget {
 
   const ExercisePickerSheet({
     super.key,
-    this.title = 'Select Exercise',
+    this.title,
     this.excludeExerciseIds = const {},
     this.allowCreateNew = false,
     this.multiSelect = false,
@@ -149,7 +151,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"${exercise.name}" added to selection.')),
+          SnackBar(content: Text(AppLocalizations.of(context).pickerAddedToSelection(exercise.name))),
         );
       }
     } else {
@@ -174,7 +176,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
         _resolveCreatedOrFound(existing);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"${existing.name}" is already added.')),
+          SnackBar(content: Text(AppLocalizations.of(context).pickerAlreadyAdded(existing.name))),
         );
       }
       return;
@@ -213,7 +215,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Exercise created. Tap it below to add it.')),
+        SnackBar(content: Text(AppLocalizations.of(context).pickerCreated)),
       );
     }
   }
@@ -247,20 +249,20 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+                  Text(widget.title ?? (widget.multiSelect ? AppLocalizations.of(context).pickerSelectExercises : AppLocalizations.of(context).pickerSelectExercise), style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   TextField(
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText: 'Search exercises',
+                      labelText: AppLocalizations.of(context).pickerSearch,
                       prefixIcon: const Icon(Icons.search),
                       border: const OutlineInputBorder(),
                       suffixIcon: widget.allowCreateNew
                           ? IconButton(
                               onPressed: _createExerciseFromSearch,
                               tooltip: canCreateNamed
-                                  ? 'Create "${_searchQuery.trim()}"'
-                                  : 'Create new exercise',
+                                  ? AppLocalizations.of(context).pickerCreateNamed(_searchQuery.trim())
+                                  : AppLocalizations.of(context).pickerCreateNew,
                               icon: const Icon(Icons.add_circle_outline),
                             )
                           : null,
@@ -275,8 +277,8 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                         onPressed: _createExerciseFromSearch,
                         icon: const Icon(Icons.add),
                         label: Text(canCreateNamed
-                            ? 'Create "${_searchQuery.trim()}"'
-                            : 'Create new exercise'),
+                            ? AppLocalizations.of(context).pickerCreateNamed(_searchQuery.trim())
+                            : AppLocalizations.of(context).pickerCreateNew),
                       ),
                     ),
                   ],
@@ -284,17 +286,17 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                   Expanded(
                     child: available.isEmpty
                         ? _PickerEmptyState(
-                            message: 'No exercises available yet',
-                            actionLabel: 'Create first exercise',
+                            message: AppLocalizations.of(context).pickerNoneYet,
+                            actionLabel: AppLocalizations.of(context).pickerCreateFirst,
                             onAction:
                                 widget.allowCreateNew ? _createExerciseFromSearch : null,
                           )
                         : results.isEmpty
                             ? _PickerEmptyState(
-                                message: 'No exercises match your search',
+                                message: AppLocalizations.of(context).pickerNoMatch,
                                 actionLabel: canCreateNamed
-                                    ? 'Create "${_searchQuery.trim()}"'
-                                    : 'Create new exercise',
+                                    ? AppLocalizations.of(context).pickerCreateNamed(_searchQuery.trim())
+                                    : AppLocalizations.of(context).pickerCreateNew,
                                 onAction: widget.allowCreateNew
                                     ? _createExerciseFromSearch
                                     : null,
@@ -335,8 +337,8 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                                                   : Theme.of(context).colorScheme.outline,
                                             ),
                                             tooltip: exercise.isFavorite
-                                                ? 'Remove from favorites'
-                                                : 'Add to favorites',
+                                                ? AppLocalizations.of(context).exercisesUnfavorite
+                                                : AppLocalizations.of(context).exercisesFavorite,
                                             onPressed: () => context
                                                 .read<ExerciseProvider>()
                                                 .setFavorite(
@@ -355,8 +357,8 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                                                       : Theme.of(context).colorScheme.outline,
                                                 ),
                                                 tooltip: exercise.isFavorite
-                                                    ? 'Remove from favorites'
-                                                    : 'Add to favorites',
+                                                    ? AppLocalizations.of(context).exercisesUnfavorite
+                                                    : AppLocalizations.of(context).exercisesFavorite,
                                                 onPressed: () => context
                                                     .read<ExerciseProvider>()
                                                     .setFavorite(
@@ -382,8 +384,8 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                             : null,
                         child: Text(
                           _selectedIds.length >= widget.minSelection
-                              ? 'Add ${_selectedIds.length} Exercise${_selectedIds.length == 1 ? '' : 's'}'
-                              : 'Select at least ${widget.minSelection}',
+                              ? AppLocalizations.of(context).pickerAddCount(_selectedIds.length)
+                              : AppLocalizations.of(context).pickerSelectAtLeast(widget.minSelection),
                         ),
                       ),
                     ),

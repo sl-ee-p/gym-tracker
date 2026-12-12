@@ -2977,6 +2977,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error: {error}'**
   String commonErrorDetail(String error);
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No Templates Yet'**
+  String get templatesNone;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a template to quickly start a routine workout'**
+  String get templatesNoneBody;
+
+  /// FAB and editor title.
+  ///
+  /// In en, this message translates to:
+  /// **'New Template'**
+  String get templatesNew;
+
+  /// Play button tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start workout'**
+  String get templatesStart;
+
+  /// Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete template'**
+  String get templatesDelete;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or cancel your active workout before starting a template'**
+  String get templatesActiveWorkout;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start template: {error}'**
+  String templatesStartError(String error);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Template'**
+  String get templatesDeleteTitle;
+
+  /// Dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?'**
+  String templatesDeleteBody(String name);
+
+  /// Picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Exercise to Template'**
+  String get templateAddExercise;
+
+  /// Picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Superset to Template'**
+  String get templateAddSuperset;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a template name'**
+  String get templateNameRequired;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one exercise'**
+  String get templateExerciseRequired;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save template: {error}'**
+  String templateSaveError(String error);
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Template Name'**
+  String get templateName;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (optional)'**
+  String get templateCategory;
+
+  /// No category.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get templateCategoryNone;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get templateNotes;
+
+  /// Empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises added yet'**
+  String get templateNoExercises;
+
+  /// Missing exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Exercise'**
+  String get templateUnknownExercise;
+
+  /// Menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from template'**
+  String get templateRemoveExercise;
+
+  /// Picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Exercise'**
+  String get pickerSelectExercise;
+
+  /// Empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'No more exercises available'**
+  String get pickerNoMore;
+
+  /// Empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'All exercises are already in your workout'**
+  String get pickerAllInWorkout;
+
+  /// Exercise type chip: time-based.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get exerciseTypeTime;
+
+  /// Multi-select picker title.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Exercises'**
+  String get pickerSelectExercises;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" added to selection.'**
+  String pickerAddedToSelection(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is already added.'**
+  String pickerAlreadyAdded(String name);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise created. Tap it below to add it.'**
+  String get pickerCreated;
+
+  /// Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Search exercises'**
+  String get pickerSearch;
+
+  /// Create an exercise with the searched name.
+  ///
+  /// In en, this message translates to:
+  /// **'Create \"{name}\"'**
+  String pickerCreateNamed(String name);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new exercise'**
+  String get pickerCreateNew;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises available yet'**
+  String get pickerNoneYet;
+
+  /// Empty-state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create first exercise'**
+  String get pickerCreateFirst;
+
+  /// Empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises match your search'**
+  String get pickerNoMatch;
+
+  /// Multi-select confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 Exercise} other{Add {count} Exercises}}'**
+  String pickerAddCount(int count);
+
+  /// Multi-select confirm, disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least {count}'**
+  String pickerSelectAtLeast(int count);
 }
 
 class _AppLocalizationsDelegate

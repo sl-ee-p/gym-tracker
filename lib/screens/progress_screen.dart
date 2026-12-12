@@ -514,7 +514,7 @@ class _ExerciseProgressTabState extends State<_ExerciseProgressTab> {
   }
 
   Future<void> _pickExercise() async {
-    final selected = await showExercisePickerSheet(context, title: 'Select Exercise');
+    final selected = await showExercisePickerSheet(context);
     if (selected?.id == null || !mounted) return;
 
     final id = selected!.id!;

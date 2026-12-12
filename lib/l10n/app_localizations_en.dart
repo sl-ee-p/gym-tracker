@@ -1980,4 +1980,139 @@ class AppLocalizationsEn extends AppLocalizations {
   String commonErrorDetail(String error) {
     return 'Error: $error';
   }
+
+  @override
+  String get templatesNone => 'No Templates Yet';
+
+  @override
+  String get templatesNoneBody =>
+      'Create a template to quickly start a routine workout';
+
+  @override
+  String get templatesNew => 'New Template';
+
+  @override
+  String get templatesStart => 'Start workout';
+
+  @override
+  String get templatesDelete => 'Delete template';
+
+  @override
+  String get templatesActiveWorkout =>
+      'Finish or cancel your active workout before starting a template';
+
+  @override
+  String templatesStartError(String error) {
+    return 'Could not start template: $error';
+  }
+
+  @override
+  String get templatesDeleteTitle => 'Delete Template';
+
+  @override
+  String templatesDeleteBody(String name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String get templateAddExercise => 'Add Exercise to Template';
+
+  @override
+  String get templateAddSuperset => 'Add Superset to Template';
+
+  @override
+  String get templateNameRequired => 'Please enter a template name';
+
+  @override
+  String get templateExerciseRequired => 'Add at least one exercise';
+
+  @override
+  String templateSaveError(String error) {
+    return 'Could not save template: $error';
+  }
+
+  @override
+  String get templateName => 'Template Name';
+
+  @override
+  String get templateCategory => 'Category (optional)';
+
+  @override
+  String get templateCategoryNone => 'None';
+
+  @override
+  String get templateNotes => 'Notes (optional)';
+
+  @override
+  String get templateNoExercises => 'No exercises added yet';
+
+  @override
+  String get templateUnknownExercise => 'Unknown Exercise';
+
+  @override
+  String get templateRemoveExercise => 'Remove from template';
+
+  @override
+  String get pickerSelectExercise => 'Select Exercise';
+
+  @override
+  String get pickerNoMore => 'No more exercises available';
+
+  @override
+  String get pickerAllInWorkout => 'All exercises are already in your workout';
+
+  @override
+  String get exerciseTypeTime => 'Time';
+
+  @override
+  String get pickerSelectExercises => 'Select Exercises';
+
+  @override
+  String pickerAddedToSelection(String name) {
+    return '\"$name\" added to selection.';
+  }
+
+  @override
+  String pickerAlreadyAdded(String name) {
+    return '\"$name\" is already added.';
+  }
+
+  @override
+  String get pickerCreated => 'Exercise created. Tap it below to add it.';
+
+  @override
+  String get pickerSearch => 'Search exercises';
+
+  @override
+  String pickerCreateNamed(String name) {
+    return 'Create \"$name\"';
+  }
+
+  @override
+  String get pickerCreateNew => 'Create new exercise';
+
+  @override
+  String get pickerNoneYet => 'No exercises available yet';
+
+  @override
+  String get pickerCreateFirst => 'Create first exercise';
+
+  @override
+  String get pickerNoMatch => 'No exercises match your search';
+
+  @override
+  String pickerAddCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count Exercises',
+      one: 'Add 1 Exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pickerSelectAtLeast(int count) {
+    return 'Select at least $count';
+  }
 }
