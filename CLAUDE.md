@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-PlateLog (Dart package `gym_app`, Android application ID `com.slp.platelog`) is a Flutter workout-tracking app (SQLite-backed, offline-first, Android + iOS). It tracks exercises, workout sessions/sets, body weight, progress charts/analytics, and includes an Android home-screen heatmap widget and rest-timer notifications.
+PlateLog (Dart package `gym_app`, Android application ID `com.slp.platelog`) is a Flutter workout-tracking app (SQLite-backed, offline-first, Android only: there is no `ios/` folder and iOS was never set up). It tracks exercises, workout sessions/sets, body weight, progress charts/analytics, and includes an Android home-screen heatmap widget and rest-timer notifications.
 
 ## Commands
 
@@ -16,7 +16,12 @@ PlateLog (Dart package `gym_app`, Android application ID `com.slp.platelog`) is 
 - Build Android release (Play upload): `flutter build appbundle --release` → `build/app/outputs/bundle/release/app-release.aab`
 - Regenerate icons: edit and run `tool/make_icon.py` (needs Pillow + numpy), then `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create`. `assets/icon/play_store_512.png` is the Play Store listing icon.
 
-CI (`.github/workflows/ci.yml`) runs analyze (infos not fatal) and the tests, and builds a debug APK, on every push. Still run `flutter analyze` and `flutter test` locally before considering a change done. There is no mocking library in the project; data-layer tests use real SQLite via `sqflite_common_ffi` instead of mocking the database.
+CI (`.github/workflows/ci.yml`, Flutter pinned to 3.50.3) runs on every push: `flutter analyze --fatal-infos` and `flutter test`; the coach guard (below); and `flutter build apk --debug`, kept as the `platelog-debug-apk` artifact for 7 days. Analyze must stay at zero issues, infos included. Still run `flutter analyze` and `flutter test` locally before considering a change done. There is no mocking library in the project; data-layer tests use real SQLite via `sqflite_common_ffi` instead of mocking the database.
+
+- **Coach guard:** `test/fixtures/synthetic_history.json` is a made-up backup written by `tool/make_synthetic_history.dart` (seeded, no personal data; it restores in the app like any backup). CI regenerates it and runs `tool/coach_backtest.dart` and `--sets` on it; the output must match `test/fixtures/synthetic_backtest.md` and `synthetic_backtest_sets.md` byte for byte. A change that moves the coach on purpose regenerates them in the same commit (commands in `ci.yml`). The real-data baselines live on the dev box only.
+- **Imports:** Flutter 3.50 deprecates `package:flutter/material.dart`; import `package:material_ui/material_ui.dart` (a hosted fork of the Material library, in `pubspec.yaml`). Its types are not the legacy library's, so a dependency built on the legacy library (`fl_chart`, `flutter_body_atlas`, `google_fonts`) doesn't see the app's `Theme`; today none of them needs it on Android. Check that again before adding a UI package (`docs/plans/07-code-health.md`, Q1).
+- **Widget tests:** `test/flutter_test_config.dart` preloads every Inter weight before any test, because the first google_fonts load ends with a late "system fonts changed" frame that fails whichever test triggered it. Add a weight there if the theme starts using a new one.
+- **Formatting:** much of the code is not `dart format`ted, and a format-on-save editor or hook reflows a whole file. In a file that isn't formatted already (`dart format -o none --set-exit-if-changed <file>`), change only the lines you mean to (an exact-text patch), so diffs stay reviewable. Every text file is LF (`.gitattributes`).
 
 ## Architecture
 
@@ -56,7 +61,10 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 
 ## Existing documentation
 
-`docs/codebase/*.md` (`ARCHITECTURE`, `CONCERNS`, `CONVENTIONS`, `INTEGRATIONS`, `STACK`, `STRUCTURE`, `TESTING`) is a hand-maintained snapshot, mostly dated May 15 with `CONCERNS.md` updated Sept 4. Several claims are now stale versus the current `pubspec.yaml`/test suite (dependency versions, SDK floor, "no unit tests exist"). Treat it as directional history, not ground truth — prefer reading the current code. `docs/codebase/CONCERNS.md` still lists open product decisions worth checking with the user before assuming an answer: whether local data should be encrypted at rest, the required export format, whether "Clear All Data" should preserve profile/settings, and whether iOS branding/bundle ID (`com.example.gymApp`) should be unified with Android.
+- `docs/plans/` holds the improvement plans written after 1.6.2: `README.md` is the index, the recommended order and the rules every plan follows (schema numbering, the coach guard, where personal data lives). Each plan has its milestones, a progress log and open questions.
+- `docs/COACH.md` is the coach's rules as built; `docs/COACH_V2.md` the finished coach v2 plan (N0–N9).
+- `docs/FLUTTER_UPGRADE.md` covers the 3.50 upgrade and the Kotlin/plugin watch.
+- `HANDOFF.md` is the state at the end of the last working session.
 
 ## Conventions
 
