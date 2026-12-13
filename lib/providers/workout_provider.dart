@@ -96,6 +96,7 @@ class WorkoutProvider extends ChangeNotifier {
         // Rebuild exercise list from sets, in the order each exercise was
         // first added to this workout — not getSetsByWorkout's storage order.
         _currentWorkoutExercises = _orderedExerciseIds(_currentSets);
+        await _restoreTemplateExercises();
 
         final groups =
             await _repository.getWorkoutExerciseGroups(_activeWorkout!.id!);
@@ -123,6 +124,31 @@ class WorkoutProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading active workout: $e');
+    }
+  }
+
+  /// A workout started from a template (plan 4) gets back, on reload, the
+  /// template's exercises that have no set yet: they have no footprint in
+  /// the sets the list is rebuilt from. Each goes after the template
+  /// exercise before it, so the template's order holds; exercises added on
+  /// the day stay where they were. Deleted exercises are left out.
+  Future<void> _restoreTemplateExercises() async {
+    final templateId = _activeWorkout?.templateId;
+    if (templateId == null) return;
+    final template = await _templateRepository.getTemplateById(templateId);
+    if (template == null) return;
+    final library = {
+      for (final e in await _exerciseRepository.getAllExercises())
+        if (e.id != null) e.id!,
+    };
+    var insertAt = 0;
+    for (final id in template.exerciseIds) {
+      final index = _currentWorkoutExercises.indexOf(id);
+      if (index >= 0) {
+        insertAt = index + 1;
+      } else if (library.contains(id)) {
+        _currentWorkoutExercises.insert(insertAt++, id);
+      }
     }
   }
 

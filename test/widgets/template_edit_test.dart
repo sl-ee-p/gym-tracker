@@ -370,11 +370,15 @@ void main() {
       expect(provider.plannedSetsFor(ids[1]), isNull);
       expect(provider.plannedSetsFor(ids[2]), isNull);
 
-      // A restart: the template id is stored on the workout.
+      // A restart: the template id is stored on the workout, and the
+      // template's exercises without a set yet come back in its order.
+      await provider.addSet(exerciseId: ids[1], weight: 30, reps: 10);
+      await provider.addExerciseToWorkout(ids[3]);
       final reloaded = WorkoutProvider();
       await reloaded.initialize();
       expect(reloaded.activeWorkout!.templateId, templateId);
       expect(reloaded.plannedSetsFor(ids[0]), 3);
+      expect(reloaded.getCurrentWorkoutExercises(), [ids[0], ids[1]]);
 
       // Editing the template mid-workout changes the plan.
       await reloaded.updateTemplate(
