@@ -4,7 +4,7 @@
 
 **Version:** 1.7.0+32 (done first, so earlier than planned). **Schema:** v15 (`workout_templates.setCounts`, `workout_templates.sortOrder`, `workout_sessions.templateId`, `user_profiles.templateRotation`).
 
-**Status (2026-12-13):** T1–T4 done on branch `feature/templates`. T5's device pass is pending (see Progress log).
+**Status (2026-12-13):** T1–T5 done on branch `feature/templates` (not merged). The device pass ran on the a16 emulator by the owner's choice; the real phone is still to do.
 
 ## What happens today (checked 2026-12-13)
 - **Templates** can only be created (`TemplateEditorScreen` has no "existing template" input) or deleted (`templates_screen.dart`). To change one you delete it and build it again.
@@ -57,11 +57,27 @@
   - **The group nudge (open question 11):** when the workout to repeat was started from a template that still exists, the nudge starts the template. "Append an exercise to a template" was not built: the nudge names a muscle group, not an exercise, so it would have to guess which exercise. See open question 5.
   - The test found a bug on the way: merging two groups into one nudge dropped the template id.
 - **T4:** drag to reorder (long-press). New templates go first while the list is newest-first, and last once it has an order. The Rotation switch is stored in `user_profiles.templateRotation` (in the unreleased v15, so it travels in backups, like the goal). Rotation picks the template after the one done last, in list order.
-- **Checks:** analyze shows the 89 earlier infos plus 2 (the material_ui import deprecation in the two new files, which plan 7 Q1 sweeps). Full suite 731 green (697 before). All five backtest reports (`base-{tune,holdout}`, `base-2026-12-10`, `sets-{tune,holdout}`) byte-identical after T3.
-- **Not verified on a device yet:** every T1–T4 screen. The phone wasn't reachable over adb on 13 Dec (ports answered on .4 and .18 but needed pairing).
+- **Checks:** analyze shows the 89 earlier infos plus 2 (the material_ui import deprecation in the two new files, which plan 7 Q1 sweeps). Full suite 732 green (697 before). All five backtest reports (`base-{tune,holdout}`, `base-2026-12-10`, `sets-{tune,holdout}`) byte-identical after T3.
+- **T5 (2026-12-13), device pass on the a16 emulator** (the owner's choice; the phone wasn't reachable over adb). Screens are in `~/scratch/plan4/dev/`.
+  - **Upgrade in place:** a debug 1.6.2+31 build from `main` with the 10 Dec backup restored (86 workouts, schema v14), then 1.7.0+32 installed over it. `user_version` is 15, the new columns are there, and the data is kept.
+  - **EN:**
+    - set counts on Pull Revised;
+    - Save as template from the 30 Nov workout (suggested "Push", counts 2,3,3,4,3,2) and from the 28 Nov one (a mixed day, suggested "Push" by sets, renamed "Upper");
+    - drag to reorder (Pull Revised, Push, Upper) and Rotation on: the Coach tab picks Push, after the 9 Dec pull day;
+    - a Push workout: "0 of 2 sets", then "2 of 2 sets", "set 3 (optional)" and the Why lines "That makes the 2 sets your template plans…" and "Your template plans 2 working sets…";
+    - force-stop and relaunch: the plan holds;
+    - Finish with "Also save as a template" ("Push B", appended last, `templateId` 2 on the workout): Rotation then picks Upper;
+    - Duplicate → "Push (copy)".
+  - **IT:** the list with Rotazione, the menu (Modifica modello / Duplica / Elimina modello), the editor, an Upper workout ("0 di 2 serie", "serie 3 (facoltativa)", "Hai fatto le 2 serie previste dal modello…", "Il tuo modello prevede 2 serie allenanti…"), and the save dialog ("Salva come modello", suggestion "Braccia").
+  - **Two fixes came from the pass:**
+    - a restarted template workout lost every exercise without a set (Push came back with 1 of 6). The missing template exercises are now put back in the template's order;
+    - the editor's "Esercizi" title was squeezed into a column of letters in Italian. The title now sits over the buttons, the set-count label ellipsizes, and a 360 dp Italian widget test guards it.
+- **Not verified:** the real phone; the dark theme of the new screens; a superset carried into Save as template on a device (unit and widget tests only).
 
 ## Seen, not changed
-- A workout restarted mid-way loses the template exercises that have no set yet (`loadActiveWorkout` rebuilds the list from the logged sets; a known, older behaviour). With `templateId` stored, the missing ones could be re-added from the template. This is a small follow-up.
+- An exercise added by hand (not from the template) that has no set yet still disappears on a restart. That is the older behaviour, unchanged.
+- Save as template from a template workout takes only the exercises that got a set ("Push B" has Chest Press only), as designed.
+- A name suggested from a category is stored in the app's language at that moment ("Braccia"), like a name the lifter typed.
 - The template editor still can't reorder exercises, only add and remove them.
 
 ## Open questions added while building
