@@ -151,10 +151,15 @@ void main() {
     expect(find.widgetWithText(TextField, 'Sam'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Alex');
-    await tester.runAsync(() async {
-      await tester.tap(find.byIcon(Icons.check));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
+    await tester.tap(find.byIcon(Icons.check));
+    // The name is saved with real database I/O: let real time pass and pump
+    // in turns.
+    for (var i = 0; i < 100 && user.userName != 'Alex'; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
 
     expect(user.userName, 'Alex');
@@ -171,7 +176,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, it.settingsClearAll));
     // The clear and the reload are real database I/O, resumed from this
     // test's fake-async zone: let real time pass and pump in turns.
-    for (var i = 0; i < 50 && workouts.workoutHistory.isNotEmpty; i++) {
+    for (var i = 0; i < 100 && workouts.workoutHistory.isNotEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

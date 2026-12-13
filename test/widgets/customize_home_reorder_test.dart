@@ -76,15 +76,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The layout is written to SQLite (real I/O) from the drag's callback,
+  /// which runs in the test's fake-async zone: let real time pass and pump in
+  /// turns until the provider holds a saved layout.
+  Future<void> saved(WidgetTester tester) async {
+    for (var i = 0; i < 100 && user.homeLayout == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+  }
+
   List<HomeBlock> stored() => HomeLayoutCodec.parse(user.homeLayout).order;
 
   testWidgets('dragging a row down two places drops it there', (tester) async {
     await pumpScreen(tester);
     await dragRow(tester, 0, 2);
-    // The layout is written to SQLite; let the real I/O finish.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await saved(tester);
 
     expect(stored(), [
       HomeBlock.welcome,
@@ -99,10 +108,7 @@ void main() {
   testWidgets('dragging a row up two places drops it there', (tester) async {
     await pumpScreen(tester);
     await dragRow(tester, 4, -2);
-    // The layout is written to SQLite; let the real I/O finish.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
+    await saved(tester);
 
     expect(stored(), [
       HomeBlock.workout,
