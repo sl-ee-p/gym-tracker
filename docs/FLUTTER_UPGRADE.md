@@ -54,3 +54,36 @@ Estimated effort: medium (mostly mechanical, with two fiddly spots: Built-in Kot
    - Not checked: a weekly reminder firing, and the widget on a home screen (only its image).
 9. **CI:** both jobs pinned to 3.50.3.
 10. **Version:** 1.6.2+31.
+
+## Plugin and Kotlin watch (plan 7 Q5, from 2026-12-13)
+
+### Where the two plugins stand
+- **home_widget is not actually a blocker.** Since 0.9.x its `android/build.gradle` applies `kotlin-android` only when built-in Kotlin is off. Flutter's warning comes from a plain-text regex (`kgpRegexGroovy` in `FlutterPluginUtils.kt`) that doesn't see the `if`. Upstream: [#421](https://github.com/ABausG/home_widget/issues/421) and [#461](https://github.com/ABausG/home_widget/issues/461) (closed, "it does support it"), [#503](https://github.com/ABausG/home_widget/issues/503) (open, about the false warning). The maintainer will change the guard once a Flutter release requires it.
+  - **Risk:** closing flutter/flutter#189770 on 2026-10-02, a Flutter contributor wrote that once the regex is patched, the guarded `apply plugin: 'kotlin-android'` will **fail the build**, not just warn. So a Flutter upgrade can break the build before home_widget releases a fix. If it does, use the vendoring plan below for home_widget too.
+- **media_store_plus is the real blocker**, and it looks unmaintained: 0.1.3 is from 2024-09-22, the repository has had no push since, and "Migrate Plugin to Built-in Kotlin" ([#34](https://github.com/SNNafi/media_store_plus/issues/34), 2026-07-02) has no answer. It applies `kotlin-android` without a guard and still sets `compileSdkVersion 33` (hence the floor hook in `android/build.gradle`). The app uses it only in `lib/services/export_service.dart`, to save exports and the auto-backup to Downloads.
+- **No new issues were filed:** both repositories already have them. A comment on media_store_plus #34 with our build error is possible, but nobody seems to read it.
+
+### Vendoring plan (ready, not done)
+Do this when a Flutter release turns the KGP warning into an error, or when you want built-in Kotlin anyway. Allow about an hour per plugin.
+1. Copy the plugin from the pub cache into the repo: `cp -r ~/.pub-cache/hosted/pub.dev/media_store_plus-0.1.3 third_party/media_store_plus`. Keep its LICENSE, and add a `third_party/README.md` line saying what changed and why.
+2. In `third_party/media_store_plus/android/build.gradle`:
+   - drop the `buildscript` block (AGP and KGP come from the app) and `apply plugin: 'kotlin-android'`;
+   - replace `kotlinOptions { jvmTarget = '1.8' }` with built-in Kotlin's `kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }` and Java 17 `compileOptions`;
+   - set `compileSdk 36`.
+   For home_widget, delete the guarded `apply plugin` line in the same way.
+3. In `pubspec.yaml`: `dependency_overrides: media_store_plus: { path: third_party/media_store_plus }`. Then `flutter pub get`.
+4. Do the app side of step 3 above: drop `org.jetbrains.kotlin.android` from `android/app/build.gradle`, add `android.builtInKotlin=true`, and move the app's `kotlinOptions` to `compilerOptions`. Once no plugin needs it, the `compileSdk` floor hook in `android/build.gradle` can go too.
+5. Verify:
+   - a debug build with no KGP warning;
+   - on the phone: JSON and CSV export land in Downloads, the auto-backup after a workout, and the home-screen widget refreshes;
+   - a release build (R8) passes the same export check;
+   - `flutter analyze` and the full suite.
+6. Each month, check upstream. If either plugin ships a real fix, delete its copy and the override.
+
+### Monthly `flutter pub outdated`
+Run `flutter pub outdated --no-dev-dependencies` once a month and add a line here. Only upgrade inside a plan, with the full Definition of Done.
+- **2026-12-13** (Flutter 3.50.3):
+  - **Minor and patch versions within constraints:** fl_chart 1.2.0 → 1.3.2, file_picker 13.1.0 → 13.6.3, flutter_body_atlas 0.2.1 → 0.2.3, provider 6.1.5+1 → 6.1.6, sqflite 2.4.4+2 → 2.4.7.
+  - **Major versions** that need a constraint change: flutter_local_notifications 23 (now 22.3.2), google_fonts 9 (8.2.1), home_widget 0.10 (0.9.4, which has breaking changes), cupertino_icons 2.
+  - **Unchanged:** media_store_plus 0.1.3 is still the latest; material_ui 1.13.0 is current.
+  - Nothing is upgraded yet. A good moment for the minor ones is the next plan that touches charts, export or notifications.
