@@ -2875,6 +2875,27 @@
   "@templatesOptions": {
     "description": "Tooltip of the template card overflow menu."
   },
+  "detailSaveAsTemplate": "Save as template",
+  "@detailSaveAsTemplate": {
+    "description": "Workout details action and dialog title: saves this workout as a template."
+  },
+  "templateSavedAs": "Saved as template \"{name}\"",
+  "@templateSavedAs": {
+    "description": "Snackbar after saving a workout as a template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateNothingToSave": "This workout has no exercises to save",
+  "@templateNothingToSave": {
+    "description": "Snackbar when a workout with no sets is saved as a template."
+  },
+  "workoutCompleteSaveTemplate": "Also save as a template",
+  "@workoutCompleteSaveTemplate": {
+    "description": "Checkbox in the finish-workout dialog."
+  },
   "pickerSelectExercise": "Select Exercise",
   "@pickerSelectExercise": {
     "description": "Picker title."

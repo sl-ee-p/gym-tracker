@@ -3131,6 +3131,30 @@ abstract class AppLocalizations {
   /// **'Template options'**
   String get templatesOptions;
 
+  /// Workout details action and dialog title: saves this workout as a template.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as template'**
+  String get detailSaveAsTemplate;
+
+  /// Snackbar after saving a workout as a template.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as template \"{name}\"'**
+  String templateSavedAs(String name);
+
+  /// Snackbar when a workout with no sets is saved as a template.
+  ///
+  /// In en, this message translates to:
+  /// **'This workout has no exercises to save'**
+  String get templateNothingToSave;
+
+  /// Checkbox in the finish-workout dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Also save as a template'**
+  String get workoutCompleteSaveTemplate;
+
   /// Picker title.
   ///
   /// In en, this message translates to:

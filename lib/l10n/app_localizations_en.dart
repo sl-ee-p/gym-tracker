@@ -2072,6 +2072,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templatesOptions => 'Template options';
 
   @override
+  String get detailSaveAsTemplate => 'Save as template';
+
+  @override
+  String templateSavedAs(String name) {
+    return 'Saved as template \"$name\"';
+  }
+
+  @override
+  String get templateNothingToSave => 'This workout has no exercises to save';
+
+  @override
+  String get workoutCompleteSaveTemplate => 'Also save as a template';
+
+  @override
   String get pickerSelectExercise => 'Select Exercise';
 
   @override

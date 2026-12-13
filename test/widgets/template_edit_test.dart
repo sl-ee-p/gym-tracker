@@ -6,11 +6,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/l10n/data_labels.dart';
 import 'package:gym_app/models/workout_template.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/progress_provider.dart';
+import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/templates_screen.dart';
+import 'package:gym_app/screens/workout_detail_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/services/workout_template_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
@@ -220,6 +225,122 @@ void main() {
       expect(find.text('Push (copia)'), findsWidgets);
       expect(find.text(it.templatesCopied('Push (copia)')), findsOneWidget);
       expect(workouts.templates, hasLength(2));
+    });
+  });
+
+  group('Save a workout as a template (T2)', () {
+    /// Logs and finishes a workout: ids[0] × 2 working sets after a
+    /// warm-up, then ids[1] and ids[2] as a superset, one set each.
+    Future<int> logWorkout(WorkoutProvider provider) async {
+      await provider.startWorkout();
+      final id = provider.activeWorkout!.id!;
+      await provider.addSet(
+        exerciseId: ids[0],
+        weight: 40,
+        reps: 8,
+        isWarmup: true,
+      );
+      await provider.addSet(exerciseId: ids[0], weight: 60, reps: 8);
+      await provider.addSet(exerciseId: ids[0], weight: 60, reps: 7);
+      await provider.addSet(exerciseId: ids[1], weight: 20, reps: 10);
+      await provider.addSet(exerciseId: ids[2], weight: 30, reps: 10);
+      await provider.groupExercises([ids[1], ids[2]]);
+      await provider.completeWorkout();
+      return id;
+    }
+
+    test('saveWorkoutAsTemplate keeps order and the superset', () async {
+      final provider = WorkoutProvider();
+      final workoutId = await logWorkout(provider);
+
+      final template = await provider.saveWorkoutAsTemplate(
+        workoutId,
+        name: 'Push',
+      );
+
+      final stored = (await WorkoutTemplateRepository().getTemplateById(
+        template.id!,
+      ))!;
+      expect(stored.name, 'Push');
+      expect(stored.exerciseIds, [ids[0], ids[1], ids[2]]);
+      expect(stored.exerciseGroups, [
+        [ids[1], ids[2]],
+      ]);
+      expect(stored.categoryId, isNotNull);
+      expect(provider.templates.first.id, template.id);
+    });
+
+    testWidgets('Workout details → Save as template, in Italian', (
+      tester,
+    ) async {
+      final workouts = WorkoutProvider();
+      final exercises = ExerciseProvider();
+      final user = UserProvider();
+      final progress = ProgressProvider();
+      late int workoutId;
+      late String suggestion;
+      await tester.runAsync(() async {
+        await user.initialize();
+        await exercises.initialize();
+        workoutId = await logWorkout(workouts);
+        final category = exercises.getCategoryById(
+          exercises.getExerciseById(ids[0])!.categoryId,
+        )!;
+        suggestion = category.name;
+      });
+      final session = (await tester.runAsync(
+        () => WorkoutRepository().getWorkoutById(workoutId),
+      ))!;
+      final it = lookupAppLocalizations(const Locale('it'));
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: workouts),
+            ChangeNotifierProvider.value(value: exercises),
+            ChangeNotifierProvider.value(value: user),
+            ChangeNotifierProvider.value(value: progress),
+          ],
+          child: MaterialApp(
+            locale: const Locale('it'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: WorkoutDetailScreen(workout: session),
+          ),
+        ),
+      );
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+
+      await tester.tap(find.byTooltip(it.detailSaveAsTemplate));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      // The name starts as the workout's main category (shown translated).
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, categoryLabel(it, suggestion));
+      await tester.enterText(find.byType(TextField), 'Spinta A');
+      await tester.tap(find.text(it.commonSave));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text(it.templateSavedAs('Spinta A')), findsOneWidget);
+      expect(workouts.templates.single.name, 'Spinta A');
+      expect(workouts.templates.single.exerciseIds, [ids[0], ids[1], ids[2]]);
     });
   });
 }

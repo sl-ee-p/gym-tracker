@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../dialogs/save_as_template_dialog.dart';
 import '../dialogs/edit_set_dialog.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
@@ -497,11 +498,30 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   Future<void> _completeWorkout() async {
+    var saveAsTemplate = false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).workoutComplete),
-        content: Text(AppLocalizations.of(context).workoutCompleteConfirm),
+        content: StatefulBuilder(
+          builder: (context, setDialogState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(AppLocalizations.of(context).workoutCompleteConfirm),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                value: saveAsTemplate,
+                onChanged: (value) =>
+                    setDialogState(() => saveAsTemplate = value ?? false),
+                title: Text(AppLocalizations.of(context).workoutCompleteSaveTemplate),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+              ),
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -519,6 +539,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final progressProvider = context.read<ProgressProvider>();
     final userProvider = context.read<UserProvider>();
+    final finished = context.read<WorkoutProvider>().activeWorkout;
     await context.read<WorkoutProvider>().completeWorkout();
 
     // The dashboard stays mounted underneath a pushed WorkoutScreen, so
@@ -542,6 +563,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     ));
 
     await _runAutoBackup(userProvider);
+
+    if (saveAsTemplate && finished?.id != null && mounted) {
+      await saveWorkoutAsTemplate(
+        context,
+        workoutId: finished!.id!,
+        workoutName: finished.name,
+        workoutCategoryId: finished.categoryId,
+      );
+    }
   }
 
   /// Writes the rolling backup after a workout is completed.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../dialogs/edit_set_dialog.dart';
+import '../dialogs/save_as_template_dialog.dart';
 import '../models/exercise.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
@@ -75,6 +76,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             onPressed: _isLoading || _workoutSets.isEmpty
                 ? null
                 : () => repeatPastWorkout(context, widget.workout),
+          ),
+          IconButton(
+            icon: const Icon(Icons.bookmark_add_outlined),
+            tooltip: AppLocalizations.of(context).detailSaveAsTemplate,
+            onPressed: _isLoading || _workoutSets.isEmpty
+                ? null
+                : () => saveWorkoutAsTemplate(
+                      context,
+                      workoutId: widget.workout.id!,
+                      workoutName: widget.workout.name,
+                      workoutCategoryId: widget.workout.categoryId,
+                    ),
           ),
         ],
       ),

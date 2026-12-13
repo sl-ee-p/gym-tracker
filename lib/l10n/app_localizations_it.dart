@@ -2087,6 +2087,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get templatesOptions => 'Opzioni modello';
 
   @override
+  String get detailSaveAsTemplate => 'Salva come modello';
+
+  @override
+  String templateSavedAs(String name) {
+    return 'Salvato come modello \"$name\"';
+  }
+
+  @override
+  String get templateNothingToSave =>
+      'Questo allenamento non ha esercizi da salvare';
+
+  @override
+  String get workoutCompleteSaveTemplate => 'Salva anche come modello';
+
+  @override
   String get pickerSelectExercise => 'Scegli esercizio';
 
   @override

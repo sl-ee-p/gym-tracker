@@ -5,6 +5,7 @@ import '../models/workout_template.dart';
 import '../services/workout_repository.dart';
 import '../services/exercise_repository.dart';
 import '../services/workout_template_repository.dart';
+import '../utils/template_from_workout.dart';
 
 class WorkoutProvider extends ChangeNotifier {
   final WorkoutRepository _repository = WorkoutRepository();
@@ -765,6 +766,43 @@ class WorkoutProvider extends ChangeNotifier {
       debugPrint('Error creating template: $e');
       rethrow;
     }
+  }
+
+  /// What "Save as template" would take from [workoutId] (plan 4 T2).
+  Future<TemplateDraft> templateDraftFor(int workoutId) async {
+    final sets = await _repository.getSetsByWorkout(workoutId);
+    final groups = await _repository.getWorkoutExerciseGroups(workoutId);
+    final exercises = await _exerciseRepository.getAllExercises();
+    return templateDraftFromWorkout(
+      sets: sets,
+      groups: groups,
+      categoryOfExercise: {
+        for (final e in exercises)
+          if (e.id != null) e.id!: e.categoryId,
+      },
+    );
+  }
+
+  /// Saves [workoutId]'s exercises and supersets as a new template.
+  Future<WorkoutTemplate> saveWorkoutAsTemplate(
+    int workoutId, {
+    required String name,
+    int? categoryId,
+    TemplateDraft? draft,
+  }) async {
+    final from = draft ?? await templateDraftFor(workoutId);
+    final template = WorkoutTemplate(
+      name: name,
+      categoryId: categoryId ?? from.dominantCategoryId,
+      exerciseIds: from.exerciseIds,
+      exerciseGroupIds: from.exerciseGroupIds,
+      createdDate: DateTime.now(),
+    );
+    final id = await _templateRepository.insertTemplate(template);
+    final saved = template.copyWith(id: id);
+    _templates.insert(0, saved);
+    notifyListeners();
+    return saved;
   }
 
   Future<void> updateTemplate(WorkoutTemplate template) async {
