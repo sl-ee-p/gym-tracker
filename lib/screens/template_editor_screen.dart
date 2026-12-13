@@ -323,14 +323,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
             maxLines: 2,
           ),
           const SizedBox(height: 24),
-          Row(
+          // The title over the buttons: in Italian the two labels alone
+          // fill a phone's width, which squeezed the title to a column.
+          Text(
+            AppLocalizations.of(context).navExercises,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Wrap(
+            spacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context).navExercises,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
               TextButton.icon(
                 onPressed: _addExercise,
                 icon: const Icon(Icons.add),
@@ -500,11 +501,15 @@ class _SetCountStepper extends StatelessWidget {
           tooltip: l10n.templateFewerSets,
           onPressed: value == null ? null : () => onChanged(value > 1 ? value - 1 : null),
         ),
-        Text(
-          value == null ? l10n.templateSetCountNone : l10n.templateSetCount(value),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: value == null ? Theme.of(context).colorScheme.onSurfaceVariant : null,
-              ),
+        Flexible(
+          child: Text(
+            value == null ? l10n.templateSetCountNone : l10n.templateSetCount(value),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: value == null ? Theme.of(context).colorScheme.onSurfaceVariant : null,
+                ),
+          ),
         ),
         IconButton(
           visualDensity: VisualDensity.compact,

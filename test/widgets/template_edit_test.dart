@@ -17,6 +17,7 @@ import 'package:gym_app/screens/workout_detail_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/services/workout_template_repository.dart';
+import 'package:gym_app/theme/app_theme.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -135,11 +136,12 @@ void main() {
             ChangeNotifierProvider.value(value: exercises),
             ChangeNotifierProvider.value(value: user),
           ],
-          child: const MaterialApp(
-            locale: Locale('it'),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: const Locale('it'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: TemplatesScreen(),
+            home: const TemplatesScreen(),
           ),
         ),
       );
@@ -205,6 +207,36 @@ void main() {
         ]);
       },
     );
+
+    testWidgets('the editor header fits a 360 dp phone in Italian', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await WorkoutTemplateRepository().insertTemplate(
+          WorkoutTemplate(
+            name: 'Push',
+            exerciseIds: [ids[0]],
+            createdDate: DateTime(2026, 11, 1),
+          ),
+        );
+      });
+      await pumpScreen(tester);
+      final it = lookupAppLocalizations(const Locale('it'));
+
+      await tester.tap(find.text('Push'));
+      await tester.pumpAndSettle();
+
+      // One line: it used to be squeezed into a column of letters.
+      final title = tester.getSize(find.text(it.navExercises));
+      expect(title.height, lessThan(40));
+      expect(title.width, greaterThan(60));
+      expect(find.text(it.workoutAddExercise), findsOneWidget);
+      expect(find.text(it.workoutAddSuperset), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('Duplicate from the menu adds a "(copia)" template', (
       tester,
