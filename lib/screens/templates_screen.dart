@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/workout_template.dart';
 import '../providers/exercise_provider.dart';
+import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import 'template_editor_screen.dart';
 import 'workout_screen.dart';
@@ -50,12 +51,17 @@ class TemplatesScreen extends StatelessWidget {
             );
           }
 
-          return ListView.builder(
+          return ReorderableListView.builder(
             padding: const EdgeInsets.all(16),
+            header: templates.length >= 2 ? const _RotationSwitch() : null,
             itemCount: templates.length,
+            onReorderItem: workoutProvider.reorderTemplates,
             itemBuilder: (context, index) {
               final template = templates[index];
-              return _TemplateCard(template: template);
+              return _TemplateCard(
+                key: ValueKey(template.id),
+                template: template,
+              );
             },
           );
         },
@@ -73,10 +79,31 @@ class TemplatesScreen extends StatelessWidget {
   }
 }
 
+/// Plan 4 T4: whether the Coach tab picks these templates in list order.
+class _RotationSwitch extends StatelessWidget {
+  const _RotationSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final user = context.watch<UserProvider>();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: SwitchListTile(
+        secondary: const Icon(Icons.autorenew),
+        title: Text(l10n.templatesRotation),
+        subtitle: Text(l10n.templatesRotationBody),
+        value: user.templateRotation,
+        onChanged: user.updateTemplateRotation,
+      ),
+    );
+  }
+}
+
 class _TemplateCard extends StatelessWidget {
   final WorkoutTemplate template;
 
-  const _TemplateCard({required this.template});
+  const _TemplateCard({super.key, required this.template});
 
   @override
   Widget build(BuildContext context) {

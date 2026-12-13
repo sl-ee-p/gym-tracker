@@ -227,4 +227,89 @@ void main() {
       2,
     );
   });
+
+  group('rotation (plan 4 T4)', () {
+    NextWorkoutPick? rotate(
+      List<PlanTemplate> templates,
+      List<TrainedSession> sessions,
+    ) => const TodayPlanner().pick(
+      templates: templates,
+      sessions: sessions,
+      muscleGroups: _muscles,
+      now: _now,
+      rotation: true,
+    );
+
+    test('the template after the one done last, wrapping around', () {
+      final order = [_push, _pull, _legs];
+      expect(rotate(order, [_session(3, 'Push', {10, 11})])!.templateId, 2);
+      expect(
+        rotate(order, [
+          _session(3, 'Push', {10, 11}),
+          _session(1, 'Pull', {20, 21}),
+        ])!.templateId,
+        3,
+      );
+      // Legs done last: back to the top.
+      expect(
+        rotate(order, [
+          _session(5, 'Pull', {20, 21}),
+          _session(2, 'Legs', {30}),
+        ])!.templateId,
+        1,
+      );
+    });
+
+    test('follows the list order, not the scores', () {
+      // Without rotation, Legs (never done) loses to the rested Push; with
+      // it, Pull done last means Legs is next.
+      final sessions = [
+        _session(9, 'Push', {10, 11}),
+        _session(1, 'Pull', {20, 21}),
+      ];
+      expect(rotate([_push, _pull, _legs], sessions)!.templateId, 3);
+      // Reordered: Legs before Pull means Push comes after Pull.
+      expect(rotate([_legs, _push, _pull], sessions)!.templateId, 3);
+      expect(rotate([_pull, _push, _legs], sessions)!.templateId, 1);
+    });
+
+    test('a workout out of order moves the rotation on from there', () {
+      // Push, then Legs out of turn: next is the one after Legs.
+      final sessions = [
+        _session(4, 'Push', {10, 11}),
+        _session(1, 'Legs', {30}),
+      ];
+      expect(rotate([_push, _pull, _legs], sessions)!.templateId, 1);
+    });
+
+    test('nothing done yet, or only free workouts: the first template', () {
+      expect(rotate([_pull, _push], const [])!.templateId, 2);
+      expect(
+        rotate([_pull, _push], [_session(1, null, {99})])!.templateId,
+        2,
+      );
+    });
+
+    test('a deleted template in the middle is skipped', () {
+      // Pull deleted: the list is Push, Legs.
+      final sessions = [_session(2, 'Push', {10, 11})];
+      expect(rotate([_push, _legs], sessions)!.templateId, 3);
+    });
+
+    test('a workout started from a template counts as that one exactly', () {
+      // Named oddly and overlapping Push's exercises, but started from Pull.
+      final sessions = [
+        TrainedSession(
+          date: _daysAgo(1),
+          name: 'Monday',
+          workingSets: const {10: 3, 11: 3},
+          templateId: 2,
+        ),
+      ];
+      expect(rotate([_push, _pull, _legs], sessions)!.templateId, 3);
+      // The scored pick also credits the template it was started from,
+      // though neither the name nor the exercises match it.
+      expect(_pick([_pull], sessions)!.daysSinceDone, 1);
+    });
+  });
 }

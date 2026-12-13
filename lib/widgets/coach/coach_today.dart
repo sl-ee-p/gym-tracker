@@ -9,6 +9,7 @@ import '../../coach/weekly_review.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/exercise_provider.dart';
+import '../../providers/user_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/coach_service.dart';
 
@@ -100,6 +101,9 @@ class CoachToday {
   static CoachToday of(BuildContext context, {DateTime? now}) {
     final coach = context.watch<CoachProvider>();
     final workouts = context.watch<WorkoutProvider>();
+    // Nullable lookup: some card tests build the tab without a UserProvider.
+    final rotation =
+        Provider.of<UserProvider?>(context)?.templateRotation ?? false;
     final library = {
       for (final e in context.watch<ExerciseProvider>().exercises)
         if (e.id != null) e.id!: e,
@@ -142,6 +146,7 @@ class CoachToday {
         muscleGroups: muscles,
         now: today,
         volumeGaps: first.volumeGaps,
+        rotation: rotation,
       );
       final deloads = <DeloadCandidate>[];
       final statuses = <int, CoachStatus?>{};

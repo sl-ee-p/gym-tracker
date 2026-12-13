@@ -763,9 +763,7 @@ class WorkoutProvider extends ChangeNotifier {
         setCounts: setCounts,
         createdDate: DateTime.now(),
       );
-      final id = await _templateRepository.insertTemplate(template);
-      _templates.insert(0, template.copyWith(id: id));
-      notifyListeners();
+      await _insertNewTemplate(template);
     } catch (e) {
       debugPrint('Error creating template: $e');
       rethrow;
@@ -815,11 +813,46 @@ class WorkoutProvider extends ChangeNotifier {
       setCounts: from.setCounts,
       createdDate: DateTime.now(),
     );
-    final id = await _templateRepository.insertTemplate(template);
-    final saved = template.copyWith(id: id);
-    _templates.insert(0, saved);
+    return _insertNewTemplate(template);
+  }
+
+  /// Saves a new template where the list shows it: first while the list is
+  /// newest-first, last once the lifter has put it in their own order.
+  Future<WorkoutTemplate> _insertNewTemplate(WorkoutTemplate template) async {
+    final orders = _templates.map((t) => t.sortOrder).whereType<int>();
+    final ordered = orders.isNotEmpty;
+    final toSave = ordered
+        ? template.copyWith(sortOrder: orders.reduce((a, b) => a > b ? a : b) + 1)
+        : template;
+    final id = await _templateRepository.insertTemplate(toSave);
+    final saved = toSave.copyWith(id: id);
+    if (ordered) {
+      _templates.add(saved);
+    } else {
+      _templates.insert(0, saved);
+    }
     notifyListeners();
     return saved;
+  }
+
+  /// Moves the template at [oldIndex] to [newIndex] (already adjusted for
+  /// the removal, as ReorderableListView.onReorderItem gives it) and stores
+  /// the whole list's order.
+  Future<void> reorderTemplates(int oldIndex, int newIndex) async {
+    final moved = _templates.removeAt(oldIndex);
+    _templates.insert(newIndex, moved);
+    for (var i = 0; i < _templates.length; i++) {
+      _templates[i].sortOrder = i;
+    }
+    notifyListeners();
+    try {
+      await _templateRepository.updateSortOrders([
+        for (final t in _templates) t.id!,
+      ]);
+    } catch (e) {
+      debugPrint('Error reordering templates: $e');
+      await loadTemplates();
+    }
   }
 
   Future<void> updateTemplate(WorkoutTemplate template) async {
@@ -834,7 +867,7 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
-  /// Saves a copy of [template] named [name], listed first like a new one.
+  /// Saves a copy of [template] named [name], placed like a new one.
   Future<WorkoutTemplate> duplicateTemplate(WorkoutTemplate template, {required String name}) async {
     final copy = WorkoutTemplate(
       name: name,
@@ -845,11 +878,7 @@ class WorkoutProvider extends ChangeNotifier {
       setCounts: List.of(template.setCounts),
       createdDate: DateTime.now(),
     );
-    final id = await _templateRepository.insertTemplate(copy);
-    final saved = copy.copyWith(id: id);
-    _templates.insert(0, saved);
-    notifyListeners();
-    return saved;
+    return _insertNewTemplate(copy);
   }
 
   Future<void> deleteTemplate(int templateId) async {

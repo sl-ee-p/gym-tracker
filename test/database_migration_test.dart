@@ -1678,8 +1678,8 @@ void main() {
     await upgraded.close();
   });
 
-  test('upgrading a legacy v14 database adds template set counts, order and '
-      'the workout template id, all unset', () async {
+  test('upgrading a legacy v14 database adds template set counts, order, '
+      'the workout template id and the rotation switch, all unset', () async {
     final legacyV7 = await openLegacyV7Database(dbPath);
     await legacyV7.close();
 
@@ -1758,6 +1758,11 @@ void main() {
       'name': 'Pull Revised',
       'isCompleted': 1,
     });
+    await legacyDb.insert('user_profiles', {
+      'name': 'Sam',
+      'createdDate': DateTime(2025, 3, 1).toIso8601String(),
+      'coachGoal': 'size',
+    });
     expect(await legacyDb.getVersion(), 14);
     await legacyDb.close();
 
@@ -1780,6 +1785,9 @@ void main() {
     )).single;
     expect(session['name'], 'Pull Revised');
     expect(session['templateId'], isNull);
+    final profile = (await upgraded.query('user_profiles')).single;
+    expect(profile['coachGoal'], 'size');
+    expect(profile['templateRotation'], 0);
 
     await upgraded.update(
       'workout_templates',

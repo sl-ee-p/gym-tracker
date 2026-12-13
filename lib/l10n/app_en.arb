@@ -2875,6 +2875,14 @@
   "@templatesOptions": {
     "description": "Tooltip of the template card overflow menu."
   },
+  "templatesRotation": "Rotation",
+  "@templatesRotation": {
+    "description": "Templates screen switch: the Coach tab suggests the templates in list order."
+  },
+  "templatesRotationBody": "The Coach tab suggests these in order, one after the other. Long-press and drag to reorder.",
+  "@templatesRotationBody": {
+    "description": "Subtitle of the rotation switch."
+  },
   "detailSaveAsTemplate": "Save as template",
   "@detailSaveAsTemplate": {
     "description": "Workout details action and dialog title: saves this workout as a template."

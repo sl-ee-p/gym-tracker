@@ -234,10 +234,16 @@ void main() {
     for (final row in (tables['workout_sessions'] as List).cast<Map>()) {
       row.remove('templateId');
     }
+    for (final row in (tables['user_profiles'] as List).cast<Map>()) {
+      row.remove('templateRotation');
+    }
     await helper.importAllTables(backup);
     expect((await template())['setCounts'], isNull);
     expect((await template())['sortOrder'], isNull);
     expect(await sessionTemplate(), isNull);
+    for (final row in await db.query('user_profiles')) {
+      expect(row['templateRotation'], 0);
+    }
   });
 
   test('unknown columns in a row are ignored', () async {

@@ -61,6 +61,7 @@ class UserProvider extends ChangeNotifier {
   bool get coachEnabled => _userProfile?.coachEnabled ?? true;
   bool get readinessPrompt => _userProfile?.readinessPrompt ?? false;
   CoachGoal get coachGoal => _userProfile?.coachGoal ?? CoachGoal.balanced;
+  bool get templateRotation => _userProfile?.templateRotation ?? false;
 
   /// The chosen app language, or null to follow the system. MaterialApp
   /// falls back to English when the system language isn't supported.
@@ -323,6 +324,14 @@ class UserProvider extends ChangeNotifier {
     await _persist(
       _userProfile!.copyWith(readinessPrompt: enabled),
       'check-in setting',
+    );
+  }
+
+  Future<void> updateTemplateRotation(bool enabled) async {
+    if (_userProfile == null) return;
+    await _persist(
+      _userProfile!.copyWith(templateRotation: enabled),
+      'template rotation',
     );
   }
 

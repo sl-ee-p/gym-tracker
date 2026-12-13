@@ -506,6 +506,8 @@
   "templatesCopyName": "{name} (copia)",
   "templatesCopied": "Salvato come \"{name}\"",
   "templatesOptions": "Opzioni modello",
+  "templatesRotation": "Rotazione",
+  "templatesRotationBody": "La scheda Coach li propone in quest'ordine, uno dopo l'altro. Tieni premuto e trascina per riordinarli.",
   "detailSaveAsTemplate": "Salva come modello",
   "templateSavedAs": "Salvato come modello \"{name}\"",
   "templateNothingToSave": "Questo allenamento non ha esercizi da salvare",

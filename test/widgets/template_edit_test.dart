@@ -117,11 +117,14 @@ void main() {
   group('Templates screen (Italian)', () {
     late WorkoutProvider workouts;
     late ExerciseProvider exercises;
+    late UserProvider user;
 
     Future<void> pumpScreen(WidgetTester tester) async {
       workouts = WorkoutProvider();
       exercises = ExerciseProvider();
+      user = UserProvider();
       await tester.runAsync(() async {
+        await user.initialize();
         await exercises.initialize();
         await workouts.loadTemplates();
       });
@@ -130,6 +133,7 @@ void main() {
           providers: [
             ChangeNotifierProvider.value(value: workouts),
             ChangeNotifierProvider.value(value: exercises),
+            ChangeNotifierProvider.value(value: user),
           ],
           child: const MaterialApp(
             locale: Locale('it'),
@@ -485,6 +489,101 @@ void main() {
         () => WorkoutTemplateRepository().getAllTemplates(),
       );
       expect(stored!.single.setCounts, [null, 4]);
+    });
+  });
+
+  group('Order and rotation (T4)', () {
+    Future<WorkoutProvider> threeTemplates() async {
+      for (final (i, name) in ['Push', 'Pull', 'Legs'].indexed) {
+        await WorkoutTemplateRepository().insertTemplate(
+          WorkoutTemplate(
+            name: name,
+            exerciseIds: [ids[i]],
+            createdDate: DateTime(2026, 11, 1 + i),
+          ),
+        );
+      }
+      final provider = WorkoutProvider();
+      await provider.loadTemplates();
+      return provider;
+    }
+
+    test('newest first until reordered; the order is stored', () async {
+      final provider = await threeTemplates();
+      expect(provider.templates.map((t) => t.name), ['Legs', 'Pull', 'Push']);
+
+      // Push to the top (onReorderItem indexes: the final position).
+      await provider.reorderTemplates(2, 0);
+      expect(provider.templates.map((t) => t.name), ['Push', 'Legs', 'Pull']);
+
+      final reloaded = WorkoutProvider();
+      await reloaded.loadTemplates();
+      expect(reloaded.templates.map((t) => t.name), ['Push', 'Legs', 'Pull']);
+    });
+
+    test('a new template goes first before any reorder, last after', () async {
+      final provider = await threeTemplates();
+      await provider.createTemplate(name: 'Arms', exerciseIds: [ids[3]]);
+      expect(provider.templates.first.name, 'Arms');
+
+      await provider.reorderTemplates(0, 3);
+      expect(provider.templates.last.name, 'Arms');
+      await provider.duplicateTemplate(
+        provider.templates.first,
+        name: 'Legs (copy)',
+      );
+      expect(provider.templates.last.name, 'Legs (copy)');
+
+      final reloaded = WorkoutProvider();
+      await reloaded.loadTemplates();
+      expect(
+        reloaded.templates.map((t) => t.name),
+        provider.templates.map((t) => t.name),
+      );
+    });
+
+    testWidgets('the rotation switch shows with 2+ templates and is saved', (
+      tester,
+    ) async {
+      await tester.runAsync(threeTemplates);
+      final workouts = WorkoutProvider();
+      final exercises = ExerciseProvider();
+      final user = UserProvider();
+      await tester.runAsync(() async {
+        await user.initialize();
+        await exercises.initialize();
+        await workouts.loadTemplates();
+      });
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: workouts),
+            ChangeNotifierProvider.value(value: exercises),
+            ChangeNotifierProvider.value(value: user),
+          ],
+          child: const MaterialApp(
+            locale: Locale('it'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: TemplatesScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final it = lookupAppLocalizations(const Locale('it'));
+
+      expect(find.text(it.templatesRotation), findsOneWidget);
+      expect(user.templateRotation, isFalse);
+      await tester.tap(find.text(it.templatesRotation));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(user.templateRotation, isTrue);
+      final stored = await tester.runAsync(() => db.query('user_profiles'));
+      expect(stored!.single['templateRotation'], 1);
     });
   });
 }

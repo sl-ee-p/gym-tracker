@@ -95,13 +95,19 @@ class TodayPlanner {
   /// `WorkoutProvider.startWorkoutFromTemplate` names it) or when it trained
   /// at least half of the template's exercises, and at least
   /// [minSharedExercises]: a lifter who repeats past workouts instead of
-  /// starting templates leaves them unnamed.
+  /// starting templates leaves them unnamed. A workout started from a
+  /// template (its templateId) always counts as that one's.
+  ///
+  /// With [rotation] on (plan 4 T4) the pick is simply the template after
+  /// the one done last, in [templates]' order, wrapping around; the first
+  /// one when none was done inside the window.
   NextWorkoutPick? pick({
     required List<PlanTemplate> templates,
     required List<TrainedSession> sessions,
     required Map<int, List<String>> muscleGroups,
     required DateTime now,
     Map<String, double> volumeGaps = const {},
+    bool rotation = false,
   }) {
     final usable = [
       for (final t in templates)
@@ -109,12 +115,16 @@ class TodayPlanner {
     ];
     if (usable.isEmpty) return null;
 
+    bool matches(TrainedSession s, PlanTemplate t) {
+      if (s.templateId != null && s.templateId == t.id) return true;
+      final named = s.name != null && _nameKey(s.name!) == _nameKey(t.name);
+      return named || _coversTemplate(s, t);
+    }
+
     int? lastDone(PlanTemplate t) {
-      final key = _nameKey(t.name);
       int? best;
       for (final s in sessions) {
-        final named = s.name != null && _nameKey(s.name!) == key;
-        if (!named && !_coversTemplate(s, t)) continue;
+        if (!matches(s, t)) continue;
         final days = calendarDaysBetween(s.date, now);
         if (days < 0) continue;
         if (best == null || days < best) best = days;
@@ -157,11 +167,38 @@ class TodayPlanner {
     }
 
     final done = {for (final t in usable) t.id: lastDone(t)};
-    final rotation = [
+
+    if (rotation) {
+      // The latest workout that counts as one of the templates: its own
+      // template if it was started from one, else the first that matches.
+      TrainedSession? latest;
+      PlanTemplate? latestTemplate;
+      for (final s in sessions) {
+        if (calendarDaysBetween(s.date, now) < 0) continue;
+        if (latest != null && !s.date.isAfter(latest.date)) continue;
+        final own = usable.where((t) => t.id == s.templateId);
+        final t = own.isNotEmpty
+            ? own.first
+            : usable.where((t) => matches(s, t)).firstOrNull;
+        if (t == null) continue;
+        latest = s;
+        latestTemplate = t;
+      }
+      final next = latestTemplate == null
+          ? usable.first
+          : usable[(usable.indexOf(latestTemplate) + 1) % usable.length];
+      return NextWorkoutPick(
+        templateId: next.id,
+        daysSinceDone: done[next.id],
+        restDays: meanRest(next)?.round(),
+      );
+    }
+
+    final rotationSet = [
       for (final t in usable)
         if (done[t.id] != null) t,
     ];
-    final candidates = rotation.isEmpty ? usable : rotation;
+    final candidates = rotationSet.isEmpty ? usable : rotationSet;
 
     PlanTemplate? best;
     double bestScore = double.negativeInfinity;

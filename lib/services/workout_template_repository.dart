@@ -5,7 +5,12 @@ class WorkoutTemplateRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
   Future<List<WorkoutTemplate>> getAllTemplates() async {
-    final maps = await _dbHelper.query('workout_templates', orderBy: 'createdDate DESC');
+    // The lifter's own order once they have reordered (sortOrder, v15);
+    // before that, and for templates added since, newest first.
+    final maps = await _dbHelper.query(
+      'workout_templates',
+      orderBy: 'sortOrder IS NULL, sortOrder, createdDate DESC',
+    );
     return maps.map((map) => WorkoutTemplate.fromMap(map)).toList();
   }
 
@@ -30,6 +35,20 @@ class WorkoutTemplateRepository {
       where: 'id = ?',
       whereArgs: [template.id],
     );
+  }
+
+  /// Stores [ids]' positions (0, 1, …) as their sortOrder, in one go.
+  Future<void> updateSortOrders(List<int> ids) async {
+    await _dbHelper.transaction<void>((txn) async {
+      for (var i = 0; i < ids.length; i++) {
+        await txn.update(
+          'workout_templates',
+          {'sortOrder': i},
+          where: 'id = ?',
+          whereArgs: [ids[i]],
+        );
+      }
+    });
   }
 
   Future<int> deleteTemplate(int id) async {

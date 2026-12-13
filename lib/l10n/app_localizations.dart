@@ -3131,6 +3131,18 @@ abstract class AppLocalizations {
   /// **'Template options'**
   String get templatesOptions;
 
+  /// Templates screen switch: the Coach tab suggests the templates in list order.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation'**
+  String get templatesRotation;
+
+  /// Subtitle of the rotation switch.
+  ///
+  /// In en, this message translates to:
+  /// **'The Coach tab suggests these in order, one after the other. Long-press and drag to reorder.'**
+  String get templatesRotationBody;
+
   /// Workout details action and dialog title: saves this workout as a template.
   ///
   /// In en, this message translates to:

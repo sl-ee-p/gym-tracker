@@ -2087,6 +2087,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get templatesOptions => 'Opzioni modello';
 
   @override
+  String get templatesRotation => 'Rotazione';
+
+  @override
+  String get templatesRotationBody =>
+      'La scheda Coach li propone in quest\'ordine, uno dopo l\'altro. Tieni premuto e trascina per riordinarli.';
+
+  @override
   String get detailSaveAsTemplate => 'Salva come modello';
 
   @override

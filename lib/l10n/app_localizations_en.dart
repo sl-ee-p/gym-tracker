@@ -2072,6 +2072,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templatesOptions => 'Template options';
 
   @override
+  String get templatesRotation => 'Rotation';
+
+  @override
+  String get templatesRotationBody =>
+      'The Coach tab suggests these in order, one after the other. Long-press and drag to reorder.';
+
+  @override
   String get detailSaveAsTemplate => 'Save as template';
 
   @override

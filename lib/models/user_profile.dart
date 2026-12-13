@@ -75,6 +75,10 @@ class UserProfile {
   /// The training goal the coach's rules follow (a [CoachGoal] name).
   CoachGoal coachGoal;
 
+  /// Whether the Coach tab picks templates in their list order, one after
+  /// the other (schema v15, plan 4 T4).
+  bool templateRotation;
+
   /// Goal body weight in kg. Null means no goal.
   double? targetWeight;
 
@@ -121,6 +125,7 @@ class UserProfile {
     this.languageCode,
     this.readinessPrompt = false,
     this.coachGoal = CoachGoal.balanced,
+    this.templateRotation = false,
     this.targetWeight,
     this.targetWeightStart,
     this.workoutReminderDays,
@@ -156,6 +161,7 @@ class UserProfile {
       'languageCode': languageCode,
       'readinessPrompt': readinessPrompt ? 1 : 0,
       'coachGoal': coachGoal.name,
+      'templateRotation': templateRotation ? 1 : 0,
       'targetWeight': targetWeight,
       'targetWeightStart': targetWeightStart,
       'workoutReminderDays': workoutReminderDays,
@@ -199,6 +205,8 @@ class UserProfile {
       readinessPrompt: map['readinessPrompt'] == 1,
       // Rows written before v13 have the column's DEFAULT 'balanced'.
       coachGoal: CoachGoal.parse(map['coachGoal'] as String?),
+      // Rows written before v15 have the column's DEFAULT 0.
+      templateRotation: map['templateRotation'] == 1,
       targetWeight: map['targetWeight']?.toDouble(),
       targetWeightStart: map['targetWeightStart']?.toDouble(),
       workoutReminderDays: map['workoutReminderDays'],
@@ -238,6 +246,7 @@ class UserProfile {
     String? languageCode,
     bool? readinessPrompt,
     CoachGoal? coachGoal,
+    bool? templateRotation,
     double? targetWeight,
     double? targetWeightStart,
     String? workoutReminderDays,
@@ -294,6 +303,7 @@ class UserProfile {
           clearLanguageCode ? null : (languageCode ?? this.languageCode),
       readinessPrompt: readinessPrompt ?? this.readinessPrompt,
       coachGoal: coachGoal ?? this.coachGoal,
+      templateRotation: templateRotation ?? this.templateRotation,
       // Clearing the goal clears its starting point too: a start without a
       // target means nothing.
       targetWeight:

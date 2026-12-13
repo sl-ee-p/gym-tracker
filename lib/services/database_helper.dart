@@ -150,12 +150,13 @@ class DatabaseHelper {
   }
 
   /// Plan 4 T3/T4: a set count per template exercise (parallel to
-  /// exerciseIds, like exerciseGroupIds), the templates' own order, and the
-  /// template a workout was started from.
+  /// exerciseIds, like exerciseGroupIds), the templates' own order, the
+  /// template a workout was started from, and the rotation switch.
   Future<void> _upgradeToV15(Database db) async {
     await db.execute('ALTER TABLE workout_templates ADD COLUMN setCounts TEXT');
     await db.execute('ALTER TABLE workout_templates ADD COLUMN sortOrder INTEGER');
     await db.execute('ALTER TABLE workout_sessions ADD COLUMN templateId INTEGER');
+    await db.execute('ALTER TABLE user_profiles ADD COLUMN templateRotation INTEGER NOT NULL DEFAULT 0');
   }
 
   /// One-arm and alternating lifts logged as the total of both sides
@@ -553,7 +554,8 @@ class DatabaseHelper {
         coachEnabled INTEGER NOT NULL DEFAULT 1,
         languageCode TEXT,
         readinessPrompt INTEGER NOT NULL DEFAULT 0,
-        coachGoal TEXT NOT NULL DEFAULT 'balanced'
+        coachGoal TEXT NOT NULL DEFAULT 'balanced',
+        templateRotation INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
