@@ -1,3 +1,20 @@
+# Handoff: PlateLog after 1.6.2+31 (2026-12-13)
+
+## Current state
+- `main` = 1.6.2+31: coach v2 (N0–N9) and the Flutter 3.50.3 upgrade are merged, CI is green, the schema is v14, 697 tests pass, and `flutter analyze` shows 89 infos (80 of them are the material_ui deprecation).
+- No plan is in progress. The next work is chosen from **`docs/plans/`** (README.md has the index and the recommended order):
+  1. verification debt + polish
+  2. data safety
+  3. history management
+  4. templates and programs
+  5. bodyweight lifts
+  6. Pro unlock + production release
+  7. code health
+- `feature/pro-unlock` is still local only, on a 1.0.0 base. Plan 6 ports it instead of rebasing it.
+- The sections below are the coach v2 handoff, kept for its "Not verified", "Seen, not changed" and "Data" lists. Plan 1 works through them. Its "Next" section is out of date: everything in it is merged.
+
+---
+
 # Handoff: coach v2 (`feature/coach-v2`, off `main` 1.2.1+18) and N9 (`feature/coach-goals`, off `feature/coach-v2`)
 
 Plan and milestone tracker: `docs/COACH_V2.md`. The rules as built are in `docs/COACH.md` § 10. The previous handoff (coach feedback, merged as 1.2.1+18) is in git history.
