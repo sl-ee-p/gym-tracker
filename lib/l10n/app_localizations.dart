@@ -3101,6 +3101,36 @@ abstract class AppLocalizations {
   /// **'Remove from template'**
   String get templateRemoveExercise;
 
+  /// Template editor title when editing an existing template, and the menu item that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit template'**
+  String get templatesEdit;
+
+  /// Template card menu item: saves a copy of the template.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get templatesDuplicate;
+
+  /// Name given to a duplicated template.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String templatesCopyName(String name);
+
+  /// Snackbar after duplicating a template.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as \"{name}\"'**
+  String templatesCopied(String name);
+
+  /// Tooltip of the template card overflow menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Template options'**
+  String get templatesOptions;
+
   /// Picker title.
   ///
   /// In en, this message translates to:

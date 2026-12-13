@@ -2068,6 +2068,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get templateRemoveExercise => 'Rimuovi dal modello';
 
   @override
+  String get templatesEdit => 'Modifica modello';
+
+  @override
+  String get templatesDuplicate => 'Duplica';
+
+  @override
+  String templatesCopyName(String name) {
+    return '$name (copia)';
+  }
+
+  @override
+  String templatesCopied(String name) {
+    return 'Salvato come \"$name\"';
+  }
+
+  @override
+  String get templatesOptions => 'Opzioni modello';
+
+  @override
   String get pickerSelectExercise => 'Scegli esercizio';
 
   @override

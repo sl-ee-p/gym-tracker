@@ -5,6 +5,7 @@ import '../providers/exercise_provider.dart';
 import '../providers/workout_provider.dart';
 import 'template_editor_screen.dart';
 import 'workout_screen.dart';
+import '../widgets/app_overflow_menu.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
@@ -88,6 +89,7 @@ class _TemplateCard extends StatelessWidget {
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
+            onTap: () => _edit(context),
             title: Text(template.name),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,10 +111,26 @@ class _TemplateCard extends StatelessWidget {
                   tooltip: AppLocalizations.of(context).templatesStart,
                   onPressed: () => _startFromTemplate(context),
                 ),
-                IconButton(
-                  icon: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
-                  tooltip: AppLocalizations.of(context).templatesDelete,
-                  onPressed: () => _confirmDelete(context),
+                AppOverflowMenu(
+                  tooltip: AppLocalizations.of(context).templatesOptions,
+                  items: [
+                    AppMenuItem(
+                      label: AppLocalizations.of(context).templatesEdit,
+                      icon: Icons.edit_outlined,
+                      onSelected: () => _edit(context),
+                    ),
+                    AppMenuItem(
+                      label: AppLocalizations.of(context).templatesDuplicate,
+                      icon: Icons.copy_outlined,
+                      onSelected: () => _duplicate(context),
+                    ),
+                    AppMenuItem(
+                      label: AppLocalizations.of(context).templatesDelete,
+                      icon: Icons.delete_outline,
+                      isDestructive: true,
+                      onSelected: () => _confirmDelete(context),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -120,6 +138,25 @@ class _TemplateCard extends StatelessWidget {
         );
       },
     );
+  }
+
+  void _edit(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => TemplateEditorScreen(initial: template)),
+    );
+  }
+
+  Future<void> _duplicate(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final copy = await context
+          .read<WorkoutProvider>()
+          .duplicateTemplate(template, name: l10n.templatesCopyName(template.name));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.templatesCopied(copy.name))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.templateSaveError('$e'))));
+    }
   }
 
   Future<void> _startFromTemplate(BuildContext context) async {

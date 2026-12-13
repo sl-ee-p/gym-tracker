@@ -7,9 +7,13 @@ import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
+import '../models/workout_template.dart';
 
 class TemplateEditorScreen extends StatefulWidget {
-  const TemplateEditorScreen({super.key});
+  const TemplateEditorScreen({super.key, this.initial});
+
+  /// The template to edit. Null creates a new one.
+  final WorkoutTemplate? initial;
 
   @override
   State<TemplateEditorScreen> createState() => _TemplateEditorScreenState();
@@ -27,6 +31,35 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   /// maps, but with no persisted groupOrder — a template's group member
   /// order is simply its members' relative order within [_exerciseIds].
   final Map<int, int> _exerciseGroupIds = {};
+
+  bool get _isEditing => widget.initial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final template = widget.initial;
+    if (template == null) return;
+    _nameController.text = template.name;
+    _notesController.text = template.notes ?? '';
+    _categoryId = template.categoryId;
+    for (var i = 0; i < template.exerciseIds.length; i++) {
+      final id = template.exerciseIds[i];
+      if (_exerciseIds.contains(id)) continue;
+      _exerciseIds.add(id);
+      final anchor = i < template.exerciseGroupIds.length ? template.exerciseGroupIds[i] : null;
+      if (anchor != null) _exerciseGroupIds[id] = anchor;
+    }
+    // A stored group can be left with one member (an exercise removed by
+    // hand in an old version): show that one as standalone.
+    for (final anchor in _exerciseGroupIds.values.toSet()) {
+      final members = _exerciseGroupIds.entries.where((e) => e.value == anchor).map((e) => e.key).toList();
+      if (members.length < 2) {
+        members.forEach(_exerciseGroupIds.remove);
+      } else {
+        _makeGroupContiguous(anchor);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -193,13 +226,26 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final exerciseGroupIds = [
         for (final id in _exerciseIds) _exerciseGroupIds[id],
       ];
-      await context.read<WorkoutProvider>().createTemplate(
-            name: name,
-            categoryId: _categoryId,
-            notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
-            exerciseIds: _exerciseIds,
-            exerciseGroupIds: exerciseGroupIds,
-          );
+      final notes = _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null;
+      final provider = context.read<WorkoutProvider>();
+      final initial = widget.initial;
+      if (initial != null) {
+        await provider.updateTemplate(initial.edited(
+          name: name,
+          categoryId: _categoryId,
+          notes: notes,
+          exerciseIds: List.of(_exerciseIds),
+          exerciseGroupIds: exerciseGroupIds,
+        ));
+      } else {
+        await provider.createTemplate(
+          name: name,
+          categoryId: _categoryId,
+          notes: notes,
+          exerciseIds: _exerciseIds,
+          exerciseGroupIds: exerciseGroupIds,
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
@@ -217,7 +263,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context).templatesNew),
+        title: Text(_isEditing ? AppLocalizations.of(context).templatesEdit : AppLocalizations.of(context).templatesNew),
         actions: [
           TextButton(
             onPressed: _isSaving ? null : _save,

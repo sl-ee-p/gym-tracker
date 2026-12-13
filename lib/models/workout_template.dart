@@ -64,6 +64,25 @@ class WorkoutTemplate {
     );
   }
 
+  /// This template with its editable fields replaced, keeping [id] and
+  /// [createdDate]. Unlike [copyWith], null [categoryId] / [notes] clear them.
+  WorkoutTemplate edited({
+    required String name,
+    required int? categoryId,
+    required String? notes,
+    required List<int> exerciseIds,
+    required List<int?> exerciseGroupIds,
+  }) =>
+      WorkoutTemplate(
+        id: id,
+        name: name,
+        categoryId: categoryId,
+        notes: notes,
+        exerciseIds: exerciseIds,
+        exerciseGroupIds: exerciseGroupIds,
+        createdDate: createdDate,
+      );
+
   WorkoutTemplate copyWith({
     int? id, String? name, int? categoryId, String? notes,
     List<int>? exerciseIds, List<int?>? exerciseGroupIds, DateTime? createdDate,

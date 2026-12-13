@@ -1,0 +1,225 @@
+// Plan 4 T1: templates can be edited and duplicated, not only created and
+// deleted. Real providers on a real SQLite database, in Italian.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/models/workout_template.dart';
+import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/templates_screen.dart';
+import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/workout_template_repository.dart';
+import 'package:path/path.dart' as p;
+import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  late Directory tempDir;
+  late Database db;
+  late List<int> ids;
+  late List<String> names;
+
+  setUp(() async {
+    tempDir = Directory.systemTemp.createTempSync('gym_app_template_edit');
+    db = await DatabaseHelper().openDatabaseAt(
+      p.join(tempDir.path, 'gym_tracker.db'),
+    );
+    DatabaseHelper.setDatabaseForTesting(db);
+    final rows = await db.query('exercises', orderBy: 'id', limit: 4);
+    ids = [for (final r in rows) r['id'] as int];
+    names = [for (final r in rows) r['name'] as String];
+  });
+
+  tearDown(() async {
+    DatabaseHelper.setDatabaseForTesting(null);
+    await db.close();
+    tempDir.deleteSync(recursive: true);
+  });
+
+  group('WorkoutProvider', () {
+    test('updateTemplate saves the new fields and keeps id and date', () async {
+      final created = DateTime(2026, 11, 1);
+      final id = await WorkoutTemplateRepository().insertTemplate(
+        WorkoutTemplate(
+          name: 'Push',
+          notes: 'heavy',
+          categoryId: 1,
+          exerciseIds: [ids[0], ids[1]],
+          createdDate: created,
+        ),
+      );
+      final provider = WorkoutProvider();
+      await provider.loadTemplates();
+
+      await provider.updateTemplate(
+        provider.templates.single.edited(
+          name: 'Push A',
+          categoryId: null,
+          notes: null,
+          exerciseIds: [ids[1], ids[2], ids[3]],
+          exerciseGroupIds: [null, ids[2], ids[2]],
+        ),
+      );
+
+      final stored = (await WorkoutTemplateRepository().getTemplateById(id))!;
+      expect(stored.name, 'Push A');
+      expect(stored.categoryId, isNull);
+      expect(stored.notes, isNull);
+      expect(stored.exerciseIds, [ids[1], ids[2], ids[3]]);
+      expect(stored.exerciseGroups, [
+        [ids[2], ids[3]],
+      ]);
+      expect(stored.createdDate, created);
+      expect(provider.templates.single.name, 'Push A');
+    });
+
+    test('duplicateTemplate stores an independent copy listed first', () async {
+      await WorkoutTemplateRepository().insertTemplate(
+        WorkoutTemplate(
+          name: 'Legs',
+          exerciseIds: [ids[0], ids[1]],
+          exerciseGroupIds: [ids[0], ids[0]],
+          createdDate: DateTime(2026, 11, 1),
+        ),
+      );
+      final provider = WorkoutProvider();
+      await provider.loadTemplates();
+
+      final copy = await provider.duplicateTemplate(
+        provider.templates.single,
+        name: 'Legs (copy)',
+      );
+
+      expect(provider.templates.map((t) => t.name), ['Legs (copy)', 'Legs']);
+      expect(copy.id, isNot(provider.templates.last.id));
+      final stored = await WorkoutTemplateRepository().getAllTemplates();
+      expect(stored, hasLength(2));
+      final storedCopy = stored.firstWhere((t) => t.id == copy.id);
+      expect(storedCopy.exerciseGroups, [
+        [ids[0], ids[1]],
+      ]);
+    });
+  });
+
+  group('Templates screen (Italian)', () {
+    late WorkoutProvider workouts;
+    late ExerciseProvider exercises;
+
+    Future<void> pumpScreen(WidgetTester tester) async {
+      workouts = WorkoutProvider();
+      exercises = ExerciseProvider();
+      await tester.runAsync(() async {
+        await exercises.initialize();
+        await workouts.loadTemplates();
+      });
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: workouts),
+            ChangeNotifierProvider.value(value: exercises),
+          ],
+          child: const MaterialApp(
+            locale: Locale('it'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: TemplatesScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> settleIo(WidgetTester tester) async {
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets(
+      'tapping a template opens it filled in, and saving updates it',
+      (tester) async {
+        await tester.runAsync(() async {
+          await WorkoutTemplateRepository().insertTemplate(
+            WorkoutTemplate(
+              name: 'Pull Revised',
+              notes: 'Lento in discesa',
+              exerciseIds: [ids[0], ids[1], ids[2]],
+              exerciseGroupIds: [null, ids[1], ids[1]],
+              createdDate: DateTime(2026, 11, 1),
+            ),
+          );
+        });
+        await pumpScreen(tester);
+        final it = lookupAppLocalizations(const Locale('it'));
+
+        await tester.tap(find.text('Pull Revised'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(it.templatesEdit), findsOneWidget);
+        expect(find.widgetWithText(TextField, 'Pull Revised'), findsOneWidget);
+        expect(
+          find.widgetWithText(TextField, 'Lento in discesa'),
+          findsOneWidget,
+        );
+        for (final name in names.take(3)) {
+          expect(find.text(name), findsOneWidget);
+        }
+        expect(find.text(it.workoutSuperset), findsOneWidget);
+
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Pull Revised'),
+          'Pull B',
+        );
+        await tester.tap(find.text(it.commonSave));
+        await settleIo(tester);
+
+        expect(find.text(it.templatesEdit), findsNothing);
+        expect(find.text('Pull B'), findsOneWidget);
+        final stored = await tester.runAsync(
+          () => WorkoutTemplateRepository().getAllTemplates(),
+        );
+        expect(stored!.single.name, 'Pull B');
+        expect(stored.single.exerciseIds, [ids[0], ids[1], ids[2]]);
+        expect(stored.single.exerciseGroups, [
+          [ids[1], ids[2]],
+        ]);
+      },
+    );
+
+    testWidgets('Duplicate from the menu adds a "(copia)" template', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await WorkoutTemplateRepository().insertTemplate(
+          WorkoutTemplate(
+            name: 'Push',
+            exerciseIds: [ids[0]],
+            createdDate: DateTime(2026, 11, 1),
+          ),
+        );
+      });
+      await pumpScreen(tester);
+      final it = lookupAppLocalizations(const Locale('it'));
+
+      await tester.tap(find.byTooltip(it.templatesOptions));
+      await tester.pumpAndSettle();
+      expect(find.text(it.templatesEdit), findsOneWidget);
+      expect(find.text(it.templatesDelete), findsOneWidget);
+      await tester.tap(find.text(it.templatesDuplicate));
+      await settleIo(tester);
+
+      expect(find.text('Push (copia)'), findsWidgets);
+      expect(find.text(it.templatesCopied('Push (copia)')), findsOneWidget);
+      expect(workouts.templates, hasLength(2));
+    });
+  });
+}

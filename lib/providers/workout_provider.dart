@@ -767,6 +767,35 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateTemplate(WorkoutTemplate template) async {
+    try {
+      await _templateRepository.updateTemplate(template);
+      final index = _templates.indexWhere((t) => t.id == template.id);
+      if (index >= 0) _templates[index] = template;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error updating template: $e');
+      rethrow;
+    }
+  }
+
+  /// Saves a copy of [template] named [name], listed first like a new one.
+  Future<WorkoutTemplate> duplicateTemplate(WorkoutTemplate template, {required String name}) async {
+    final copy = WorkoutTemplate(
+      name: name,
+      categoryId: template.categoryId,
+      notes: template.notes,
+      exerciseIds: List.of(template.exerciseIds),
+      exerciseGroupIds: List.of(template.exerciseGroupIds),
+      createdDate: DateTime.now(),
+    );
+    final id = await _templateRepository.insertTemplate(copy);
+    final saved = copy.copyWith(id: id);
+    _templates.insert(0, saved);
+    notifyListeners();
+    return saved;
+  }
+
   Future<void> deleteTemplate(int templateId) async {
     try {
       await _templateRepository.deleteTemplate(templateId);

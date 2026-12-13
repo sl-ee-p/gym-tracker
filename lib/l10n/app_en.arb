@@ -2845,6 +2845,36 @@
   "@templateRemoveExercise": {
     "description": "Menu item."
   },
+  "templatesEdit": "Edit template",
+  "@templatesEdit": {
+    "description": "Template editor title when editing an existing template, and the menu item that opens it."
+  },
+  "templatesDuplicate": "Duplicate",
+  "@templatesDuplicate": {
+    "description": "Template card menu item: saves a copy of the template."
+  },
+  "templatesCopyName": "{name} (copy)",
+  "@templatesCopyName": {
+    "description": "Name given to a duplicated template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesCopied": "Saved as \"{name}\"",
+  "@templatesCopied": {
+    "description": "Snackbar after duplicating a template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templatesOptions": "Template options",
+  "@templatesOptions": {
+    "description": "Tooltip of the template card overflow menu."
+  },
   "pickerSelectExercise": "Select Exercise",
   "@pickerSelectExercise": {
     "description": "Picker title."
