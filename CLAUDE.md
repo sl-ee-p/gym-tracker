@@ -16,7 +16,7 @@ PlateLog (Dart package `gym_app`, Android application ID `com.slp.platelog`) is 
 - Build Android release (Play upload): `flutter build appbundle --release` → `build/app/outputs/bundle/release/app-release.aab`
 - Regenerate icons: edit and run `tool/make_icon.py` (needs Pillow + numpy), then `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create`. `assets/icon/play_store_512.png` is the Play Store listing icon.
 
-No CI is configured — run `flutter analyze` and `flutter test` locally before considering a change done. There is no mocking library in the project; data-layer tests use real SQLite via `sqflite_common_ffi` instead of mocking the database.
+CI (`.github/workflows/ci.yml`) runs analyze (infos not fatal) and the tests, and builds a debug APK, on every push. Still run `flutter analyze` and `flutter test` locally before considering a change done. There is no mocking library in the project; data-layer tests use real SQLite via `sqflite_common_ffi` instead of mocking the database.
 
 ## Architecture
 
@@ -51,6 +51,7 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 - The in-workout layer (`ProgressionEngine.nextSet`, `lib/coach/next_set.dart`, `docs/COACH.md` § 10) re-plans the next set from today's sets. It must never change `analyze`. `tool/coach_backtest.dart --sets` scores it set by set (`tool/coach_backtest_sets.dart`). Like every backtest report, its output holds personal data and goes outside the repo.
 - The Coach tab (`lib/widgets/coach/coach_tab.dart`, `docs/COACH.md` §§ 11–13) replaced the Weight tab; body weight is logged from Progress → Body Weight. The weekly review's dismissals, the deload weeks and the training block the lifter started are the app's only SharedPreferences state (`CoachReviewStore`): per-device, never in backups. Deload weeks found in the history cover a restored backup; `analyze` without `deloadWeeks` must stay the per-lift rules exactly.
 - The training goal (`docs/COACH.md` § 15, schema v13 `user_profiles.coachGoal`) only picks a `CoachConfig` (`CoachConfig.forGoal`); Balanced is the default config exactly, so the backtests don't move. A training block (`coach_block` in `CoachReviewStore`) is a few weeks whose last one is saved as a planned deload week, so § 13 runs it. `exercises.repsBothSides` (schema v14) marks lifts logged as the total of both sides; the goal's rep limits then apply per side.
+- Templates (plan 4, `docs/plans/04-templates-and-programs.md`, schema v15): `workout_templates.setCounts` is a list parallel to `exerciseIds` (the same encoding as `exerciseGroupIds`), `sortOrder` is the list order (null = newest first), `workout_sessions.templateId` remembers the template a workout started from, and `user_profiles.templateRotation` switches the Coach tab's pick to list order. A template's set count only changes where the coach says "planned sets done", never a weight or a rep target.
 - The readiness check-in (`docs/COACH.md` § 14, schema v12 `readiness`, switch `user_profiles.readinessPrompt`) only shifts the workout's session plan through `ProgressionEngine.withReadiness`, applied by `CoachProvider.sessionReportFor`; `analyze` never sees it.
 
 ## Existing documentation

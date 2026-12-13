@@ -1,17 +1,23 @@
-# Handoff: PlateLog after 1.6.2+31 (2026-12-13)
+# Handoff: PlateLog, plan 4 on feature/templates (2026-12-13)
 
 ## Current state
-- `main` = 1.6.2+31: coach v2 (N0–N9) and the Flutter 3.50.3 upgrade are merged, CI is green, the schema is v14, 697 tests pass, and `flutter analyze` shows 89 infos (80 of them are the material_ui deprecation).
-- No plan is in progress. The next work is chosen from **`docs/plans/`** (README.md has the index and the recommended order):
-  1. verification debt + polish
-  2. data safety
-  3. history management
-  4. templates and programs
-  5. bodyweight lifts
-  6. Pro unlock + production release
-  7. code health
-- `feature/pro-unlock` is still local only, on a 1.0.0 base. Plan 6 ports it instead of rebasing it.
-- The sections below are the coach v2 handoff, kept for its "Not verified", "Seen, not changed" and "Data" lists. Plan 1 works through them. Its "Next" section is out of date: everything in it is merged.
+- `main` = 1.6.2+31 (coach v2 and Flutter 3.50.3 merged).
+- **Plan 4 (templates and programs) is in progress on `feature/templates`, 1.7.0+32, schema v15.** T1–T4 are done, committed and pushed. Details are in `docs/plans/04-templates-and-programs.md` (progress log, as-built notes, open questions 4–5).
+  - T1: edit and duplicate templates.
+  - T2: save a workout as a template.
+  - T3: set counts per exercise, "2 of 3 sets", the coach's planned-sets point, and the group nudge starting the template.
+  - T4: drag to reorder, and the Rotation switch.
+  - Checks: full suite 731 green, analyze 91 infos (89 earlier + 2 material_ui imports in new files), all five backtest reports byte-identical.
+- **Not verified:** every T1–T4 screen on a device. On 13 Dec the phone wasn't reachable over adb: ports answered on 192.168.0.4 and .18, but none accepted a connection without pairing. A debug APK of 1.7.0+32 is built (`build/app/outputs/flutter-apk/app-debug.apk`).
+- **Next:** T5, the device pass with the owner's data. Install over the phone's +29 (schema v14 → v15), then check, in EN + IT:
+  - save Push and Legs from history, and give them set counts;
+  - turn Rotation on, drag to reorder, and check the Coach tab's pick;
+  - start a template: "2 of 3 sets", the coach row saying "set 3 (optional)" after the planned sets, and the Why line "Your template plans…";
+  - edit and duplicate a template;
+  - the Finish dialog's checkbox.
+  Then merge into main when the owner agrees.
+- The other plans in `docs/plans/` are not started.
+- The sections below are the coach v2 handoff, kept for its "Not verified", "Seen, not changed" and "Data" lists.
 
 ---
 

@@ -2,7 +2,9 @@
 
 **Goal:** templates become what the owner actually trains from. You can edit one, save a workout as one, give each exercise a set count, and run them in a rotation. The coach can then pick the right day and know when the planned sets are done.
 
-**Version:** 1.9.0. **Schema:** v16 (`workout_templates.setCounts`, `workout_templates.sortOrder`).
+**Version:** 1.7.0+32 (done first, so earlier than planned). **Schema:** v15 (`workout_templates.setCounts`, `workout_templates.sortOrder`, `workout_sessions.templateId`, `user_profiles.templateRotation`).
+
+**Status (2026-12-13):** T1–T4 done on branch `feature/templates`. T5's device pass is pending (see Progress log).
 
 ## What happens today (checked 2026-12-13)
 - **Templates** can only be created (`TemplateEditorScreen` has no "existing template" input) or deleted (`templates_screen.dart`). To change one you delete it and build it again.
@@ -45,3 +47,23 @@
 1. Should set counts also allow a rep target per exercise ("3 × 8–12")? Default: **no**. The coach already owns the rep range per lift, and a second source would contradict it.
 2. Turn rotation on by default for users with 2+ templates? Default: **off**. The owner switches it on.
 3. A template with plan 6 in place: should editing an existing template above the free limit be allowed? Default: yes, which matches `pro_feature.dart` (only creation is limited).
+
+## Progress log
+- **T1 (2026-12-13):** tapping a template opens the editor filled in; the card's menu has Edit, Duplicate ("Push (copy)") and Delete. `WorkoutTemplate.edited` (clears category and notes), `WorkoutProvider.updateTemplate` / `duplicateTemplate`.
+- **T2:** Workout details has a Save as template action (bookmark icon), and the finish dialog an "Also save as a template" box. `templateDraftFromWorkout` (`lib/utils/template_from_workout.dart`) takes the exercises in first-logged order with supersets kept together, leaves out deleted exercises, and counts the working sets. The name is suggested from the workout's name, or else its main category, shown translated.
+- **T3:** schema v15. Set counts per exercise (stepper in the editor, 1–10, + starts at 3, − below 1 clears). A workout remembers its template (`workout_sessions.templateId`), so the cards read "2 of 3 sets", also after a restart, and an edit to the template mid-workout shows at once.
+  - **As built, against the plan:** the coach uses the template's count *instead of* the lifter's usual for the "planned sets done" point, and keeps offering the optional extra set after it. The plan said "no extra-set offer". Keeping it means logging a bonus set still gets a target, and the advice can never contradict itself. See open question 4.
+  - **The plan's "one backtest run with set counts"** was replaced by an argument plus tests: the count only feeds `plannedSetsDone` and `plannedSets`, never the weight or the reps (`next_set_test.dart` checks that the advice is the same with and without it). The five reports are byte-identical.
+  - **The group nudge (open question 11):** when the workout to repeat was started from a template that still exists, the nudge starts the template. "Append an exercise to a template" was not built: the nudge names a muscle group, not an exercise, so it would have to guess which exercise. See open question 5.
+  - The test found a bug on the way: merging two groups into one nudge dropped the template id.
+- **T4:** drag to reorder (long-press). New templates go first while the list is newest-first, and last once it has an order. The Rotation switch is stored in `user_profiles.templateRotation` (in the unreleased v15, so it travels in backups, like the goal). Rotation picks the template after the one done last, in list order.
+- **Checks:** analyze shows the 89 earlier infos plus 2 (the material_ui import deprecation in the two new files, which plan 7 Q1 sweeps). Full suite 731 green (697 before). All five backtest reports (`base-{tune,holdout}`, `base-2026-12-10`, `sets-{tune,holdout}`) byte-identical after T3.
+- **Not verified on a device yet:** every T1–T4 screen. The phone wasn't reachable over adb on 13 Dec (ports answered on .4 and .18 but needed pairing).
+
+## Seen, not changed
+- A workout restarted mid-way loses the template exercises that have no set yet (`loadActiveWorkout` rebuilds the list from the logged sets; a known, older behaviour). With `templateId` stored, the missing ones could be re-added from the template. This is a small follow-up.
+- The template editor still can't reorder exercises, only add and remove them.
+
+## Open questions added while building
+4. **After the template's sets:** keep offering an optional extra set (as built) or stop advising? Default: keep it.
+5. **"Add exercise X to template"** from the group nudge: not built (which exercise?). Default: starting the template is the action. A possible extra is "Add an exercise for Chest to Push", which opens the exercise picker filtered to that group.
