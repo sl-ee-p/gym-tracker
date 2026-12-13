@@ -1,7 +1,7 @@
 // Settings → Training goal (docs/COACH.md § 15): the dialog saves the
 // picked goal, and the rep-range line says when the goal moved the range.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_goal.dart';
 import 'package:gym_app/coach/coach_models.dart';

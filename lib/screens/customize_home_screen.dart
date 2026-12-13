@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/home_block.dart';
@@ -103,7 +103,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            onReorder: (oldIndex, newIndex) =>
+            onReorderItem: (oldIndex, newIndex) =>
                 _apply(_layout.reordered(oldIndex, newIndex)),
             children: [
               for (var i = 0; i < _layout.order.length; i++)
@@ -162,46 +162,51 @@ class _BlockTile extends StatelessWidget {
                 : Colors.transparent,
           ),
         ),
-        child: ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          leading: ReorderableDragStartListener(
-            index: index,
-            child: AnimatedOpacity(
+        // ListTile paints its ink on the nearest Material; without this one
+        // the tile colour above would hide it (a debug-mode error).
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            leading: ReorderableDragStartListener(
+              index: index,
+              child: AnimatedOpacity(
+                duration: duration,
+                curve: curve,
+                opacity: isVisible ? 1 : 0.45,
+                child: const Icon(Icons.drag_handle),
+              ),
+            ),
+            title: AnimatedDefaultTextStyle(
               duration: duration,
               curve: curve,
-              opacity: isVisible ? 1 : 0.45,
-              child: const Icon(Icons.drag_handle),
+              style: theme.textTheme.bodyLarge!.copyWith(
+                color: isVisible
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+              child: Text(block.localizedLabel(AppLocalizations.of(context))),
             ),
-          ),
-          title: AnimatedDefaultTextStyle(
-            duration: duration,
-            curve: curve,
-            style: theme.textTheme.bodyLarge!.copyWith(
-              color: isVisible
-                  ? theme.colorScheme.onSurface
-                  : theme.colorScheme.onSurfaceVariant,
-            ),
-            child: Text(block.localizedLabel(AppLocalizations.of(context))),
-          ),
-          // AnimatedSize collapses the subtitle away rather than snapping the
-          // row's height when the "Hidden" label appears.
-          subtitle: AnimatedSize(
-            duration: duration,
-            curve: curve,
-            alignment: Alignment.topLeft,
-            child: isVisible
-                ? const SizedBox(height: 0, width: double.infinity)
-                : Text(
-                    AppLocalizations.of(context).customiseHidden,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            // AnimatedSize collapses the subtitle away rather than snapping the
+            // row's height when the "Hidden" label appears.
+            subtitle: AnimatedSize(
+              duration: duration,
+              curve: curve,
+              alignment: Alignment.topLeft,
+              child: isVisible
+                  ? const SizedBox(height: 0, width: double.infinity)
+                  : Text(
+                      AppLocalizations.of(context).customiseHidden,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+            ),
+            trailing: Switch(value: isVisible, onChanged: onChanged),
+            onTap: () => onChanged(!isVisible),
           ),
-          trailing: Switch(value: isVisible, onChanged: onChanged),
-          onTap: () => onChanged(!isVisible),
         ),
       ),
     );

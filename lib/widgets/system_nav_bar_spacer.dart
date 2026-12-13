@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reserves the system navigation bar's height at the bottom of a pushed
 /// screen.

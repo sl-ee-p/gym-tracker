@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../dialogs/save_as_template_dialog.dart';
 import '../dialogs/edit_set_dialog.dart';

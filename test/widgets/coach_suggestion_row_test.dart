@@ -2,7 +2,7 @@
 // fills the fields, "Not now" hides the row, and a stall offers a deload
 // that switches the target when started.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/l10n/app_localizations.dart';

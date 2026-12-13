@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../coach/coach_goal.dart';
 import '../models/exercise.dart';
 import '../models/reminder_schedule.dart';

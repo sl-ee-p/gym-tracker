@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/workout_provider.dart';
@@ -295,7 +295,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           Consumer<ExerciseProvider>(
             builder: (context, exerciseProvider, child) {
               return DropdownButtonFormField<int?>(
-                value: _categoryId,
+                initialValue: _categoryId,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(context).templateCategory,
                   border: OutlineInputBorder(),

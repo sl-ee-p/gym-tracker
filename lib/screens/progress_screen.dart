@@ -2,7 +2,7 @@ import 'weight_tracking_screen.dart';
 import '../l10n/app_localizations.dart';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../models/analytics.dart';
@@ -1612,7 +1612,7 @@ class _ChartControls extends StatelessWidget {
       children: [
         Expanded(
           child: DropdownButtonFormField<ExerciseMetric>(
-            value: metric,
+            initialValue: metric,
             isDense: true,
             // Italian labels ("Serie migliore") are wider than the space left
             // by the chart-style toggle on a 360 dp phone: ellipsize instead.

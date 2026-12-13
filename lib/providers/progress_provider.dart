@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/achievement.dart';
 import '../models/analytics.dart';
 import '../models/progress_date_range.dart';

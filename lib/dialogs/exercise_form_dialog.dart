@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
@@ -136,7 +136,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
 
                     // Category Selection
                     DropdownButtonFormField<int>(
-                      value: _selectedCategoryId,
+                      initialValue: _selectedCategoryId,
                       decoration: InputDecoration(
                         labelText: AppLocalizations.of(context).exerciseFormCategory,
                         border: OutlineInputBorder(),

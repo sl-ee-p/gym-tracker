@@ -6,7 +6,7 @@
 // one-shot render), and — because the bitmap is a fixed size with nowhere to
 // reflow — a layout that no longer fits inside it.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/services/home_widget_service.dart';

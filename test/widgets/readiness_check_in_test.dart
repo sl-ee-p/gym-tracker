@@ -3,7 +3,7 @@
 // says why, unless the lifter's low days have gone fine. Plus "Reset what
 // the coach learned" from the Why sheet.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/readiness.dart';

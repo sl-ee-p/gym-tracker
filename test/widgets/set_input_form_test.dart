@@ -4,7 +4,7 @@
 // isLastInGroup false with onQuickRestRequested wired switches to the
 // shortened "Quick Rest (20s)" action.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:gym_app/models/exercise.dart';

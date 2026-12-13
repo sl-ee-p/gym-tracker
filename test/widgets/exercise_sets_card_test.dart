@@ -1,7 +1,7 @@
 // A warm-up row used a rounded border with a different left side, which
 // Flutter refuses to paint (an assertion in debug, a blank row).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';

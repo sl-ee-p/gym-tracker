@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/analytics.dart';
@@ -409,7 +409,7 @@ class _TrainingTrendCardState extends State<_TrainingTrendCard> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<_TrendMetric>(
-                  value: _metric,
+                  initialValue: _metric,
                   isDense: true,
                   isExpanded: true,
                   decoration: InputDecoration(

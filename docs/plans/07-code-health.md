@@ -64,6 +64,16 @@
   - target: frames under 16 ms.
 - If it is slow, cache the report per exercise, keyed by the last set id, or move the Coach tab's `analyze` into `compute()`. `lib/coach` is pure Dart, so it can run in an isolate.
 
+## Progress log
+- **Q1 done (2026-12-13, 1.7.1+33, branch `chore/code-health` off `main` after plan 4 was merged):**
+  - `material_ui: ^1.13.0` is a **hosted** package (pub.dev), not part of the SDK; 3.50.3's app template asks for `^1.1.0`, pub resolves 1.13.0. It is a **fork** of the Material library, not a re-export: its `ThemeData`, `Theme` and `MaterialLocalizations` are different types from `package:flutter/material.dart`'s.
+  - The 82 imports in `lib/`, `test/` and `tool/` were swapped by `~/scratch/plan7/sweep.py`, nothing else touched.
+  - gen-l10n now writes `import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;` by itself once the package is a dependency, so the generated info is gone too and Material's own strings (date pickers, Cancel) stay Italian. `customize_home_reorder_test.dart` checks that.
+  - Dependencies still on the legacy library: `fl_chart` (`Theme.of` only in the candlestick chart, unused here), `flutter_body_atlas` (`Theme.of` for the desktop hover colour only), `google_fonts` (returns `TextStyle`, shared by both), `nested`. None of them reads the app theme on Android, so no `MaterialUiCompatibilityBridge` is needed. Re-check this list when one of them is upgraded or a new UI package is added.
+  - The 8 older deprecations: `value` → `initialValue` ×4 (`DropdownButtonFormField` still follows a changed `initialValue` in `didUpdateWidget`, so parents that rebuild with a new value keep working), `withOpacity` → `withValues` ×3, and `onReorder` → `onReorderItem` in Customise home. `HomeLayout.reordered` now takes the index counted after removal; a drag test moves a row two places down and up, and fails with the old offset.
+  - The drag test also surfaced a debug-mode error on Customise home: the tile's coloured box hid the ListTile's ink. The ListTile now sits in a transparent `Material`.
+  - Checks: analyze **0 issues**, 735 tests green, the five backtest reports byte-identical (`~/scratch/plan7/guard.sh`).
+
 ## Open questions (defaults applied)
 1. Convert the CRLF files? Default: ask first (Q3).
 2. Do iOS ever? Default: no. Drop it from the docs. It can be its own plan if the owner wants it (no `ios/` folder, a widget and notifications to port, App Store costs).

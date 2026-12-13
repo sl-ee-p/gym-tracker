@@ -4,7 +4,7 @@
 // to the deload planner, and Italian. The clock is pinned to Friday 11 Dec
 // 2026; the fake reports have 3 stalled main lifts.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_goal.dart';
 import 'package:gym_app/coach/coach_models.dart';

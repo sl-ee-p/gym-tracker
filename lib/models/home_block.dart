@@ -72,10 +72,10 @@ class HomeLayout {
     return HomeLayout(order: order, hidden: next);
   }
 
+  /// Moves the block at [oldIndex] so it ends up at [newIndex], counted after
+  /// its removal (ReorderableListView.onReorderItem's convention).
   HomeLayout reordered(int oldIndex, int newIndex) {
     final next = List<HomeBlock>.from(order);
-    // ReorderableListView reports newIndex as the slot before removal.
-    if (newIndex > oldIndex) newIndex -= 1;
     next.insert(newIndex, next.removeAt(oldIndex));
     return HomeLayout(order: next, hidden: hidden);
   }

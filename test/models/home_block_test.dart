@@ -139,9 +139,9 @@ void main() {
   });
 
   group('reordered', () {
-    test('moving down accounts for the removal offset', () {
+    test('moving down lands at the index counted after removal', () {
       final moved = HomeLayout.defaultLayout.reordered(0, 3);
-      expect(moved.order[2], HomeBlock.values.first);
+      expect(moved.order[3], HomeBlock.values.first);
     });
 
     test('moving up places the block at the target index', () {

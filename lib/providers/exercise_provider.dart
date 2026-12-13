@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
 import '../services/exercise_repository.dart';

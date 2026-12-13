@@ -2,7 +2,7 @@
 // reps, so it read as 8 kg lifted 100 times — and never converted kg for lbs
 // users. These pin the fixed format: weight with its unit first, reps last.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/achievement.dart';
 import 'package:gym_app/theme/app_theme.dart';

@@ -4,7 +4,7 @@
 // in the history (no "End"), the quiet weekly review, and Italian. The clock
 // is pinned to Friday 11 Dec 2026.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/today_plan.dart';
