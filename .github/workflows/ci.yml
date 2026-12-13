@@ -25,15 +25,47 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          # Pinned: an unpinned stable moved to 3.50 on 2026-11-12, which needs
-          # AGP >= 9.1.1 and fails 4 widget tests. Upgrade on purpose.
+          # Pinned: a new stable can need build or test changes
+          # (docs/FLUTTER_UPGRADE.md). Upgrade on purpose.
+          flutter-version: 3.50.3
+          # Caches the SDK and the pub cache.
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
+  coach-guard:
+    name: Coach backtest guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
           flutter-version: 3.50.3
           cache: true
 
       - run: flutter pub get
-      # Deprecation infos exist today; warnings and errors still fail the build.
-      - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      # The fixture is a made-up history (no personal data). Its generator must
+      # stay repeatable, and the coach's reports on it byte-identical. A change
+      # that moves them on purpose regenerates both files in the same commit:
+      #   dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
+      #   dart run tool/coach_backtest.dart test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest.md
+      #   dart run tool/coach_backtest.dart --sets test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest_sets.md
+      - name: Fixture is repeatable
+        run: |
+          dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
+          git diff --exit-code test/fixtures/synthetic_history.json
+      - name: Session report unchanged
+        run: |
+          dart run tool/coach_backtest.dart test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest.md
+          git diff --exit-code test/fixtures/synthetic_backtest.md
+      - name: Next-set report unchanged
+        run: |
+          dart run tool/coach_backtest.dart --sets test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest_sets.md
+          git diff --exit-code test/fixtures/synthetic_backtest_sets.md
 
   android-build:
     name: Android debug build
@@ -45,16 +77,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          # Pinned: an unpinned stable moved to 3.50 on 2026-11-12, which needs
-          # AGP >= 9.1.1 and fails 4 widget tests. Upgrade on purpose.
+          # Pinned: a new stable can need build or test changes
+          # (docs/FLUTTER_UPGRADE.md). Upgrade on purpose.
           flutter-version: 3.50.3
+          # Caches the SDK and the pub cache.
           cache: true
 
       - run: flutter pub get
-      # The committed gradle.properties pins a Windows JDK path; use the runner's JDK 17 instead.
-      - run: sed -i '/^org.gradle.java.home=/d' android/gradle.properties
       - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platelog-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7

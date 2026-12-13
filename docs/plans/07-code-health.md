@@ -73,6 +73,10 @@
   - The 8 older deprecations: `value` → `initialValue` ×4 (`DropdownButtonFormField` still follows a changed `initialValue` in `didUpdateWidget`, so parents that rebuild with a new value keep working), `withOpacity` → `withValues` ×3, and `onReorder` → `onReorderItem` in Customise home. `HomeLayout.reordered` now takes the index counted after removal; a drag test moves a row two places down and up, and fails with the old offset.
   - The drag test also surfaced a debug-mode error on Customise home: the tile's coloured box hid the ListTile's ink. The ListTile now sits in a transparent `Material`.
   - Checks: analyze **0 issues**, 735 tests green, the five backtest reports byte-identical (`~/scratch/plan7/guard.sh`).
+- **Q2 done (2026-12-13):**
+  - CI: `flutter analyze --fatal-infos`; the dead `sed` step and the stale pin comment are gone; `setup-java` caches Gradle (`flutter-action`'s `cache: true` already covers the SDK and pub); the debug APK is uploaded as `platelog-debug-apk`, kept 7 days.
+  - **Coach guard job:** `tool/make_synthetic_history.dart` (seeded, pure Dart, ends on a fixed date) writes `test/fixtures/synthetic_history.json`: 150 push/pull/legs workouts over 11 months, 2,022 sets, 50 ratings, deload weeks, weeks off, stalls. CI regenerates it and checks it is unchanged, then runs both backtests and diffs them against `test/fixtures/synthetic_backtest.md` and `synthetic_backtest_sets.md`. A change that moves the coach on purpose regenerates them in the same commit (commands in `ci.yml`).
+  - `test/services/synthetic_history_test.dart` keeps the fixture a real backup: its categories are the app's defaults and it restores through `importAllTables` with no orphaned sets. `dart run tool/make_synthetic_history.dart out.json 600` makes the 3-year history for the performance check.
 
 ## Open questions (defaults applied)
 1. Convert the CRLF files? Default: ask first (Q3).
