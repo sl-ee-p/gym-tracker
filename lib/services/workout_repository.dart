@@ -627,8 +627,8 @@ class WorkoutRepository {
   /// exercise's working sets (warm-ups don't count). Feeds the Coach tab.
   Future<List<TrainedSession>> getTrainedSessionsSince(DateTime start) async {
     final rows = await _dbHelper.rawQuery('''
-      SELECT ws.id as workoutId, ws.date, ws.name, es.exerciseId,
-        COUNT(*) as sets
+      SELECT ws.id as workoutId, ws.date, ws.name, ws.templateId,
+        es.exerciseId, COUNT(*) as sets
       FROM workout_sessions ws
       INNER JOIN exercise_sets es ON es.workoutSessionId = ws.id
       WHERE ws.isCompleted = 1 AND ws.date >= ? AND es.isWarmup = 0
@@ -645,6 +645,7 @@ class WorkoutRepository {
           name: row['name'] as String?,
           workingSets: {},
           workoutId: id,
+          templateId: (row['templateId'] as num?)?.toInt(),
         ),
       );
       session.workingSets[(row['exerciseId'] as num).toInt()] =

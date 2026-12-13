@@ -114,6 +114,41 @@ void main() {
     expect(r.volumeGaps['Back'], 0);
   });
 
+  test('a group behind whose last workout came from a template starts that '
+      'template (plan 4 T3)', () {
+    final weeks = _fourWeeks();
+    final lastPush = weeks.lastWhere((s) => s.workingSets.containsKey(1));
+    weeks[weeks.indexOf(lastPush)] = TrainedSession(
+      date: lastPush.date,
+      name: 'Push',
+      workingSets: lastPush.workingSets,
+      workoutId: lastPush.workoutId,
+      templateId: 42,
+    );
+    final sessions = [...weeks, _pull(12, 8), _pull(12, 10)];
+
+    final fromTemplate = const WeeklyReviewer().review(
+      sessions: sessions,
+      muscleGroups: _muscles,
+      now: _now,
+      templateIds: {42},
+    );
+    final s = fromTemplate.suggestions.single;
+    expect(s.action, ReviewActionKind.startTemplate);
+    expect(s.templateId, 42);
+    expect(s.alsoGroups, ['Triceps']);
+
+    // A deleted template: repeat the workout, as before.
+    final deleted = const WeeklyReviewer().review(
+      sessions: sessions,
+      muscleGroups: _muscles,
+      now: _now,
+      templateIds: {7},
+    );
+    expect(deleted.suggestions.single.action, ReviewActionKind.repeatWorkout);
+    expect(deleted.suggestions.single.templateId, isNull);
+  });
+
   test('on Monday nothing is behind yet', () {
     final r = _review(_fourWeeks(), now: DateTime(2026, 12, 7, 9));
     expect(r.daysElapsed, 1);

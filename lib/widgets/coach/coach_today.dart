@@ -195,6 +195,7 @@ class CoachToday {
           // The deload-week banner already says it.
           deloads: advice == null ? deloads : const [],
           nextTemplateId: pick?.templateId,
+          templateIds: {for (final t in templates) t.id},
           dismissed: dismissed,
           deloadWeek: activeWeek != null,
         );

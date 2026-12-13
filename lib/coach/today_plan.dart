@@ -29,6 +29,7 @@ class TrainedSession {
     required this.name,
     required this.workingSets,
     this.workoutId,
+    this.templateId,
   });
 
   final DateTime date;
@@ -39,6 +40,9 @@ class TrainedSession {
 
   /// The workout's row id, so a review suggestion can repeat it.
   final int? workoutId;
+
+  /// The template it was started from (schema v15), if any.
+  final int? templateId;
 
   Iterable<int> get exerciseIds => workingSets.keys;
 }

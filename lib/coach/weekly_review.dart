@@ -207,8 +207,10 @@ class WeeklyReviewer {
   /// muscle group its exercise lists (as the Analytics tab counts them);
   /// exercises without groups only count as sessions. [dismissed] holds the
   /// [ReviewSuggestion.key]s dismissed this week. [nextTemplateId] is the
-  /// Today hub's pick, the action of a sessions nudge. During a [deloadWeek]
-  /// there are no nudges and no gaps: doing less is the point.
+  /// Today hub's pick, the action of a sessions nudge. A group nudge whose
+  /// workout was started from one of [templateIds] starts that template
+  /// instead of repeating the workout. During a [deloadWeek] there are no
+  /// nudges and no gaps: doing less is the point.
   WeeklyReview review({
     required List<TrainedSession> sessions,
     required Map<int, List<String>> muscleGroups,
@@ -216,6 +218,7 @@ class WeeklyReviewer {
     List<WeekRecord> records = const [],
     List<DeloadCandidate> deloads = const [],
     int? nextTemplateId,
+    Set<int> templateIds = const {},
     Set<String> dismissed = const {},
     int firstWeekday = DateTime.monday,
     bool deloadWeek = false,
@@ -287,10 +290,16 @@ class WeeklyReviewer {
       if (g.sets >= expected - margin) continue;
       final repeat = _repeatFor(g.group, sessions, muscleGroups);
       if (repeat == null) continue;
+      final template = templateIds.contains(repeat.templateId)
+          ? repeat.templateId
+          : null;
       volume.add(
         ReviewSuggestion(
           kind: ReviewSuggestionKind.volumeBehind,
-          action: ReviewActionKind.repeatWorkout,
+          action: template != null
+              ? ReviewActionKind.startTemplate
+              : ReviewActionKind.repeatWorkout,
+          templateId: template,
           severity: (expected - g.sets) / usual,
           group: g.group,
           sets: g.sets,
@@ -322,6 +331,7 @@ class WeeklyReviewer {
           usual: m.usual,
           workoutId: m.workoutId,
           workoutDate: m.workoutDate,
+          templateId: m.templateId,
         );
       }
     }
