@@ -176,6 +176,11 @@ class FatigueModel {
   final int usualSets;
   final bool setsLearned;
 
+  /// This model with [sets] planned (a template's set count, plan 4 T3) in
+  /// place of the learned usual. Nothing else changes.
+  FatigueModel withPlannedSets(int sets) =>
+      FatigueModel._(_drops, _rpe, _overallRpe, sets, true, _config);
+
   /// Reps expected to be lost from set [index] (0-based) to the next one at
   /// the same weight, after a set of [reps]. A position without enough
   /// history borrows the nearest learned one before it.
@@ -233,6 +238,7 @@ class NextSetPlanner {
     required List<CoachExposure> history,
     required LoadGrid grid,
     CoachRating? rating,
+    int? plannedSets,
   }) {
     final s = report.suggestion;
     if (s == null || s.action == CoachAction.deload) return null;
@@ -253,9 +259,13 @@ class NextSetPlanner {
     final int lo = report.range.learned
         ? report.range.lo
         : math.max(1, hi - math.max(2, (0.2 * hi).round()));
+    final learned = FatigueModel.learn(history, config);
     final session = _Session(
       config: config,
-      model: FatigueModel.learn(history, config),
+      model: plannedSets != null && plannedSets > 0
+          ? learned.withPlannedSets(plannedSets)
+          : learned,
+      fromTemplate: plannedSets != null && plannedSets > 0,
       grid: g,
       unit: unit,
       lo: lo,
@@ -293,10 +303,14 @@ class _Session {
     required this.hi,
     required this.rating,
     required this.cautious,
+    this.fromTemplate = false,
   });
 
   final NextSetConfig config;
   final FatigueModel model;
+
+  /// [model]'s set count is the template's, not the learned usual.
+  final bool fromTemplate;
   final LoadGrid grid;
   final String unit;
   final int lo;
@@ -343,6 +357,7 @@ class _Session {
       repsMax: repsMax,
       rest: rest,
       plannedSets: model.usualSets,
+      plannedByTemplate: fromTemplate,
       typicalDrop: drop,
       dropLearned: model.dropLearnedAt(k),
       reasons: List.unmodifiable(reasons),

@@ -747,13 +747,15 @@ class ProgressionEngine {
   /// already dropped; [rating] is today's rating, if the lifter gave one.
   /// Null before the first working set (the session suggestion applies), on
   /// deloads, and for exercises the coach doesn't steer. It never changes
-  /// what [analyze] suggests for the next session.
+  /// what [analyze] suggests for the next session. [plannedSets] is the
+  /// workout template's set count, used instead of the lifter's usual.
   NextSetAdvice? nextSet(
     CoachReport report, {
     required List<CoachSet> today,
     required List<CoachExposure> history,
     CoachEquipment equipment = const CoachEquipment.stack(),
     CoachRating? rating,
+    int? plannedSets,
   }) {
     final sessions = <_Session>[];
     for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date))) {
@@ -767,6 +769,7 @@ class ProgressionEngine {
       history: history,
       grid: _grid(sessions, report.unit, equipment),
       rating: rating,
+      plannedSets: plannedSets,
     );
   }
 

@@ -2102,6 +2102,59 @@ class AppLocalizationsIt extends AppLocalizations {
   String get workoutCompleteSaveTemplate => 'Salva anche come modello';
 
   @override
+  String templateSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count serie',
+      one: '1 serie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templateSetCountNone => 'Serie non indicate';
+
+  @override
+  String get templateFewerSets => 'Meno serie';
+
+  @override
+  String get templateMoreSets => 'Più serie';
+
+  @override
+  String setsPlannedProgress(int done, int planned) {
+    String _temp0 = intl.Intl.pluralLogic(
+      planned,
+      locale: localeName,
+      other: '$planned serie',
+      one: '1 serie',
+    );
+    return '$done di $_temp0';
+  }
+
+  @override
+  String coachSetsDoneTemplateWhy(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: 'Hai fatto le $sets serie previste dal modello',
+      one: 'Hai fatto la serie prevista dal modello',
+    );
+    return '$_temp0: un\'altra è facoltativa.';
+  }
+
+  @override
+  String coachTemplateSets(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets serie allenanti',
+      one: '1 serie allenante',
+    );
+    return 'Il tuo modello prevede $_temp0 in questo esercizio.';
+  }
+
+  @override
   String get pickerSelectExercise => 'Scegli esercizio';
 
   @override

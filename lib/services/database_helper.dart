@@ -59,7 +59,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 14;
+  static const int _databaseVersion = 15;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -144,6 +144,18 @@ class DatabaseHelper {
     if (oldVersion < 14) {
       await _upgradeToV14(db);
     }
+    if (oldVersion < 15) {
+      await _upgradeToV15(db);
+    }
+  }
+
+  /// Plan 4 T3/T4: a set count per template exercise (parallel to
+  /// exerciseIds, like exerciseGroupIds), the templates' own order, and the
+  /// template a workout was started from.
+  Future<void> _upgradeToV15(Database db) async {
+    await db.execute('ALTER TABLE workout_templates ADD COLUMN setCounts TEXT');
+    await db.execute('ALTER TABLE workout_templates ADD COLUMN sortOrder INTEGER');
+    await db.execute('ALTER TABLE workout_sessions ADD COLUMN templateId INTEGER');
   }
 
   /// One-arm and alternating lifts logged as the total of both sides
@@ -584,6 +596,7 @@ class DatabaseHelper {
         notes TEXT,
         duration INTEGER,
         isCompleted INTEGER NOT NULL DEFAULT 0,
+        templateId INTEGER,
         FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
       )
     ''');
@@ -633,6 +646,8 @@ class DatabaseHelper {
         exerciseIds TEXT,
         createdDate TEXT NOT NULL,
         exerciseGroupIds TEXT,
+        setCounts TEXT,
+        sortOrder INTEGER,
         FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
       )
     ''');

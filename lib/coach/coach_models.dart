@@ -491,6 +491,7 @@ class NextSetAdvice {
     this.repsMax,
     required this.rest,
     required this.plannedSets,
+    this.plannedByTemplate = false,
     required this.typicalDrop,
     required this.dropLearned,
     this.reasons = const [],
@@ -509,8 +510,10 @@ class NextSetAdvice {
   final int? repsMax;
   final NextSetRest rest;
 
-  /// The lifter's usual number of working sets for this exercise.
+  /// The lifter's usual number of working sets for this exercise, or the
+  /// workout template's count when [plannedByTemplate].
   final int plannedSets;
+  final bool plannedByTemplate;
 
   /// The rep drop expected from the last set to this one, at the same
   /// weight; [dropLearned] is false when it is the default.

@@ -3155,6 +3155,48 @@ abstract class AppLocalizations {
   /// **'Also save as a template'**
   String get workoutCompleteSaveTemplate;
 
+  /// Planned working sets of a template exercise, in the template editor.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set} other{{count} sets}}'**
+  String templateSetCount(int count);
+
+  /// Template editor: the exercise has no planned set count.
+  ///
+  /// In en, this message translates to:
+  /// **'No set count'**
+  String get templateSetCountNone;
+
+  /// Tooltip: lowers the planned set count.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer sets'**
+  String get templateFewerSets;
+
+  /// Tooltip: raises the planned set count.
+  ///
+  /// In en, this message translates to:
+  /// **'More sets'**
+  String get templateMoreSets;
+
+  /// Workout exercise card chip: working sets done of the template's planned sets.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {planned, plural, =1{1 set} other{{planned} sets}}'**
+  String setsPlannedProgress(int done, int planned);
+
+  /// Coach reason: the template's planned sets are done.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets, plural, =1{That was the set your template plans} other{That makes the {sets} sets your template plans}}; one more is optional.'**
+  String coachSetsDoneTemplateWhy(int sets);
+
+  /// Why sheet line: the template's planned sets for the lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Your template plans {sets, plural, =1{1 working set} other{{sets} working sets}} on this lift.'**
+  String coachTemplateSets(int sets);
+
   /// Picker title.
   ///
   /// In en, this message translates to:

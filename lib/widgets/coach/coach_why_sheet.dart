@@ -98,7 +98,9 @@ class CoachWhySheet extends StatelessWidget {
               _Line(icon: Icons.trending_down, text: text.fatigue(live!)),
               _Line(
                 icon: Icons.repeat,
-                text: l10n.coachUsualSets(live!.plannedSets),
+                text: live!.plannedByTemplate
+                    ? l10n.coachTemplateSets(live!.plannedSets)
+                    : l10n.coachUsualSets(live!.plannedSets),
               ),
               if (restSeconds != null)
                 _Line(

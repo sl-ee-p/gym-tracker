@@ -35,6 +35,7 @@ class CoachSuggestionRow extends StatelessWidget {
     required this.workingSets,
     required this.apply,
     this.onSetRpe,
+    this.plannedSets,
   });
 
   final Exercise exercise;
@@ -50,6 +51,9 @@ class CoachSuggestionRow extends StatelessWidget {
   /// Saves a new RPE (null clears it) on a logged set. Without it, or with
   /// RPE logging off in Settings, there is no RPE chip.
   final Future<void> Function(ExerciseSet set, double? rpe)? onSetRpe;
+
+  /// The workout template's set count for this exercise (plan 4 T3).
+  final int? plannedSets;
 
   int get workingSetsLogged => workingSets.length;
 
@@ -96,6 +100,7 @@ class CoachSuggestionRow extends StatelessWidget {
                 ? coach.ratingFor(workoutId!, id)
                 : null,
             workoutId: workoutId,
+            plannedSets: plannedSets,
           );
     final compound = isCompoundLift(
       name: exercise.name,

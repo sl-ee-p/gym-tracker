@@ -130,6 +130,7 @@ class WorkoutProvider extends ChangeNotifier {
   Future<void> startWorkout({
     String? workoutName,
     int? categoryId,
+    int? templateId,
   }) async {
     try {
       if (_activeWorkout != null) {
@@ -141,6 +142,7 @@ class WorkoutProvider extends ChangeNotifier {
         name: workoutName,
         categoryId: categoryId,
         isCompleted: false,
+        templateId: templateId,
       );
 
       final id = await _repository.insertWorkout(workout);
@@ -747,6 +749,7 @@ class WorkoutProvider extends ChangeNotifier {
     String? notes,
     required List<int> exerciseIds,
     List<int?>? exerciseGroupIds,
+    List<int?>? setCounts,
   }) async {
     try {
       final template = WorkoutTemplate(
@@ -757,6 +760,7 @@ class WorkoutProvider extends ChangeNotifier {
         // WorkoutTemplate itself defaults to an all-null list the same
         // length as exerciseIds when this is omitted.
         exerciseGroupIds: exerciseGroupIds,
+        setCounts: setCounts,
         createdDate: DateTime.now(),
       );
       final id = await _templateRepository.insertTemplate(template);
@@ -766,6 +770,18 @@ class WorkoutProvider extends ChangeNotifier {
       debugPrint('Error creating template: $e');
       rethrow;
     }
+  }
+
+  /// The working sets the active workout's template plans for
+  /// [exerciseId] (plan 4 T3), or null: no template, a deleted one, an
+  /// exercise added on the day, or no count set.
+  int? plannedSetsFor(int exerciseId) {
+    final templateId = _activeWorkout?.templateId;
+    if (templateId == null) return null;
+    for (final template in _templates) {
+      if (template.id == templateId) return template.setCountFor(exerciseId);
+    }
+    return null;
   }
 
   /// What "Save as template" would take from [workoutId] (plan 4 T2).
@@ -796,6 +812,7 @@ class WorkoutProvider extends ChangeNotifier {
       categoryId: categoryId ?? from.dominantCategoryId,
       exerciseIds: from.exerciseIds,
       exerciseGroupIds: from.exerciseGroupIds,
+      setCounts: from.setCounts,
       createdDate: DateTime.now(),
     );
     final id = await _templateRepository.insertTemplate(template);
@@ -825,6 +842,7 @@ class WorkoutProvider extends ChangeNotifier {
       notes: template.notes,
       exerciseIds: List.of(template.exerciseIds),
       exerciseGroupIds: List.of(template.exerciseGroupIds),
+      setCounts: List.of(template.setCounts),
       createdDate: DateTime.now(),
     );
     final id = await _templateRepository.insertTemplate(copy);
@@ -859,7 +877,11 @@ class WorkoutProvider extends ChangeNotifier {
     final existingIds = existingExercises.map((e) => e.id).whereType<int>().toSet();
     final validExerciseIds = template.exerciseIds.where(existingIds.contains).toList();
 
-    await startWorkout(workoutName: template.name, categoryId: template.categoryId);
+    await startWorkout(
+      workoutName: template.name,
+      categoryId: template.categoryId,
+      templateId: template.id,
+    );
     for (final exerciseId in validExerciseIds) {
       await addExerciseToWorkout(exerciseId);
     }

@@ -217,7 +217,12 @@ class CoachText {
       else if (r.code == SetReasonCode.setStepUp)
         (r.code, l10n.coachSetStepUpWhy(weight(r.weight ?? 0)))
       else if (r.code == SetReasonCode.plannedSetsDone)
-        (r.code, l10n.coachSetsDoneWhy(r.sets ?? a.plannedSets)),
+        (
+          r.code,
+          a.plannedByTemplate
+              ? l10n.coachSetsDoneTemplateWhy(r.sets ?? a.plannedSets)
+              : l10n.coachSetsDoneWhy(r.sets ?? a.plannedSets),
+        ),
   ];
 
   /// "You usually lose about 1.5 reps from one set to the next."

@@ -2086,6 +2086,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutCompleteSaveTemplate => 'Also save as a template';
 
   @override
+  String templateSetCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets',
+      one: '1 set',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get templateSetCountNone => 'No set count';
+
+  @override
+  String get templateFewerSets => 'Fewer sets';
+
+  @override
+  String get templateMoreSets => 'More sets';
+
+  @override
+  String setsPlannedProgress(int done, int planned) {
+    String _temp0 = intl.Intl.pluralLogic(
+      planned,
+      locale: localeName,
+      other: '$planned sets',
+      one: '1 set',
+    );
+    return '$done of $_temp0';
+  }
+
+  @override
+  String coachSetsDoneTemplateWhy(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: 'That makes the $sets sets your template plans',
+      one: 'That was the set your template plans',
+    );
+    return '$_temp0; one more is optional.';
+  }
+
+  @override
+  String coachTemplateSets(int sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets working sets',
+      one: '1 working set',
+    );
+    return 'Your template plans $_temp0 on this lift.';
+  }
+
+  @override
   String get pickerSelectExercise => 'Select Exercise';
 
   @override

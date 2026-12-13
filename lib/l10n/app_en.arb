@@ -2896,6 +2896,57 @@
   "@workoutCompleteSaveTemplate": {
     "description": "Checkbox in the finish-workout dialog."
   },
+  "templateSetCount": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@templateSetCount": {
+    "description": "Planned working sets of a template exercise, in the template editor.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "templateSetCountNone": "No set count",
+  "@templateSetCountNone": {
+    "description": "Template editor: the exercise has no planned set count."
+  },
+  "templateFewerSets": "Fewer sets",
+  "@templateFewerSets": {
+    "description": "Tooltip: lowers the planned set count."
+  },
+  "templateMoreSets": "More sets",
+  "@templateMoreSets": {
+    "description": "Tooltip: raises the planned set count."
+  },
+  "setsPlannedProgress": "{done} of {planned, plural, =1{1 set} other{{planned} sets}}",
+  "@setsPlannedProgress": {
+    "description": "Workout exercise card chip: working sets done of the template's planned sets.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSetsDoneTemplateWhy": "{sets, plural, =1{That was the set your template plans} other{That makes the {sets} sets your template plans}}; one more is optional.",
+  "@coachSetsDoneTemplateWhy": {
+    "description": "Coach reason: the template's planned sets are done.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "coachTemplateSets": "Your template plans {sets, plural, =1{1 working set} other{{sets} working sets}} on this lift.",
+  "@coachTemplateSets": {
+    "description": "Why sheet line: the template's planned sets for the lift.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
   "pickerSelectExercise": "Select Exercise",
   "@pickerSelectExercise": {
     "description": "Picker title."

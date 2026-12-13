@@ -768,6 +768,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onUngroup: groupSize != null
                   ? () => workoutProvider.ungroupExercise(exerciseId)
                   : null,
+              plannedSets: workoutProvider.plannedSetsFor(exerciseId),
             ),
 
             // Set Input Form — only for the selected exercise, so there is
@@ -826,6 +827,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       // old value, which is what is stored.
                     }
                   },
+                  plannedSets: workoutProvider.plannedSetsFor(exerciseId),
                 ),
               ),
             ],

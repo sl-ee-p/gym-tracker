@@ -69,6 +69,7 @@ void main() {
           notes: null,
           exerciseIds: [ids[1], ids[2], ids[3]],
           exerciseGroupIds: [null, ids[2], ids[2]],
+          setCounts: [null, 4, null],
         ),
       );
 
@@ -80,6 +81,7 @@ void main() {
       expect(stored.exerciseGroups, [
         [ids[2], ids[3]],
       ]);
+      expect(stored.setCounts, [null, 4, null]);
       expect(stored.createdDate, created);
       expect(provider.templates.single.name, 'Push A');
     });
@@ -341,6 +343,148 @@ void main() {
       expect(find.text(it.templateSavedAs('Spinta A')), findsOneWidget);
       expect(workouts.templates.single.name, 'Spinta A');
       expect(workouts.templates.single.exerciseIds, [ids[0], ids[1], ids[2]]);
+    });
+  });
+
+  group('Planned sets (T3)', () {
+    test('a workout started from a template knows its counts, also after '
+        'a restart and an edit', () async {
+      final templateId = await WorkoutTemplateRepository().insertTemplate(
+        WorkoutTemplate(
+          name: 'Pull',
+          exerciseIds: [ids[0], ids[1]],
+          setCounts: [3, null],
+          createdDate: DateTime(2026, 11, 1),
+        ),
+      );
+      final provider = WorkoutProvider();
+      await provider.loadTemplates();
+      await provider.startWorkoutFromTemplate(templateId);
+
+      expect(provider.activeWorkout!.templateId, templateId);
+      expect(provider.plannedSetsFor(ids[0]), 3);
+      expect(provider.plannedSetsFor(ids[1]), isNull);
+      expect(provider.plannedSetsFor(ids[2]), isNull);
+
+      // A restart: the template id is stored on the workout.
+      final reloaded = WorkoutProvider();
+      await reloaded.initialize();
+      expect(reloaded.activeWorkout!.templateId, templateId);
+      expect(reloaded.plannedSetsFor(ids[0]), 3);
+
+      // Editing the template mid-workout changes the plan.
+      await reloaded.updateTemplate(
+        reloaded.templates.single.edited(
+          name: 'Pull',
+          categoryId: null,
+          notes: null,
+          exerciseIds: [ids[0], ids[1]],
+          exerciseGroupIds: [null, null],
+          setCounts: [4, 2],
+        ),
+      );
+      expect(reloaded.plannedSetsFor(ids[0]), 4);
+      expect(reloaded.plannedSetsFor(ids[1]), 2);
+
+      // A deleted template plans nothing.
+      await reloaded.deleteTemplate(templateId);
+      expect(reloaded.plannedSetsFor(ids[0]), isNull);
+    });
+
+    test('a workout not started from a template plans nothing', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout(workoutName: 'Free');
+      expect(provider.activeWorkout!.templateId, isNull);
+      expect(provider.plannedSetsFor(ids[0]), isNull);
+    });
+
+    test('Save as template takes the working sets done', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      final workoutId = provider.activeWorkout!.id!;
+      await provider.addSet(
+        exerciseId: ids[0],
+        weight: 40,
+        reps: 8,
+        isWarmup: true,
+      );
+      await provider.addSet(exerciseId: ids[0], weight: 60, reps: 8);
+      await provider.addSet(exerciseId: ids[0], weight: 60, reps: 7);
+      await provider.addSet(exerciseId: ids[1], weight: 20, reps: 10);
+      await provider.completeWorkout();
+
+      final template = await provider.saveWorkoutAsTemplate(
+        workoutId,
+        name: 'Push',
+      );
+      final stored = (await WorkoutTemplateRepository().getTemplateById(
+        template.id!,
+      ))!;
+      expect(stored.setCounts, [2, 1]);
+    });
+
+    testWidgets('the editor steps a set count and saves it', (tester) async {
+      await tester.runAsync(() async {
+        await WorkoutTemplateRepository().insertTemplate(
+          WorkoutTemplate(
+            name: 'Legs',
+            exerciseIds: [ids[0], ids[1]],
+            setCounts: [2, null],
+            createdDate: DateTime(2026, 11, 1),
+          ),
+        );
+      });
+      final workouts = WorkoutProvider();
+      final exercises = ExerciseProvider();
+      await tester.runAsync(() async {
+        await exercises.initialize();
+        await workouts.loadTemplates();
+      });
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: workouts),
+            ChangeNotifierProvider.value(value: exercises),
+          ],
+          child: const MaterialApp(
+            locale: Locale('it'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: TemplatesScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final it = lookupAppLocalizations(const Locale('it'));
+
+      await tester.tap(find.text('Legs'));
+      await tester.pumpAndSettle();
+      expect(find.text(it.templateSetCount(2)), findsOneWidget);
+      expect(find.text(it.templateSetCountNone), findsOneWidget);
+
+      // First exercise 2 → 1 → none; second none → 3 → 4.
+      await tester.tap(find.byTooltip(it.templateFewerSets).first);
+      await tester.pump();
+      await tester.tap(find.byTooltip(it.templateFewerSets).first);
+      await tester.pump();
+      await tester.tap(find.byTooltip(it.templateMoreSets).last);
+      await tester.pump();
+      await tester.tap(find.byTooltip(it.templateMoreSets).last);
+      await tester.pump();
+      expect(find.text(it.templateSetCount(4)), findsOneWidget);
+      expect(find.text(it.templateSetCountNone), findsOneWidget);
+
+      await tester.tap(find.text(it.commonSave));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+      }
+      final stored = await tester.runAsync(
+        () => WorkoutTemplateRepository().getAllTemplates(),
+      );
+      expect(stored!.single.setCounts, [null, 4]);
     });
   });
 }

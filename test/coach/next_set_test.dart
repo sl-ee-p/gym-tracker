@@ -364,6 +364,7 @@ NextSetAdvice? _advise(
   CoachRating? rating,
   CoachConfig config = const CoachConfig(),
   void Function(CoachReport report)? onReport,
+  int? plannedSets,
 }) {
   final engine = ProgressionEngine(config);
   final report = engine.analyze(
@@ -379,6 +380,7 @@ NextSetAdvice? _advise(
     history: history,
     equipment: equipment,
     rating: rating,
+    plannedSets: plannedSets,
   );
 }
 
@@ -414,6 +416,44 @@ void main() {
         if (c.setNumber != null) expect(advice.setNumber, c.setNumber);
       });
     }
+  });
+
+  group('a template\'s set count (plan 4 T3)', () {
+    test('replaces the usual count: 3 planned, so set 3 is not optional', () {
+      final usual = _advise(_steady, [s(30, 9), s(30, 8)])!;
+      final planned = _advise(_steady, [s(30, 9), s(30, 8)], plannedSets: 3)!;
+      expect(usual.setsDone, isTrue);
+      expect(planned.setNumber, 3);
+      expect(planned.plannedSets, 3);
+      expect(planned.plannedByTemplate, isTrue);
+      expect(planned.setsDone, isFalse);
+      expect(
+        planned.reasons.map((r) => r.code),
+        isNot(contains(SetReasonCode.plannedSetsDone)),
+      );
+      // Only the count changes: the weight and reps are the same advice.
+      expect(planned.action, usual.action);
+      expect(planned.weight, usual.weight);
+      expect(planned.repsMin, usual.repsMin);
+      expect(planned.repsMax, usual.repsMax);
+    });
+
+    test('1 planned: done after one set, the next is optional', () {
+      final advice = _advise(_steady, [s(30, 9)], plannedSets: 1)!;
+      expect(advice.setsDone, isTrue);
+      final done = advice.reasons.firstWhere(
+        (r) => r.code == SetReasonCode.plannedSetsDone,
+      );
+      expect(done.sets, 1);
+    });
+
+    test('without one (or 0), the advice is exactly the usual', () {
+      for (final planned in [null, 0]) {
+        final advice = _advise(_steady, [s(30, 9)], plannedSets: planned)!;
+        expect(advice.plannedSets, 2);
+        expect(advice.plannedByTemplate, isFalse);
+      }
+    });
   });
 
   group('NextSetPlanner details', () {

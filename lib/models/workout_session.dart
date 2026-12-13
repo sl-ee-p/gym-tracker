@@ -6,6 +6,10 @@ class WorkoutSession {
   String? notes;
   Duration? duration;
   bool isCompleted;
+
+  /// The template this workout was started from (schema v15), if any. A
+  /// deleted template leaves a dangling id, which readers ignore.
+  int? templateId;
   
   WorkoutSession({
     this.id,
@@ -15,6 +19,7 @@ class WorkoutSession {
     this.notes,
     this.duration,
     this.isCompleted = false,
+    this.templateId,
   });
   
   Map<String, dynamic> toMap() {
@@ -26,6 +31,7 @@ class WorkoutSession {
       'notes': notes,
       'duration': duration?.inMinutes,
       'isCompleted': isCompleted ? 1 : 0,
+      'templateId': templateId,
     };
   }
   
@@ -38,6 +44,7 @@ class WorkoutSession {
       notes: map['notes'],
       duration: map['duration'] != null ? Duration(minutes: map['duration']) : null,
       isCompleted: map['isCompleted'] == 1,
+      templateId: map['templateId']?.toInt(),
     );
   }
   
@@ -49,6 +56,7 @@ class WorkoutSession {
     String? notes,
     Duration? duration,
     bool? isCompleted,
+    int? templateId,
   }) {
     return WorkoutSession(
       id: id ?? this.id,
@@ -58,6 +66,7 @@ class WorkoutSession {
       notes: notes ?? this.notes,
       duration: duration ?? this.duration,
       isCompleted: isCompleted ?? this.isCompleted,
+      templateId: templateId ?? this.templateId,
     );
   }
   

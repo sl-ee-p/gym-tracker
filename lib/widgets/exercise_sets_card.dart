@@ -45,6 +45,10 @@ class ExerciseSetsCard extends StatelessWidget {
   /// logged by weight and reps, the only ones a ramp makes sense for.
   final VoidCallback? onGenerateWarmups;
 
+  /// The working sets the workout's template plans for this exercise (plan
+  /// 4 T3). When set, the count chip reads "2 of 3 sets".
+  final int? plannedSets;
+
   // Personal-record marking used to arrive here as a Set<int> of "sets this
   // screen just logged". It is now read off ExerciseSet.isPersonalRecord, so
   // the badge is identical in the live workout and in history, and survives
@@ -65,6 +69,7 @@ class ExerciseSetsCard extends StatelessWidget {
     this.onGroupWith,
     this.onUngroup,
     this.onGenerateWarmups,
+    this.plannedSets,
   });
 
   @override
@@ -130,7 +135,7 @@ class ExerciseSetsCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                 ],
-                if (sets.isNotEmpty) ...[
+                if (sets.isNotEmpty || plannedSets != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
@@ -138,7 +143,12 @@ class ExerciseSetsCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      AppLocalizations.of(context).workoutSetCount(sets.length),
+                      plannedSets != null
+                          ? AppLocalizations.of(context).setsPlannedProgress(
+                              sets.where((set) => !set.isWarmup).length,
+                              plannedSets!,
+                            )
+                          : AppLocalizations.of(context).workoutSetCount(sets.length),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.w500,
@@ -147,7 +157,7 @@ class ExerciseSetsCard extends StatelessWidget {
                   ),
                 ],
                 if (isActiveWorkout) ...[
-                  if (sets.isNotEmpty) const SizedBox(width: 4),
+                  if (sets.isNotEmpty || plannedSets != null) const SizedBox(width: 4),
                   AppOverflowMenu(
                     tooltip: AppLocalizations.of(context).setsExerciseOptions,
                     items: [

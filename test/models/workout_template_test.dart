@@ -148,4 +148,42 @@ void main() {
       ]);
     });
   });
+
+  group('setCounts (schema v15)', () {
+    test('defaults to all null, stored as NULL', () {
+      final t = template(exerciseIds: [1, 2]);
+      expect(t.setCounts, [null, null]);
+      expect(t.toMap()['setCounts'], isNull);
+      expect(t.setCountFor(2), isNull);
+    });
+
+    test('round-trips with gaps and answers per exercise', () {
+      final t = WorkoutTemplate(
+        name: 'Pull',
+        exerciseIds: [4, 5, 6],
+        setCounts: [3, null, 2],
+        sortOrder: 1,
+        createdDate: DateTime(2026, 1, 1),
+      );
+      final map = t.toMap();
+      expect(map['setCounts'], '3,,2');
+      final back = WorkoutTemplate.fromMap(map);
+      expect(back.setCounts, [3, null, 2]);
+      expect(back.sortOrder, 1);
+      expect(back.setCountFor(4), 3);
+      expect(back.setCountFor(5), isNull);
+      expect(back.setCountFor(6), 2);
+      expect(back.setCountFor(99), isNull);
+    });
+
+    test('a short or missing column reads as null for the rest', () {
+      final back = WorkoutTemplate.fromMap({
+        'name': 'Pull',
+        'exerciseIds': '4,5,6',
+        'setCounts': '3',
+        'createdDate': DateTime(2026, 1, 1).toIso8601String(),
+      });
+      expect(back.setCounts, [3, null, null]);
+    });
+  });
 }

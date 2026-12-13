@@ -32,6 +32,9 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   /// order is simply its members' relative order within [_exerciseIds].
   final Map<int, int> _exerciseGroupIds = {};
 
+  /// exerciseId -> planned working sets (plan 4 T3). Absent = not set.
+  final Map<int, int> _setCounts = {};
+
   bool get _isEditing => widget.initial != null;
 
   @override
@@ -48,6 +51,8 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       _exerciseIds.add(id);
       final anchor = i < template.exerciseGroupIds.length ? template.exerciseGroupIds[i] : null;
       if (anchor != null) _exerciseGroupIds[id] = anchor;
+      final count = i < template.setCounts.length ? template.setCounts[i] : null;
+      if (count != null) _setCounts[id] = count;
     }
     // A stored group can be left with one member (an exercise removed by
     // hand in an old version): show that one as standalone.
@@ -152,6 +157,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final anchor = _exerciseGroupIds[exerciseId];
       _exerciseIds.remove(exerciseId);
       _exerciseGroupIds.remove(exerciseId);
+      _setCounts.remove(exerciseId);
 
       if (anchor == null) return;
       final remaining =
@@ -226,6 +232,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final exerciseGroupIds = [
         for (final id in _exerciseIds) _exerciseGroupIds[id],
       ];
+      final setCounts = [for (final id in _exerciseIds) _setCounts[id]];
       final notes = _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null;
       final provider = context.read<WorkoutProvider>();
       final initial = widget.initial;
@@ -236,6 +243,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           notes: notes,
           exerciseIds: List.of(_exerciseIds),
           exerciseGroupIds: exerciseGroupIds,
+          setCounts: setCounts,
         ));
       } else {
         await provider.createTemplate(
@@ -244,6 +252,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           notes: notes,
           exerciseIds: _exerciseIds,
           exerciseGroupIds: exerciseGroupIds,
+          setCounts: setCounts,
         );
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -429,6 +438,16 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         title: Text(
           exerciseProvider.getExerciseById(exerciseId)?.name ?? AppLocalizations.of(context).templateUnknownExercise,
         ),
+        subtitle: _SetCountStepper(
+          count: _setCounts[exerciseId],
+          onChanged: (count) => setState(() {
+            if (count == null) {
+              _setCounts.remove(exerciseId);
+            } else {
+              _setCounts[exerciseId] = count;
+            }
+          }),
+        ),
         trailing: AppOverflowMenu(
           tooltip: AppLocalizations.of(context).exercisesOptions,
           items: [
@@ -453,6 +472,49 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "– 3 sets +" under a template exercise (plan 4 T3). Below 1 the count is
+/// cleared; from cleared, + starts at [_defaultCount].
+class _SetCountStepper extends StatelessWidget {
+  const _SetCountStepper({required this.count, required this.onChanged});
+
+  static const _defaultCount = 3;
+  static const _maxCount = 10;
+
+  final int? count;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final value = count;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.remove_circle_outline, size: 20),
+          tooltip: l10n.templateFewerSets,
+          onPressed: value == null ? null : () => onChanged(value > 1 ? value - 1 : null),
+        ),
+        Text(
+          value == null ? l10n.templateSetCountNone : l10n.templateSetCount(value),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: value == null ? Theme.of(context).colorScheme.onSurfaceVariant : null,
+              ),
+        ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.add_circle_outline, size: 20),
+          tooltip: l10n.templateMoreSets,
+          onPressed: value != null && value >= _maxCount
+              ? null
+              : () => onChanged(value == null ? _defaultCount : value + 1),
+        ),
+      ],
     );
   }
 }

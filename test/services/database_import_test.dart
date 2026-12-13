@@ -195,6 +195,51 @@ void main() {
     expect(await flag(), 0);
   });
 
+  test('template set counts, order and the workout template id round-trip; '
+      'a v14 export loads with them unset', () async {
+    await seed();
+    await db.insert('workout_templates', {
+      'id': 900,
+      'name': 'Push',
+      'exerciseIds': '1,2',
+      'setCounts': '3,',
+      'sortOrder': 2,
+      'createdDate': DateTime(2026, 11, 1).toIso8601String(),
+    });
+    await db.insert('workout_sessions', {
+      'id': 900,
+      'date': DateTime(2026, 12, 1).toIso8601String(),
+      'isCompleted': 1,
+      'templateId': 900,
+    });
+    var backup = await exportRoundTripped();
+    await helper.importAllTables(backup);
+    Future<Map<String, Object?>> template() async =>
+        (await db.query('workout_templates', where: 'id = 900')).single;
+    Future<Object?> sessionTemplate() async => (await db.query(
+      'workout_sessions',
+      where: 'id = 900',
+    )).single['templateId'];
+    expect((await template())['setCounts'], '3,');
+    expect((await template())['sortOrder'], 2);
+    expect(await sessionTemplate(), 900);
+
+    backup = await exportRoundTripped();
+    backup['schemaVersion'] = 14;
+    final tables = backup['tables'] as Map;
+    for (final row in (tables['workout_templates'] as List).cast<Map>()) {
+      row.remove('setCounts');
+      row.remove('sortOrder');
+    }
+    for (final row in (tables['workout_sessions'] as List).cast<Map>()) {
+      row.remove('templateId');
+    }
+    await helper.importAllTables(backup);
+    expect((await template())['setCounts'], isNull);
+    expect((await template())['sortOrder'], isNull);
+    expect(await sessionTemplate(), isNull);
+  });
+
   test('unknown columns in a row are ignored', () async {
     await seed();
     final backup = await exportRoundTripped();

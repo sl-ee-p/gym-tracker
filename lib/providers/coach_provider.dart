@@ -262,6 +262,7 @@ class CoachProvider extends ChangeNotifier {
     required List<CoachSet> today,
     CoachRating? rating,
     int? workoutId,
+    int? plannedSets,
   }) {
     if (!_enabled || today.isEmpty) return null;
     final analysis = _analyses[_key(exercise)];
@@ -274,6 +275,7 @@ class CoachProvider extends ChangeNotifier {
       history: analysis.history,
       equipment: analysis.equipment,
       rating: rating,
+      plannedSets: plannedSets,
     );
   }
 

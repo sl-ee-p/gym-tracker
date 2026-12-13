@@ -13,6 +13,14 @@ class WorkoutTemplate {
   /// [exerciseIds] when not supplied, so a template with no groups behaves
   /// exactly as it did before grouping existed.
   List<int?> exerciseGroupIds;
+
+  /// Parallel to [exerciseIds]: the working sets planned for each exercise
+  /// (schema v15), null when not set. Defaults to all null.
+  List<int?> setCounts;
+
+  /// Position in the templates list and the rotation (schema v15). Null
+  /// until the list is reordered; then nulls sort last, newest first.
+  int? sortOrder;
   DateTime createdDate;
 
   WorkoutTemplate({
@@ -22,9 +30,18 @@ class WorkoutTemplate {
     this.notes,
     this.exerciseIds = const [],
     List<int?>? exerciseGroupIds,
+    List<int?>? setCounts,
+    this.sortOrder,
     required this.createdDate,
-  }) : exerciseGroupIds =
-            exerciseGroupIds ?? List<int?>.filled(exerciseIds.length, null);
+  })  : exerciseGroupIds =
+            exerciseGroupIds ?? List<int?>.filled(exerciseIds.length, null),
+        setCounts = setCounts ?? List<int?>.filled(exerciseIds.length, null);
+
+  /// The planned working sets for [exerciseId], or null.
+  int? setCountFor(int exerciseId) {
+    final i = exerciseIds.indexOf(exerciseId);
+    return i >= 0 && i < setCounts.length ? setCounts[i] : null;
+  }
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -37,6 +54,11 @@ class WorkoutTemplate {
         // [null, 5, 5]) rather than omitted, so position is preserved.
         'exerciseGroupIds':
             exerciseGroupIds.map((groupId) => groupId?.toString() ?? '').join(','),
+        // Same encoding as exerciseGroupIds; all null is stored as NULL.
+        'setCounts': setCounts.every((count) => count == null)
+            ? null
+            : setCounts.map((count) => count?.toString() ?? '').join(','),
+        'sortOrder': sortOrder,
         'createdDate': createdDate.toIso8601String(),
       };
 
@@ -53,6 +75,16 @@ class WorkoutTemplate {
         ? rawGroupIds.split(',').map((s) => s.isEmpty ? null : int.parse(s)).toList()
         : List<int?>.filled(exerciseIds.length, null);
 
+    final rawSetCounts = map['setCounts'] as String?;
+    final setCounts = rawSetCounts != null && rawSetCounts.isNotEmpty
+        ? [
+            for (var i = 0; i < exerciseIds.length; i++)
+              i < rawSetCounts.split(',').length
+                  ? int.tryParse(rawSetCounts.split(',')[i])
+                  : null,
+          ]
+        : null;
+
     return WorkoutTemplate(
       id: map['id']?.toInt(),
       name: map['name'] ?? '',
@@ -60,6 +92,8 @@ class WorkoutTemplate {
       notes: map['notes'],
       exerciseIds: exerciseIds,
       exerciseGroupIds: exerciseGroupIds,
+      setCounts: setCounts,
+      sortOrder: map['sortOrder']?.toInt(),
       createdDate: DateTime.parse(map['createdDate']),
     );
   }
@@ -72,6 +106,7 @@ class WorkoutTemplate {
     required String? notes,
     required List<int> exerciseIds,
     required List<int?> exerciseGroupIds,
+    required List<int?> setCounts,
   }) =>
       WorkoutTemplate(
         id: id,
@@ -80,12 +115,15 @@ class WorkoutTemplate {
         notes: notes,
         exerciseIds: exerciseIds,
         exerciseGroupIds: exerciseGroupIds,
+        setCounts: setCounts,
+        sortOrder: sortOrder,
         createdDate: createdDate,
       );
 
   WorkoutTemplate copyWith({
     int? id, String? name, int? categoryId, String? notes,
     List<int>? exerciseIds, List<int?>? exerciseGroupIds, DateTime? createdDate,
+    List<int?>? setCounts, int? sortOrder,
   }) => WorkoutTemplate(
         id: id ?? this.id,
         name: name ?? this.name,
@@ -93,6 +131,8 @@ class WorkoutTemplate {
         notes: notes ?? this.notes,
         exerciseIds: exerciseIds ?? this.exerciseIds,
         exerciseGroupIds: exerciseGroupIds ?? this.exerciseGroupIds,
+        setCounts: setCounts ?? this.setCounts,
+        sortOrder: sortOrder ?? this.sortOrder,
         createdDate: createdDate ?? this.createdDate,
       );
 
