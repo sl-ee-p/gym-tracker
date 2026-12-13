@@ -1,14 +1,17 @@
 # PlateLog
 
-An offline-first workout tracker built with Flutter. Log exercises, sets and body weight, follow your progress with charts and analytics, and keep everything on your own device in a local SQLite database. No account, no server.
+An offline-first workout tracker built with Flutter. Log exercises, sets and body weight, follow your progress with charts and analytics, get advice from a progressive-overload coach, and keep everything on your own device in a local SQLite database. No account, no server.
 
-Targets Android and iOS. The home-screen heatmap widget is Android only.
+Android only, in English and Italian.
+
+<img src="docs/images/coach-tab.png" alt="The Coach tab: the next workout with a target for each lift, and the weekly review" width="300">
 
 ## Features
 
 - **Workout logging**: start a session, add exercises, log sets (weight, reps, RPE), and pick up an in-progress workout where you left off.
 - **Exercise library**: browse and search exercises, create your own, and organise them into categories.
-- **Templates**: save a workout as a template and start future sessions from it.
+- **Coach**: a target weight and rep range for each lift's next session, read from your own history (stalls, deloads, ratings of past advice). During a workout it re-plans the next set from the sets you just did, and suggests rest. The Coach tab shows the next workout, a board of every lift and a weekly review with a few nudges. Optional: a readiness check-in that lightens a low day, training goals (strength, size, maintain) and training blocks that end in a deload week. The rules are in [`docs/COACH.md`](docs/COACH.md).
+- **Templates**: build a template or save a finished workout as one, edit and duplicate it, set a number of sets per exercise, reorder the list, and let the Coach tab rotate through it.
 - **Warm-up and plate helpers**: a warm-up set generator and a barbell plate calculator.
 - **Rest timer**: keeps running as you move between tabs, and posts a controllable notification (pause, resume, ±15 s) with a sound when the app is in the background.
 - **Personal records**: sets that beat every earlier non-warm-up set on both weight and reps are flagged as a new best.
@@ -17,13 +20,14 @@ Targets Android and iOS. The home-screen heatmap widget is Android only.
 - **Reminders**: weekly workout and weigh-in reminders.
 - **Export and backup**: export everything as JSON, or sets, workouts, weight and measurements as CSV, plus a printable PDF report. An automatic backup is written after each completed workout.
 - **Customisation**: kg/lbs units, light/dark/system theme, custom accent and highlight colours, and a configurable home screen.
+- **Languages**: English and Italian, following the system or picked in Settings.
 - **Android home-screen widget** showing your workout heatmap.
 
 ## Tech stack
 
 | Area | Choice |
 | --- | --- |
-| Framework | Flutter (`>=3.38.0`), Dart `^3.13.2` |
+| Framework | Flutter 3.50 (`>=3.38.0`), Dart `^3.13.2`, `material_ui` |
 | State management | `provider` (`ChangeNotifier`) |
 | Storage | SQLite via `sqflite` |
 | Charts | `fl_chart` |
@@ -36,9 +40,8 @@ Targets Android and iOS. The home-screen heatmap widget is Android only.
 
 ### Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.38 or newer (Dart 3.13.2 or newer). This floor is set by the `flutter_body_atlas` package, so don't use an older SDK.
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.50.3, the version CI uses. The floor of 3.38 (Dart 3.13.2) is set by the `flutter_body_atlas` package.
 - **Android**: Android SDK with platform 36 and a JDK 17. The Gradle wrapper (9.3.1) downloads Gradle itself.
-- **iOS** (macOS only): Xcode and CocoaPods.
 
 Run `flutter doctor` to check your setup.
 
@@ -63,6 +66,8 @@ flutter test                         # full test suite
 flutter test test/path/to_test.dart  # a single test file
 ```
 
+CI (`.github/workflows/ci.yml`) runs the same analysis with infos fatal, the tests, a coach guard (the backtest of a made-up history in `test/fixtures/` must not change) and a debug build.
+
 The data-layer tests use a real SQLite database through `sqflite_common_ffi` rather than mocks. On Linux this needs the native SQLite library installed. On Debian/Ubuntu, `sudo apt install libsqlite3-dev` provides the `libsqlite3.so` the tests look for. If you can't install it system-wide, point `LD_LIBRARY_PATH` at a directory containing a `libsqlite3.so` symlink to `libsqlite3.so.0`.
 
 ### Building
@@ -78,7 +83,7 @@ Release builds fall back to debug signing unless you provide `android/key.proper
 After changing `assets/icon/app_icon.png`:
 
 ```bash
-flutter pub run flutter_launcher_icons
+dart run flutter_launcher_icons
 ```
 
 The native splash screen is configured under `flutter_native_splash` in `pubspec.yaml`.
@@ -94,11 +99,15 @@ lib/
   screens/         Full-page UI
   widgets/         Reusable UI components
   dialogs/         Dialogs
+  coach/           The coach's rules, pure Dart (also run by tool/coach_backtest.dart)
+  l10n/            English and Italian strings (ARB) and formatting helpers
   utils/           Pure helpers (personal records, plate calculator, formatting, ...)
   theme/           App theme
 android/           Android host app, including the Kotlin home-screen widget
 assets/            Icons, splash logo and the rest-timer sound
 test/              Unit, provider, service and widget tests
+tool/              Icon generator, coach backtests, synthetic history
+docs/              The coach's rules, plans
 ```
 
 ### Architecture
@@ -117,5 +126,4 @@ The schema is versioned. Each `_upgradeToVN` step is append-only and must never 
 
 - Android `compileSdk` is 36, `minSdk` is 24, and `targetSdk` is 36 (Google Play's current minimum), so the app is edge-to-edge on Android 15+.
 - `android/build.gradle` raises every subproject's `compileSdk` to 36 because `media_store_plus` hardcodes an old value.
-- The Android application ID is `com.slp.platelog` (permanent once published on Google Play). There is no `ios/` folder in this checkout yet; when one is added, give it a matching bundle ID.
-- The home-screen widget has no iOS equivalent.
+- The Android application ID is `com.slp.platelog` (permanent once published on Google Play). There is no iOS app.

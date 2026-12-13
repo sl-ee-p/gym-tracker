@@ -230,7 +230,7 @@ Map<String, Object?> syntheticBackup({
       'date': date.toIso8601String(),
       'name': dayName,
       'categoryId': categoryId,
-      'duration': clock.difference(date).inSeconds,
+      'duration': clock.difference(date).inMinutes,
       'isCompleted': 1,
     });
     if (lastWeighIn == null || dates[w].difference(lastWeighIn).inDays >= 7) {

@@ -10,7 +10,7 @@ Written 2026-12-13. Everything in `docs/COACH_V2.md` (N0–N9) and `docs/FLUTTER
 | 4 | [Templates and programs](04-templates-and-programs.md) | **Done (1.7.0+32, `feature/templates`, not merged); emulator pass, phone pass to do** | 5 milestones, medium–high | v15 |
 | 5 | [Bodyweight and assisted lifts](05-bodyweight-lifts.md) | The owner's pull-ups (logged as 0.1 kg) are "unsupported" by the coach | 5 milestones, high–xhigh | +1 (load type) |
 | 6 | [Pro unlock and the first production release](06-pro-and-release.md) | `feature/pro-unlock` sits on a 1.0.0 base. 1.0.0+8 is still only on internal/closed testing | 6 milestones, high | none |
-| 7 | [Code health](07-code-health.md) | 89 analyzer infos, stale docs, CI comment, three screen files over 1,300 lines | 5 milestones, low–medium | none |
+| 7 | [Code health](07-code-health.md) | **Done (1.7.2+34, `chore/code-health`, not merged)**: analyze at 0 with fatal infos, CI coach guard, docs, LF, screens split, plugin watch, perf checked on the phone | 5 milestones, low–medium | none |
 
 ## Recommended order
 1. **Plan 1 first.** It is cheap, it finds bugs before more code piles on, and it needs the phone (ask for it to be unlocked, with wireless debugging on).

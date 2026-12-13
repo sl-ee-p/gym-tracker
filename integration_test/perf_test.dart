@@ -4,7 +4,7 @@
 // tool/synthetic_history.dart (600 workouts ending yesterday). Back the app's
 // data up first. Run in profile mode on a real phone:
 //
-//   flutter drive --profile -d <device> \
+//   flutter drive --profile --no-dds -d <device> \
 //     --driver=test_driver/perf_driver.dart \
 //     --target=integration_test/perf_test.dart
 //

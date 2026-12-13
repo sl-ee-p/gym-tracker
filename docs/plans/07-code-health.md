@@ -90,6 +90,29 @@
   - **Upstream issues:** none filed, because both exist. home_widget already supports built-in Kotlin; its warning is a false positive (#503). media_store_plus #34 is open with no answer, and the repository has had no push since 2024-09. Details, the vendoring plan and the first monthly `pub outdated` entry are in `docs/FLUTTER_UPGRADE.md` § Plugin and Kotlin watch.
   - **Branches:** the 9 merged ones were deleted locally and on origin, each checked as an ancestor of `main` first: `chore/flutter-3.50`, `ci-cd`, `feature/coach`, `-feedback`, `-goals`, `-v2`, `fix/polish`, `fix/r8-obfuscation`, `play-release`. `feature/templates` (merged today) is kept. `feature/pro-unlock` stays local, not pushed (the owner didn't choose the archive push).
 
+- **Device pass (2026-12-13, real phone 192.168.0.13, Android 16, debug 1.7.2+34):**
+  - Installed over 1.6.1+30 with the owner's restored 10 Dec data, so plan 4's v14 → v15 upgrade is now checked on the phone too. Data, language and the open workout all survived.
+  - **Italian:** Home, the workout with the live coach row, Progress (Exercise with the chart, Analytics scrolled through all its cards, Body weight, History), Settings scrolled through every section, and the name edit (it starts from the stored name and saves).
+  - **English:** Home, Coach, Analytics, Body weight, the workout, and Customise home (a row dragged two places down lands there, back up lands there, and the order survives leaving the screen).
+  - Screens are in `~/scratch/plan7/dev/` (`ui.py` and `shot.sh` there point at the phone).
+  - Afterwards the owner's data was restored from the run-as tar taken before the upgrade (it upgraded again on launch), and the synthetic files were removed from Downloads.
+- **Performance check (done, the optional part):** `integration_test/perf_test.dart` (profile mode, `flutter drive --profile --no-dds`; without `--no-dds` the timeline can't attach) on the phone, with 600 synthetic workouts (3 years, 200 bench sessions):
+
+  | | Coach tab scroll | Workout screen (2 lifts, live rows, ticking header) |
+  |---|---|---|
+  | Frames | 896 | 1,031 |
+  | Build: average / p99 / worst | 0.6 / 2.7 / 7.0 ms | 0.7 / 1.6 / 8.2 ms |
+  | Raster: average / p99 / worst | 5.1 / 9.7 / 15.0 ms | 4.5 / 8.9 / 10.7 ms |
+  | Missed frames | 0 | 0 |
+
+  - First open of the Coach tab: 2.1 s, with every lift analysed (a spinner shows meanwhile). One `analyse` of bench with a 200-session history: 47 ms. `nextSet`: 0.76 ms per call.
+  - So no caching and no `compute()` is needed. If the 2.1 s first open ever bothers anyone, moving `analyze` into an isolate would help that open, not the frames.
+- **README screenshot:** `docs/images/coach-tab.png` was taken on the phone with `synthetic-150-to-2026-12-12.json` and three templates saved from it. No personal data.
+- **Generator fix:** workout durations were written in seconds, but the app stores minutes ("32h 0m" on screen). The fixture was regenerated (only `duration` changed) and the backtest reports are unchanged.
+- **Seen, not changed:**
+  - On the workout screen, the floating Rest timer button covers the start of the coach row's rest chip when the list is scrolled to the top. It predates plan 7; it belongs in plan 1's polish.
+  - In the synthetic history, the generator's deload weeks don't line up with what the app detects as a deload, so the app shows "13 new bests" in a deload week. That only matters for screenshots.
+
 ## Open questions (defaults applied)
 1. Convert the CRLF files? Default: ask first (Q3).
 2. Do iOS ever? Default: no. Drop it from the docs. It can be its own plan if the owner wants it (no `ios/` folder, a widget and notifications to port, App Store costs).

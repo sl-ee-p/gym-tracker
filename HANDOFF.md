@@ -1,20 +1,26 @@
 # Handoff: PlateLog, plan 7 (code health) on chore/code-health (2026-12-13)
 
 ## Current state
-- `main` = 1.7.0+32: plan 4 (templates) fast-forwarded in today, at the owner's choice.
-- **Plan 7 is on `chore/code-health`** (1.7.2+34, pushed, not merged). The details and progress log are in `docs/plans/07-code-health.md`.
-  - **Q1:** the material_ui sweep and the 8 older deprecations. Analyze is at 0 issues.
-  - **Q2:** CI with fatal infos, a coach guard on a synthetic fixture, and caches.
-  - **Q3:** CLAUDE.md and README; every text file is LF (24 files converted).
-  - **Q4:** the progress, settings and analytics screens are split, and there is a new Settings widget test.
-  - **Q5:** no upstream issues filed (both already exist), a vendoring plan, a `pub outdated` log, and 9 merged branches deleted.
-  - **Checks:** 740 tests green; CI green on 0071b07; the 5 real-data backtests are byte-identical (`~/scratch/plan7/guard.sh`).
-- **Pending: the device pass and the optional perf check, both on the phone.** The phone (192.168.0.13:38103) was locked when they were due.
-  - Debug 1.7.2+34 is **installed** over 1.6.1+30 (the v14 → v15 upgrade) but not opened yet.
-  - The phone's data from before (the 10 Dec backup restored, 1.6.1) is saved in `~/scratch/plan7/dev/phone-1.6.1-data.tar` (a run-as tar of /data/data/com.slp.platelog).
-  - **Perf:** `flutter drive --profile -d 192.168.0.13:38103 --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart`. It **replaces the app data** with 600 synthetic workouts. Results go to `build/*.timeline_summary.json` and `build/perf_numbers.json`. Afterwards, reinstall the debug APK and restore the tar: `adb push` it to /data/local/tmp, then `run-as com.slp.platelog tar xf … -C /data/data/com.slp.platelog`.
-  - **README screenshot:** the Coach tab on `~/scratch/plan7/dev/synthetic-150-to-2026-12-12.json` (restore it through Settings), saved as `docs/images/coach-tab.png`. README.md is edited but not committed, because it links to that image.
-- **Next:** the device pass (Home, a workout, Settings sections, the Customise home drag, Progress tabs, an Analytics scroll; EN + IT), then perf, the screenshot, the README commit, and a merge decision.
+- `main` = 1.7.0+32: plan 4 (templates) fast-forwarded in today.
+- **Plan 7 is done on `chore/code-health`** (1.7.2+34, pushed, **not merged**). The details and progress log are in `docs/plans/07-code-health.md`.
+  - **Q1:** the material_ui sweep. Analyze is at 0.
+  - **Q2:** CI with fatal infos, plus a synthetic coach guard.
+  - **Q3:** docs, the README with a Coach screenshot, and LF everywhere.
+  - **Q4:** progress, settings and analytics are split, with a new Settings test.
+  - **Q5:** the Kotlin and plugin watch, a vendoring plan, and the branch clean-up.
+- **Checks:**
+  - 740 tests green; CI green; the 5 real-data backtests are byte-identical.
+  - Real-phone pass in EN + IT (also covers plan 4's v14 → v15 upgrade on the phone).
+  - Perf on 600 synthetic workouts: 0 missed frames, worst build 8.2 ms, worst raster 15.0 ms.
+- **Phone state:** debug 1.7.2+34 with the owner's 10 Dec data restored from the pre-upgrade tar. Language Italiano, and the old test workout is still open (73 h).
+- **Not done:**
+  - Pushing `feature/pro-unlock` as an archive (the owner didn't choose it).
+  - Filing upstream issues (both already exist).
+  - Vendoring media_store_plus: a plan only, in `docs/FLUTTER_UPGRADE.md`.
+- **Seen, not changed:** the floating Rest timer button covers the coach row's rest chip on the workout screen (for plan 1).
+- **Next:**
+  - The owner decides on merging `chore/code-health` into main (a fast-forward: it branched off main after plan 4).
+  - Then plan 1, 2 or 3 per `docs/plans/README.md`. The next schema change is v16.
 
 ---
 
