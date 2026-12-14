@@ -48,3 +48,15 @@ Each item is small. One commit per item, each with a widget test where it can ha
 ## Open questions (defaults applied)
 1. Use the emulator if the phone can't be reached? Default: **no**, wait and ask. This plan exists only for the phone.
 2. Restore the owner's newest backup on the debug phone (overwrites the 10 Dec data there)? Default: yes. The old data stays in `~/scratch/coach-v2/backup-2026-12-10.json`.
+
+## Progress log
+Built on `fix/polish`, stacked on `feature/bodyweight` (data-safety → history → bodyweight → polish), so the version continues from 1.10.0+37 and not from the 1.6.3+32 planned above.
+
+- **V2.7 (done):** restore errors in the app's language. `BackupValidationError` (a `FormatException` with a code) is mapped by `lib/l10n/backup_errors.dart`.
+- **V2.3 (done):** "Noted: too hard" uses the inline (lower-case) rating keys, in EN and IT.
+- **V2.5, V2.6 (already right, now tested):** the Categories dialog (`test/widgets/categories_edit_test.dart`), and "Tutto", which fits at 360 dp, also at 1.3× text (`test/l10n/progress_range_chip_test.dart`).
+- **V2.1 + V2.2 (done):** the readiness check-in sits under the first exercise card, so that card's set form stays above the fold on 360 × 640. The list's bottom padding (96) clears the Rest Timer button. `test/widgets/workout_layout_test.dart` fails on the old layout.
+- **V2.4 (done):** while resting, the disabled rest chip is filled (`surfaceContainerHighest`) with an `onSurfaceVariant` label and icon. The default 38% `onSurface` label was about 2.3:1. Contrast test ≥ 3:1 in light and dark.
+- **V2.8 (open):** the home ring vs the review's usual. Left as it is until the owner says it confuses them.
+- **V3 (1.10.1+38):** analyze 0 issues, full suite green (854), and the five real-data coach reports byte-identical. A full-suite flake was fixed: "Clear all data reloads every provider" now waits for the "cleared" SnackBar. The CLAUDE.md CI line was already fixed by plan 7.
+- **V1 (not done):** the phone at 192.168.0.4 had adb ports open, but every one reported "offline". It needs Wireless debugging → Pair device and a new code. The phone pass for plans 2, 3 and 5 waits for the same pairing.

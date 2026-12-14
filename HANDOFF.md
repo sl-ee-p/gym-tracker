@@ -1,21 +1,17 @@
-# Handoff: PlateLog, plan 1 V2 (polish fixes) on fix/polish (2026-12-14, interrupted at the usage limit)
+# Handoff: PlateLog, plan 1 V2 + V3 (polish fixes) on fix/polish (2026-12-14)
 
 ## Current state
-- **Owner's decision:** nothing goes behind Pro for now. Plan 6 R1–R4 are on hold (noted in `docs/plans/06-pro-and-release.md` and the plans README).
-- `fix/polish` branches from `feature/bodyweight` (stacked: data-safety → history → bodyweight → polish). It is pushed, not merged, and the version is still 1.10.0+37.
-- **Done and pushed (plan 1 V2):**
-  - **V2.7:** restore errors now use the app's language. `BackupValidationError` (a `FormatException` with a code) is mapped through `lib/l10n/backup_errors.dart`.
-  - **V2.3:** "Noted: too hard" is lower case (inline rating keys). The new Italian strings use ’.
-  - **V2.5 and V2.6:** both were already right. Each now has a test (`test/widgets/categories_edit_test.dart`, `test/l10n/progress_range_chip_test.dart`). "Tutto" fits at 360 dp, also at 1.3× text.
-- **Uncommitted in the working tree (V2.1 and V2.2):**
-  - `lib/screens/workout_screen.dart`: the readiness check-in card moved under the first exercise (`itemBuilder`, index 1). On a 360×640 screen it had pushed the first set form to y = 781, off screen.
-  - `test/widgets/workout_layout_test.dart` (new): it checks that the set form is visible and that the list end clears the Rest Timer button. It **fails** right now: it still expects the check-in title on screen before scrolling. The fix was about to be applied: wait for `SetInputForm` instead, assert it is visible, then `scrollUntilVisible(find.text(it.readinessTitle), ...)`.
-  - Next: run that test, `test/widgets/readiness_check_in_test.dart` and `test/l10n/italian_smoke_test.dart` (the card moved), then commit.
-- **Left in V2:**
-  - **V2.4:** the disabled rest chip's contrast (≥ 3:1 in a widget test).
-  - **V2.8:** do nothing unless the owner finds it confusing (ask).
-  - **V3 wrap-up:** 1.10.1+38, docs, then a full suite run. The full suite has not been re-run since V2.7; only the touched test files were run.
-- **Not verified:** no device pass for plans 2, 3, 5 or this one. The phone at .4 needs Wireless debugging and a new pairing code. Plan 1 V1 (the phone regression pass) is still to do.
+- **Owner's decision:** nothing goes behind Pro for now. Plan 6 R1–R4 are on hold.
+- `fix/polish` branches from `feature/bodyweight`. Four branches stack, all pushed, **none merged**, each a fast-forward of the one before: `feature/data-safety` → `feature/history` → `feature/bodyweight` → `fix/polish`. Merging `fix/polish` brings plans 2, 3, 5 and plan 1's fixes. `main` = 1.7.2+34.
+- **Plan 1 V2 done (1.10.1+38).** The progress log is in `docs/plans/01-verification-and-polish.md`.
+  - V2.1 + V2.2: the check-in card moved under the first exercise, and the list's end clears the Rest Timer button (`test/widgets/workout_layout_test.dart`).
+  - V2.3: "Noted: too hard" is now lower case. V2.4: the disabled rest chip is readable (≥ 3:1, light and dark). V2.5 and V2.6 were already right and now have tests. V2.7: restore errors use the app's language.
+- **Checks:** `flutter analyze` 0 issues; full suite green (854); the five real-data coach reports are byte-identical. No coach code changed.
+- **Not verified:**
+  - **No device pass for plans 1 (V1), 2, 3 or 5.** At 192.168.0.4 the phone had ports 33115/34059/35037/41824 open, but adb said "offline" on every one. It needs Developer options → Wireless debugging → Pair device, and the owner has to give the pairing ip:port + code. The check lists are in plan 1 V1 and in the plan 2/3/5 sections below.
+  - No debug APK was built (nothing to install it on).
+- **Open question for the owner:** V2.8. The home ring shows the goal (4) and the review shows the usual (3). Add a hint line or leave it?
+- **Next:** pair the phone and run plan 1 V1 together with the plan 2/3/5 checks, on one debug build of `fix/polish`. Then fast-forward main to `fix/polish`. The next schema change is v18.
 
 ---
 

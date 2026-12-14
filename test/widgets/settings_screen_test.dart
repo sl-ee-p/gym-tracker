@@ -176,12 +176,19 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, it.settingsClearAll));
     // The snapshot, the clear and the reload are real database I/O, resumed
     // from this test's fake-async zone: let real time pass and pump in turns.
-    for (var i = 0; i < 500 && workouts.workoutHistory.isNotEmpty; i++) {
+    // Wait for the end of the flow (the "cleared" SnackBar), not the first
+    // reloaded provider: under a loaded full-suite run the SnackBar came after
+    // the test and its timer outlived it.
+    final cleared = find.text(it.settingsCleared);
+    for (var i = 0; i < 500 && cleared.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
       await tester.pump();
     }
+    expect(cleared, findsOneWidget);
+    // Let the SnackBar time out.
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     expect(workouts.workoutHistory, isEmpty);
