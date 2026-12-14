@@ -1921,6 +1921,71 @@ class AppLocalizationsEn extends AppLocalizations {
       'No archived exercises. Deleting an exercise that has sets archives it.';
 
   @override
+  String get exercisesMergeInto => 'Merge into…';
+
+  @override
+  String exercisesMergeIntoTitle(String name) {
+    return 'Merge $name into';
+  }
+
+  @override
+  String exercisesMergeConfirmTitle(String source, String target) {
+    return 'Merge $source into $target?';
+  }
+
+  @override
+  String exercisesMergeMoves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count sets move over, and records are worked out again.',
+      one: 'Its set moves over, and records are worked out again.',
+      zero: 'It has no sets.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesMergeTemplates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count templates are updated.',
+      one: '1 template is updated.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesMergeRatings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count coach ratings move too.',
+      one: '1 coach rating moves too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesMergeEnd(String name) {
+    return '$name is then deleted. This can’t be undone, except by restoring a backup.';
+  }
+
+  @override
+  String get exercisesMerge => 'Merge';
+
+  @override
+  String exercisesMerged(String source, String target) {
+    return '$source merged into $target';
+  }
+
+  @override
+  String exercisesMergeFailed(String error) {
+    return 'Merge failed, nothing was changed: $error';
+  }
+
+  @override
   String get categoriesTitle => 'Exercise Categories';
 
   @override

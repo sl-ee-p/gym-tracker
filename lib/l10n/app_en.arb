@@ -2653,6 +2653,92 @@
   "@exercisesNoneArchived": {
     "description": "Empty state of the Archived filter"
   },
+  "exercisesMergeInto": "Merge into…",
+  "@exercisesMergeInto": {
+    "description": "Exercise menu item: move this exercise’s history into another one"
+  },
+  "exercisesMergeIntoTitle": "Merge {name} into",
+  "@exercisesMergeIntoTitle": {
+    "description": "Title of the picker for the merge target",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exercisesMergeConfirmTitle": "Merge {source} into {target}?",
+  "@exercisesMergeConfirmTitle": {
+    "description": "Merge confirmation title",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "exercisesMergeMoves": "{count, plural, =0{It has no sets.} =1{Its set moves over, and records are worked out again.} other{Its {count} sets move over, and records are worked out again.}}",
+  "@exercisesMergeMoves": {
+    "description": "Merge confirmation, first sentence",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exercisesMergeTemplates": "{count, plural, =1{1 template is updated.} other{{count} templates are updated.}}",
+  "@exercisesMergeTemplates": {
+    "description": "Merge confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exercisesMergeRatings": "{count, plural, =1{1 coach rating moves too.} other{{count} coach ratings move too.}}",
+  "@exercisesMergeRatings": {
+    "description": "Merge confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exercisesMergeEnd": "{name} is then deleted. This can’t be undone, except by restoring a backup.",
+  "@exercisesMergeEnd": {
+    "description": "Merge confirmation, last sentence",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exercisesMerge": "Merge",
+  "@exercisesMerge": {
+    "description": "Merge confirmation button"
+  },
+  "exercisesMerged": "{source} merged into {target}",
+  "@exercisesMerged": {
+    "description": "Snackbar after a merge",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "exercisesMergeFailed": "Merge failed, nothing was changed: {error}",
+  "@exercisesMergeFailed": {
+    "description": "Snackbar when a merge fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "categoriesTitle": "Exercise Categories",
   "@categoriesTitle": {
     "description": "Screen title."

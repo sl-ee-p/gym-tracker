@@ -7,6 +7,9 @@ import 'exercise_details_screen.dart';
 import 'muscle_map_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
+import '../models/exercise.dart';
+import '../widgets/exercise_picker_sheet.dart';
+import 'settings/restore_flow.dart';
 
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
@@ -260,6 +263,11 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                               onSelected: () => _editExercise(exercise.id!),
                             ),
                             AppMenuItem(
+                              label: AppLocalizations.of(context).exercisesMergeInto,
+                              icon: Icons.merge_type,
+                              onSelected: () => _mergeExercise(exercise),
+                            ),
+                            AppMenuItem(
                               label: AppLocalizations.of(context).commonDelete,
                               icon: Icons.delete,
                               isDestructive: true,
@@ -377,6 +385,57 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         onPressed: () => exerciseProvider.unarchive(exerciseId),
       ),
     ));
+  }
+
+  /// Moves [source]'s whole history into another exercise, then deletes it
+  /// (plan 2, S4): for duplicates like "Lat Pulley" and "Lat Pulldown".
+  Future<void> _mergeExercise(Exercise source) async {
+    final l10n = AppLocalizations.of(context);
+    final exerciseProvider = context.read<ExerciseProvider>();
+    final target = await showExercisePickerSheet(
+      context,
+      title: l10n.exercisesMergeIntoTitle(source.name),
+      excludeExerciseIds: {source.id!},
+    );
+    if (target == null || !mounted) return;
+    final counts = await exerciseProvider.mergeCounts(source.id!);
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.exercisesMergeConfirmTitle(source.name, target.name)),
+        content: Text([
+          l10n.exercisesMergeMoves(counts.sets),
+          if (counts.templates > 0) l10n.exercisesMergeTemplates(counts.templates),
+          if (counts.ratings > 0) l10n.exercisesMergeRatings(counts.ratings),
+          l10n.exercisesMergeEnd(source.name),
+        ].join(' ')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.exercisesMerge),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await exerciseProvider.merge(source.id!, target.id!);
+      if (!mounted) return;
+      await reloadProviders(context);
+      messenger.showSnackBar(SnackBar(
+        content: Text(l10n.exercisesMerged(source.name, target.name)),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(l10n.exercisesMergeFailed('$e')),
+      ));
+    }
   }
 
   void _addExercise() async {

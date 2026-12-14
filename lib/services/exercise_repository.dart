@@ -1,6 +1,23 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
+import '../models/workout_template.dart';
 import 'database_helper.dart';
+import 'workout_repository.dart';
+
+/// What [ExerciseRepository.mergeExercises] would move, or moved.
+class MergeCounts {
+  const MergeCounts({
+    required this.sets,
+    required this.templates,
+    required this.ratings,
+  });
+
+  final int sets;
+  final int templates;
+  final int ratings;
+}
 
 class ExerciseRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
@@ -152,6 +169,129 @@ class ExerciseRepository {
     }
     await deleteExercise(exerciseId);
     return false;
+  }
+
+  /// What merging [sourceId] would move, for the confirmation.
+  Future<MergeCounts> mergeCounts(int sourceId) async {
+    final templates = await _dbHelper.query('workout_templates');
+    final ratings = await _dbHelper.rawQuery(
+      'SELECT COUNT(*) AS count FROM coach_feedback WHERE exerciseId = ?',
+      [sourceId],
+    );
+    return MergeCounts(
+      sets: await countSets(sourceId),
+      templates: templates
+          .where((t) =>
+              WorkoutTemplate.fromMap(t).exerciseIds.contains(sourceId))
+          .length,
+      ratings: (ratings.first['count'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Runs inside the merge transaction just before the source is deleted,
+  /// so a test can make it fail after everything else moved.
+  @visibleForTesting
+  static Future<void> Function()? mergeFaultForTesting;
+
+  /// Moves everything logged against [sourceId] to [targetId], then deletes
+  /// [sourceId] (plan 2, S4): its sets, superset groups, coach ratings and
+  /// template entries. One transaction, so a failure changes nothing.
+  ///
+  /// Where a workout has both, the target's sets are renumbered by time and
+  /// the target's own group and rating win; a template that has both keeps
+  /// the target's entry. Personal-record flags are then recomputed for the
+  /// target with the live rule, since two histories now make one.
+  Future<MergeCounts> mergeExercises(int sourceId, int targetId) async {
+    if (sourceId == targetId) {
+      throw ArgumentError('An exercise cannot be merged into itself.');
+    }
+    final counts = await _dbHelper.transaction((txn) async {
+      final exists = await txn.query('exercises',
+          columns: ['id'], where: 'id IN (?, ?)', whereArgs: [sourceId, targetId]);
+      if (exists.length != 2) {
+        throw StateError('Both exercises must exist to merge them.');
+      }
+
+      final workouts = [
+        for (final row in await txn.rawQuery(
+          'SELECT DISTINCT workoutSessionId FROM exercise_sets WHERE exerciseId = ?',
+          [sourceId],
+        ))
+          row['workoutSessionId'] as int,
+      ];
+      final sets = await txn.rawUpdate(
+        'UPDATE exercise_sets SET exerciseId = ? WHERE exerciseId = ?',
+        [targetId, sourceId],
+      );
+      for (final workoutId in workouts) {
+        final rows = await txn.query(
+          'exercise_sets',
+          columns: ['id'],
+          where: 'workoutSessionId = ? AND exerciseId = ?',
+          whereArgs: [workoutId, targetId],
+          orderBy: 'timestamp ASC, id ASC',
+        );
+        for (var i = 0; i < rows.length; i++) {
+          await txn.update('exercise_sets', {'setNumber': i + 1},
+              where: 'id = ?', whereArgs: [rows[i]['id']]);
+        }
+      }
+
+      // Both tables are unique per (workout, exercise): the target's row
+      // wins where the workout has both. A superset's groupId is its anchor
+      // exercise's id, so where the source's row moves, a group anchored on
+      // the source is relabelled too; where the target already had a row,
+      // the old label just stays a label.
+      var ratings = 0;
+      for (final table in const ['workout_exercise_groups', 'coach_feedback']) {
+        const both = 'workoutSessionId IN '
+            '(SELECT workoutSessionId FROM {t} WHERE exerciseId = ?)';
+        final inBoth = both.replaceAll('{t}', table);
+        await txn.rawDelete(
+          'DELETE FROM $table WHERE exerciseId = ? AND $inBoth',
+          [sourceId, targetId],
+        );
+        if (table == 'workout_exercise_groups') {
+          await txn.rawUpdate(
+            'UPDATE $table SET groupId = ? WHERE groupId = ? AND NOT $inBoth',
+            [targetId, sourceId, targetId],
+          );
+        }
+        final moved = await txn.rawUpdate(
+          'UPDATE $table SET exerciseId = ? WHERE exerciseId = ?',
+          [targetId, sourceId],
+        );
+        if (table == 'coach_feedback') ratings = moved;
+      }
+
+      var templates = 0;
+      for (final row in await txn.query('workout_templates')) {
+        final template = WorkoutTemplate.fromMap(row);
+        final index = template.exerciseIds.indexOf(sourceId);
+        if (index < 0) continue;
+        templates++;
+        if (template.exerciseIds.contains(targetId)) {
+          template.exerciseIds = [...template.exerciseIds]..removeAt(index);
+          template.exerciseGroupIds = [...template.exerciseGroupIds]
+            ..removeAt(index);
+          template.setCounts = [...template.setCounts]..removeAt(index);
+        } else {
+          template.exerciseIds = [...template.exerciseIds]..[index] = targetId;
+          template.exerciseGroupIds = [
+            for (final anchor in template.exerciseGroupIds)
+              anchor == sourceId ? targetId : anchor,
+          ];
+        }
+        await txn.update('workout_templates', template.toMap(),
+            where: 'id = ?', whereArgs: [template.id]);
+      }
+
+      await mergeFaultForTesting?.call();
+      await txn.delete('exercises', where: 'id = ?', whereArgs: [sourceId]);
+      return MergeCounts(sets: sets, templates: templates, ratings: ratings);
+    });
+    await WorkoutRepository().recalculatePersonalRecords(targetId);
+    return counts;
   }
 
   /// Gives every set whose exercise row is missing an archived exercise

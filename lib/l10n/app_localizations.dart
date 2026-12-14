@@ -2873,6 +2873,66 @@ abstract class AppLocalizations {
   /// **'No archived exercises. Deleting an exercise that has sets archives it.'**
   String get exercisesNoneArchived;
 
+  /// Exercise menu item: move this exercise’s history into another one
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into…'**
+  String get exercisesMergeInto;
+
+  /// Title of the picker for the merge target
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {name} into'**
+  String exercisesMergeIntoTitle(String name);
+
+  /// Merge confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {source} into {target}?'**
+  String exercisesMergeConfirmTitle(String source, String target);
+
+  /// Merge confirmation, first sentence
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{It has no sets.} =1{Its set moves over, and records are worked out again.} other{Its {count} sets move over, and records are worked out again.}}'**
+  String exercisesMergeMoves(int count);
+
+  /// Merge confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 template is updated.} other{{count} templates are updated.}}'**
+  String exercisesMergeTemplates(int count);
+
+  /// Merge confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 coach rating moves too.} other{{count} coach ratings move too.}}'**
+  String exercisesMergeRatings(int count);
+
+  /// Merge confirmation, last sentence
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is then deleted. This can’t be undone, except by restoring a backup.'**
+  String exercisesMergeEnd(String name);
+
+  /// Merge confirmation button
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get exercisesMerge;
+
+  /// Snackbar after a merge
+  ///
+  /// In en, this message translates to:
+  /// **'{source} merged into {target}'**
+  String exercisesMerged(String source, String target);
+
+  /// Snackbar when a merge fails
+  ///
+  /// In en, this message translates to:
+  /// **'Merge failed, nothing was changed: {error}'**
+  String exercisesMergeFailed(String error);
+
   /// Screen title.
   ///
   /// In en, this message translates to:

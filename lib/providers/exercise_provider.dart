@@ -266,6 +266,21 @@ class ExerciseProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What merging [sourceId] would move, for the confirmation.
+  Future<MergeCounts> mergeCounts(int sourceId) =>
+      _repository.mergeCounts(sourceId);
+
+  /// Moves [sourceId]'s history into [targetId] and deletes it (plan 2,
+  /// S4). Workouts, templates and records change too, so the caller
+  /// reloads every provider afterwards.
+  Future<MergeCounts> merge(int sourceId, int targetId) async {
+    final counts = await _repository.mergeExercises(sourceId, targetId);
+    _exercises.removeWhere((exercise) => exercise.id == sourceId);
+    _applyFilters();
+    notifyListeners();
+    return counts;
+  }
+
   void _replace(int id, Exercise Function(Exercise) change) {
     final index = _exercises.indexWhere((ex) => ex.id == id);
     if (index != -1) _exercises[index] = change(_exercises[index]);

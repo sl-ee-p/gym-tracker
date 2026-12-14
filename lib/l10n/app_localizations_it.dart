@@ -1935,6 +1935,72 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessun esercizio archiviato. Eliminare un esercizio con delle serie lo archivia.';
 
   @override
+  String get exercisesMergeInto => 'Unisci a…';
+
+  @override
+  String exercisesMergeIntoTitle(String name) {
+    return 'Unisci $name a';
+  }
+
+  @override
+  String exercisesMergeConfirmTitle(String source, String target) {
+    return 'Unire $source a $target?';
+  }
+
+  @override
+  String exercisesMergeMoves(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Le sue $count serie passano all’altro esercizio e i record vengono ricalcolati.',
+      one: 'La sua serie passa all’altro esercizio e i record vengono ricalcolati.',
+      zero: 'Non ha serie.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesMergeTemplates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vengono aggiornati $count modelli.',
+      one: 'Viene aggiornato 1 modello.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesMergeRatings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Si spostano anche $count valutazioni del coach.',
+      one: 'Si sposta anche 1 valutazione del coach.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exercisesMergeEnd(String name) {
+    return '$name viene poi eliminato. Non si può annullare, se non ripristinando un backup.';
+  }
+
+  @override
+  String get exercisesMerge => 'Unisci';
+
+  @override
+  String exercisesMerged(String source, String target) {
+    return '$source unito a $target';
+  }
+
+  @override
+  String exercisesMergeFailed(String error) {
+    return 'Unione non riuscita, non è cambiato nulla: $error';
+  }
+
+  @override
   String get categoriesTitle => 'Categorie di esercizi';
 
   @override

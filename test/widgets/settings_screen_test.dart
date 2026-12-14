@@ -174,9 +174,9 @@ void main() {
     await tester.tap(find.text(it.commonClear));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, it.settingsClearAll));
-    // The clear and the reload are real database I/O, resumed from this
-    // test's fake-async zone: let real time pass and pump in turns.
-    for (var i = 0; i < 100 && workouts.workoutHistory.isNotEmpty; i++) {
+    // The snapshot, the clear and the reload are real database I/O, resumed
+    // from this test's fake-async zone: let real time pass and pump in turns.
+    for (var i = 0; i < 500 && workouts.workoutHistory.isNotEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
