@@ -1,3 +1,26 @@
+# Handoff: PlateLog, plan 3 (history management) on feature/history (2026-12-14)
+
+## Current state
+- `main` = 1.7.2+34. Two branches wait for a device pass, then a merge (both fast-forwards, in this order):
+  1. `feature/data-safety`: plan 2 (1.8.0+35, schema v16). See its section below.
+  2. `feature/history`: plan 3 (1.9.0+36), branched from `feature/data-safety`, so merging it brings both. Pushed, **not merged**.
+- **Plan 3:** progress log and choices in `docs/plans/03-history-management.md`.
+  - **H1:** Workout Details ⋮: Rename, Change date and time (records recomputed), Notes, Delete with counts and Undo.
+  - **H2:** derived names for unnamed workouts (template → category → muscle groups), shown in History, Home, Details, the PDF and the weekly review.
+  - **H3:** History → Log a past workout (backfill mode: no timer or check-in, the coach plans as of that date, Finish asks the duration).
+  - **H4:** search and filters in History, SQL with paging, grouped by month.
+- **Checks:** analyze 0 issues; full suite green (806). Real-data coach backtests byte-identical.
+- **Not verified:**
+  - **No device pass for plan 2 or plan 3.** The phone (192.168.0.4, ports 33115/35037) shows "offline" in adb: it needs a new pairing code.
+  - Plan 3 checks to run: delete + Undo on the N2 leftover test workout; a date change that moves a record; a backfilled workout from last week and its coach row; search by exercise and by an Italian muscle name; derived names in History, in EN and IT. Plan 2's list is in its section below.
+  - No debug APK was built.
+- **Seen, not changed:**
+  - The date filter in History reuses the Progress ranges (30 / 90 days, 6 months, a year, all), with no custom range.
+  - LIKE search is case-insensitive for ASCII only: "Ö" won't find "ö".
+- **Next:** pair the phone, do both device passes, merge. Then plan 1 (phone polish), plan 5 (bodyweight lifts, schema v17) or plan 6 (Pro and release).
+
+---
+
 # Handoff: PlateLog, plan 2 (data safety) on feature/data-safety (2026-12-14)
 
 ## Current state

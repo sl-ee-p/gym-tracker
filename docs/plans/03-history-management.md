@@ -2,7 +2,9 @@
 
 **Goal:** you can fix a past workout (delete it, rename it, change its date or notes), log one you forgot, and find things in history.
 
-**Version:** 1.8.0. **Schema:** none (`workout_sessions` already has `date`, `name`, `notes`, `duration`, `isCompleted`).
+**Version:** 1.9.0 (+36; plan 2 took 1.8.0). **Schema:** none (`workout_sessions` already has `date`, `name`, `notes`, `duration`, `isCompleted`).
+
+**Status (2026-12-14):** H1–H4 built on `feature/history` (branched from `feature/data-safety`, so it carries plan 2 too). H5 docs done; the device pass is still to do.
 
 ## What happens today (checked 2026-12-13)
 - **Workout History** (`workout_history_screen.dart`) lists workouts with Repeat and a refresh button. There is no search, no filter and no delete.
@@ -52,7 +54,32 @@
 - **Tests:** the repository query, and a widget test of a filter in IT.
 
 ## H5: wrap-up (low)
-- docs, 1.8.0+N, HANDOFF, then a device pass in EN + IT: delete + undo, a date change that moves a record, a backfilled workout from last week and its coach row, a search by exercise, and the derived names in History.
+- docs, 1.9.0+36, HANDOFF, then a device pass in EN + IT: delete + undo, a date change that moves a record, a backfilled workout from last week and its coach row, a search by exercise, and the derived names in History.
+
+## Progress log (2026-12-14, `feature/history`)
+- **H1 (done):** Workout Details has a ⋮ menu: Rename (an empty name clears it, and the field's hint is the derived name), Change date and time (date picker, then time picker; the future is refused), Notes, Delete.
+  - `WorkoutRepository.captureWorkout` / `deleteWorkoutKeepingRows` / `restoreWorkoutRows`: the rows of all five tables, put back with their ids in one transaction. The test checks every table is identical after delete + Undo.
+  - `moveWorkout` shifts the sets' timestamps, the check-in's and the ratings' dates by the same offset and recomputes records.
+  - After a delete or a move every provider reloads (which re-renders the home widget). The Undo snackbar lasts 8 s.
+  - The one-field dialog went into `lib/dialogs/text_input_dialog.dart`: a controller disposed when the dialog's future completed crashed the closing animation.
+- **H2 (done):** `lib/utils/workout_naming.dart` (pure) returns a `WorkoutTitle` kind; `lib/l10n/workout_title.dart` localises it and builds the namer from the providers.
+  - The N3 rule is now `TodayPlanner.sessionMatchesTemplate`; of several matching templates the one sharing the most exercises wins.
+  - "The category most of its sets belong to" is read as **strictly more working sets than any other category**; a tie falls through to the muscle groups (top two by working sets, ties by first seen).
+  - Used in History, Home's recent list, Workout Details, the PDF and the weekly review ("Repeat Push (Dec 3)"; the date alone when there's nothing to go by).
+  - **Replay on the owner's 10 Dec backup** (`tool/workout_names.dart` → `~/scratch/plan3/names.md`): of 86 workouts, 1 stored ("My Workout"), 24 template (Pull Revised), 59 category (42 Push, 16 Legs, 1 Arms), 2 muscles, 0 untitled.
+- **H4 (done):** a search field and filters (exercise, with records, category, dates) in History, results by month with a count each.
+  - `WorkoutRepository.searchWorkouts` / `countWorkoutsByMonth`, 50 at a time as the list scrolls.
+  - The text matches the stored name, notes, exercise names, category names and muscle groups (which also covers the derived names), and a template's name: the workouts started from it plus unnamed ones covering it by the N3 rule.
+  - An Italian query also matches the stored English names of default categories and muscle groups (`storedNamesMatching` in `data_labels.dart`: "petto" finds "Chest"). LIKE is case-insensitive for ASCII only.
+  - The list reloads when a finished workout changes (a signature of id, name, date and notes), not on every set of a running one.
+  - The "With records" chip sits second: at the end of the row it was off screen on a 360 dp phone.
+- **H3 (done):** History → Log a past workout (date, then time, default 18:00; refused while a workout runs or in the future). `WorkoutProvider.startBackfill`; `isBackfill` is remembered across restarts in SharedPreferences (`backfill_workout_id`), since there is no column for it.
+  - Sets are stamped 1 min after the start, then 2 min after the latest set. Records are recomputed for the exercise after every backfilled set (a set may land before later history), so a later set can lose its flag.
+  - No clock (the header says "Logging 5 Dec 2026, 18:00"), no Rest timer button, rest chips, rest offers or check-in.
+  - The coach row plans from history before the date only: `CoachService.analyse(asOf:)` cuts the progress rows, the ratings and the prior. `CoachProvider` keeps past analyses under their own key and gets the backfill workout id and date from the ProxyProvider in `main.dart`, so the Coach tab and a live workout are unaffected. `nextSet` uses the same cut-off history (open question 3).
+  - Finish asks how long it took (default 60 min). The automatic backup runs as usual.
+- **Checks:** analyze 0 issues; full suite green (806). The five real-data backtest reports are byte-identical (`~/scratch/plan7/guard.sh`).
+- **Device pass: not done.** The phone at 192.168.0.4 still needs a new adb pairing code. To do: delete + Undo on the N2 leftover test workout (a real use), a date change that moves a record, a backfilled workout from last week and its coach row, a search by exercise and by an Italian muscle name, the derived names in History, EN + IT.
 
 ## Open questions (defaults applied)
 1. Should Undo for a deleted workout last longer than the snackbar (a "Recently deleted" list)? Default: snackbar only. Plan 2's snapshots and dated backups cover the rest.

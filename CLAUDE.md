@@ -66,6 +66,12 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 - Exercises with sets are archived (`exercises.archivedAt`, schema v16), never deleted: `ExerciseProvider.exercises` holds every exercise so names resolve; anything the lifter picks from uses `activeExercises`. A restore repairs sets whose exercise row is missing (`ExerciseRepository.repairOrphanedSets`).
 - Tests: `DbSnapshots` writes to a temp folder (set in `test/flutter_test_config.dart`); dated backups take a `BackupFileStore` (`test/helpers/folder_backup_store.dart`).
 
+### History (plan 3, `docs/plans/03-history-management.md`)
+
+- Unnamed workouts **show** a derived name, never stored: `lib/utils/workout_naming.dart` (pure rules, reusing `TodayPlanner.sessionMatchesTemplate`) and `lib/l10n/workout_title.dart` (`workoutDisplayName`, `workoutNamerOf`). Use it wherever a workout's name is shown.
+- History searches in SQL (`WorkoutRepository.searchWorkouts`, paged); it doesn't read `WorkoutProvider.workoutHistory`.
+- A workout logged after the fact is the active workout with `WorkoutProvider.isBackfill` (the id is in SharedPreferences, `backfill_workout_id`). Its sets are stamped from `backfillStart`, never `DateTime.now()`, and the coach plans for it with `asOf` (history before its date). Anything new on the workout screen that times, notifies or reads "now" must check `isBackfill`.
+
 ## Existing documentation
 
 - `docs/plans/` holds the improvement plans written after 1.6.2: `README.md` is the index, the recommended order and the rules every plan follows (schema numbering, the coach guard, where personal data lives). Each plan has its milestones, a progress log and open questions.
