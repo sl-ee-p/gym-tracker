@@ -4265,6 +4265,54 @@ abstract class AppLocalizations {
   /// **'Complete your first workout to see it here'**
   String get historyNoneBody;
 
+  /// History search field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Search workouts, exercises, notes'**
+  String get historySearchHint;
+
+  /// Tooltip of the search clear button
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get historyClearSearch;
+
+  /// History filter chip: only workouts with this exercise
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise'**
+  String get historyFilterExercise;
+
+  /// History filter chip
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get historyFilterCategory;
+
+  /// Tooltip of the History date range filter
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get historyFilterDates;
+
+  /// History filter chip: only workouts with a new best
+  ///
+  /// In en, this message translates to:
+  /// **'With records'**
+  String get historyFilterRecords;
+
+  /// History month header, e.g. "December 2026 · 9 workouts"
+  ///
+  /// In en, this message translates to:
+  /// **'{month} · {count, plural, =1{1 workout} other{{count} workouts}}'**
+  String historyMonthHeader(String month, int count);
+
+  /// History, nothing matches the search or filters
+  ///
+  /// In en, this message translates to:
+  /// **'No workouts match'**
+  String get historyNoMatches;
+
   /// Workout volume.
   ///
   /// In en, this message translates to:

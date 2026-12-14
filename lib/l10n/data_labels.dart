@@ -54,3 +54,26 @@ String categoryLabel(AppLocalizations l, String stored) =>
       'uncategorised' => l.categoryNone,
       _ => stored,
     };
+
+/// The stored names [muscleGroupLabel] and [categoryLabel] translate.
+const _knownMuscleGroups = [
+  'Abs', 'Back', 'Biceps', 'Calves', 'Chest', 'Core', 'Forearms', 'Full Body',
+  'Glutes', 'Hamstrings', 'Obliques', 'Quadriceps', 'Shoulders', 'Triceps',
+  'Front Delts', 'Side Delts', 'Rear Delts', 'Lats', 'Lower Back', 'Traps',
+  'Adductors', 'Neck',
+];
+const _knownCategories = ['Push', 'Pull', 'Legs', 'Arms', 'Core', 'Full Body'];
+
+/// The stored English names of default muscle groups and categories whose
+/// label in the app's language contains [query], for search (plan 3, H4):
+/// "petto" in Italian also finds what is stored as "Chest".
+List<String> storedNamesMatching(AppLocalizations l, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return const [];
+  return {
+    for (final m in _knownMuscleGroups)
+      if (muscleGroupLabel(l, m).toLowerCase().contains(q)) m,
+    for (final c in _knownCategories)
+      if (categoryLabel(l, c).toLowerCase().contains(q)) c,
+  }.where((stored) => !stored.toLowerCase().contains(q)).toList();
+}

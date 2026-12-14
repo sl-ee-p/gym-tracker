@@ -39,6 +39,9 @@ class L10nFormat {
       DateFormat("MMM ''yy", _locale).format(d);
 
   /// "Mar 12" / "12 mar".
+  /// "December 2026", for History's month headers.
+  static String monthYear(DateTime d) => DateFormat.yMMMM(_locale).format(d);
+
   static String monthDay(DateTime d) => DateFormat.MMMd(_locale).format(d);
 
   /// "18:04".

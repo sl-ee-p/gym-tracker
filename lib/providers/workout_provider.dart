@@ -729,6 +729,20 @@ class WorkoutProvider extends ChangeNotifier {
     _currentWorkoutExercises.insertAll(safeInsertAt, members);
   }
 
+  /// A page of finished workouts matching [query] (History's search).
+  Future<List<WorkoutSession>> searchHistory(
+    HistoryQuery query, {
+    int limit = 50,
+    int offset = 0,
+  }) =>
+      _repository.searchWorkouts(query, limit: limit, offset: offset);
+
+  Future<Map<String, int>> historyMonthCounts(HistoryQuery query) =>
+      _repository.countWorkoutsByMonth(query);
+
+  Future<List<ExerciseSet>> setsForWorkouts(List<int> workoutIds) =>
+      _repository.getSetsByWorkouts(workoutIds);
+
   /// The sets of a workout in the loaded history (empty if not loaded).
   List<ExerciseSet> cachedSetsFor(int workoutId) =>
       _workoutSets[workoutId] ?? const [];

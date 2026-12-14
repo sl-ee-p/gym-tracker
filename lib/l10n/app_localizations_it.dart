@@ -2855,6 +2855,38 @@ class AppLocalizationsIt extends AppLocalizations {
   String get historyNoneBody => 'Completa il primo allenamento per vederlo qui';
 
   @override
+  String get historySearchHint => 'Cerca allenamenti, esercizi, note';
+
+  @override
+  String get historyClearSearch => 'Cancella ricerca';
+
+  @override
+  String get historyFilterExercise => 'Esercizio';
+
+  @override
+  String get historyFilterCategory => 'Categoria';
+
+  @override
+  String get historyFilterDates => 'Date';
+
+  @override
+  String get historyFilterRecords => 'Con record';
+
+  @override
+  String historyMonthHeader(String month, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti',
+      one: '1 allenamento',
+    );
+    return '$month · $_temp0';
+  }
+
+  @override
+  String get historyNoMatches => 'Nessun allenamento corrisponde';
+
+  @override
   String historyVolumeTotal(String weight) {
     return '$weight in totale';
   }

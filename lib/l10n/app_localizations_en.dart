@@ -2835,6 +2835,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyNoneBody => 'Complete your first workout to see it here';
 
   @override
+  String get historySearchHint => 'Search workouts, exercises, notes';
+
+  @override
+  String get historyClearSearch => 'Clear search';
+
+  @override
+  String get historyFilterExercise => 'Exercise';
+
+  @override
+  String get historyFilterCategory => 'Category';
+
+  @override
+  String get historyFilterDates => 'Dates';
+
+  @override
+  String get historyFilterRecords => 'With records';
+
+  @override
+  String historyMonthHeader(String month, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count workouts',
+      one: '1 workout',
+    );
+    return '$month · $_temp0';
+  }
+
+  @override
+  String get historyNoMatches => 'No workouts match';
+
+  @override
   String historyVolumeTotal(String weight) {
     return '$weight total';
   }

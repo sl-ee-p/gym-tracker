@@ -5,8 +5,41 @@ import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/exercise.dart';
 import '../models/workout_exercise_group.dart';
+import '../models/workout_template.dart';
 import '../utils/personal_records.dart';
 import 'database_helper.dart';
+
+/// What History is filtered by (plan 3, H4). Every field narrows.
+class HistoryQuery {
+  const HistoryQuery({
+    this.text = '',
+    this.extraTerms = const [],
+    this.exerciseId,
+    this.categoryId,
+    this.from,
+    this.recordsOnly = false,
+  });
+
+  final String text;
+
+  /// More spellings of [text] to match: the stored English names of default
+  /// categories and muscle groups whose translation matches it ("Petto" →
+  /// "Chest").
+  final List<String> extraTerms;
+  final int? exerciseId;
+  final int? categoryId;
+
+  /// Workouts on or after this moment.
+  final DateTime? from;
+  final bool recordsOnly;
+
+  bool get isEmpty =>
+      text.trim().isEmpty &&
+      exerciseId == null &&
+      categoryId == null &&
+      from == null &&
+      !recordsOnly;
+}
 
 /// A workout's rows in every table that holds them, as stored.
 class WorkoutRows {
@@ -36,6 +69,108 @@ class WorkoutRepository {
     );
     return maps.map((map) => WorkoutSession.fromMap(map)).toList();
   }
+
+  /// Completed workouts matching [query], newest first, [limit] at a time
+  /// (plan 3, H4). In SQL, so History doesn't load everything.
+  Future<List<WorkoutSession>> searchWorkouts(
+    HistoryQuery query, {
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final (where, args) = await _historyWhere(query);
+    final maps = await _dbHelper.rawQuery(
+      'SELECT ws.* FROM workout_sessions ws WHERE $where '
+      'ORDER BY ws.date DESC, ws.id DESC LIMIT ? OFFSET ?',
+      [...args, limit, offset],
+    );
+    return maps.map(WorkoutSession.fromMap).toList();
+  }
+
+  /// How many workouts match [query] in each month (`2026-12` → 9).
+  Future<Map<String, int>> countWorkoutsByMonth(HistoryQuery query) async {
+    final (where, args) = await _historyWhere(query);
+    final rows = await _dbHelper.rawQuery(
+      'SELECT substr(ws.date, 1, 7) AS month, COUNT(*) AS n '
+      'FROM workout_sessions ws WHERE $where GROUP BY month',
+      args,
+    );
+    return {
+      for (final row in rows) row['month'] as String: (row['n'] as num).toInt(),
+    };
+  }
+
+  /// The WHERE clause for [query] over `workout_sessions ws`.
+  ///
+  /// The text matches the stored name, the notes, and through the sets the
+  /// names, categories and muscle groups of the exercises; that also covers
+  /// the derived names (lib/utils/workout_naming.dart), which come from
+  /// those. A template whose name matches finds the workouts started from
+  /// it, and unnamed ones that cover it by the N3 rule.
+  Future<(String, List<Object?>)> _historyWhere(HistoryQuery query) async {
+    final clauses = <String>['ws.isCompleted = 1'];
+    final args = <Object?>[];
+    const inSets = 'EXISTS (SELECT 1 FROM exercise_sets es '
+        'WHERE es.workoutSessionId = ws.id AND ';
+    if (query.from case final from?) {
+      clauses.add('ws.date >= ?');
+      args.add(from.toIso8601String());
+    }
+    if (query.exerciseId case final id?) {
+      clauses.add('${inSets}es.exerciseId = ?)');
+      args.add(id);
+    }
+    if (query.categoryId case final id?) {
+      clauses.add('${inSets}es.exerciseId IN '
+          '(SELECT id FROM exercises WHERE categoryId = ?))');
+      args.add(id);
+    }
+    if (query.recordsOnly) {
+      clauses.add('${inSets}es.isPersonalRecord = 1)');
+    }
+    final terms = {
+      query.text.trim(),
+      ...query.extraTerms,
+    }.where((t) => t.isNotEmpty).map(_likePattern).toList();
+    if (terms.isNotEmpty) {
+      final any = <String>[];
+      for (final term in terms) {
+        any.add("ws.name LIKE ? ESCAPE '\\'");
+        any.add("ws.notes LIKE ? ESCAPE '\\'");
+        any.add('EXISTS (SELECT 1 FROM exercise_sets es '
+            'JOIN exercises e ON e.id = es.exerciseId '
+            'LEFT JOIN exercise_categories c ON c.id = e.categoryId '
+            "WHERE es.workoutSessionId = ws.id AND (e.name LIKE ? ESCAPE '\\' "
+            "OR c.name LIKE ? ESCAPE '\\' OR e.muscleGroups LIKE ? ESCAPE '\\'))");
+        args.addAll([term, term, term, term, term]);
+      }
+      final text = query.text.trim();
+      if (text.isNotEmpty) {
+        final templates = await _dbHelper.rawQuery(
+          "SELECT * FROM workout_templates WHERE name LIKE ? ESCAPE '\\'",
+          [_likePattern(text)],
+        );
+        for (final t in templates.map(WorkoutTemplate.fromMap)) {
+          any.add('ws.templateId = ?');
+          args.add(t.id);
+          final ids = t.exerciseIds.toSet().toList();
+          if (ids.length < TodayPlanner.minSharedExercises) continue;
+          final needed = [TodayPlanner.minSharedExercises, (ids.length + 1) ~/ 2]
+              .reduce((a, b) => a > b ? a : b);
+          any.add("((ws.name IS NULL OR trim(ws.name) = '') AND "
+              '(SELECT COUNT(DISTINCT es.exerciseId) FROM exercise_sets es '
+              'WHERE es.workoutSessionId = ws.id AND es.isWarmup = 0 AND '
+              'es.exerciseId IN (${List.filled(ids.length, '?').join(',')})) >= ?)');
+          args.addAll([...ids, needed]);
+        }
+      }
+      clauses.add('(${any.join(' OR ')})');
+    }
+    return (clauses.join(' AND '), args);
+  }
+
+  /// `%text%` for LIKE, with `%`, `_` and the escape itself escaped.
+  static String _likePattern(String text) =>
+      '%${text.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%';
 
   Future<List<WorkoutSession>> getWorkoutsByDateRange(DateTime start, DateTime end) async {
     final maps = await _dbHelper.query(

@@ -1,6 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/data_labels.dart';
+import '../l10n/enum_labels.dart';
+import '../models/exercise.dart';
+import '../models/exercise_set.dart';
+import '../models/progress_date_range.dart';
 import '../models/workout_session.dart';
+import '../providers/exercise_provider.dart';
+import '../services/workout_repository.dart';
+import '../utils/workout_naming.dart';
+import '../widgets/exercise_picker_sheet.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../utils/weight_format.dart';
@@ -24,102 +35,408 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   /// are always kg; formatWeight converts before formatting.
   String get weightUnit => context.watch<UserProvider>().weightUnit;
 
+  static const _pageSize = 50;
+
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+  Timer? _debounce;
+
+  // Filters (plan 3, H4).
+  Exercise? _exercise;
+  int? _categoryId;
+  ProgressDateRange _range = ProgressDateRange.all;
+  bool _recordsOnly = false;
+
+  // Results: a page at a time, newest first.
+  final List<WorkoutSession> _workouts = [];
+  final Map<int, List<ExerciseSet>> _sets = {};
+  Map<String, int> _monthCounts = {};
+  bool _loading = true;
+  bool _hasMore = false;
+  int _generation = 0;
+
+  WorkoutProvider? _provider;
+  int? _historySignature;
+
   @override
   void initState() {
     super.initState();
-    // Load workout history when screen loads
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<WorkoutProvider>().loadWorkoutHistory();
+      if (!mounted) return;
+      _provider = context.read<WorkoutProvider>()..addListener(_onHistoryChanged);
+      _historySignature = _signature(_provider!);
+      _reload();
     });
   }
 
   @override
+  void dispose() {
+    _provider?.removeListener(_onHistoryChanged);
+    _debounce?.cancel();
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// Changes when a workout is finished, deleted, renamed or moved: the
+  /// provider also notifies on every set of a running workout, which must
+  /// not reload the list.
+  static int _signature(WorkoutProvider provider) => Object.hashAll([
+        for (final w in provider.workoutHistory)
+          if (w.isCompleted) Object.hash(w.id, w.name, w.date, w.notes),
+      ]);
+
+  void _onHistoryChanged() {
+    final signature = _signature(_provider!);
+    if (signature == _historySignature) return;
+    _historySignature = signature;
+    _reload();
+  }
+
+  void _onScroll() {
+    if (_hasMore &&
+        !_loading &&
+        _scrollController.position.extentAfter < 600) {
+      _loadPage();
+    }
+  }
+
+  HistoryQuery _query() {
+    final text = _searchController.text;
+    return HistoryQuery(
+      text: text,
+      extraTerms: storedNamesMatching(AppLocalizations.of(context), text),
+      exerciseId: _exercise?.id,
+      categoryId: _categoryId,
+      from: _rangeStart(_range, DateTime.now()),
+      recordsOnly: _recordsOnly,
+    );
+  }
+
+  static DateTime? _rangeStart(ProgressDateRange range, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    return switch (range) {
+      ProgressDateRange.last30 => today.subtract(const Duration(days: 30)),
+      ProgressDateRange.last90 => today.subtract(const Duration(days: 90)),
+      ProgressDateRange.last6months => DateTime(now.year, now.month - 6, now.day),
+      ProgressDateRange.lastyear => DateTime(now.year - 1, now.month, now.day),
+      ProgressDateRange.all => null,
+    };
+  }
+
+  Future<void> _reload() async {
+    final generation = ++_generation;
+    setState(() {
+      _loading = true;
+      _workouts.clear();
+      _sets.clear();
+      _hasMore = false;
+    });
+    final provider = context.read<WorkoutProvider>();
+    final counts = await provider.historyMonthCounts(_query());
+    if (!mounted || generation != _generation) return;
+    _monthCounts = counts;
+    await _loadPage(generation: generation);
+  }
+
+  Future<void> _loadPage({int? generation}) async {
+    final current = generation ?? _generation;
+    if (generation == null) setState(() => _loading = true);
+    final provider = context.read<WorkoutProvider>();
+    final page = await provider.searchHistory(
+      _query(),
+      limit: _pageSize,
+      offset: _workouts.length,
+    );
+    final sets = await provider.setsForWorkouts([for (final w in page) w.id!]);
+    if (!mounted || current != _generation) return;
+    setState(() {
+      _workouts.addAll(page);
+      for (final set in sets) {
+        _sets.putIfAbsent(set.workoutSessionId, () => []).add(set);
+      }
+      _hasMore = page.length == _pageSize;
+      _loading = false;
+    });
+  }
+
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _reload);
+    setState(() {});
+  }
+
+  bool get _filtered =>
+      _searchController.text.trim().isNotEmpty ||
+      _exercise != null ||
+      _categoryId != null ||
+      _range != ProgressDateRange.all ||
+      _recordsOnly;
+
+  void _clearFilters() {
+    _searchController.clear();
+    _exercise = null;
+    _categoryId = null;
+    _range = ProgressDateRange.all;
+    _recordsOnly = false;
+    _reload();
+  }
+
+  Future<void> _pickExercise() async {
+    final picked = await showExercisePickerSheet(context);
+    if (picked == null || !mounted) return;
+    _exercise = picked;
+    _reload();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context).historyTitle),
+        title: Text(l10n.historyTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () {
-              context.read<WorkoutProvider>().loadWorkoutHistory();
-            },
+            onPressed: _reload,
           ),
         ],
       ),
-      body: Consumer<WorkoutProvider>(
-        builder: (context, workoutProvider, child) {
-          if (workoutProvider.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          final workouts = workoutProvider.workoutHistory
-              .where((workout) => workout.isCompleted)
-              .toList();
-
-          if (workouts.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.history,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(context).historyNone,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    AppLocalizations.of(context).historyNoneBody,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              decoration: InputDecoration(
+                hintText: l10n.historySearchHint,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: l10n.historyClearSearch,
+                        onPressed: () {
+                          _searchController.clear();
+                          _reload();
+                        },
+                      ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                filled: true,
+                isDense: true,
               ),
+            ),
+          ),
+          _buildFilterRow(l10n),
+          Expanded(child: _buildResults(l10n)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterRow(AppLocalizations l10n) {
+    final categories = context.watch<ExerciseProvider>().categories;
+    final category = categories.where((c) => c.id == _categoryId).firstOrNull;
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        children: [
+          InputChip(
+            avatar: const Icon(Icons.fitness_center, size: 18),
+            label: Text(_exercise?.name ?? l10n.historyFilterExercise),
+            selected: _exercise != null,
+            onPressed: _pickExercise,
+            onDeleted: _exercise == null
+                ? null
+                : () {
+                    _exercise = null;
+                    _reload();
+                  },
+          ),
+          const SizedBox(width: 8),
+          FilterChip(
+            avatar: _recordsOnly ? null : const Icon(Icons.emoji_events_outlined, size: 18),
+            label: Text(l10n.historyFilterRecords),
+            selected: _recordsOnly,
+            onSelected: (value) {
+              _recordsOnly = value;
+              _reload();
+            },
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<int?>(
+            tooltip: l10n.historyFilterCategory,
+            onSelected: (id) {
+              _categoryId = id;
+              _reload();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<int?>(
+                value: null,
+                child: Text(l10n.exercisesFilterAll),
+              ),
+              for (final c in categories)
+                PopupMenuItem<int?>(
+                  value: c.id,
+                  child: Text(categoryLabel(l10n, c.name)),
+                ),
+            ],
+            child: Chip(
+              avatar: const Icon(Icons.category_outlined, size: 18),
+              label: Text(category == null
+                  ? l10n.historyFilterCategory
+                  : categoryLabel(l10n, category.name)),
+              backgroundColor: category == null
+                  ? null
+                  : Theme.of(context).colorScheme.secondaryContainer,
+            ),
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<ProgressDateRange>(
+            tooltip: l10n.historyFilterDates,
+            onSelected: (range) {
+              _range = range;
+              _reload();
+            },
+            itemBuilder: (context) => [
+              for (final range in ProgressDateRange.values)
+                PopupMenuItem(value: range, child: Text(range.localizedLabel(l10n))),
+            ],
+            child: Chip(
+              avatar: Icon(_range.icon, size: 18),
+              label: Text(_range.localizedLabel(l10n)),
+              backgroundColor: _range == ProgressDateRange.all
+                  ? null
+                  : Theme.of(context).colorScheme.secondaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResults(AppLocalizations l10n) {
+    if (_loading && _workouts.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_workouts.isEmpty) {
+      return _filtered ? _buildNoMatches(l10n) : _buildEmpty(l10n);
+    }
+    final namer = workoutNamerOf(context);
+    final rows = <Object>[];
+    String? month;
+    for (final workout in _workouts) {
+      final key = workout.date.toIso8601String().substring(0, 7);
+      if (key != month) {
+        month = key;
+        rows.add(workout.date);
+      }
+      rows.add(workout);
+    }
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        itemCount: rows.length + (_hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == rows.length) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
             );
           }
-
-          return RefreshIndicator(
-            onRefresh: () => workoutProvider.loadWorkoutHistory(),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: workouts.length,
-              itemBuilder: (context, index) {
-                final workout = workouts[index];
-                return _buildWorkoutCard(context, workout, workoutProvider);
-              },
-            ),
-          );
+          final row = rows[index];
+          if (row is DateTime) return _buildMonthHeader(l10n, row);
+          return _buildWorkoutCard(context, row as WorkoutSession, namer);
         },
       ),
     );
   }
 
-  Widget _buildWorkoutCard(BuildContext context, WorkoutSession workout, WorkoutProvider workoutProvider) {
-    final stats = _getWorkoutStats(workout, workoutProvider);
+  Widget _buildMonthHeader(AppLocalizations l10n, DateTime month) {
+    final key = month.toIso8601String().substring(0, 7);
+    final count = _monthCounts[key] ?? 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+      child: Text(
+        l10n.historyMonthHeader(L10nFormat.monthYear(month), count),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+
+  Widget _buildNoMatches(AppLocalizations l10n) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off, size: 64,
+              color: Theme.of(context).colorScheme.outline),
+          const SizedBox(height: 16),
+          Text(l10n.historyNoMatches,
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _clearFilters,
+            child: Text(l10n.exercisesClearFilters),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmpty(AppLocalizations l10n) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.history,
+            size: 64,
+            color: Theme.of(context).colorScheme.outline,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.historyNone,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.historyNoneBody,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.outline,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWorkoutCard(BuildContext context, WorkoutSession workout, WorkoutNamer namer) {
+    final sets = _sets[workout.id] ?? const <ExerciseSet>[];
+    final stats = _getWorkoutStats(sets);
     
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         title: Text(
-          workoutDisplayName(
-            AppLocalizations.of(context),
-            workoutNamerOf(context),
-            workout,
-            workoutProvider.cachedSetsFor(workout.id!),
-          ),
+          workoutDisplayName(AppLocalizations.of(context), namer, workout, sets),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -236,19 +553,13 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     );
   }
 
-  Map<String, dynamic> _getWorkoutStats(WorkoutSession workout, WorkoutProvider workoutProvider) {
-    if (workout.id == null) {
-      return {'exercises': 0, 'sets': 0, 'volume': 0.0};
-    }
-    
-    final totalSets = workoutProvider.getTotalSetsForWorkout(workout.id!);
-    final totalVolume = workoutProvider.getTotalVolumeForWorkout(workout.id!);
-    final totalExercises = workoutProvider.getUniqueExerciseCountForWorkout(workout.id!);
-    
+  Map<String, dynamic> _getWorkoutStats(List<ExerciseSet> sets) {
     return {
-      'exercises': totalExercises,
-      'sets': totalSets,
-      'volume': totalVolume,
+      'exercises': sets.map((set) => set.exerciseId).toSet().length,
+      'sets': sets.length,
+      'volume': sets
+          .where((set) => !set.isWarmup)
+          .fold(0.0, (total, set) => total + (set.volume ?? 0)),
     };
   }
   
@@ -292,4 +603,4 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       return AppLocalizations.of(context).durationMinutes(minutes);
     }
   }
-}
+}

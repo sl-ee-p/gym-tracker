@@ -3882,6 +3882,46 @@
   "@historyNoneBody": {
     "description": "Empty state."
   },
+  "historySearchHint": "Search workouts, exercises, notes",
+  "@historySearchHint": {
+    "description": "History search field hint"
+  },
+  "historyClearSearch": "Clear search",
+  "@historyClearSearch": {
+    "description": "Tooltip of the search clear button"
+  },
+  "historyFilterExercise": "Exercise",
+  "@historyFilterExercise": {
+    "description": "History filter chip: only workouts with this exercise"
+  },
+  "historyFilterCategory": "Category",
+  "@historyFilterCategory": {
+    "description": "History filter chip"
+  },
+  "historyFilterDates": "Dates",
+  "@historyFilterDates": {
+    "description": "Tooltip of the History date range filter"
+  },
+  "historyFilterRecords": "With records",
+  "@historyFilterRecords": {
+    "description": "History filter chip: only workouts with a new best"
+  },
+  "historyMonthHeader": "{month} · {count, plural, =1{1 workout} other{{count} workouts}}",
+  "@historyMonthHeader": {
+    "description": "History month header, e.g. \"December 2026 · 9 workouts\"",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyNoMatches": "No workouts match",
+  "@historyNoMatches": {
+    "description": "History, nothing matches the search or filters"
+  },
   "historyVolumeTotal": "{weight} total",
   "@historyVolumeTotal": {
     "description": "Workout volume.",
