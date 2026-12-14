@@ -1,3 +1,26 @@
+# Handoff: PlateLog, plan 2 (data safety) on feature/data-safety (2026-12-14)
+
+## Current state
+- `main` = 1.7.2+34: plan 7 (`chore/code-health`) was fast-forwarded into main and pushed at the start of this session.
+- **Plan 2 is built on `feature/data-safety`** (1.8.0+35, schema v16, pushed, **not merged**). As built: `docs/DATA_SAFETY.md`; progress log and choices: `docs/plans/02-data-safety.md`.
+  - **S1:** a dated JSON copy per day in `Download/PlateLog/auto/` (7 newest + newest of 8 weeks), a shrink guard, and Settings → Backups (Back up now, the copies with counts, Restore).
+  - **S2:** database snapshots before restore / clear / upgrade, Undo for 7 days (restore and Clear All Data), and a safe-mode screen when the database can't open.
+  - **S3:** delete on an exercise with sets archives it (v16 `archivedAt`), an Archived filter with Unarchive, and a repair for orphaned sets in the upgrade and after every restore.
+  - **S4:** Exercises → ⋮ → Merge into… (sets, supersets, ratings, templates; records recomputed).
+  - **S5:** the three coach keys travel in every JSON export under `"prefs"`.
+- **Checks:** `flutter analyze` 0 issues; full suite green (781). No coach code changed.
+- **Not verified:**
+  - **The device pass.** The phone answered on 192.168.0.4 (ports 33115 and 35037) but adb reported it offline: it needs a new pairing code (Developer options → Wireless debugging → Pair device). To check: the v15 → v16 upgrade over 1.7.2+34 with the owner's data; Restore then Undo; Clear then Undo; archive and unarchive; merge two exercises; the dated copies in the Files app across two days; the shrink warning; Settings → Backups in IT and EN.
+  - No debug APK was built in this session (nothing to install it on).
+- **Seen, not changed:**
+  - A new exercise can't reuse an archived exercise's name, and the duplicate message doesn't mention the archive.
+  - From plan 7: the floating Rest timer button covers the coach row's rest chip (plan 1).
+- **Next:**
+  1. Pair the phone, then do the plan 2 device pass. Merge `feature/data-safety` into main after it (a fast-forward).
+  2. Plan 1 (verification and polish, phone needed) or plan 3 (history management). The next schema change is v17 (plan 5's `loadType`).
+
+---
+
 # Handoff: PlateLog, plan 7 (code health) on chore/code-health (2026-12-13)
 
 ## Current state

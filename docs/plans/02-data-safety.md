@@ -2,7 +2,9 @@
 
 **Goal:** after this plan, no single tap, bad migration or bad workout can destroy the owner's history with no way back.
 
-**Version:** 1.7.0. **Schema:** v15 (`exercises.archivedAt`).
+**Version:** 1.8.0 (+35). **Schema:** v16 (`exercises.archivedAt`; plan 4 took v15 first).
+
+**Status (2026-12-14):** S1–S5 built on `feature/data-safety`, S6 docs done. The device pass is still to do (see the progress log). How it works as built: `docs/DATA_SAFETY.md`.
 
 ## What happens today (checked 2026-12-13)
 - **Auto-backup** (`lib/services/backup_service.dart`) writes `platelog_auto_backup.json` and `.csv` to Downloads/PlateLog after each finished workout, and **overwrites the same file every time** (`ExportService` contract). Suppose a mistake happens: a mass delete, a bad restore, or a migration bug that shows up later. The next finished workout then replaces the only good copy.
@@ -26,13 +28,13 @@
 - **Migration failure:** if `_onUpgrade` throws, restore the snapshot and start a "safe mode" screen. It offers to export the old database file and report the error. Today a failed migration means a crash at startup.
 - **Tests:** a snapshot is taken and pruned, undo after restore brings the old counts back, and a migration that fails on purpose (a test-only v99) leaves the old file intact.
 
-## S3: archive exercises instead of orphaning their sets (high, schema v15)
-- **v15:** `exercises.archivedAt TEXT NULL`. Add a new `_upgradeToV15` and a frozen migration test.
+## S3: archive exercises instead of orphaning their sets (high, schema v16)
+- **v16:** `exercises.archivedAt TEXT NULL`. Add a new `_upgradeToV16` and a frozen migration test.
 - **Delete on an exercise that has sets** becomes Archive: it disappears from the picker, the library and the Coach board, and its history, records and charts keep its name. The dialog says "Archive Bench Press? Its 214 sets stay in your history." An exercise with no sets is still really deleted.
 - **Exercises → filter "Archived"** with Unarchive.
 - **Existing orphans:** a one-time repair in v15 that, for each `exercise_sets.exerciseId` with no exercise row, creates an archived exercise named "Deleted exercise #<id>". History then shows a stable name, and the owner can rename it or merge it (S4). Count the owner's orphans first with the backup (`~/scratch/plan2/orphans.py`, personal data stays out of the repo).
 - **Backups:** `archivedAt` travels in the JSON. Older backups import with null.
-- **Tests:** archive / unarchive / delete-when-empty, the picker excludes archived ones, the v14 → v15 orphan repair, and an old backup restore.
+- **Tests:** archive / unarchive / delete-when-empty, the picker excludes archived ones, the v15 → v16 orphan repair, and an old backup restore.
 
 ## S4: merge two exercises (medium)
 - Exercises → ⋮ → "Merge into…": pick the target. All sets, template entries, ratings (`coach_feedback`) and records move to the target. The source is deleted. PR flags are recomputed for the target with the live rule (`personal_records.dart`). It runs as one transaction, with a confirm that gives the counts.
@@ -45,8 +47,24 @@
 - **Tests:** a round trip with and without `prefs`, and a check that the Pro flag is never exported.
 
 ## S6: wrap-up (low)
-- `docs/DATA_SAFETY.md` (what is kept, where, for how long, how to undo). Update the privacy policy only if the text changes: dated backups still go to Downloads/PlateLog, so it shouldn't need to. 1.7.0+N, HANDOFF, commit, push.
+- `docs/DATA_SAFETY.md` (what is kept, where, for how long, how to undo). Update the privacy policy only if the text changes: dated backups still go to Downloads/PlateLog, so it shouldn't need to. 1.8.0+35, HANDOFF, commit, push.
 - **Device pass:** a restore then Undo, archive then unarchive, merge two exercises on a copy of the owner's data, the dated backups listed in the Files app.
+
+## Progress log (2026-12-14, `feature/data-safety`)
+- **S1 (done):** `lib/services/backup_rotation.dart` holds the rules as pure functions (`BackupRetention.toPrune`, `isoWeekKey`, `isSuspiciousShrink`). `BackupService.run` writes the fixed files, then the dated copy through a `BackupFileStore` (`Download/PlateLog/auto/` via new `ExportService` read/delete calls, a folder in tests). media_store_plus has no list call, so the copies written are indexed in SharedPreferences (`backup_auto_index`).
+  - **Weekly retention counts weeks that have a backup**, not weeks back from today: after a long break the last copies stay. The daily rule keeps the newest 7 files, which is the newest 7 days with a backup.
+  - **Shrink guard as built:** nothing is pruned, and today's earlier copy is kept by writing the new one as `platelog_<date>_<HHmm>.json`. The warning is a 10 s snackbar after the workout (or on Back up now).
+  - **Settings → Backups** (`lib/screens/backups_screen.dart`): last backup, Back up now, the dated copies with counts and Restore. The restore dialog, safety copy and reload moved to `lib/screens/settings/restore_flow.dart`, shared with Restore from backup.
+- **S2 (done):** `lib/services/db_snapshots.dart`. `VACUUM INTO` for an open database (a file copy on SQLite < 3.27, Android 10 and older), a plain copy before an upgrade. `DatabaseHelper.openWithSafetyNet` reads the version read-only, snapshots when an upgrade is due, and on failure puts the copy back and throws `DatabaseOpenFailure`. `AppInitializer` opens the database before the providers (which swallow their errors) and shows `SafeModeScreen`.
+  - **Undo covers Clear All Data too**, not only a restore: same mechanism, one more string.
+  - sqflite already runs `onUpgrade` in a transaction, so a throwing upgrade rolls back by itself; the put-back is the second line. The test is a test-only v99 whose upgrade deletes every workout and then throws.
+  - Tests point `DbSnapshots.directoryOverride` at a temp folder (in `test/flutter_test_config.dart`, since there is no path_provider in tests).
+- **S3 (done, schema v16):** `ExerciseProvider.exercises` still holds every exercise (history, charts and name lookups resolve); `activeExercises` feeds the pickers, the library and the Coach board. Archived lifts still count toward the weekly review's muscle volume. The Archived chip sits next to All and only appears once something is archived (at the end of the category row it was off screen). Archived rows offer only Unarchive. The orphan repair also runs after every restore (`ExerciseRepository.repairOrphanedSets`; the v16 upgrade has its own frozen copy). The owner's 10 Dec backup has **no orphans** (`~/scratch/plan2/orphans.py`).
+- **S4 (done):** `ExerciseRepository.mergeExercises`, one transaction. Beyond the plan: a workout that has both gets the target's sets renumbered by time; superset rows and coach ratings are unique per (workout, exercise), so the target's row wins there; superset anchors (group ids are exercise ids, in workouts and templates) are relabelled where the source's row moves. A template that has both keeps the target's entry and its set count. After a merge every provider reloads.
+- **S5 (done):** `BackupService.exportAll` adds `"prefs"` to every JSON export (manual, automatic, safety copy) from a whitelist of the three coach keys. A restore with `prefs` sets those keys and removes the ones it lacks; without `prefs` it leaves them. Undo after a restore puts the previous values back.
+- **Checks:** analyze 0 issues; the full suite is green (781 tests). The synthetic coach guard is unaffected (no coach code changed; the fixture stays a v15 backup, which also exercises the older-backup path).
+- **Device pass: not done.** On 14 Dec the phone answered on 192.168.0.4 (ports 33115, 35037) but adb reported it offline: it needs a new pairing code. To do on the phone: a restore then Undo, Clear then Undo, archive then unarchive, merge two exercises on a copy of the owner's data, the dated backups in the Files app across two days, the shrink warning, and the v15 → v16 upgrade over the installed 1.7.2+34.
+- **Seen, not changed:** a new exercise can't take an archived one's name (the duplicate check covers every exercise, and its message doesn't mention the archive). Unarchiving is the way; a hint in that message would help.
 
 ## Open questions (defaults applied)
 1. Retention 7 daily + 8 weekly. Default as written (about 15 files of about 1 MB each for the owner's data).

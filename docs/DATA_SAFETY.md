@@ -1,0 +1,35 @@
+# Data safety: what PlateLog keeps, where, and how to undo
+
+Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything stays on the phone: nothing here uses the network.
+
+## Copies the app keeps
+
+| What | Where | Written | Kept |
+|---|---|---|---|
+| Latest automatic backup (`platelog_auto_backup.json` + `.csv`) | `Download/PlateLog/` | After every finished workout (Settings → Automatic backup), and by Settings → Backups → Back up now | One, overwritten every time (same name, so a sync tool can find it) |
+| Dated automatic backups (`platelog_<yyyy-MM-dd>.json`) | `Download/PlateLog/auto/` | With every automatic backup, one per day (a later one that day replaces it) | The newest 7, plus the newest of each of the last 8 ISO weeks that have one. Weeks are counted among the weeks with a backup, not back from today, so a long break never empties the folder |
+| Safety copy before a restore (`platelog_pre_restore_<time>.json`) | `Download/PlateLog/` | Before every restore | All (never deleted by the app) |
+| Database snapshots (`<time>-pre-<reason>.db`) | The app's private storage (`<app support>/snapshots/`) | Before a restore, Clear All Data, an Undo, and a schema upgrade | The newest 3, plus the one Undo still needs |
+| Manual exports | `Download/PlateLog/` | Settings → Export | All |
+
+- The dated backups are listed in **Settings → Backups** with their counts, and each one can be restored from there. The app remembers which ones it wrote (MediaStore can't list a folder), so a copy deleted in the Files app shows "no longer there" when restored, and copies written by an earlier install aren't listed. Restore those with Settings → Restore from backup.
+- **Shrink guard.** If a new backup holds under half the workouts of the previous one (and that one had at least 10), the app keeps every dated copy, writes the new one under its own name (`platelog_<date>_<HHmm>.json`) instead of replacing today's, and says so once. The next backup compares with the shrunk one, so pruning resumes after that.
+- Every JSON export also carries the coach's per-device state under `"prefs"`: the weekly-review dismissals, the deload weeks and the training block. Only those three keys, from a whitelist. A restore sets them from the backup, and leaves the phone's own alone for a backup made before 1.8.0.
+
+## Undo
+
+- **Undo the last restore** and **Undo "Clear All Data"** are offered in Settings → Backups for 7 days. Undo swaps the snapshot taken just before back in (and the coach keys, after a restore), and what was there is snapshotted first, so even an Undo is never the only copy.
+- **Archive instead of delete.** Deleting an exercise that has sets archives it: it leaves the library, the pickers and the Coach board, while history, records and charts keep its name. The Archived filter (next to All on the Exercises screen, once something is archived) has Unarchive. An exercise with no sets is still really deleted.
+- **Merge** (Exercises → ⋮ → Merge into…) moves one exercise's sets, superset groups, coach ratings and template entries into another, recomputes records, and deletes the first. It can't be undone in the app, only by restoring a backup, and the confirmation says so.
+
+## When an upgrade fails
+
+Before a schema upgrade the database file is copied aside. If the upgrade throws, the copy is put back, and the app opens a safe-mode screen instead of starting: it explains that nothing was lost, shows the error (with a Copy button), and can export the database file to Downloads. Retry tries again (an app update is usually the fix). A file that can't be opened at all gets the same screen, saying it was left as it is.
+
+## Sets with no exercise
+
+Earlier versions really deleted exercises, leaving their sets behind as "Deleted exercise". The v16 upgrade, and every restore, give each such exercise id an archived exercise named `Deleted exercise #<id>`, so the history has a stable name to rename, unarchive or merge.
+
+## Android's own backup
+
+The manifest sets no `allowBackup` or `dataExtractionRules`, so Android's device backup takes the database and the preferences with the platform defaults. The privacy policy already describes this.
