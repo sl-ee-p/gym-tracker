@@ -302,9 +302,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         itemCount: groupedRows.length + 1,
                         itemBuilder: (context, index) {
                           // The coach's readiness check-in, before the first
-                          // set. In the list, so it scrolls away instead of
-                          // holding the set form below the fold.
-                          if (index == 0) {
+                          // set, goes under the first exercise: above it, it
+                          // pushed that exercise's set form off a 360 × 640
+                          // screen (plan 1, V2.1).
+                          if (index == 1) {
                             if (workoutProvider.isBackfill) {
                               return const SizedBox.shrink();
                             }
@@ -313,7 +314,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                               hasSets: workoutProvider.currentSets.isNotEmpty,
                             );
                           }
-                          final row = groupedRows[index - 1];
+                          final row = groupedRows[index == 0 ? 0 : index - 1];
 
                           if (row.length == 1) {
                             return Padding(
