@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'backup_rotation.dart';
+import 'coach_review_store.dart';
 import 'database_helper.dart';
 import 'db_snapshots.dart';
 import 'exercise_repository.dart';
@@ -101,6 +102,52 @@ class BackupService {
 
   static const retention = BackupRetention();
 
+  /// The SharedPreferences keys a backup carries, under `"prefs"` (plan 2,
+  /// S5): the coach's per-device state, so a restore onto a new phone keeps
+  /// the training block and the deload weeks. A whitelist, so nothing else
+  /// (a purchase entitlement above all, docs/MONETIZATION.md) ever leaves.
+  static const backedUpPrefs = [
+    CoachReviewStore.prefsKey,
+    CoachReviewStore.deloadKey,
+    CoachReviewStore.blockKey,
+  ];
+
+  /// Every table plus [backedUpPrefs]: what the JSON export, the automatic
+  /// backups and the safety copy all write.
+  static Future<Map<String, dynamic>> exportAll() async {
+    final data = await DatabaseHelper().exportAllTables();
+    data['prefs'] = await currentPrefs();
+    return data;
+  }
+
+  static Future<String> exportAllAsJson() async =>
+      const JsonEncoder.withIndent('  ').convert(await exportAll());
+
+  /// The [backedUpPrefs] that are set, by key.
+  static Future<Map<String, Object>> currentPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      for (final key in backedUpPrefs)
+        if (prefs.get(key) case final Object value) key: value,
+    };
+  }
+
+  /// Sets every key of [backedUpPrefs] from [values], removing the ones it
+  /// lacks. Only string and string-list values are written.
+  static Future<void> applyPrefs(Map<String, dynamic> values) async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in backedUpPrefs) {
+      final value = values[key];
+      if (value is String) {
+        await prefs.setString(key, value);
+      } else if (value is List) {
+        await prefs.setStringList(key, [for (final v in value) '$v']);
+      } else {
+        await prefs.remove(key);
+      }
+    }
+  }
+
   /// The dated copies on record, newest first.
   static Future<List<AutoBackupEntry>> datedBackups() async {
     final prefs = await SharedPreferences.getInstance();
@@ -138,7 +185,7 @@ class BackupService {
   static Future<BackupOutcome> run() async {
     try {
       final databaseHelper = DatabaseHelper();
-      final data = await databaseHelper.exportAllTables();
+      final data = await exportAll();
       final json = const JsonEncoder.withIndent('  ').convert(data);
       String? location;
       if (writeFixedFiles) {
@@ -229,7 +276,7 @@ class BackupService {
         .first;
     return ExportService.exportToDownloads(
       fileName: 'platelog_pre_restore_$timestamp.json',
-      content: await DatabaseHelper().exportAllTablesAsJson(),
+      content: await exportAllAsJson(),
     );
   }
 
@@ -238,8 +285,10 @@ class BackupService {
   static Future<void> restoreUndoable(Map<String, dynamic> backup) async {
     final snapshot =
         await DatabaseHelper().snapshot(DbSnapshots.restoreReason);
+    final prefs = await currentPrefs();
     await restore(backup);
-    await DbSnapshots.recordUndo(snapshot, DbSnapshots.restoreReason);
+    await DbSnapshots.recordUndo(snapshot, DbSnapshots.restoreReason,
+        prefs: prefs);
   }
 
   /// Clear all data, undoable the same way as [restoreUndoable].
@@ -254,6 +303,8 @@ class BackupService {
   static Future<void> undo(UndoableChange change) async {
     await DatabaseHelper().snapshot(DbSnapshots.undoReason);
     await DatabaseHelper().replaceWithFile(change.file);
+    final prefs = change.prefs;
+    if (prefs != null) await applyPrefs(prefs);
     await DbSnapshots.clearUndo();
   }
 
@@ -264,5 +315,8 @@ class BackupService {
     await DatabaseHelper().importAllTables(backup);
     await ExerciseRepository().repairOrphanedSets();
     await WorkoutRepository().recalculateAllPersonalRecords();
+    // A backup from before S5 has no prefs: this device's stay as they are.
+    final prefs = backup['prefs'];
+    if (prefs is Map<String, dynamic>) await applyPrefs(prefs);
   }
 }

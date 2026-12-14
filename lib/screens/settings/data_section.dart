@@ -213,7 +213,7 @@ class _DataSectionState extends State<DataSection> {
         );
       } else {
         final content = switch (format) {
-          _ExportFormat.json => await databaseHelper.exportAllTablesAsJson(),
+          _ExportFormat.json => await BackupService.exportAllAsJson(),
           _ExportFormat.csvSets => await databaseHelper.exportAllSetsAsCsv(),
           _ExportFormat.csvWorkouts =>
             await databaseHelper.exportWorkoutsAsCsv(),

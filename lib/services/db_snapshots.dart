@@ -13,9 +13,13 @@ class UndoableChange {
     required this.file,
     required this.at,
     required this.reason,
+    this.prefs,
   });
 
   final File file;
+
+  /// The backed-up preferences from before a restore, put back by Undo.
+  final Map<String, dynamic>? prefs;
   final DateTime at;
 
   /// [DbSnapshots.restoreReason] or [DbSnapshots.clearReason].
@@ -119,14 +123,19 @@ class DbSnapshots {
   }
 
   /// Remembers [snapshot] as the way back from a restore or a clear.
-  static Future<void> recordUndo(File snapshot, String reason) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+  static Future<void> recordUndo(
+    File snapshot,
+    String reason, {
+    Map<String, Object>? prefs,
+  }) async {
+    final store = await SharedPreferences.getInstance();
+    await store.setString(
       _undoKey,
       jsonEncode({
         'file': snapshot.path,
         'at': now().toIso8601String(),
         'reason': reason,
+        'prefs': ?prefs,
       }),
     );
   }
@@ -143,6 +152,7 @@ class DbSnapshots {
         file: File(json['file'] as String),
         at: DateTime.parse(json['at'] as String),
         reason: json['reason'] as String,
+        prefs: json['prefs'] as Map<String, dynamic>?,
       );
       if (now().difference(change.at) > undoWindow) return null;
       if (!await change.file.exists()) return null;
