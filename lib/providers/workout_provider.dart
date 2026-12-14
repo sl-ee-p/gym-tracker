@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_template.dart';
@@ -43,6 +44,17 @@ class WorkoutProvider extends ChangeNotifier {
 
   // Getters
   WorkoutSession? get activeWorkout => _activeWorkout;
+
+  /// The active workout is being logged after the fact (plan 3, H3): no
+  /// rest timer or check-in, sets stamped from [backfillStart], and the
+  /// coach plans as of that date.
+  bool get isBackfill => _backfillStart != null;
+  DateTime? get backfillStart => _backfillStart;
+  DateTime? _backfillStart;
+
+  /// Remembers which active workout is a backfill across restarts (there is
+  /// no column for it, and a workout dated in the past is not enough).
+  static const backfillKey = 'backfill_workout_id';
   List<ExerciseSet> get currentSets => _currentSets;
   DateTime? get workoutStartTime => _workoutStartTime;
   List<WorkoutSession> get workoutHistory => _workoutHistory;
@@ -89,7 +101,11 @@ class WorkoutProvider extends ChangeNotifier {
       _exerciseGroupIds.clear();
       _exerciseGroupOrders.clear();
 
+      _backfillStart = null;
       if (_activeWorkout != null) {
+        if (await _storedBackfillId() == _activeWorkout!.id) {
+          _backfillStart = _activeWorkout!.date;
+        }
         _currentSets = await _repository.getSetsByWorkout(_activeWorkout!.id!);
         _workoutStartTime = _activeWorkout!.date;
 
@@ -152,11 +168,50 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  static Future<int?> _storedBackfillId() async {
+    try {
+      return (await SharedPreferences.getInstance()).getInt(backfillKey);
+    } catch (_) {
+      return null; // No preferences (some tests): never a backfill.
+    }
+  }
+
+  static Future<void> _storeBackfillId(int? id) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (id == null) {
+      await prefs.remove(backfillKey);
+    } else {
+      await prefs.setInt(backfillKey, id);
+    }
+  }
+
+  /// Starts logging a workout that happened at [start] (plan 3, H3).
+  Future<void> startBackfill(DateTime start) async {
+    await startWorkout(at: start);
+    _backfillStart = start;
+    await _storeBackfillId(_activeWorkout!.id);
+    notifyListeners();
+  }
+
+  /// When a set logged now is stamped: now, or in a backfill two minutes
+  /// after the latest set so far (one minute after the start for the
+  /// first), so the sets keep their order and land on the chosen day.
+  DateTime _setTimestamp() {
+    final start = _backfillStart;
+    if (start == null) return DateTime.now();
+    var latest = start.subtract(const Duration(minutes: 1));
+    for (final set in _currentSets) {
+      if (set.timestamp.isAfter(latest)) latest = set.timestamp;
+    }
+    return latest.add(const Duration(minutes: 2));
+  }
+
   // Workout management
   Future<void> startWorkout({
     String? workoutName,
     int? categoryId,
     int? templateId,
+    DateTime? at,
   }) async {
     try {
       if (_activeWorkout != null) {
@@ -164,7 +219,7 @@ class WorkoutProvider extends ChangeNotifier {
       }
 
       final workout = WorkoutSession(
-        date: DateTime.now(),
+        date: at ?? DateTime.now(),
         name: workoutName,
         categoryId: categoryId,
         isCompleted: false,
@@ -173,7 +228,7 @@ class WorkoutProvider extends ChangeNotifier {
 
       final id = await _repository.insertWorkout(workout);
       _activeWorkout = workout.copyWith(id: id);
-      _workoutStartTime = DateTime.now();
+      _workoutStartTime = at ?? DateTime.now();
       _currentSets = [];
       _currentWorkoutExercises = [];
       _exerciseGroupIds.clear();
@@ -229,13 +284,18 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> completeWorkout({String? notes}) async {
+  /// [duration] is how long a backfilled workout took; a live one is timed.
+  Future<void> completeWorkout({String? notes, Duration? duration}) async {
     try {
       if (_activeWorkout == null) return;
 
-      final duration = _workoutStartTime != null 
+      duration ??= _workoutStartTime != null && _backfillStart == null
           ? DateTime.now().difference(_workoutStartTime!)
           : null;
+      if (_backfillStart != null) {
+        _backfillStart = null;
+        await _storeBackfillId(null);
+      }
 
       // Update workout with completion status
       final completedWorkout = _activeWorkout!.copyWith(
@@ -276,6 +336,10 @@ class WorkoutProvider extends ChangeNotifier {
 
       // Delete the workout and all its sets
       await _repository.deleteWorkout(_activeWorkout!.id!);
+      if (_backfillStart != null) {
+        _backfillStart = null;
+        await _storeBackfillId(null);
+      }
       
       // Reset state
       _activeWorkout = null;
@@ -368,7 +432,10 @@ class WorkoutProvider extends ChangeNotifier {
       // Persisted on the row rather than held in screen state: the "New best"
       // marker has to survive leaving the workout, and it doubles as the
       // source for PR history and the achievements feed.
-      final isRecord = weight != null &&
+      // A backfilled set may land before sets already logged, so its
+      // records are recomputed in date order after the insert instead.
+      final isRecord = _backfillStart == null &&
+          weight != null &&
           reps != null &&
           !isWarmup &&
           await _repository.isRepPersonalRecord(
@@ -393,14 +460,24 @@ class WorkoutProvider extends ChangeNotifier {
         notes: notes,
         isWarmup: isWarmup,
         isPersonalRecord: isRecord,
-        timestamp: DateTime.now(),
+        timestamp: _setTimestamp(),
         // 0 partials is "none", stored as null like every other absent value.
         partialReps: partialReps != null && partialReps > 0 ? partialReps : null,
         rpe: rpe,
       );
 
       final id = await _repository.insertSet(set);
-      final newSet = set.copyWith(id: id);
+      var newSet = set.copyWith(id: id);
+      if (_backfillStart != null) {
+        final records = await _repository.recalculatePersonalRecords(exerciseId);
+        newSet = newSet.copyWith(isPersonalRecord: records.contains(id));
+        _currentSets = [
+          for (final s in _currentSets)
+            s.exerciseId == exerciseId
+                ? s.copyWith(isPersonalRecord: records.contains(s.id))
+                : s,
+        ];
+      }
       _currentSets.add(newSet);
 
       // Ensure exercise is in the workout exercises list

@@ -1689,6 +1689,26 @@
   "@workoutBackupShrank": {
     "description": "Snackbar when the new auto-backup shrank by more than half"
   },
+  "workoutBackfillHeader": "Logging {date}, {time}",
+  "@workoutBackfillHeader": {
+    "description": "Workout screen header for a workout logged after the fact",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutBackfillDuration": "How long it took",
+  "@workoutBackfillDuration": {
+    "description": "Finish dialog field for a past workout"
+  },
+  "workoutBackfillMinutes": "min",
+  "@workoutBackfillMinutes": {
+    "description": "Unit after the duration field"
+  },
   "commonUnknownError": "Unknown error",
   "@commonUnknownError": {
     "description": "Fallback error text."
@@ -3921,6 +3941,14 @@
   "historyNoMatches": "No workouts match",
   "@historyNoMatches": {
     "description": "History, nothing matches the search or filters"
+  },
+  "historyLogPast": "Log a past workout",
+  "@historyLogPast": {
+    "description": "History button: log a workout after the fact"
+  },
+  "historyLogPastBusy": "Finish or cancel the workout in progress first.",
+  "@historyLogPastBusy": {
+    "description": "Snackbar when logging a past workout while one is running"
   },
   "historyVolumeTotal": "{weight} total",
   "@historyVolumeTotal": {

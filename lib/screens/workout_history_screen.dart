@@ -16,6 +16,7 @@ import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../utils/weight_format.dart';
 import 'workout_detail_screen.dart';
+import 'workout_screen.dart';
 import '../utils/app_date.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
@@ -183,6 +184,50 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     _reload();
   }
 
+  /// Plan 3, H3: a date, a time, then the workout screen in backfill mode.
+  Future<void> _logPastWorkout() async {
+    final l10n = AppLocalizations.of(context);
+    final workouts = context.read<WorkoutProvider>();
+    if (workouts.hasActiveWorkout) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(l10n.historyLogPastBusy),
+        action: SnackBarAction(
+          label: l10n.detailGoToActive,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const WorkoutScreen()),
+          ),
+        ),
+      ));
+      return;
+    }
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: now.subtract(const Duration(days: 1)),
+      firstDate: DateTime(2000),
+      lastDate: now,
+      helpText: l10n.historyLogPast,
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 18, minute: 0),
+    );
+    if (time == null || !mounted) return;
+    final start = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (start.isAfter(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.detailDateInFuture)),
+      );
+      return;
+    }
+    await workouts.startBackfill(start);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const WorkoutScreen()),
+    );
+  }
+
   Future<void> _pickExercise() async {
     final picked = await showExercisePickerSheet(context);
     if (picked == null || !mounted) return;
@@ -195,6 +240,11 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _logPastWorkout,
+        icon: const Icon(Icons.edit_calendar_outlined),
+        label: Text(l10n.historyLogPast),
+      ),
       appBar: AppBar(
         title: Text(l10n.historyTitle),
         actions: [
@@ -345,7 +395,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       child: ListView.builder(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        // The bottom clears the "Log a past workout" button.
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         itemCount: rows.length + (_hasMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (index == rows.length) {

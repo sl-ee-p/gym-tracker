@@ -36,6 +36,7 @@ class CoachSuggestionRow extends StatelessWidget {
     required this.apply,
     this.onSetRpe,
     this.plannedSets,
+    this.showRest = true,
   });
 
   final Exercise exercise;
@@ -54,6 +55,9 @@ class CoachSuggestionRow extends StatelessWidget {
 
   /// The workout template's set count for this exercise (plan 4 T3).
   final int? plannedSets;
+
+  /// Off for a workout logged after the fact: no rest to time.
+  final bool showRest;
 
   int get workingSetsLogged => workingSets.length;
 
@@ -186,7 +190,7 @@ class CoachSuggestionRow extends StatelessWidget {
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
             extras: [
-              if (restSeconds != null) _RestChip(seconds: restSeconds),
+              if (showRest && restSeconds != null) _RestChip(seconds: restSeconds),
               if (rpeEnabled && onSetRpe != null && lastSet != null)
                 _RpeChip(
                   setNumber: workingSetsLogged,

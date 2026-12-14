@@ -1202,6 +1202,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.';
 
   @override
+  String workoutBackfillHeader(String date, String time) {
+    return 'Logging $date, $time';
+  }
+
+  @override
+  String get workoutBackfillDuration => 'How long it took';
+
+  @override
+  String get workoutBackfillMinutes => 'min';
+
+  @override
   String get commonUnknownError => 'Unknown error';
 
   @override
@@ -2865,6 +2876,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyNoMatches => 'No workouts match';
+
+  @override
+  String get historyLogPast => 'Log a past workout';
+
+  @override
+  String get historyLogPastBusy =>
+      'Finish or cancel the workout in progress first.';
 
   @override
   String historyVolumeTotal(String weight) {

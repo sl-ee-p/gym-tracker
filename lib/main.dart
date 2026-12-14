@@ -56,6 +56,9 @@ class MyApp extends StatelessWidget {
               defaultBarWeightKg: user.defaultBarWeightKg,
               enabled: user.coachEnabled,
               goal: user.coachGoal,
+              backfillWorkoutId:
+                  workouts.isBackfill ? workouts.activeWorkout?.id : null,
+              backfillStart: workouts.backfillStart,
             ),
         ),
         // Left lazy: the first read is the workout screen's header pill, long

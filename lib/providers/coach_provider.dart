@@ -47,6 +47,16 @@ class CoachProvider extends ChangeNotifier {
   Set<String>? _dismissedKeys;
   int? _sessionsGeneration;
   bool _sessionsLoading = false;
+  final Map<String, DateTime?> _asOfs = {};
+  int? _backfillWorkoutId;
+  DateTime? _backfillStart;
+
+  /// The cut-off for [workoutId]'s plan: the date of a workout logged after
+  /// the fact (plan 3, H3), so it plans from what came before it only.
+  DateTime? _asOfFor(int? workoutId) =>
+      workoutId != null && workoutId == _backfillWorkoutId
+          ? _backfillStart
+          : null;
 
   /// The Settings switch. When off, nothing is loaded and the card and the
   /// workout row show nothing; stored feedback is kept for when it's back.
@@ -97,7 +107,11 @@ class CoachProvider extends ChangeNotifier {
     required double defaultBarWeightKg,
     bool enabled = true,
     CoachGoal goal = CoachGoal.balanced,
+    int? backfillWorkoutId,
+    DateTime? backfillStart,
   }) {
+    _backfillWorkoutId = backfillWorkoutId;
+    _backfillStart = backfillStart;
     var settingsChanged =
         unit != _unit || defaultBarWeightKg != _defaultBarWeightKg;
     if (goal != _goal) {
@@ -128,10 +142,12 @@ class CoachProvider extends ChangeNotifier {
 
   /// The latest report for [exercise], possibly stale, or null while the
   /// first one loads. Starts a load when needed.
-  CoachReport? reportFor(Exercise exercise) {
+  /// With [asOf], the report as it stood then (a past workout's plan).
+  CoachReport? reportFor(Exercise exercise, {DateTime? asOf}) {
     if (!_enabled) return null;
-    final key = _key(exercise);
+    final key = _key(exercise, asOf);
     _exercises[key] = exercise;
+    _asOfs[key] = asOf;
     if (_loadedGeneration[key] != _generation && !_loading.contains(key)) {
       scheduleMicrotask(() => _load(key, exercise));
     }
@@ -143,8 +159,9 @@ class CoachProvider extends ChangeNotifier {
   /// (docs/COACH.md § 14). The plain report without a check-in, or until
   /// the calibration has loaded.
   CoachReport? sessionReportFor(Exercise exercise, int? workoutId) {
-    final report = reportFor(exercise);
-    if (report == null || workoutId == null) return report;
+    final asOf = _asOfFor(workoutId);
+    final report = reportFor(exercise, asOf: asOf);
+    if (report == null || workoutId == null || asOf != null) return report;
     final checkIn = readinessFor(workoutId);
     final calibration = readinessCalibration();
     final analysis = _analyses[_key(exercise)];
@@ -265,7 +282,7 @@ class CoachProvider extends ChangeNotifier {
     int? plannedSets,
   }) {
     if (!_enabled || today.isEmpty) return null;
-    final analysis = _analyses[_key(exercise)];
+    final analysis = _analyses[_key(exercise, _asOfFor(workoutId))];
     if (analysis == null || analysis.report.status == CoachStatus.unsupported) {
       return null;
     }
@@ -491,6 +508,7 @@ class CoachProvider extends ChangeNotifier {
         unit: _unit,
         defaultBarWeightKg: _defaultBarWeightKg,
         deloadWeeks: await _loadDeloadWeeks(),
+        asOf: _asOfs[key],
       );
       if (_disposed) return;
       _analyses[key] = analysis;
@@ -505,9 +523,11 @@ class CoachProvider extends ChangeNotifier {
 
   // The key covers everything about the exercise that changes the maths, so
   // editing it (e.g. switching on the plate calculator) gives a fresh report.
-  String _key(Exercise e) =>
+  // A past date ([reportFor]'s asOf) gets its own entry.
+  String _key(Exercise e, [DateTime? asOf]) =>
       '${e.id}|${e.isWeightBased}|${e.isRepsBased}|${e.isTimeBased}'
-      '|${e.usesPlateCalculator}|${e.barWeightKg}|${e.repsBothSides}';
+      '|${e.usesPlateCalculator}|${e.barWeightKg}|${e.repsBothSides}'
+      '${asOf == null ? '' : '@${asOf.toIso8601String()}'}';
 
   bool isDismissed(int? workoutId, int exerciseId) =>
       _dismissed[workoutId]?.contains(exerciseId) ?? false;

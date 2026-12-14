@@ -68,6 +68,7 @@ class _FakeService extends CoachService {
     required double defaultBarWeightKg,
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
+    DateTime? asOf,
   }) async => CoachAnalysis(
     report: CoachReport(
       status: CoachStatus.progressing,

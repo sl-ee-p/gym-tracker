@@ -37,6 +37,7 @@ class _FakeService extends CoachService {
     required double defaultBarWeightKg,
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
+    DateTime? asOf,
   }) async {
     final inWeek = deloadWeeks.any((w) => w.contains(_now));
     final stalled = exercise.id! <= 3;

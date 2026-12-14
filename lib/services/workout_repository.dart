@@ -433,15 +433,21 @@ class WorkoutRepository {
 
   /// [exerciseId]'s ratings from completed workouts, dated like the
   /// workout so the coach can match them to what was lifted.
-  Future<List<CoachFeedback>> getCoachFeedback(int exerciseId) async {
+  /// [before] keeps only workouts before that moment (a backfilled
+  /// workout's coach plan, plan 3 H3).
+  Future<List<CoachFeedback>> getCoachFeedback(
+    int exerciseId, {
+    DateTime? before,
+  }) async {
     final rows = await _dbHelper.rawQuery('''
       SELECT ws.date AS workoutDate, cf.action, cf.weightKg, cf.repsMin,
              cf.repsMax, cf.rating
       FROM coach_feedback cf
       INNER JOIN workout_sessions ws ON cf.workoutSessionId = ws.id
       WHERE cf.exerciseId = ? AND ws.isCompleted = 1
+        ${before == null ? '' : 'AND ws.date < ?'}
       ORDER BY ws.date ASC
-    ''', [exerciseId]);
+    ''', [exerciseId, ?before?.toIso8601String()]);
     return [
       for (final row in rows)
         CoachFeedback(
@@ -464,15 +470,17 @@ class WorkoutRepository {
   Future<List<int>> getRecentCoachRatings({
     required int excludeExerciseId,
     int limit = 20,
+    DateTime? before,
   }) async {
     final rows = await _dbHelper.rawQuery('''
       SELECT cf.rating
       FROM coach_feedback cf
       INNER JOIN workout_sessions ws ON cf.workoutSessionId = ws.id
       WHERE cf.exerciseId != ? AND ws.isCompleted = 1 AND cf.action != 'deload'
+        ${before == null ? '' : 'AND ws.date < ?'}
       ORDER BY ws.date DESC
       LIMIT ?
-    ''', [excludeExerciseId, limit]);
+    ''', [excludeExerciseId, ?before?.toIso8601String(), limit]);
     return [for (final row in rows) (row['rating'] as num).toInt()];
   }
 

@@ -1667,6 +1667,24 @@ abstract class AppLocalizations {
   /// **'This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.'**
   String get workoutBackupShrank;
 
+  /// Workout screen header for a workout logged after the fact
+  ///
+  /// In en, this message translates to:
+  /// **'Logging {date}, {time}'**
+  String workoutBackfillHeader(String date, String time);
+
+  /// Finish dialog field for a past workout
+  ///
+  /// In en, this message translates to:
+  /// **'How long it took'**
+  String get workoutBackfillDuration;
+
+  /// Unit after the duration field
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get workoutBackfillMinutes;
+
   /// Fallback error text.
   ///
   /// In en, this message translates to:
@@ -4312,6 +4330,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No workouts match'**
   String get historyNoMatches;
+
+  /// History button: log a workout after the fact
+  ///
+  /// In en, this message translates to:
+  /// **'Log a past workout'**
+  String get historyLogPast;
+
+  /// Snackbar when logging a past workout while one is running
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or cancel the workout in progress first.'**
+  String get historyLogPastBusy;
 
   /// Workout volume.
   ///

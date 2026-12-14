@@ -35,6 +35,7 @@ class _FakeService extends CoachService {
     required double defaultBarWeightKg,
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
+    DateTime? asOf,
   }) async => CoachAnalysis(report: reports[exercise.id]!);
 
   @override

@@ -26,6 +26,7 @@ import '../widgets/workout_header_clock.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/warmup_sheet.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/l10n_format.dart';
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
@@ -179,10 +180,20 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         Expanded(
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: WorkoutHeaderClock(
-                              workoutStartTime: workoutProvider.workoutStartTime,
-                              onOpenTimer: _openRestTimer,
-                            ),
+                            child: workoutProvider.isBackfill
+                                // A past workout has no clock running: it
+                                // says which day it is being logged for.
+                                ? Text(
+                                    AppLocalizations.of(context).workoutBackfillHeader(
+                                      L10nFormat.date(workoutProvider.backfillStart!),
+                                      L10nFormat.clock(workoutProvider.backfillStart!),
+                                    ),
+                                    style: Theme.of(context).textTheme.titleMedium,
+                                  )
+                                : WorkoutHeaderClock(
+                                    workoutStartTime: workoutProvider.workoutStartTime,
+                                    onOpenTimer: _openRestTimer,
+                                  ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -245,10 +256,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ? ListView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                         children: [
-                          ReadinessCheckInCard(
-                            workoutId: workoutProvider.activeWorkout?.id,
-                            hasSets: workoutProvider.currentSets.isNotEmpty,
-                          ),
+                          if (!workoutProvider.isBackfill)
+                            ReadinessCheckInCard(
+                              workoutId: workoutProvider.activeWorkout?.id,
+                              hasSets: workoutProvider.currentSets.isNotEmpty,
+                            ),
                           const SizedBox(height: 48),
                           Center(
                         child: Column(
@@ -293,6 +305,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           // set. In the list, so it scrolls away instead of
                           // holding the set form below the fold.
                           if (index == 0) {
+                            if (workoutProvider.isBackfill) {
+                              return const SizedBox.shrink();
+                            }
                             return ReadinessCheckInCard(
                               workoutId: workoutProvider.activeWorkout?.id,
                               hasSets: workoutProvider.currentSets.isNotEmpty,
@@ -423,6 +438,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           // status display and the way back into the sheet, and two competing
           // affordances would disagree about state.
           if (!workoutProvider.hasActiveWorkout ||
+              workoutProvider.isBackfill ||
               _showRestTimer ||
               restTimer.isActive) {
             return const SizedBox.shrink();
@@ -499,6 +515,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   Future<void> _completeWorkout() async {
     var saveAsTemplate = false;
+    // A past workout isn't timed: Finish asks how long it took.
+    final backfill = context.read<WorkoutProvider>().isBackfill;
+    var minutesText = '60';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -509,6 +528,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(AppLocalizations.of(context).workoutCompleteConfirm),
+              if (backfill) ...[
+                const SizedBox(height: 12),
+                _MinutesField(
+                  initial: minutesText,
+                  onChanged: (text) => minutesText = text,
+                ),
+              ],
               const SizedBox(height: 8),
               CheckboxListTile(
                 value: saveAsTemplate,
@@ -535,12 +561,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ),
     );
 
+    final minutes = int.tryParse(minutesText.trim());
     if (confirmed != true || !mounted) return;
 
     final progressProvider = context.read<ProgressProvider>();
     final userProvider = context.read<UserProvider>();
     final finished = context.read<WorkoutProvider>().activeWorkout;
-    await context.read<WorkoutProvider>().completeWorkout();
+    await context.read<WorkoutProvider>().completeWorkout(
+          duration: backfill
+              ? Duration(minutes: minutes != null && minutes > 0 ? minutes : 60)
+              : null,
+        );
 
     // The dashboard stays mounted underneath a pushed WorkoutScreen, so
     // nothing remounts to refresh the heatmap, goal ring or achievements when
@@ -804,11 +835,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   if (!context.mounted) return;
                   context.read<RestTimerController>().acknowledgeCompletion();
                 },
-                onRestTimerRequested: _openRestTimer,
+                // No rest offers for a past workout.
+                onRestTimerRequested:
+                    workoutProvider.isBackfill ? null : _openRestTimer,
                 isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
-                onQuickRestRequested: () => context
-                    .read<RestTimerController>()
-                    .start(RestTimerController.quickRestDuration),
+                onQuickRestRequested: workoutProvider.isBackfill
+                    ? null
+                    : () => context
+                        .read<RestTimerController>()
+                        .start(RestTimerController.quickRestDuration),
                 isRestTimerActive: () {
                   final timer = context.read<RestTimerController>();
                   return timer.isRunning || timer.isPaused;
@@ -834,12 +869,49 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     }
                   },
                   plannedSets: workoutProvider.plannedSetsFor(exerciseId),
+                  showRest: !workoutProvider.isBackfill,
                 ),
               ),
             ],
           ],
         );
       },
+    );
+  }
+}
+
+/// How long a past workout took, in the Finish dialog (plan 3, H3). Owns
+/// its controller, so it outlives the dialog's closing animation.
+class _MinutesField extends StatefulWidget {
+  const _MinutesField({required this.initial, required this.onChanged});
+
+  final String initial;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_MinutesField> createState() => _MinutesFieldState();
+}
+
+class _MinutesFieldState extends State<_MinutesField> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TextField(
+      controller: _controller,
+      onChanged: widget.onChanged,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(
+        labelText: l10n.workoutBackfillDuration,
+        suffixText: l10n.workoutBackfillMinutes,
+      ),
     );
   }
 }

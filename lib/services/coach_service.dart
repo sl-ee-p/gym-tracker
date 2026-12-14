@@ -52,6 +52,7 @@ class CoachService {
     required double defaultBarWeightKg,
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
+    DateTime? asOf,
   }) async {
     if (!supports(exercise) || exercise.id == null) {
       return CoachAnalysis(
@@ -64,10 +65,18 @@ class CoachService {
         ),
       );
     }
-    final rows = await _repository.getExerciseProgressData(exercise.id!);
-    final feedback = await _repository.getCoachFeedback(exercise.id!);
+    // [asOf]: the plan as it was then, for a workout logged after the fact
+    // (plan 3, H3). Only what came before counts, like the backtest's
+    // cut-off.
+    final rows = await _repository.getExerciseProgressData(
+      exercise.id!,
+      endDate: asOf?.subtract(const Duration(microseconds: 1)),
+    );
+    final feedback =
+        await _repository.getCoachFeedback(exercise.id!, before: asOf);
     final others = await _repository.getRecentCoachRatings(
       excludeExerciseId: exercise.id!,
+      before: asOf,
     );
     final history = exposuresFromRows(rows);
     final equipment = exercise.usesPlateCalculator
@@ -78,7 +87,7 @@ class CoachService {
     return CoachAnalysis(
       report: engine.analyze(
         history,
-        now: now ?? DateTime.now(),
+        now: asOf ?? now ?? DateTime.now(),
         unit: unit,
         equipment: equipment,
         repsBothSides: exercise.repsBothSides,
