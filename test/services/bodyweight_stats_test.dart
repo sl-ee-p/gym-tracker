@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/l10n/load_format.dart';
-import 'package:gym_app/models/analytics.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
