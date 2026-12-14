@@ -1,3 +1,33 @@
+# Handoff: PlateLog, plan 5 (bodyweight and assisted lifts) on feature/bodyweight (2026-12-14)
+
+## Current state
+- `main` = 1.7.2+34. Three branches stack up, all pushed, **none merged**; each is a fast-forward of the one before. Merge in this order: `feature/data-safety` (plan 2) → `feature/history` (plan 3) → `feature/bodyweight` (plan 5).
+- **Plan 5 is built on `feature/bodyweight`** (1.10.0+37, schema v17 `exercises.loadType`). Progress log and choices: `docs/plans/05-bodyweight-lifts.md`. Coach rules: `docs/COACH.md` § 16.
+  - **B1:** a load type per exercise (Load / Bodyweight / Assisted) in the exercise form. The set form says "Added weight" / "Assistance" and accepts 0. Exercise details shows "Looks like a bodyweight lift", which can rewrite the 0.1 kg sets to 0 after a snapshot.
+  - **B2:** the coach runs on effective load (`lib/coach/body_load.dart`) with the engine unchanged. It climbs reps before adding weight (cap 15, or 12 under Strength). Assisted lifts progress by less assistance and never go below 0. `tool/coach_backtest.dart --bodyweight` replays the lifts.
+  - **B3:** Progress → Exercise works in the lift's own terms, records are direction-aware for assisted lifts, analytics volume counts these lifts by sets, and the CSV, PDF and records list show "BW + 10 kg".
+- **Checks:** analyze 0 issues (fatal infos); full suite green (845). The five real-data coach reports and both synthetic ones are byte-identical.
+  - On the owner's 10 Dec backup, the Pull-ups replay scored 11 sessions: the weight always matched, the rep target was hit 82% of the time and missed by one rep the rest (`~/scratch/plan5/bodyweight.md`).
+- **Not verified:**
+  - **No device pass for plans 2, 3 or 5.** At 192.168.0.4 the phone had no wireless-debugging port open and no adb mDNS service. It needs Wireless debugging on and a new pairing code.
+  - Plan 5 checks to run with the owner's data:
+    - Open Pull-ups → the banner → Set them to 0 kg.
+    - The Coach tab's lift board row and a session target ("BW × 11").
+    - A mid-workout next set.
+    - Progress → Exercise on Reps.
+    - An assisted dip created by hand (form, set labels, chart "Least assistance").
+    - EN + IT on a 360 dp layout.
+  - The plan 2 and plan 3 lists are in their sections below.
+  - No debug APK was built (nothing to install it on).
+- **Choices made (defaults, see the plan's open questions):**
+  - The coach uses one body weight per plan, not one per session. Per-session weight would turn scale noise into fake stalls and fake bests (§ 16).
+  - Without a body weight a bodyweight lift stays unsupported, and the card asks you to log one.
+  - The cross-lift deload detection and the readiness calibration still read logged weights (open question 3 is not done).
+- **Seen, not changed:** analytics volume doesn't use per-session effective load (that would need body weight by date in SQL). These lifts count by sets there instead.
+- **Next:** pair the phone and do the three device passes, then merge. After that: plan 1 (phone polish) or plan 6 (Pro and release). The next schema change is v18.
+
+---
+
 # Handoff: PlateLog, plan 3 (history management) on feature/history (2026-12-14)
 
 ## Current state

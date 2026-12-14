@@ -72,6 +72,12 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 - History searches in SQL (`WorkoutRepository.searchWorkouts`, paged); it doesn't read `WorkoutProvider.workoutHistory`.
 - A workout logged after the fact is the active workout with `WorkoutProvider.isBackfill` (the id is in SharedPreferences, `backfill_workout_id`). Its sets are stamped from `backfillStart`, never `DateTime.now()`, and the coach plans for it with `asOf` (history before its date). Anything new on the workout screen that times, notifies or reads "now" must check `isBackfill`.
 
+### Bodyweight and assisted lifts (plan 5, `docs/plans/05-bodyweight-lifts.md`)
+
+- `exercises.loadType` (schema v17, `LoadType` in `lib/models/exercise.dart`): `external`, `bodyweight` (the logged weight is added load; under 1 kg reads as none) or `assisted` (the logged weight is the assistance, more is easier). Show a logged weight with `formatLoad` (`lib/l10n/load_format.dart`: "BW + 10 kg", "BW − 25 kg"), never `formatWeight`, wherever the exercise can be bodyweight or assisted.
+- The coach runs these on effective load through `BodyLoad` (`lib/coach/body_load.dart`, `docs/COACH.md` § 16): `CoachAnalysis.report` is in logged numbers, `engineReport` and `history` in effective load; anything that feeds the engine (readiness shift, `nextSet`, ratings) goes through the engine side and back. External lifts never touch it, so the coach guard can't move.
+- Records on an assisted lift compare on the negated weight (less help is the harder set); analytics volume counts bodyweight and assisted lifts by sets (`AnalyticsService._volumeWeight`).
+
 ## Existing documentation
 
 - `docs/plans/` holds the improvement plans written after 1.6.2: `README.md` is the index, the recommended order and the rules every plan follows (schema numbering, the coach guard, where personal data lives). Each plan has its milestones, a progress log and open questions.
