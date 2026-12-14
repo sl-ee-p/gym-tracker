@@ -13,6 +13,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -739,7 +740,7 @@ void main() {
     // Opening always migrates to the current _databaseVersion, not to 2
     // specifically — this asserts the full chain still lands correctly,
     // not that the app is pinned at v2.
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final exercises = await upgraded.query('exercises');
     expect(exercises, hasLength(1));
@@ -776,7 +777,7 @@ void main() {
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
 
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profiles = await upgraded.query('user_profiles');
     expect(profiles, hasLength(1));
@@ -840,7 +841,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profiles = await upgraded.query('user_profiles');
     expect(profiles, hasLength(1));
@@ -1021,7 +1022,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1138,7 +1139,7 @@ void main() {
       await legacyDb.close();
 
       final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-      expect(await upgraded.getVersion(), 16);
+      expect(await upgraded.getVersion(), 17);
 
       // Old rows survive untouched, and the new template column defaults to
       // null — "no groups", exactly matching what a template created before
@@ -1220,7 +1221,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1275,7 +1276,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1373,7 +1374,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1453,7 +1454,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1563,7 +1564,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1662,7 +1663,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     expect((await upgraded.query('user_profiles')).single['coachGoal'],
         'strength');
@@ -1767,7 +1768,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final template = (await upgraded.query(
       'workout_templates',
@@ -1913,7 +1914,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 16);
+    expect(await upgraded.getVersion(), 17);
 
     final row = (await upgraded.query(
       'exercises',
@@ -1936,6 +1937,121 @@ void main() {
       expect(DateTime.tryParse(r['archivedAt'] as String), isNotNull);
     }
     expect(await upgraded.query('exercise_sets'), hasLength(4));
+
+    await upgraded.close();
+  });
+
+  test('upgrading a legacy v16 database adds loadType, external, and '
+      'leaves every set as logged', () async {
+    final legacyV7 = await openLegacyV7Database(dbPath);
+    await legacyV7.close();
+
+    // v7 plus the v8–v16 deltas as literal SQL. Frozen — never edit this
+    // to match future schema changes.
+    final legacyDb = await databaseFactoryFfi.openDatabase(
+      dbPath,
+      options: OpenDatabaseOptions(
+        version: 16,
+        onUpgrade: (db, oldVersion, newVersion) async {
+          await db.execute('ALTER TABLE exercise_sets ADD COLUMN partialReps INTEGER');
+          await db.execute('ALTER TABLE exercise_sets ADD COLUMN rpe REAL');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN partialRepsEnabled INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN rpeEnabled INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN targetWeight REAL');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN targetWeightStart REAL');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN workoutReminderDays TEXT');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN workoutReminderMinutes INTEGER NOT NULL DEFAULT 1080');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN weighInReminderDays TEXT');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN weighInReminderMinutes INTEGER NOT NULL DEFAULT 450');
+          await db.execute('''
+            CREATE TABLE body_measurements (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              type TEXT NOT NULL,
+              value REAL NOT NULL,
+              date TEXT NOT NULL,
+              notes TEXT
+            )
+          ''');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN notificationSoundEnabled INTEGER NOT NULL DEFAULT 1');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN coachEnabled INTEGER NOT NULL DEFAULT 1');
+          await db.execute('''
+            CREATE TABLE coach_feedback (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              workoutSessionId INTEGER NOT NULL,
+              exerciseId INTEGER NOT NULL,
+              date TEXT NOT NULL,
+              action TEXT NOT NULL,
+              weightKg REAL NOT NULL,
+              repsMin INTEGER NOT NULL,
+              repsMax INTEGER NOT NULL,
+              rating INTEGER NOT NULL,
+              FOREIGN KEY (workoutSessionId) REFERENCES workout_sessions (id) ON DELETE CASCADE,
+              FOREIGN KEY (exerciseId) REFERENCES exercises (id)
+            )
+          ''');
+          await db.execute('CREATE UNIQUE INDEX idx_coach_feedback_unique ON coach_feedback (workoutSessionId, exerciseId)');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN languageCode TEXT');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN readinessPrompt INTEGER NOT NULL DEFAULT 0');
+          await db.execute('''
+            CREATE TABLE readiness (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              workoutSessionId INTEGER NOT NULL,
+              date TEXT NOT NULL,
+              sleep INTEGER NOT NULL,
+              soreness INTEGER NOT NULL,
+              energy INTEGER NOT NULL,
+              score INTEGER NOT NULL,
+              FOREIGN KEY (workoutSessionId) REFERENCES workout_sessions (id) ON DELETE CASCADE
+            )
+          ''');
+          await db.execute('CREATE UNIQUE INDEX idx_readiness_workout ON readiness (workoutSessionId)');
+          await db.execute("ALTER TABLE user_profiles ADD COLUMN coachGoal TEXT NOT NULL DEFAULT 'balanced'");
+          await db.execute('ALTER TABLE exercises ADD COLUMN repsBothSides INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE workout_templates ADD COLUMN setCounts TEXT');
+          await db.execute('ALTER TABLE workout_templates ADD COLUMN sortOrder INTEGER');
+          await db.execute('ALTER TABLE workout_sessions ADD COLUMN templateId INTEGER');
+          await db.execute('ALTER TABLE user_profiles ADD COLUMN templateRotation INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE exercises ADD COLUMN archivedAt TEXT');
+        },
+      ),
+    );
+    final categoryId = await legacyDb.insert('exercise_categories', {
+      'name': 'Pull',
+      'colorValue': 0xFF2196F3,
+    });
+    final pullUpId = await legacyDb.insert('exercises', {
+      'name': 'Pull-ups',
+      'categoryId': categoryId,
+      'archivedAt': null,
+    });
+    final sessionId = await legacyDb.insert('workout_sessions', {
+      'date': DateTime(2026, 12, 1, 18).toIso8601String(),
+      'isCompleted': 1,
+    });
+    await legacyDb.insert('exercise_sets', {
+      'workoutSessionId': sessionId,
+      'exerciseId': pullUpId,
+      'setNumber': 1,
+      'weight': 0.1,
+      'reps': 8,
+      'timestamp': DateTime(2026, 12, 1, 18, 1).toIso8601String(),
+    });
+    expect(await legacyDb.getVersion(), 16);
+    await legacyDb.close();
+
+    final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
+    expect(await upgraded.getVersion(), 17);
+
+    final row = (await upgraded.query(
+      'exercises',
+      where: 'id = ?',
+      whereArgs: [pullUpId],
+    )).single;
+    expect(row['name'], 'Pull-ups');
+    expect(row['loadType'], 'external');
+    expect(Exercise.fromMap(row).loadType, LoadType.external);
+    // No set is reinterpreted: the placeholder weight stays.
+    expect((await upgraded.query('exercise_sets')).single['weight'], 0.1);
 
     await upgraded.close();
   });
@@ -2001,7 +2117,7 @@ void main() {
       await legacyDb.close();
 
       final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-      expect(await upgraded.getVersion(), 16);
+      expect(await upgraded.getVersion(), 17);
 
       final profile = (await upgraded.query('user_profiles')).single;
       expect(profile['name'], 'Sam');

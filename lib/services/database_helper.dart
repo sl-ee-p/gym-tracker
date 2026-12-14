@@ -79,7 +79,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 16;
+  static const int _databaseVersion = 17;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -233,7 +233,17 @@ class DatabaseHelper {
     if (oldVersion < 16) {
       await _upgradeToV16(db);
     }
+    if (oldVersion < 17) {
+      await _upgradeToV17(db);
+    }
     await upgradeFaultForTesting?.call(db);
+  }
+
+  /// Plan 5 B1: what an exercise's logged weight means (external,
+  /// bodyweight or assisted). Every existing exercise stays external and no
+  /// set is reinterpreted, so a downgrade still reads the data the same way.
+  Future<void> _upgradeToV17(Database db) async {
+    await db.execute("ALTER TABLE exercises ADD COLUMN loadType TEXT NOT NULL DEFAULT 'external'");
   }
 
   /// Plan 2 S3: exercises are archived instead of deleted once they have
@@ -701,6 +711,7 @@ class DatabaseHelper {
         barWeightKg REAL,
         repsBothSides INTEGER NOT NULL DEFAULT 0,
         archivedAt TEXT,
+        loadType TEXT NOT NULL DEFAULT 'external',
         FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
       )
     ''');

@@ -281,6 +281,27 @@ class ExerciseProvider extends ChangeNotifier {
     return counts;
   }
 
+  /// See [ExerciseRepository.placeholderWorkingSets].
+  Future<int?> placeholderWorkingSets(int exerciseId) =>
+      _repository.placeholderWorkingSets(exerciseId);
+
+  /// Marks [exerciseId] bodyweight, optionally rewriting its placeholder
+  /// weights to 0 (plan 5, B1). With a rewrite, sets and records changed,
+  /// so the caller reloads the workout and progress providers.
+  Future<int> markBodyweight(
+    int exerciseId, {
+    required bool rewritePlaceholders,
+  }) async {
+    final rewritten = await _repository.markBodyweight(
+      exerciseId,
+      rewritePlaceholders: rewritePlaceholders,
+    );
+    _replace(exerciseId, (e) => e.copyWith(loadType: LoadType.bodyweight));
+    _applyFilters();
+    notifyListeners();
+    return rewritten;
+  }
+
   void _replace(int id, Exercise Function(Exercise) change) {
     final index = _exercises.indexWhere((ex) => ex.id == id);
     if (index != -1) _exercises[index] = change(_exercises[index]);

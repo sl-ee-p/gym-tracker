@@ -150,6 +150,56 @@ class ExerciseRepository {
     return (rows.first['count'] as num?)?.toInt() ?? 0;
   }
 
+  /// Below this, a logged weight is a placeholder: the coach's
+  /// `minRealWeightKg` (the owner logs bodyweight pull-ups as 0.1 kg).
+  static const placeholderWeightKg = 1.0;
+
+  /// How many working sets of [exerciseId] carry a placeholder weight
+  /// (< [placeholderWeightKg]); null when any working set has a real
+  /// weight, or there are none. Drives "Looks like a bodyweight lift"
+  /// (plan 5, B1).
+  Future<int?> placeholderWorkingSets(int exerciseId) async {
+    final row = (await _dbHelper.rawQuery(
+      'SELECT COUNT(*) AS count, MAX(weight) AS top FROM exercise_sets '
+      'WHERE exerciseId = ? AND isWarmup = 0 AND weight IS NOT NULL',
+      [exerciseId],
+    )).first;
+    final count = (row['count'] as num?)?.toInt() ?? 0;
+    final top = (row['top'] as num?)?.toDouble();
+    if (count == 0 || top == null || top >= placeholderWeightKg) return null;
+    return count;
+  }
+
+  /// Marks [exerciseId] as a bodyweight lift. With [rewritePlaceholders],
+  /// its placeholder weights (< [placeholderWeightKg], warm-ups too) become
+  /// 0 kg added, in the same transaction, and its record flags are
+  /// recomputed. Returns how many sets were rewritten.
+  Future<int> markBodyweight(
+    int exerciseId, {
+    required bool rewritePlaceholders,
+  }) async {
+    // A copy to go back to, like a restore's (kept with the newest three).
+    if (rewritePlaceholders) await _dbHelper.snapshot('bodyweight');
+    final rewritten = await _dbHelper.transaction((txn) async {
+      await txn.update(
+        'exercises',
+        {'loadType': LoadType.bodyweight.storedName},
+        where: 'id = ?',
+        whereArgs: [exerciseId],
+      );
+      if (!rewritePlaceholders) return 0;
+      return txn.rawUpdate(
+        'UPDATE exercise_sets SET weight = 0 WHERE exerciseId = ? '
+        'AND weight IS NOT NULL AND weight > 0 AND weight < ?',
+        [exerciseId, placeholderWeightKg],
+      );
+    });
+    if (rewritten > 0) {
+      await WorkoutRepository().recalculatePersonalRecords(exerciseId);
+    }
+    return rewritten;
+  }
+
   Future<void> setArchived(int exerciseId, DateTime? archivedAt) async {
     await _dbHelper.update(
       'exercises',

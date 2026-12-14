@@ -5681,6 +5681,114 @@ abstract class AppLocalizations {
   /// **'For one-arm or alternating lifts logged as the total: 16 means 8 a side'**
   String get exerciseFormRepsBothSidesBody;
 
+  /// Exercise form: heading of the load type selector.
+  ///
+  /// In en, this message translates to:
+  /// **'What the weight means'**
+  String get exerciseFormLoadType;
+
+  /// Load type segment: the logged weight is the load.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get loadTypeExternal;
+
+  /// Load type segment: body weight plus added weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyweight'**
+  String get loadTypeBodyweight;
+
+  /// Load type segment: body weight minus assistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted'**
+  String get loadTypeAssisted;
+
+  /// Help line under the load type selector, Load.
+  ///
+  /// In en, this message translates to:
+  /// **'The weight you lift, as logged'**
+  String get loadTypeExternalBody;
+
+  /// Help line under the load type selector, Bodyweight.
+  ///
+  /// In en, this message translates to:
+  /// **'Your body weight plus a belt or vest: log the added weight, 0 for none'**
+  String get loadTypeBodyweightBody;
+
+  /// Help line under the load type selector, Assisted.
+  ///
+  /// In en, this message translates to:
+  /// **'A machine or band helps: log the assistance, more is easier'**
+  String get loadTypeAssistedBody;
+
+  /// Set weight field label for a bodyweight exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Added weight'**
+  String get setAddedWeight;
+
+  /// Set weight field label for an assisted exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance'**
+  String get setAssistance;
+
+  /// Exercise details banner title.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a bodyweight lift'**
+  String get bodyweightHintTitle;
+
+  /// Exercise details banner body.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its working set was logged under 1 kg.} other{All {count} working sets were logged under 1 kg.}} Mark it as bodyweight so the coach and the charts read it right?'**
+  String bodyweightHintBody(int count);
+
+  /// Dismisses the bodyweight banner for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get bodyweightHintNotNow;
+
+  /// Bodyweight banner action.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as bodyweight'**
+  String get bodyweightHintMark;
+
+  /// Confirmation dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as bodyweight?'**
+  String bodyweightHintDialogTitle(String name);
+
+  /// Confirmation dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on the weight you log is what you add with a belt or vest, 0 for none. The sets logged under 1 kg can become 0 kg added (a copy of your data is kept first), or stay as they are.'**
+  String get bodyweightHintDialogBody;
+
+  /// Dialog action: mark bodyweight without rewriting sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep weights'**
+  String get bodyweightHintKeep;
+
+  /// Dialog action: rewrite the placeholder weights to 0.
+  ///
+  /// In en, this message translates to:
+  /// **'Set them to 0 kg'**
+  String get bodyweightHintRewrite;
+
+  /// Snackbar after marking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Marked as bodyweight} =1{Marked as bodyweight, 1 set set to 0 kg} other{Marked as bodyweight, {count} sets set to 0 kg}}'**
+  String bodyweightHintDone(int count);
+
   /// Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.
   ///
   /// In en, this message translates to:

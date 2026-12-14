@@ -3730,6 +3730,83 @@ class AppLocalizationsIt extends AppLocalizations {
       'Per esercizi a un braccio o alternati registrati come totale: 16 vuol dire 8 per lato';
 
   @override
+  String get exerciseFormLoadType => 'Cosa indica il peso';
+
+  @override
+  String get loadTypeExternal => 'Carico';
+
+  @override
+  String get loadTypeBodyweight => 'Corpo libero';
+
+  @override
+  String get loadTypeAssisted => 'Assistito';
+
+  @override
+  String get loadTypeExternalBody =>
+      'Il peso che sollevi, così come lo registri';
+
+  @override
+  String get loadTypeBodyweightBody =>
+      'Il tuo peso corporeo più cintura o giubbotto: registra il peso aggiunto, 0 se nessuno';
+
+  @override
+  String get loadTypeAssistedBody =>
+      'Una macchina o un elastico ti aiuta: registra l\'assistenza, di più è più facile';
+
+  @override
+  String get setAddedWeight => 'Peso aggiunto';
+
+  @override
+  String get setAssistance => 'Assistenza';
+
+  @override
+  String get bodyweightHintTitle => 'Sembra un esercizio a corpo libero';
+
+  @override
+  String bodyweightHintBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tutte le $count serie allenanti sono registrate sotto 1 kg.',
+      one: 'La sua serie allenante è registrata sotto 1 kg.',
+    );
+    return '$_temp0 Segnarlo a corpo libero, così coach e grafici lo leggono bene?';
+  }
+
+  @override
+  String get bodyweightHintNotNow => 'Non ora';
+
+  @override
+  String get bodyweightHintMark => 'Segna a corpo libero';
+
+  @override
+  String bodyweightHintDialogTitle(String name) {
+    return 'Segnare $name a corpo libero?';
+  }
+
+  @override
+  String get bodyweightHintDialogBody =>
+      'D\'ora in poi il peso che registri è quello aggiunto con cintura o giubbotto, 0 se nessuno. Le serie registrate sotto 1 kg possono diventare 0 kg aggiunti (prima viene salvata una copia dei dati) o restare come sono.';
+
+  @override
+  String get bodyweightHintKeep => 'Lascia i pesi';
+
+  @override
+  String get bodyweightHintRewrite => 'Portale a 0 kg';
+
+  @override
+  String bodyweightHintDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Segnato a corpo libero, $count serie portate a 0 kg',
+      one: 'Segnato a corpo libero, 1 serie portata a 0 kg',
+      zero: 'Segnato a corpo libero',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

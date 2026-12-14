@@ -6,6 +6,7 @@ import '../providers/user_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/enum_labels.dart';
 
 class ExerciseFormDialog extends StatefulWidget {
   final Exercise? exercise; // null for add, non-null for edit
@@ -30,6 +31,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
   bool _isRepsBased = true;
   bool _usesPlateCalculator = false;
   bool _repsBothSides = false;
+  LoadType _loadType = LoadType.external;
   bool _isLoading = false;
 
   @override
@@ -47,6 +49,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
       _isRepsBased = widget.exercise!.isRepsBased;
       _usesPlateCalculator = widget.exercise!.usesPlateCalculator;
       _repsBothSides = widget.exercise!.repsBothSides;
+      _loadType = widget.exercise!.loadType;
       // Shown in the display unit; converted back to kg on save.
       final barWeightKg = widget.exercise!.barWeightKg;
       if (barWeightKg != null) {
@@ -264,6 +267,38 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // — on a machine or a dumbbell press the calculator is
                     // just an extra icon in the weight field.
                     if (_isWeightBased) ...[
+                      // What the logged weight means (plan 5): the load,
+                      // added to body weight, or assistance taken off it.
+                      const SizedBox(height: 8),
+                      Text(
+                        AppLocalizations.of(context).exerciseFormLoadType,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<LoadType>(
+                          key: const ValueKey('loadTypeSelector'),
+                          showSelectedIcon: false,
+                          segments: [
+                            for (final type in LoadType.values)
+                              ButtonSegment(
+                                value: type,
+                                label: Text(type.localizedLabel(AppLocalizations.of(context))),
+                              ),
+                          ],
+                          selected: {_loadType},
+                          onSelectionChanged: (selection) {
+                            setState(() => _loadType = selection.first);
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _loadType.localizedHelp(AppLocalizations.of(context)),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
                       SwitchListTile(
                         title: Text(AppLocalizations.of(context).exerciseFormPlates),
                         subtitle: Text(AppLocalizations.of(context).exerciseFormPlatesBody),
@@ -394,6 +429,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           usesPlateCalculator: usesPlates,
           barWeightKg: barWeightKg,
           repsBothSides: _isRepsBased && _repsBothSides,
+          loadType: _isWeightBased ? _loadType : LoadType.external,
         );
         
         await exerciseProvider.addExercise(newExercise);
@@ -413,6 +449,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           barWeightKg: barWeightKg,
           clearBarWeight: barWeightKg == null,
           repsBothSides: _isRepsBased && _repsBothSides,
+          loadType: _isWeightBased ? _loadType : LoadType.external,
         );
         
         await exerciseProvider.updateExercise(updatedExercise);

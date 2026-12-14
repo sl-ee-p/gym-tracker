@@ -9,6 +9,7 @@ import '../utils/weight_format.dart';
 import 'plate_calculator_sheet.dart';
 import 'rpe_picker_sheet.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/enum_labels.dart';
 
 class SetInputForm extends StatefulWidget {
   final Exercise exercise;
@@ -164,7 +165,8 @@ class _SetInputFormState extends State<SetInputForm> {
                       child: TextFormField(
                         controller: _weightController,
                         decoration: _denseDecoration(
-                          label: AppLocalizations.of(context).setWeight,
+                          label: widget.exercise.loadType
+                              .weightFieldLabel(AppLocalizations.of(context)),
                           suffixText: unit,
                           // Only offered for movements actually loaded with
                           // plates on a bar — see Exercise.usesPlateCalculator.
@@ -185,7 +187,12 @@ class _SetInputFormState extends State<SetInputForm> {
                             return AppLocalizations.of(context).validationRequired;
                           }
                           final weight = parseWeightToKg(value, unit: unit);
-                          if (weight == null || weight <= 0) return AppLocalizations.of(context).validationInvalid;
+                          if (weight == null ||
+                              weight < 0 ||
+                              (weight == 0 &&
+                                  !widget.exercise.loadType.allowsZeroWeight)) {
+                            return AppLocalizations.of(context).validationInvalid;
+                          }
                           return null;
                         },
                       ),

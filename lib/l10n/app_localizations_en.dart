@@ -3709,6 +3709,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'For one-arm or alternating lifts logged as the total: 16 means 8 a side';
 
   @override
+  String get exerciseFormLoadType => 'What the weight means';
+
+  @override
+  String get loadTypeExternal => 'Load';
+
+  @override
+  String get loadTypeBodyweight => 'Bodyweight';
+
+  @override
+  String get loadTypeAssisted => 'Assisted';
+
+  @override
+  String get loadTypeExternalBody => 'The weight you lift, as logged';
+
+  @override
+  String get loadTypeBodyweightBody =>
+      'Your body weight plus a belt or vest: log the added weight, 0 for none';
+
+  @override
+  String get loadTypeAssistedBody =>
+      'A machine or band helps: log the assistance, more is easier';
+
+  @override
+  String get setAddedWeight => 'Added weight';
+
+  @override
+  String get setAssistance => 'Assistance';
+
+  @override
+  String get bodyweightHintTitle => 'Looks like a bodyweight lift';
+
+  @override
+  String bodyweightHintBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count working sets were logged under 1 kg.',
+      one: 'Its working set was logged under 1 kg.',
+    );
+    return '$_temp0 Mark it as bodyweight so the coach and the charts read it right?';
+  }
+
+  @override
+  String get bodyweightHintNotNow => 'Not now';
+
+  @override
+  String get bodyweightHintMark => 'Mark as bodyweight';
+
+  @override
+  String bodyweightHintDialogTitle(String name) {
+    return 'Mark $name as bodyweight?';
+  }
+
+  @override
+  String get bodyweightHintDialogBody =>
+      'From now on the weight you log is what you add with a belt or vest, 0 for none. The sets logged under 1 kg can become 0 kg added (a copy of your data is kept first), or stay as they are.';
+
+  @override
+  String get bodyweightHintKeep => 'Keep weights';
+
+  @override
+  String get bodyweightHintRewrite => 'Set them to 0 kg';
+
+  @override
+  String bodyweightHintDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Marked as bodyweight, $count sets set to 0 kg',
+      one: 'Marked as bodyweight, 1 set set to 0 kg',
+      zero: 'Marked as bodyweight',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

@@ -9,6 +9,7 @@ import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import '../widgets/rpe_picker_sheet.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/enum_labels.dart';
 
 /// Edits a logged set. Resolves to the edited copy, or null on cancel.
 ///
@@ -106,7 +107,8 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                 TextFormField(
                   controller: _weightController,
                   decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context).setWeight,
+                    labelText: exercise.loadType
+                        .weightFieldLabel(AppLocalizations.of(context)),
                     suffixText: unit,
                     border: const OutlineInputBorder(),
                   ),
@@ -118,7 +120,10 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                       return AppLocalizations.of(context).validationRequired;
                     }
                     final kg = parseWeightToKg(value, unit: unit);
-                    return kg == null || kg <= 0 ? AppLocalizations.of(context).validationInvalid : null;
+                    final zeroOk = exercise.loadType.allowsZeroWeight;
+                    return kg == null || kg < 0 || (kg == 0 && !zeroOk)
+                        ? AppLocalizations.of(context).validationInvalid
+                        : null;
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),

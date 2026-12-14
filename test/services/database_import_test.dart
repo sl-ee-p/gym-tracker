@@ -195,6 +195,32 @@ void main() {
     expect(await flag(), 0);
   });
 
+  test('loadType round-trips; a v16 export loads as external', () async {
+    await seed();
+    await db.insert('exercises', {
+      'id': 901,
+      'name': 'Pull-ups',
+      'categoryId': 1,
+      'loadType': 'assisted',
+    });
+    var backup = await exportRoundTripped();
+    await helper.importAllTables(backup);
+    Future<Object?> loadType() async => (await db.query(
+      'exercises',
+      where: 'id = 901',
+    )).single['loadType'];
+    expect(await loadType(), 'assisted');
+
+    backup = await exportRoundTripped();
+    backup['schemaVersion'] = 16;
+    for (final row
+        in ((backup['tables'] as Map)['exercises'] as List).cast<Map>()) {
+      row.remove('loadType');
+    }
+    await helper.importAllTables(backup);
+    expect(await loadType(), 'external');
+  });
+
   test('template set counts, order and the workout template id round-trip; '
       'a v14 export loads with them unset', () async {
     await seed();

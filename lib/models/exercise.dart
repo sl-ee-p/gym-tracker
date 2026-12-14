@@ -1,3 +1,27 @@
+/// What the weight field of an exercise's sets means (plan 5, schema v17).
+enum LoadType {
+  /// The load lifted, as logged. Every exercise before v17.
+  external,
+
+  /// Body weight plus the logged weight, which is the load added with a
+  /// belt or a vest (0 = none).
+  bodyweight,
+
+  /// Body weight minus the logged weight, which is the machine's or the
+  /// band's assistance: more is easier.
+  assisted;
+
+  /// The stored value, the enum's name.
+  String get storedName => name;
+
+  /// Unknown or missing values read as [external], so old rows and backups
+  /// keep today's meaning.
+  static LoadType fromStored(Object? value) => LoadType.values.firstWhere(
+        (t) => t.name == value,
+        orElse: () => LoadType.external,
+      );
+}
+
 class Exercise {
   int? id;
   String name;
@@ -29,6 +53,10 @@ class Exercise {
   /// while its history, records and charts keep its name. Null = active.
   DateTime? archivedAt;
 
+  /// What the logged weight means: the load, the load added to body weight,
+  /// or the assistance taken off it.
+  LoadType loadType;
+
   bool get isArchived => archivedAt != null;
 
   Exercise({
@@ -45,6 +73,7 @@ class Exercise {
     this.barWeightKg,
     this.repsBothSides = false,
     this.archivedAt,
+    this.loadType = LoadType.external,
   });
 
   /// The comparison key for "is this name already taken": trimmed and
@@ -71,6 +100,7 @@ class Exercise {
       'barWeightKg': barWeightKg,
       'repsBothSides': repsBothSides ? 1 : 0,
       'archivedAt': archivedAt?.toIso8601String(),
+      'loadType': loadType.storedName,
     };
   }
 
@@ -93,6 +123,7 @@ class Exercise {
       archivedAt: map['archivedAt'] == null
           ? null
           : DateTime.tryParse(map['archivedAt'] as String),
+      loadType: LoadType.fromStored(map['loadType']),
     );
   }
 
@@ -111,6 +142,7 @@ class Exercise {
     bool? repsBothSides,
     DateTime? archivedAt,
     bool clearArchivedAt = false,
+    LoadType? loadType,
     // A plain `copyWith(barWeightKg: null)` can't clear the field —
     // `null ?? this.barWeightKg` keeps the old value — so reverting an
     // exercise to the global default bar has to be asked for explicitly.
@@ -131,6 +163,7 @@ class Exercise {
       repsBothSides: repsBothSides ?? this.repsBothSides,
       archivedAt:
           clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
+      loadType: loadType ?? this.loadType,
     );
   }
   

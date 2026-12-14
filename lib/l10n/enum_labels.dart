@@ -1,5 +1,6 @@
 import '../models/analytics.dart';
 import '../models/body_measurement.dart';
+import '../models/exercise.dart';
 import '../models/home_block.dart';
 import '../models/progress_date_range.dart';
 import 'app_localizations.dart';
@@ -87,4 +88,28 @@ extension HomeBlockL10n on HomeBlock {
     HomeBlock.recent => l.homeBlockRecent,
     HomeBlock.weightGoal => l.homeBlockWeightGoal,
   };
+}
+
+extension LoadTypeL10n on LoadType {
+  String localizedLabel(AppLocalizations l) => switch (this) {
+    LoadType.external => l.loadTypeExternal,
+    LoadType.bodyweight => l.loadTypeBodyweight,
+    LoadType.assisted => l.loadTypeAssisted,
+  };
+
+  String localizedHelp(AppLocalizations l) => switch (this) {
+    LoadType.external => l.loadTypeExternalBody,
+    LoadType.bodyweight => l.loadTypeBodyweightBody,
+    LoadType.assisted => l.loadTypeAssistedBody,
+  };
+
+  /// The set form's weight field label.
+  String weightFieldLabel(AppLocalizations l) => switch (this) {
+    LoadType.external => l.setWeight,
+    LoadType.bodyweight => l.setAddedWeight,
+    LoadType.assisted => l.setAssistance,
+  };
+
+  /// A bodyweight or assisted set may log 0 (nothing added, no help).
+  bool get allowsZeroWeight => this != LoadType.external;
 }

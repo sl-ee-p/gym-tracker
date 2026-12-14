@@ -5069,6 +5069,93 @@
   "@exerciseFormRepsBothSidesBody": {
     "description": "Exercise form switch subtitle."
   },
+  "exerciseFormLoadType": "What the weight means",
+  "@exerciseFormLoadType": {
+    "description": "Exercise form: heading of the load type selector."
+  },
+  "loadTypeExternal": "Load",
+  "@loadTypeExternal": {
+    "description": "Load type segment: the logged weight is the load."
+  },
+  "loadTypeBodyweight": "Bodyweight",
+  "@loadTypeBodyweight": {
+    "description": "Load type segment: body weight plus added weight."
+  },
+  "loadTypeAssisted": "Assisted",
+  "@loadTypeAssisted": {
+    "description": "Load type segment: body weight minus assistance."
+  },
+  "loadTypeExternalBody": "The weight you lift, as logged",
+  "@loadTypeExternalBody": {
+    "description": "Help line under the load type selector, Load."
+  },
+  "loadTypeBodyweightBody": "Your body weight plus a belt or vest: log the added weight, 0 for none",
+  "@loadTypeBodyweightBody": {
+    "description": "Help line under the load type selector, Bodyweight."
+  },
+  "loadTypeAssistedBody": "A machine or band helps: log the assistance, more is easier",
+  "@loadTypeAssistedBody": {
+    "description": "Help line under the load type selector, Assisted."
+  },
+  "setAddedWeight": "Added weight",
+  "@setAddedWeight": {
+    "description": "Set weight field label for a bodyweight exercise."
+  },
+  "setAssistance": "Assistance",
+  "@setAssistance": {
+    "description": "Set weight field label for an assisted exercise."
+  },
+  "bodyweightHintTitle": "Looks like a bodyweight lift",
+  "@bodyweightHintTitle": {
+    "description": "Exercise details banner title."
+  },
+  "bodyweightHintBody": "{count, plural, =1{Its working set was logged under 1 kg.} other{All {count} working sets were logged under 1 kg.}} Mark it as bodyweight so the coach and the charts read it right?",
+  "@bodyweightHintBody": {
+    "description": "Exercise details banner body.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyweightHintNotNow": "Not now",
+  "@bodyweightHintNotNow": {
+    "description": "Dismisses the bodyweight banner for good."
+  },
+  "bodyweightHintMark": "Mark as bodyweight",
+  "@bodyweightHintMark": {
+    "description": "Bodyweight banner action."
+  },
+  "bodyweightHintDialogTitle": "Mark {name} as bodyweight?",
+  "@bodyweightHintDialogTitle": {
+    "description": "Confirmation dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyweightHintDialogBody": "From now on the weight you log is what you add with a belt or vest, 0 for none. The sets logged under 1 kg can become 0 kg added (a copy of your data is kept first), or stay as they are.",
+  "@bodyweightHintDialogBody": {
+    "description": "Confirmation dialog body."
+  },
+  "bodyweightHintKeep": "Keep weights",
+  "@bodyweightHintKeep": {
+    "description": "Dialog action: mark bodyweight without rewriting sets."
+  },
+  "bodyweightHintRewrite": "Set them to 0 kg",
+  "@bodyweightHintRewrite": {
+    "description": "Dialog action: rewrite the placeholder weights to 0."
+  },
+  "bodyweightHintDone": "{count, plural, =0{Marked as bodyweight} =1{Marked as bodyweight, 1 set set to 0 kg} other{Marked as bodyweight, {count} sets set to 0 kg}}",
+  "@bodyweightHintDone": {
+    "description": "Snackbar after marking.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coachRepRangeGoalBothSides": "Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}",
   "@coachRepRangeGoalBothSides": {
     "description": "Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.",
