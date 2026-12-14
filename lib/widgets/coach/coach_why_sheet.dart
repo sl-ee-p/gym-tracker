@@ -58,7 +58,7 @@ class CoachWhySheet extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final text = CoachText(l10n, report.unit);
+    final text = CoachText.forReport(l10n, report);
     final s = report.suggestion;
     final reasons = [
       ...?s?.reasons.where((r) => !CoachText.isFeedback(r)),
@@ -200,8 +200,8 @@ class CoachWhySheet extends StatelessWidget {
             _FactLine(
               icon: Icons.fitness_center,
               text: plateLoaded
-                  ? l10n.coachWeightStepPlates(text.weight(report.step))
-                  : l10n.coachWeightStepLearned(text.weight(report.step)),
+                  ? l10n.coachWeightStepPlates(text.amount(report.step))
+                  : l10n.coachWeightStepLearned(text.amount(report.step)),
             ),
           ],
         ),
@@ -230,6 +230,9 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.lastRating => Icons.tune,
     CoachReasonCode.readinessLighter ||
     CoachReasonCode.readinessIgnored => Icons.bedtime_outlined,
+    CoachReasonCode.bodyweightMoreReps => Icons.add_circle_outline,
+    CoachReasonCode.bodyweightAddLoad => Icons.trending_up,
+    CoachReasonCode.assistanceDone => Icons.emoji_events_outlined,
   };
 }
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../coach/body_load.dart';
 import '../coach/coach_models.dart';
 import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
@@ -7,6 +8,7 @@ import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
+import 'weight_repository.dart';
 import 'workout_repository.dart';
 
 /// Feeds an exercise's logged history to the pure [ProgressionEngine].
@@ -18,14 +20,21 @@ import 'workout_repository.dart';
 class CoachService {
   CoachService({
     WorkoutRepository? repository,
+    WeightRepository? weights,
     this.engine = const ProgressionEngine(),
     this.model = const ReadinessModel(),
-  }) : _repository = repository ?? WorkoutRepository();
+  }) : _repository = repository ?? WorkoutRepository(),
+       _weights = weights ?? WeightRepository();
 
   final WorkoutRepository _repository;
+  final WeightRepository _weights;
 
   /// Swapped by [CoachProvider] when the training goal changes.
   ProgressionEngine engine;
+
+  /// The profile's body weight, for bodyweight lifts when none is logged.
+  /// Set by [CoachProvider].
+  double? profileBodyWeightKg;
   final ReadinessModel model;
 
   /// True for exercises the coach can steer: weight × reps, not timed.
@@ -54,17 +63,17 @@ class CoachService {
     List<DeloadWindow> deloadWeeks = const [],
     DateTime? asOf,
   }) async {
-    if (!supports(exercise) || exercise.id == null) {
-      return CoachAnalysis(
-        report: CoachReport(
-          status: CoachStatus.unsupported,
-          range: engine.config.defaultRange,
-          step: unit == 'lbs' ? 5 : 2.5,
-          unit: unit,
-          exposures: 0,
-        ),
-      );
-    }
+    CoachAnalysis unsupported() => CoachAnalysis(
+      report: CoachReport(
+        status: CoachStatus.unsupported,
+        range: engine.config.defaultRange,
+        step: unit == 'lbs' ? 5 : 2.5,
+        unit: unit,
+        exposures: 0,
+        loadType: exercise.loadType,
+      ),
+    );
+    if (!supports(exercise) || exercise.id == null) return unsupported();
     // [asOf]: the plan as it was then, for a workout logged after the fact
     // (plan 3, H3). Only what came before counts, like the backtest's
     // cut-off.
@@ -78,25 +87,52 @@ class CoachService {
       excludeExerciseId: exercise.id!,
       before: asOf,
     );
-    final history = exposuresFromRows(rows);
-    final equipment = exercise.usesPlateCalculator
+    final logged = exposuresFromRows(rows);
+    final at = asOf ?? now ?? DateTime.now();
+
+    // Bodyweight and assisted lifts run on effective load (docs/COACH.md
+    // § 16); without a body weight there is nothing to add to.
+    BodyLoad? bodyLoad;
+    if (exercise.loadType != LoadType.external) {
+      final entries = await _weights.getAllWeightEntries();
+      bodyLoad = BodyLoad.of(
+        exercise.loadType,
+        history: logged,
+        bodyWeightKg: BodyLoad.bodyWeightAt(
+          at,
+          [for (final e in entries) (date: e.date, kg: e.weight)],
+          fallbackKg: profileBodyWeightKg,
+        ),
+        unit: unit,
+        config: engine.config,
+      );
+      if (bodyLoad == null) return unsupported();
+    }
+
+    final history = bodyLoad?.historyToEngine(logged) ?? logged;
+    // A barbell's plates don't apply to body weight: the ladder is the
+    // lifter's own logged steps.
+    final equipment = exercise.usesPlateCalculator && bodyLoad == null
         ? CoachEquipment.plates(
             barWeightKg: exercise.barWeightKg ?? defaultBarWeightKg,
           )
         : const CoachEquipment.stack();
+    final report = engine.analyze(
+      history,
+      now: at,
+      unit: unit,
+      equipment: equipment,
+      repsBothSides: exercise.repsBothSides,
+      feedback: bodyLoad?.feedbackToEngine(feedback) ?? feedback,
+      prior: priorFrom(others, engine.config),
+      deloadWeeks: deloadWeeks,
+    );
     return CoachAnalysis(
-      report: engine.analyze(
-        history,
-        now: asOf ?? now ?? DateTime.now(),
-        unit: unit,
-        equipment: equipment,
-        repsBothSides: exercise.repsBothSides,
-        feedback: feedback,
-        prior: priorFrom(others, engine.config),
-        deloadWeeks: deloadWeeks,
-      ),
+      report: bodyLoad?.reportToLogged(report) ?? report,
+      engineReport: report,
       history: history,
       equipment: equipment,
+      bodyLoad: bodyLoad,
     );
   }
 
@@ -256,13 +292,28 @@ class CoachService {
 class CoachAnalysis {
   const CoachAnalysis({
     required this.report,
+    CoachReport? engineReport,
     this.history = const [],
     this.equipment = const CoachEquipment.stack(),
-  });
+    this.bodyLoad,
+  }) : engineReport = engineReport ?? report;
 
+  /// What the lifter sees: weights as logged.
   final CoachReport report;
 
-  /// Completed workouts only, warm-ups dropped.
+  /// [report] as the engine made it. The same object except for a
+  /// bodyweight or assisted lift, where its weights are effective load:
+  /// the readiness shift and the next set work on this one.
+  final CoachReport engineReport;
+
+  /// Completed workouts only, warm-ups dropped; on effective load when
+  /// [bodyLoad] is set.
   final List<CoachExposure> history;
   final CoachEquipment equipment;
+
+  /// Set for a bodyweight or assisted lift with a known body weight.
+  final BodyLoad? bodyLoad;
+
+  /// [engineReport]-space [r] as the lifter logs it.
+  CoachReport toLogged(CoachReport r) => bodyLoad?.reportToLogged(r) ?? r;
 }

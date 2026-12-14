@@ -208,7 +208,7 @@ class _ExerciseTarget extends StatelessWidget {
           else
             Text(
               hasTarget
-                  ? CoachText(l10n, report.unit).suggestion(suggestion)
+                  ? CoachText.forReport(l10n, report).suggestion(suggestion)
                   : l10n.coachNextNoTarget,
               style: hasTarget
                   ? theme.textTheme.bodyMedium?.copyWith(

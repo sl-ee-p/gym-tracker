@@ -949,5 +949,12 @@
   "bodyweightHintKeep": "Lascia i pesi",
   "bodyweightHintRewrite": "Portale a 0 kg",
   "bodyweightHintDone": "{count, plural, =0{Segnato a corpo libero} =1{Segnato a corpo libero, 1 serie portata a 0 kg} other{Segnato a corpo libero, {count} serie portate a 0 kg}}",
+  "coachLoadBody": "Corpo",
+  "coachLoadAdded": "Corpo + {weight}",
+  "coachLoadAssisted": "Corpo − {weight}",
+  "coachReasonBodyweightMoreReps": "{reps} ripetizioni in ogni serie: punta a {target}. Il peso si aggiunge quando arrivi a {cap}.",
+  "coachReasonBodyweightAddLoad": "{reps} ripetizioni, almeno {cap}: è ora di aggiungere peso con cintura o giubbotto.",
+  "coachReasonAssistanceDone": "Non ti serve più assistenza: imposta questo esercizio a Corpo libero.",
+  "coachUnsupportedBodyWeight": "Registra il tuo peso corporeo (Progressi → Peso corporeo) e il coach potrà pianificare questo esercizio.",
   "coachRepRangeGoalBothSides": "Ripetizioni {min}–{max} per il tuo obiettivo ({goal}), {sideMin}–{sideMax} per lato, di solito arrivi a {usual}"
 }

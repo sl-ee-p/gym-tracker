@@ -5156,6 +5156,63 @@
       }
     }
   },
+  "coachLoadBody": "BW",
+  "@coachLoadBody": {
+    "description": "Coach: body weight alone, as a load (bodyweight or assisted lift with nothing added)."
+  },
+  "coachLoadAdded": "BW + {weight}",
+  "@coachLoadAdded": {
+    "description": "Coach: body weight plus added load.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "coachLoadAssisted": "BW − {weight}",
+  "@coachLoadAssisted": {
+    "description": "Coach: body weight minus assistance.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReasonBodyweightMoreReps": "{reps} reps on every set: aim for {target}. Weight goes on once you reach {cap}.",
+  "@coachReasonBodyweightMoreReps": {
+    "description": "Coach reason: bodyweight rep ladder.",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonBodyweightAddLoad": "{reps} reps, at least {cap}: time to add weight with a belt or a vest.",
+  "@coachReasonBodyweightAddLoad": {
+    "description": "Coach reason: bodyweight lift reached the rep cap.",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonAssistanceDone": "You no longer need assistance: switch this lift to Bodyweight in its settings.",
+  "@coachReasonAssistanceDone": {
+    "description": "Coach reason: an assisted lift reached zero assistance."
+  },
+  "coachUnsupportedBodyWeight": "Log your body weight (Progress → Body Weight) and the coach can plan this lift.",
+  "@coachUnsupportedBodyWeight": {
+    "description": "Coach card: a bodyweight or assisted lift with no body weight logged."
+  },
   "coachRepRangeGoalBothSides": "Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}",
   "@coachRepRangeGoalBothSides": {
     "description": "Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.",

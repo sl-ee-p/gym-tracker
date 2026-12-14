@@ -8,16 +8,33 @@ import '../../utils/weight_format.dart';
 /// never produces strings (see docs/COACH.md), so this is the one place
 /// where coach wording lives.
 class CoachText {
-  CoachText(this.l10n, this.unit);
+  CoachText(this.l10n, this.unit, {this.loadType = LoadType.external});
 
   factory CoachText.of(BuildContext context, String unit) =>
       CoachText(AppLocalizations.of(context), unit);
 
+  /// For [report]'s unit and load type.
+  factory CoachText.forReport(AppLocalizations l10n, CoachReport report) =>
+      CoachText(l10n, report.unit, loadType: report.loadType);
+
   final AppLocalizations l10n;
   final String unit;
 
-  /// A display-unit weight, e.g. "92.5 kg".
-  String weight(double displayWeight) =>
+  /// How [weight] reads a logged weight: as is, or for a bodyweight or
+  /// assisted lift as body weight plus or minus it (docs/COACH.md § 16).
+  final LoadType loadType;
+
+  /// A display-unit weight as lifted: "92.5 kg", "BW + 10 kg", "BW − 25 kg"
+  /// or "BW".
+  String weight(double displayWeight) => switch (loadType) {
+    LoadType.external => amount(displayWeight),
+    _ when displayWeight.abs() < 0.005 => l10n.coachLoadBody,
+    LoadType.bodyweight => l10n.coachLoadAdded(amount(displayWeight)),
+    LoadType.assisted => l10n.coachLoadAssisted(amount(displayWeight)),
+  };
+
+  /// A plain amount of weight, e.g. a step: "2.5 kg".
+  String amount(double displayWeight) =>
       '${formatDecimal(displayWeight)} $unit';
 
   String percent(double fraction) =>
@@ -69,7 +86,7 @@ class CoachText {
         target,
       ),
       CoachReasonCode.bigStepRepsFirst => l10n.coachReasonBigStepRepsFirst(
-        weight(r.step ?? 0),
+        amount(r.step ?? 0),
         target,
       ),
       CoachReasonCode.stalled => l10n.coachReasonStalled(r.sessions ?? 0),
@@ -103,6 +120,16 @@ class CoachText {
       CoachReasonCode.readinessIgnored => l10n.coachReasonReadinessIgnored(
         r.sessions ?? 0,
       ),
+      CoachReasonCode.bodyweightMoreReps => l10n.coachReasonBodyweightMoreReps(
+        reps,
+        target,
+        r.sessions ?? 0,
+      ),
+      CoachReasonCode.bodyweightAddLoad => l10n.coachReasonBodyweightAddLoad(
+        reps,
+        target,
+      ),
+      CoachReasonCode.assistanceDone => l10n.coachReasonAssistanceDone,
     };
   }
 
@@ -212,7 +239,7 @@ class CoachText {
       if (r.code == SetReasonCode.setStepDown)
         (
           r.code,
-          l10n.coachSetStepDownWhy(weight(r.step ?? 0), weight(r.weight ?? 0)),
+          l10n.coachSetStepDownWhy(amount(r.step ?? 0), weight(r.weight ?? 0)),
         )
       else if (r.code == SetReasonCode.setStepUp)
         (r.code, l10n.coachSetStepUpWhy(weight(r.weight ?? 0)))

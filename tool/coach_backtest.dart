@@ -3,9 +3,12 @@
 //
 //   dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]
 //   dart run tool/coach_backtest.dart --sets <backup.json> <report.md> [from] [to]
+//   dart run tool/coach_backtest.dart --bodyweight <backup.json> <report.md> [name...]
 //
 // The first form scores the next-session suggestion; --sets scores the
-// in-workout advice set by set (tool/coach_backtest_sets.dart).
+// in-workout advice set by set (tool/coach_backtest_sets.dart); --bodyweight
+// replays bodyweight lifts on the logged body weight
+// (tool/coach_backtest_bodyweight.dart).
 // from/to are ISO dates bounding the scored sessions (default: the last 92
 // days of the backup). Older sessions are used as history only. Write the
 // report outside the repository: it contains personal training data.
@@ -15,6 +18,7 @@ import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/progression_engine.dart';
 
 import 'backtest_data.dart';
+import 'coach_backtest_bodyweight.dart';
 import 'coach_backtest_sets.dart';
 
 enum _Decision { up, hold, down }
@@ -76,6 +80,10 @@ const _variants = [
 void main(List<String> args) {
   if (args.isNotEmpty && args.first == '--sets') {
     runSetsBacktest(args.sublist(1));
+    return;
+  }
+  if (args.isNotEmpty && args.first == '--bodyweight') {
+    runBodyweightBacktest(args.sublist(1));
     return;
   }
   if (args.length < 2) {

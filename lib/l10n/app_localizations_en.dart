@@ -3785,6 +3785,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get coachLoadBody => 'BW';
+
+  @override
+  String coachLoadAdded(String weight) {
+    return 'BW + $weight';
+  }
+
+  @override
+  String coachLoadAssisted(String weight) {
+    return 'BW − $weight';
+  }
+
+  @override
+  String coachReasonBodyweightMoreReps(int reps, int target, int cap) {
+    return '$reps reps on every set: aim for $target. Weight goes on once you reach $cap.';
+  }
+
+  @override
+  String coachReasonBodyweightAddLoad(int reps, int cap) {
+    return '$reps reps, at least $cap: time to add weight with a belt or a vest.';
+  }
+
+  @override
+  String get coachReasonAssistanceDone =>
+      'You no longer need assistance: switch this lift to Bodyweight in its settings.';
+
+  @override
+  String get coachUnsupportedBodyWeight =>
+      'Log your body weight (Progress → Body Weight) and the coach can plan this lift.';
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

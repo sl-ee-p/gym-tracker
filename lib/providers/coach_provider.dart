@@ -109,7 +109,9 @@ class CoachProvider extends ChangeNotifier {
     CoachGoal goal = CoachGoal.balanced,
     int? backfillWorkoutId,
     DateTime? backfillStart,
+    double? bodyWeightKg,
   }) {
+    _service.profileBodyWeightKg = bodyWeightKg;
     _backfillWorkoutId = backfillWorkoutId;
     _backfillStart = backfillStart;
     var settingsChanged =
@@ -159,15 +161,28 @@ class CoachProvider extends ChangeNotifier {
   /// (docs/COACH.md § 14). The plain report without a check-in, or until
   /// the calibration has loaded.
   CoachReport? sessionReportFor(Exercise exercise, int? workoutId) {
+    final report = reportFor(exercise, asOf: _asOfFor(workoutId));
+    if (report == null) return null;
+    final analysis = _analyses[_key(exercise, _asOfFor(workoutId))];
+    final shifted = _engineSessionReport(exercise, workoutId);
+    if (analysis == null || shifted == null) return report;
+    return identical(shifted, analysis.engineReport)
+        ? report
+        : analysis.toLogged(shifted);
+  }
+
+  /// [sessionReportFor] before it goes back to logged weights: on effective
+  /// load for a bodyweight or assisted lift, where the readiness shift and
+  /// the next set must work (a lighter assisted set is MORE assistance).
+  CoachReport? _engineSessionReport(Exercise exercise, int? workoutId) {
     final asOf = _asOfFor(workoutId);
-    final report = reportFor(exercise, asOf: asOf);
-    if (report == null || workoutId == null || asOf != null) return report;
+    final analysis = _analyses[_key(exercise, asOf)];
+    if (!_enabled || analysis == null) return null;
+    final report = analysis.engineReport;
+    if (workoutId == null || asOf != null) return report;
     final checkIn = readinessFor(workoutId);
     final calibration = readinessCalibration();
-    final analysis = _analyses[_key(exercise)];
-    if (checkIn == null || calibration == null || analysis == null) {
-      return report;
-    }
+    if (checkIn == null || calibration == null) return report;
     return _service.engine.withReadiness(
       report,
       ReadinessAdjustment(checkIn: checkIn, calibration: calibration),
@@ -286,14 +301,18 @@ class CoachProvider extends ChangeNotifier {
     if (analysis == null || analysis.report.status == CoachStatus.unsupported) {
       return null;
     }
-    return _service.engine.nextSet(
-      sessionReportFor(exercise, workoutId) ?? analysis.report,
-      today: today,
+    final bodyLoad = analysis.bodyLoad;
+    final advice = _service.engine.nextSet(
+      _engineSessionReport(exercise, workoutId) ?? analysis.engineReport,
+      today: bodyLoad?.setsToEngine(today) ?? today,
       history: analysis.history,
       equipment: analysis.equipment,
       rating: rating,
       plannedSets: plannedSets,
     );
+    return advice == null || bodyLoad == null
+        ? advice
+        : bodyLoad.adviceToLogged(advice);
   }
 
   /// The completed workouts of the last [todayWindowDays] days, or null
@@ -527,6 +546,7 @@ class CoachProvider extends ChangeNotifier {
   String _key(Exercise e, [DateTime? asOf]) =>
       '${e.id}|${e.isWeightBased}|${e.isRepsBased}|${e.isTimeBased}'
       '|${e.usesPlateCalculator}|${e.barWeightKg}|${e.repsBothSides}'
+      '|${e.loadType.name}'
       '${asOf == null ? '' : '@${asOf.toIso8601String()}'}';
 
   bool isDismissed(int? workoutId, int exerciseId) =>

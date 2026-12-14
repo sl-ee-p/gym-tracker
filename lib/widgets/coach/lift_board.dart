@@ -117,7 +117,7 @@ class _LiftRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final text = CoachText(l10n, report.unit);
+    final text = CoachText.forReport(l10n, report);
     final rank = TodayPlanner.boardRank(report);
     final chipLabel = switch (rank) {
       0 => l10n.coachStatusDeloadDue,

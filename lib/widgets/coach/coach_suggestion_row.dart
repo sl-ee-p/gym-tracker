@@ -80,7 +80,7 @@ class CoachSuggestionRow extends StatelessWidget {
     }
 
     final l10n = AppLocalizations.of(context);
-    final text = CoachText(l10n, report.unit);
+    final text = CoachText.forReport(l10n, report);
     final deloadStarted = coach.isDeloadStarted(workoutId, id);
     final offerDeload =
         report.deload != null &&

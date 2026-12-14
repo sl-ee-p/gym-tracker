@@ -6,6 +6,10 @@
 /// and the UI turns them into localised strings. See docs/COACH.md.
 library;
 
+import '../models/exercise.dart' show LoadType;
+
+export '../models/exercise.dart' show LoadType;
+
 /// Same factor as `lib/utils/weight_format.dart`, which can't be imported
 /// here because it pulls in `flutter/services`.
 const double coachLbsPerKg = 2.20462;
@@ -154,6 +158,19 @@ enum CoachReasonCode {
   /// Today's check-in was low but the lifter's low days usually go fine,
   /// so the plan stays. item as above, sessions = low days counted.
   readinessIgnored,
+
+  /// A bodyweight lift never done with added load reached the top of its
+  /// range: one more rep instead of weight (docs/COACH.md § 16). reps = the
+  /// top set, target = the next goal, sessions = the rep cap.
+  bodyweightMoreReps,
+
+  /// A bodyweight lift reached the rep cap with no added load: weight goes
+  /// on now (a belt or a vest). reps = the top set, target = the cap.
+  bodyweightAddLoad,
+
+  /// An assisted lift needs no more assistance: the next step is the lift
+  /// itself, as a bodyweight lift. weight = the last assistance used.
+  assistanceDone,
 }
 
 /// The three questions of the readiness check-in.
@@ -357,6 +374,7 @@ class CoachReport {
     this.stalledSessions = 0,
     this.calibration = 0,
     this.feedbackCount = 0,
+    this.loadType = LoadType.external,
   });
 
   final CoachStatus status;
@@ -389,6 +407,11 @@ class CoachReport {
   /// Ratings for this exercise that the calibration counted.
   final int feedbackCount;
 
+  /// What the report's weights mean: the load, or for a bodyweight or
+  /// assisted lift the added load or the assistance ([BodyLoad]). The trend
+  /// is on effective load either way.
+  final LoadType loadType;
+
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
 
   /// This report with [suggestion] in place of its own (the readiness
@@ -408,6 +431,7 @@ class CoachReport {
     stalledSessions: stalledSessions,
     calibration: calibration,
     feedbackCount: feedbackCount,
+    loadType: loadType,
   );
 }
 

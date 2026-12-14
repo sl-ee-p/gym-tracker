@@ -3807,6 +3807,37 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get coachLoadBody => 'Corpo';
+
+  @override
+  String coachLoadAdded(String weight) {
+    return 'Corpo + $weight';
+  }
+
+  @override
+  String coachLoadAssisted(String weight) {
+    return 'Corpo − $weight';
+  }
+
+  @override
+  String coachReasonBodyweightMoreReps(int reps, int target, int cap) {
+    return '$reps ripetizioni in ogni serie: punta a $target. Il peso si aggiunge quando arrivi a $cap.';
+  }
+
+  @override
+  String coachReasonBodyweightAddLoad(int reps, int cap) {
+    return '$reps ripetizioni, almeno $cap: è ora di aggiungere peso con cintura o giubbotto.';
+  }
+
+  @override
+  String get coachReasonAssistanceDone =>
+      'Non ti serve più assistenza: imposta questo esercizio a Corpo libero.';
+
+  @override
+  String get coachUnsupportedBodyWeight =>
+      'Registra il tuo peso corporeo (Progressi → Peso corporeo) e il coach potrà pianificare questo esercizio.';
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

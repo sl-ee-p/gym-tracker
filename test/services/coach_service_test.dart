@@ -345,4 +345,82 @@ void main() {
       },
     );
   });
+
+  group('bodyweight lifts (plan 5, B2)', () {
+    Exercise pullUps(LoadType type) => Exercise(
+      id: 1,
+      name: 'Pull-ups',
+      categoryId: 1,
+      loadType: type,
+    );
+
+    Future<void> history() async {
+      await log(0, [(0.1, 8, false), (0.1, 7, false)]);
+      await log(7, [(0.1, 9, false), (0.1, 8, false)]);
+      await log(14, [(0.1, 10, false), (0.1, 9, false)]);
+      await log(21, [(0.1, 10, false), (0.1, 10, false)]);
+    }
+
+    test('without a body weight: unsupported, saying why', () async {
+      await history();
+      final report = await CoachService().reportFor(
+        pullUps(LoadType.bodyweight),
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        now: day0.add(const Duration(days: 24)),
+      );
+      expect(report.status, CoachStatus.unsupported);
+      expect(report.loadType, LoadType.bodyweight);
+    });
+
+    test('external pull-ups at 0.1 kg stay unsupported, as before', () async {
+      await history();
+      await db.insert('weight_entries', {
+        'weight': 80.0,
+        'date': day0.toIso8601String(),
+      });
+      final report = await CoachService().reportFor(
+        pullUps(LoadType.external),
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        now: day0.add(const Duration(days: 24)),
+      );
+      expect(report.status, CoachStatus.unsupported);
+      expect(report.loadType, LoadType.external);
+    });
+
+    test('with a logged body weight: one more rep, nothing added', () async {
+      await history();
+      await db.insert('weight_entries', {
+        'weight': 80.0,
+        'date': day0.add(const Duration(days: 20)).toIso8601String(),
+      });
+      final analysis = await CoachService().analyse(
+        pullUps(LoadType.bodyweight),
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        now: day0.add(const Duration(days: 24)),
+      );
+      final s = analysis.report.suggestion!;
+      expect(s.action, CoachAction.addReps);
+      expect(s.weight, 0);
+      expect(s.repsMin, 11);
+      expect(analysis.bodyLoad!.bodyWeightKg, 80);
+      // The engine side is on effective load: what nextSet works on.
+      expect(analysis.history.last.sets.first.weightKg, 80);
+      expect(analysis.engineReport.suggestion!.weight, greaterThan(80));
+    });
+
+    test('the profile weight stands in when nothing is logged', () async {
+      await history();
+      final service = CoachService()..profileBodyWeightKg = 72;
+      final analysis = await service.analyse(
+        pullUps(LoadType.bodyweight),
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        now: day0.add(const Duration(days: 24)),
+      );
+      expect(analysis.bodyLoad!.bodyWeightKg, 72);
+    });
+  });
 }

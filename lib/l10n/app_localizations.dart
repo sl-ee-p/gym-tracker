@@ -5789,6 +5789,48 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Marked as bodyweight} =1{Marked as bodyweight, 1 set set to 0 kg} other{Marked as bodyweight, {count} sets set to 0 kg}}'**
   String bodyweightHintDone(int count);
 
+  /// Coach: body weight alone, as a load (bodyweight or assisted lift with nothing added).
+  ///
+  /// In en, this message translates to:
+  /// **'BW'**
+  String get coachLoadBody;
+
+  /// Coach: body weight plus added load.
+  ///
+  /// In en, this message translates to:
+  /// **'BW + {weight}'**
+  String coachLoadAdded(String weight);
+
+  /// Coach: body weight minus assistance.
+  ///
+  /// In en, this message translates to:
+  /// **'BW − {weight}'**
+  String coachLoadAssisted(String weight);
+
+  /// Coach reason: bodyweight rep ladder.
+  ///
+  /// In en, this message translates to:
+  /// **'{reps} reps on every set: aim for {target}. Weight goes on once you reach {cap}.'**
+  String coachReasonBodyweightMoreReps(int reps, int target, int cap);
+
+  /// Coach reason: bodyweight lift reached the rep cap.
+  ///
+  /// In en, this message translates to:
+  /// **'{reps} reps, at least {cap}: time to add weight with a belt or a vest.'**
+  String coachReasonBodyweightAddLoad(int reps, int cap);
+
+  /// Coach reason: an assisted lift reached zero assistance.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer need assistance: switch this lift to Bodyweight in its settings.'**
+  String get coachReasonAssistanceDone;
+
+  /// Coach card: a bodyweight or assisted lift with no body weight logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your body weight (Progress → Body Weight) and the coach can plan this lift.'**
+  String get coachUnsupportedBodyWeight;
+
   /// Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.
   ///
   /// In en, this message translates to:

@@ -50,6 +50,7 @@ class CoachConfig {
     this.rangeMinHi,
     this.rangeMaxHi,
     this.deloadWeekStalled = 3,
+    this.bodyweightRepCap = 15,
   });
 
   /// The rules for [goal] (docs/COACH.md § 15). [CoachGoal.balanced] is the
@@ -62,6 +63,7 @@ class CoachConfig {
       rangeMaxHi: 8,
       doubleStepExtraReps: 2,
       deloadWeekStalled: 2,
+      bodyweightRepCap: 12,
     ),
     CoachGoal.size => const CoachConfig(rangeMinHi: 10, rangeMaxHi: 15),
     CoachGoal.maintain => const CoachConfig(
@@ -155,6 +157,11 @@ class CoachConfig {
   /// Stalled main lifts that call for a deload week across lifts
   /// ([DeloadWeekPlanner.recommend]); 0 never recommends one.
   final int deloadWeekStalled;
+
+  /// A bodyweight lift never done with added load climbs one rep at a time
+  /// up to this many, then the coach suggests adding weight (docs/COACH.md
+  /// § 16). Only [BodyLoad] reads it.
+  final int bodyweightRepCap;
 }
 
 /// The result of [ProgressionEngine]'s feedback calibration.

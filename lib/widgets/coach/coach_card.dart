@@ -157,7 +157,7 @@ class _CoachBody extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final text = CoachText(l10n, report.unit);
+    final text = CoachText.forReport(l10n, report);
 
     if (report.status == CoachStatus.unsupported ||
         report.status == CoachStatus.noData) {
@@ -171,7 +171,11 @@ class _CoachBody extends StatelessWidget {
             Text(l10n.coachEmptyTitle, style: theme.textTheme.titleSmall),
           if (!unsupported) const SizedBox(height: AppSpacing.xs),
           Text(
-            unsupported ? l10n.coachUnsupported : l10n.coachEmptyBody,
+            !unsupported
+                ? l10n.coachEmptyBody
+                : report.loadType == LoadType.external
+                ? l10n.coachUnsupported
+                : l10n.coachUnsupportedBodyWeight,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),

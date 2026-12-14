@@ -7,10 +7,19 @@ import 'dart:io';
 import 'package:gym_app/coach/coach_models.dart';
 
 class BacktestExercise {
-  BacktestExercise(this.id, this.name, this.equipment);
+  BacktestExercise(
+    this.id,
+    this.name,
+    this.equipment, {
+    this.loadType = LoadType.external,
+  });
   final int id;
   final String name;
   final CoachEquipment equipment;
+
+  /// As stored (schema v17); older backups are all external. Only
+  /// `--bodyweight` reads it.
+  final LoadType loadType;
 
   /// Sorted by date.
   final List<CoachExposure> exposures = [];
@@ -57,6 +66,7 @@ class BacktestData {
                     (e['barWeightKg'] as num?)?.toDouble() ?? defaultBar,
               )
             : const CoachEquipment.stack(),
+        loadType: LoadType.fromStored(e['loadType']),
       );
     }
     final sessions = <int, DateTime>{
@@ -131,4 +141,17 @@ class BacktestData {
   /// The workout id behind each exposure.
   final Map<CoachExposure, int> workoutOf;
   final List<BacktestRating> ratings;
+
+  /// The backup's body-weight log, oldest first.
+  List<({DateTime date, double kg})> get bodyWeights {
+    final rows =
+        ((backup['tables'] as Map)['weight_entries'] as List?) ?? const [];
+    return [
+      for (final r in rows.cast<Map>())
+        (
+          date: DateTime.parse(r['date'] as String),
+          kg: (r['weight'] as num).toDouble(),
+        ),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+  }
 }
