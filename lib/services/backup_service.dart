@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'backup_rotation.dart';
 import 'database_helper.dart';
 import 'db_snapshots.dart';
+import 'exercise_repository.dart';
 import 'export_service.dart';
 import 'workout_repository.dart';
 
@@ -261,6 +262,7 @@ class BackupService {
   /// heaviest-weight rule, and the badges must match what this build logs.
   static Future<void> restore(Map<String, dynamic> backup) async {
     await DatabaseHelper().importAllTables(backup);
+    await ExerciseRepository().repairOrphanedSets();
     await WorkoutRepository().recalculateAllPersonalRecords();
   }
 }

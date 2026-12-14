@@ -80,11 +80,27 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                 height: 40,
                 child: Consumer<ExerciseProvider>(
                   builder: (context, exerciseProvider, child) {
+                    // "Archived" sits next to "All", and only once
+                    // something is archived (plan 2, S3).
+                    final archivedChip = exerciseProvider.showArchived ||
+                        exerciseProvider.archivedExercises.isNotEmpty;
+                    final firstCategory = archivedChip ? 2 : 1;
                     return ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: exerciseProvider.categories.length + 1,
+                      itemCount: exerciseProvider.categories.length + firstCategory,
                       itemBuilder: (context, index) {
+                        if (archivedChip && index == 1) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              avatar: const Icon(Icons.inventory_2_outlined, size: 18),
+                              label: Text(AppLocalizations.of(context).exercisesFilterArchived),
+                              selected: exerciseProvider.showArchived,
+                              onSelected: exerciseProvider.setShowArchived,
+                            ),
+                          );
+                        }
                         if (index == 0) {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -100,7 +116,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                           );
                         }
                         
-                        final category = exerciseProvider.categories[index - 1];
+                        final category = exerciseProvider.categories[index - firstCategory];
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: FilterChip(
@@ -152,7 +168,9 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                   Text(
                     exerciseProvider.searchQuery.isNotEmpty 
                         ? AppLocalizations.of(context).exercisesNoneFoundFiltered
-                        : AppLocalizations.of(context).exercisesNoneYet,
+                        : exerciseProvider.showArchived
+                            ? AppLocalizations.of(context).exercisesNoneArchived
+                            : AppLocalizations.of(context).exercisesNoneYet,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -227,17 +245,27 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                       AppOverflowMenu(
                         tooltip: AppLocalizations.of(context).exercisesOptions,
                         items: [
-                          AppMenuItem(
-                            label: AppLocalizations.of(context).commonEdit,
-                            icon: Icons.edit,
-                            onSelected: () => _editExercise(exercise.id!),
-                          ),
-                          AppMenuItem(
-                            label: AppLocalizations.of(context).commonDelete,
-                            icon: Icons.delete,
-                            isDestructive: true,
-                            onSelected: () => _deleteExercise(exercise.id!),
-                          ),
+                          if (exercise.isArchived)
+                            AppMenuItem(
+                              label: AppLocalizations.of(context).exercisesUnarchive,
+                              icon: Icons.unarchive_outlined,
+                              onSelected: () => context
+                                  .read<ExerciseProvider>()
+                                  .unarchive(exercise.id!),
+                            )
+                          else ...[
+                            AppMenuItem(
+                              label: AppLocalizations.of(context).commonEdit,
+                              icon: Icons.edit,
+                              onSelected: () => _editExercise(exercise.id!),
+                            ),
+                            AppMenuItem(
+                              label: AppLocalizations.of(context).commonDelete,
+                              icon: Icons.delete,
+                              isDestructive: true,
+                              onSelected: () => _deleteExercise(exercise.id!),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -285,6 +313,10 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   }
 
   void _deleteExercise(int exerciseId) async {
+    final exerciseProvider = context.read<ExerciseProvider>();
+    final sets = await exerciseProvider.countSets(exerciseId);
+    if (!mounted) return;
+    if (sets > 0) return _archiveExercise(exerciseId, sets);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -310,6 +342,41 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     if (confirmed == true && mounted) {
       await context.read<ExerciseProvider>().deleteExercise(exerciseId);
     }
+  }
+
+  /// An exercise with sets is archived, not deleted (plan 2, S3): its
+  /// history keeps its name, and it can come back from the Archived filter.
+  Future<void> _archiveExercise(int exerciseId, int sets) async {
+    final exerciseProvider = context.read<ExerciseProvider>();
+    final name = exerciseProvider.getExerciseById(exerciseId)?.name ?? '';
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.exercisesArchiveTitle(name)),
+        content: Text(l10n.exercisesArchiveBody(sets)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.exercisesArchive),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await exerciseProvider.deleteOrArchive(exerciseId);
+    messenger.showSnackBar(SnackBar(
+      content: Text(l10n.exercisesArchived(name)),
+      action: SnackBarAction(
+        label: l10n.backupsUndo,
+        onPressed: () => exerciseProvider.unarchive(exerciseId),
+      ),
+    ));
   }
 
   void _addExercise() async {

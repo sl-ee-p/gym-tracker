@@ -124,6 +124,66 @@ class ExerciseRepository {
     );
   }
 
+  /// How many sets were logged for [exerciseId], warm-ups included.
+  Future<int> countSets(int exerciseId) async {
+    final rows = await _dbHelper.rawQuery(
+      'SELECT COUNT(*) AS count FROM exercise_sets WHERE exerciseId = ?',
+      [exerciseId],
+    );
+    return (rows.first['count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> setArchived(int exerciseId, DateTime? archivedAt) async {
+    await _dbHelper.update(
+      'exercises',
+      {'archivedAt': archivedAt?.toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [exerciseId],
+    );
+  }
+
+  /// "Delete" for the UI (plan 2, S3): an exercise with sets is archived,
+  /// so its history keeps its name; one with none is really deleted.
+  /// Returns whether it was archived.
+  Future<bool> deleteOrArchive(int exerciseId, {DateTime? now}) async {
+    if (await countSets(exerciseId) > 0) {
+      await setArchived(exerciseId, now ?? DateTime.now());
+      return true;
+    }
+    await deleteExercise(exerciseId);
+    return false;
+  }
+
+  /// Gives every set whose exercise row is missing an archived exercise
+  /// named `Deleted exercise #<id>`, and returns how many it created. Runs
+  /// after a restore, since a backup from before v16 may hold such sets.
+  /// The v16 migration has its own frozen copy.
+  Future<int> repairOrphanedSets({DateTime? now}) async {
+    return _dbHelper.transaction((txn) async {
+      final orphans = await txn.rawQuery(
+        'SELECT DISTINCT exerciseId FROM exercise_sets '
+        'WHERE exerciseId IS NOT NULL AND NOT EXISTS '
+        '(SELECT 1 FROM exercises e WHERE e.id = exercise_sets.exerciseId) '
+        'ORDER BY exerciseId',
+      );
+      if (orphans.isEmpty) return 0;
+      final category = (await txn.rawQuery(
+        'SELECT MIN(id) AS id FROM exercise_categories',
+      )).first['id'] as int? ?? 1;
+      final archivedAt = (now ?? DateTime.now()).toIso8601String();
+      for (final row in orphans) {
+        final id = row['exerciseId'] as int;
+        await txn.insert('exercises', {
+          'id': id,
+          'name': 'Deleted exercise #$id',
+          'categoryId': category,
+          'archivedAt': archivedAt,
+        });
+      }
+      return orphans.length;
+    });
+  }
+
   Future<int> setFavorite(int exerciseId, bool isFavorite) async {
     return await _dbHelper.update('exercises', {'isFavorite': isFavorite ? 1 : 0},
         where: 'id = ?', whereArgs: [exerciseId]);

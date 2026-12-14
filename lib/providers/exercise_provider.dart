@@ -14,9 +14,23 @@ class ExerciseProvider extends ChangeNotifier {
   int? _selectedCategoryId;
   String _searchQuery = '';
   bool _isLoading = false;
+  bool _showArchived = false;
   
   // Getters
+  /// Every exercise, archived ones included, so a name in the history, a
+  /// chart or a record still resolves. Lists to pick from use
+  /// [activeExercises].
   List<Exercise> get exercises => _exercises;
+
+  /// The library without archived exercises: pickers, the Coach board.
+  List<Exercise> get activeExercises =>
+      exercises.where((e) => !e.isArchived).toList();
+
+  List<Exercise> get archivedExercises =>
+      exercises.where((e) => e.isArchived).toList();
+
+  /// The Exercises screen shows the archived ones instead of the library.
+  bool get showArchived => _showArchived;
   List<ExerciseCategory> get categories => _categories;
   List<Exercise> get filteredExercises => _filteredExercises;
   int? get selectedCategoryId => _selectedCategoryId;
@@ -227,6 +241,42 @@ class ExerciseProvider extends ChangeNotifier {
     }
   }
 
+  /// How many sets were logged for [exerciseId], for the delete dialog.
+  Future<int> countSets(int exerciseId) => _repository.countSets(exerciseId);
+
+  /// Archives [id] if it has sets, deletes it otherwise (plan 2, S3).
+  /// Returns whether it was archived.
+  Future<bool> deleteOrArchive(int id) async {
+    final archivedAt = DateTime.now();
+    final archived = await _repository.deleteOrArchive(id, now: archivedAt);
+    if (archived) {
+      _replace(id, (e) => e.copyWith(archivedAt: archivedAt));
+    } else {
+      _exercises.removeWhere((exercise) => exercise.id == id);
+    }
+    _applyFilters();
+    notifyListeners();
+    return archived;
+  }
+
+  Future<void> unarchive(int id) async {
+    await _repository.setArchived(id, null);
+    _replace(id, (e) => e.copyWith(clearArchivedAt: true));
+    _applyFilters();
+    notifyListeners();
+  }
+
+  void _replace(int id, Exercise Function(Exercise) change) {
+    final index = _exercises.indexWhere((ex) => ex.id == id);
+    if (index != -1) _exercises[index] = change(_exercises[index]);
+  }
+
+  void setShowArchived(bool value) {
+    _showArchived = value;
+    _applyFilters();
+    notifyListeners();
+  }
+
   Future<void> setFavorite(int exerciseId, bool isFavorite) async {
     try {
       await _repository.setFavorite(exerciseId, isFavorite);
@@ -276,9 +326,12 @@ class ExerciseProvider extends ChangeNotifier {
   }
 
   void _applyFilters() {
+    final shown = _exercises
+        .where((exercise) => exercise.isArchived == _showArchived)
+        .toList();
     final categoryFiltered = _selectedCategoryId == null
-        ? _exercises
-        : _exercises
+        ? shown
+        : shown
             .where((exercise) => exercise.categoryId == _selectedCategoryId)
             .toList();
 

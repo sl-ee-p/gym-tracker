@@ -2610,6 +2610,49 @@
   "@exercisesDeleteBody": {
     "description": "Delete dialog."
   },
+  "exercisesArchiveTitle": "Archive {name}?",
+  "@exercisesArchiveTitle": {
+    "description": "Dialog title when deleting an exercise that has sets",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exercisesArchiveBody": "{count, plural, =1{Its set stays} other{Its {count} sets stay}} in your history, records and charts. It leaves the library, the exercise pickers and the Coach. You can bring it back from the Archived filter.",
+  "@exercisesArchiveBody": {
+    "description": "Archive dialog body",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exercisesArchive": "Archive",
+  "@exercisesArchive": {
+    "description": "Archive dialog button"
+  },
+  "exercisesArchived": "{name} archived",
+  "@exercisesArchived": {
+    "description": "Snackbar after archiving an exercise",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exercisesFilterArchived": "Archived",
+  "@exercisesFilterArchived": {
+    "description": "Exercises screen filter chip showing archived exercises"
+  },
+  "exercisesUnarchive": "Unarchive",
+  "@exercisesUnarchive": {
+    "description": "Exercise menu item for an archived exercise"
+  },
+  "exercisesNoneArchived": "No archived exercises. Deleting an exercise that has sets archives it.",
+  "@exercisesNoneArchived": {
+    "description": "Empty state of the Archived filter"
+  },
   "categoriesTitle": "Exercise Categories",
   "@categoriesTitle": {
     "description": "Screen title."

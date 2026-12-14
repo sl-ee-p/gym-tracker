@@ -79,7 +79,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 15;
+  static const int _databaseVersion = 16;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -230,7 +230,39 @@ class DatabaseHelper {
     if (oldVersion < 15) {
       await _upgradeToV15(db);
     }
+    if (oldVersion < 16) {
+      await _upgradeToV16(db);
+    }
     await upgradeFaultForTesting?.call(db);
+  }
+
+  /// Plan 2 S3: exercises are archived instead of deleted once they have
+  /// sets. Sets already orphaned by an earlier delete get an archived
+  /// exercise of their own (`Deleted exercise #<id>`), so history shows a
+  /// stable name the lifter can rename or merge. Frozen copy of the repair:
+  /// the live one for restores is [ExerciseRepository.repairOrphanedSets].
+  Future<void> _upgradeToV16(Database db) async {
+    await db.execute('ALTER TABLE exercises ADD COLUMN archivedAt TEXT');
+    final orphans = await db.rawQuery(
+      'SELECT DISTINCT exerciseId FROM exercise_sets '
+      'WHERE exerciseId IS NOT NULL AND NOT EXISTS '
+      '(SELECT 1 FROM exercises e WHERE e.id = exercise_sets.exerciseId) '
+      'ORDER BY exerciseId',
+    );
+    if (orphans.isEmpty) return;
+    final category = (await db.rawQuery(
+      'SELECT MIN(id) AS id FROM exercise_categories',
+    )).first['id'] as int? ?? 1;
+    final now = DateTime.now().toIso8601String();
+    for (final row in orphans) {
+      final id = row['exerciseId'] as int;
+      await db.insert('exercises', {
+        'id': id,
+        'name': 'Deleted exercise #$id',
+        'categoryId': category,
+        'archivedAt': now,
+      });
+    }
   }
 
   /// Plan 4 T3/T4: a set count per template exercise (parallel to
@@ -668,6 +700,7 @@ class DatabaseHelper {
         usesPlateCalculator INTEGER NOT NULL DEFAULT 0,
         barWeightKg REAL,
         repsBothSides INTEGER NOT NULL DEFAULT 0,
+        archivedAt TEXT,
         FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
       )
     ''');

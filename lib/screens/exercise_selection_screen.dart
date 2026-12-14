@@ -42,7 +42,7 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
 
   void _filterExercises() {
     final exerciseProvider = context.read<ExerciseProvider>();
-    final allExercises = exerciseProvider.exercises;
+    final allExercises = exerciseProvider.activeExercises;
     final searchQuery = _searchController.text.toLowerCase();
 
     setState(() {

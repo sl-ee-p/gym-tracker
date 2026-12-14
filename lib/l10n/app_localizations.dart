@@ -2831,6 +2831,48 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to delete this exercise? This action cannot be undone.'**
   String get exercisesDeleteBody;
 
+  /// Dialog title when deleting an exercise that has sets
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {name}?'**
+  String exercisesArchiveTitle(String name);
+
+  /// Archive dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its set stays} other{Its {count} sets stay}} in your history, records and charts. It leaves the library, the exercise pickers and the Coach. You can bring it back from the Archived filter.'**
+  String exercisesArchiveBody(int count);
+
+  /// Archive dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get exercisesArchive;
+
+  /// Snackbar after archiving an exercise
+  ///
+  /// In en, this message translates to:
+  /// **'{name} archived'**
+  String exercisesArchived(String name);
+
+  /// Exercises screen filter chip showing archived exercises
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get exercisesFilterArchived;
+
+  /// Exercise menu item for an archived exercise
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive'**
+  String get exercisesUnarchive;
+
+  /// Empty state of the Archived filter
+  ///
+  /// In en, this message translates to:
+  /// **'No archived exercises. Deleting an exercise that has sets archives it.'**
+  String get exercisesNoneArchived;
+
   /// Screen title.
   ///
   /// In en, this message translates to:

@@ -27,7 +27,7 @@ class LiftBoard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final coach = context.watch<CoachProvider>();
     final library = {
-      for (final e in context.watch<ExerciseProvider>().exercises)
+      for (final e in context.watch<ExerciseProvider>().activeExercises)
         if (e.id != null) e.id!: e,
     };
     final sessions = coach.recentSessions();

@@ -1901,6 +1901,40 @@ class AppLocalizationsIt extends AppLocalizations {
       'Vuoi davvero eliminare questo esercizio? L\'operazione non si può annullare.';
 
   @override
+  String exercisesArchiveTitle(String name) {
+    return 'Archiviare $name?';
+  }
+
+  @override
+  String exercisesArchiveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le sue $count serie restano',
+      one: 'La sua serie resta',
+    );
+    return '$_temp0 nello storico, nei record e nei grafici. Esce dalla libreria, dalla scelta degli esercizi e dal Coach. Puoi recuperarlo dal filtro Archiviati.';
+  }
+
+  @override
+  String get exercisesArchive => 'Archivia';
+
+  @override
+  String exercisesArchived(String name) {
+    return '$name archiviato';
+  }
+
+  @override
+  String get exercisesFilterArchived => 'Archiviati';
+
+  @override
+  String get exercisesUnarchive => 'Ripristina';
+
+  @override
+  String get exercisesNoneArchived =>
+      'Nessun esercizio archiviato. Eliminare un esercizio con delle serie lo archivia.';
+
+  @override
   String get categoriesTitle => 'Categorie di esercizi';
 
   @override

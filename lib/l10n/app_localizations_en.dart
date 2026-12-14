@@ -1887,6 +1887,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Are you sure you want to delete this exercise? This action cannot be undone.';
 
   @override
+  String exercisesArchiveTitle(String name) {
+    return 'Archive $name?';
+  }
+
+  @override
+  String exercisesArchiveBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count sets stay',
+      one: 'Its set stays',
+    );
+    return '$_temp0 in your history, records and charts. It leaves the library, the exercise pickers and the Coach. You can bring it back from the Archived filter.';
+  }
+
+  @override
+  String get exercisesArchive => 'Archive';
+
+  @override
+  String exercisesArchived(String name) {
+    return '$name archived';
+  }
+
+  @override
+  String get exercisesFilterArchived => 'Archived';
+
+  @override
+  String get exercisesUnarchive => 'Unarchive';
+
+  @override
+  String get exercisesNoneArchived =>
+      'No archived exercises. Deleting an exercise that has sets archives it.';
+
+  @override
   String get categoriesTitle => 'Exercise Categories';
 
   @override

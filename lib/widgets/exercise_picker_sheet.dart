@@ -226,7 +226,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
     return Consumer<ExerciseProvider>(
       builder: (context, exerciseProvider, child) {
         final restrictToIds = widget.restrictToIds;
-        final available = exerciseProvider.exercises
+        final available = exerciseProvider.activeExercises
             .where((exercise) =>
                 exercise.id != null &&
                 !widget.excludeExerciseIds.contains(exercise.id) &&

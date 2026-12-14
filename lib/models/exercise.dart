@@ -24,6 +24,13 @@ class Exercise {
   /// rep ranges per side.
   bool repsBothSides;
 
+  /// When the exercise was archived (plan 2, S3): it had sets, so instead of
+  /// being deleted it left the library, the pickers and the Coach board,
+  /// while its history, records and charts keep its name. Null = active.
+  DateTime? archivedAt;
+
+  bool get isArchived => archivedAt != null;
+
   Exercise({
     this.id,
     required this.name,
@@ -37,6 +44,7 @@ class Exercise {
     this.usesPlateCalculator = false,
     this.barWeightKg,
     this.repsBothSides = false,
+    this.archivedAt,
   });
 
   /// The comparison key for "is this name already taken": trimmed and
@@ -62,6 +70,7 @@ class Exercise {
       'usesPlateCalculator': usesPlateCalculator ? 1 : 0,
       'barWeightKg': barWeightKg,
       'repsBothSides': repsBothSides ? 1 : 0,
+      'archivedAt': archivedAt?.toIso8601String(),
     };
   }
 
@@ -81,6 +90,9 @@ class Exercise {
       usesPlateCalculator: map['usesPlateCalculator'] == 1,
       barWeightKg: map['barWeightKg']?.toDouble(),
       repsBothSides: map['repsBothSides'] == 1,
+      archivedAt: map['archivedAt'] == null
+          ? null
+          : DateTime.tryParse(map['archivedAt'] as String),
     );
   }
 
@@ -97,6 +109,8 @@ class Exercise {
     bool? usesPlateCalculator,
     double? barWeightKg,
     bool? repsBothSides,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
     // A plain `copyWith(barWeightKg: null)` can't clear the field —
     // `null ?? this.barWeightKg` keeps the old value — so reverting an
     // exercise to the global default bar has to be asked for explicitly.
@@ -115,6 +129,8 @@ class Exercise {
       usesPlateCalculator: usesPlateCalculator ?? this.usesPlateCalculator,
       barWeightKg: clearBarWeight ? null : (barWeightKg ?? this.barWeightKg),
       repsBothSides: repsBothSides ?? this.repsBothSides,
+      archivedAt:
+          clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
     );
   }
   

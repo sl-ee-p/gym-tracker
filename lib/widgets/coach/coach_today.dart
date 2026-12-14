@@ -104,9 +104,12 @@ class CoachToday {
     // Nullable lookup: some card tests build the tab without a UserProvider.
     final rotation =
         Provider.of<UserProvider?>(context)?.templateRotation ?? false;
+    final exercises = context.watch<ExerciseProvider>().exercises;
+    // Archived exercises leave the plan and the board, but their sets
+    // still count toward each muscle group's weekly volume.
     final library = {
-      for (final e in context.watch<ExerciseProvider>().exercises)
-        if (e.id != null) e.id!: e,
+      for (final e in exercises)
+        if (e.id != null && !e.isArchived) e.id!: e,
     };
     final templates = [
       for (final t in workouts.templates)
@@ -118,7 +121,10 @@ class CoachToday {
           ),
     ];
     final today = now ?? clock();
-    final muscles = {for (final e in library.values) e.id!: e.muscleGroups};
+    final muscles = {
+      for (final e in exercises)
+        if (e.id != null) e.id!: e.muscleGroups,
+    };
     final sessions = coach.recentSessions();
     final records = coach.recentRecords();
     final weeks = coach.deloadWeeks();
