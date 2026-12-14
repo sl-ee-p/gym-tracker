@@ -992,7 +992,8 @@ class DatabaseHelper {
       SELECT
         ws.date as workoutDate, ws.name as workoutName, e.name as exerciseName,
         es.setNumber, es.weight, es.reps, es.partialReps, es.rpe,
-        es.duration as durationSeconds, es.isWarmup, es.isPersonalRecord, es.notes
+        es.duration as durationSeconds, es.isWarmup, es.isPersonalRecord, es.notes,
+        e.loadType
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
@@ -1000,7 +1001,9 @@ class DatabaseHelper {
     ''');
 
     final buffer = StringBuffer();
-    buffer.writeln('date,workoutName,exerciseName,setNumber,weight,reps,partialReps,rpe,durationSeconds,isWarmup,isPersonalRecord,notes');
+    // loadType (v17, last so older column positions hold): what weight
+    // means, the load, the added load (bodyweight) or the assistance.
+    buffer.writeln('date,workoutName,exerciseName,setNumber,weight,reps,partialReps,rpe,durationSeconds,isWarmup,isPersonalRecord,notes,loadType');
     for (final row in rows) {
       buffer.writeln([
         _csvField(row['workoutDate']), _csvField(row['workoutName']),
@@ -1011,6 +1014,7 @@ class DatabaseHelper {
         _csvField(row['isWarmup'] == 1 ? 'true' : 'false'),
         _csvField(row['isPersonalRecord'] == 1 ? 'true' : 'false'),
         _csvField(row['notes']),
+        _csvField(row['loadType'] ?? LoadType.external.storedName),
       ].join(','));
     }
     return buffer.toString();

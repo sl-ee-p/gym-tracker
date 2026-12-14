@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import '../coach/body_load.dart';
 import '../models/achievement.dart';
 import '../models/analytics.dart';
+import '../models/exercise.dart';
 import '../models/progress_date_range.dart';
 import '../models/workout_session.dart';
+import '../services/exercise_repository.dart';
 import '../services/workout_repository.dart';
 import '../services/weight_repository.dart';
 import '../utils/app_date.dart';
@@ -32,6 +35,8 @@ class ProgressProvider extends ChangeNotifier {
   DateTime? _startDate;
   DateTime? _endDate;
   int? _selectedExerciseId;
+  LoadType _exerciseLoadType = LoadType.external;
+  bool _exerciseHasBodyWeight = false;
 
   bool _isExerciseLoading = false;
   bool _isWeightLoading = false;
@@ -54,6 +59,15 @@ class ProgressProvider extends ChangeNotifier {
   DateTime? get startDate => _startDate;
   DateTime? get endDate => _endDate;
   int? get selectedExerciseId => _selectedExerciseId;
+
+  /// What [exerciseProgressData]'s weights mean (plan 5): for a bodyweight
+  /// lift 'maxWeight' is the most added, for an assisted one the least
+  /// assistance; e1RM and volume are on body weight ± that.
+  LoadType get exerciseLoadType => _exerciseLoadType;
+
+  /// Whether a body weight was known for the bodyweight lift's sessions,
+  /// i.e. whether its volume and e1RM could be counted.
+  bool get exerciseHasBodyWeight => _exerciseHasBodyWeight;
   bool get isExerciseLoading => _isExerciseLoading;
   bool get isWeightLoading => _isWeightLoading;
   bool get isStatsLoading => _statsLoadingCount > 0;
@@ -89,6 +103,17 @@ class ProgressProvider extends ChangeNotifier {
         startDate: startDate ?? _startDate,
         endDate: endDate ?? _endDate,
       );
+      final loadType =
+          (await ExerciseRepository().getExerciseById(exerciseId))?.loadType ??
+              LoadType.external;
+      final bodyWeights = loadType == LoadType.external
+          ? const <BodyWeightEntry>[]
+          : [
+              for (final e in await _weightRepository.getAllWeightEntries())
+                (date: e.date, kg: e.weight),
+            ];
+      _exerciseLoadType = loadType;
+      _exerciseHasBodyWeight = false;
 
       // Process data for charts - group by workout date and calculate max weight/volume
       final Map<String, List<Map<String, dynamic>>> groupedData = {};
@@ -103,6 +128,11 @@ class ProgressProvider extends ChangeNotifier {
       _exerciseProgressData = [];
       
       groupedData.forEach((dateKey, sets) {
+        if (loadType != LoadType.external) {
+          final day = _bodyLoadDay(dateKey, sets, loadType, bodyWeights);
+          if (day != null) _exerciseProgressData.add(day);
+          return;
+        }
         double maxWeight = 0;
         double totalVolume = 0;
         int totalReps = 0;
@@ -344,10 +374,100 @@ class ProgressProvider extends ChangeNotifier {
   /// error — the card simply doesn't show.
   Future<List<RepMax>> getRepMaxes(int exerciseId) async {
     try {
-      return computeRepMaxes(await _workoutRepository.getRepMaxSets(exerciseId));
+      return await _repMaxesFor(exerciseId);
     } catch (e) {
       debugPrint('Error loading rep maxes: $e');
       return const [];
+    }
+  }
+
+  /// One day of a bodyweight or assisted lift for the chart: 'maxWeight'
+  /// is the best logged number (most added, least assistance), e1RM and
+  /// volume are on that day's body weight ± the logged weight, and null /
+  /// 0 when no body weight is known.
+  Map<String, dynamic>? _bodyLoadDay(
+    String dateKey,
+    List<Map<String, dynamic>> sets,
+    LoadType loadType,
+    List<BodyWeightEntry> bodyWeights,
+  ) {
+    final date = DateTime.parse(dateKey);
+    final bw = BodyLoad.bodyWeightAt(date, bodyWeights);
+    final assisted = loadType == LoadType.assisted;
+    double? top;
+    String? topNote;
+    double volume = 0;
+    var reps = 0;
+    double? best1RM;
+    for (final set in sets) {
+      if (set['isWarmup'] == 1) continue;
+      var weight = (set['weight'] as num?)?.toDouble();
+      if (weight == null) continue;
+      if (!assisted && weight < BodyLoad.placeholderKg) weight = 0;
+      final r = (set['reps'] as int?) ?? 0;
+      if (top == null || (assisted ? weight < top : weight > top)) {
+        top = weight;
+        final note = (set['notes'] as String?)?.trim();
+        topNote = (note != null && note.isNotEmpty) ? note : null;
+      }
+      reps += r;
+      if (bw != null) {
+        final effective = assisted ? bw - weight : bw + weight;
+        volume += effective * r;
+        final estimate = estimateOneRepMax(effective, r);
+        if (estimate != null && (best1RM == null || estimate > best1RM)) {
+          best1RM = estimate;
+        }
+      }
+    }
+    if (top == null) return null;
+    if (bw != null) _exerciseHasBodyWeight = true;
+    return {
+      'date': date,
+      'workoutId': (sets.last['workoutId'] as num?)?.toInt(),
+      'maxWeight': top,
+      'estimated1RM': best1RM,
+      'totalVolume': volume,
+      'totalReps': reps,
+      'totalSets': sets.length,
+      'avgWeight': reps > 0 ? volume / reps : 0,
+      'note': topNote,
+      'notes': [
+        for (final set in sets)
+          if (((set['notes'] as String?)?.trim() ?? '').isNotEmpty)
+            (set['notes'] as String).trim(),
+      ],
+    };
+  }
+
+  /// [computeRepMaxes] in the exercise's own terms: added weight for a
+  /// bodyweight lift (placeholders as none), least assistance for an
+  /// assisted one.
+  Future<List<RepMax>> _repMaxesFor(int exerciseId) async {
+    final sets = await _workoutRepository.getRepMaxSets(exerciseId);
+    final type = (await ExerciseRepository().getExerciseById(exerciseId))
+            ?.loadType ??
+        LoadType.external;
+    switch (type) {
+      case LoadType.external:
+        return computeRepMaxes(sets);
+      case LoadType.bodyweight:
+        return computeRepMaxes([
+          for (final s in sets)
+            (
+              weight: s.weight < BodyLoad.placeholderKg ? 0.0 : s.weight,
+              reps: s.reps,
+              date: s.date,
+            ),
+        ]);
+      case LoadType.assisted:
+        // Least assistance = the heaviest of the negated weights.
+        return [
+          for (final m in computeRepMaxes([
+            for (final s in sets) (weight: -s.weight, reps: s.reps, date: s.date),
+          ]))
+            RepMax(reps: m.reps, weightKg: -m.weightKg, date: m.date),
+        ];
     }
   }
 

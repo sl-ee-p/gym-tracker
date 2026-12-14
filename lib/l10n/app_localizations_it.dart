@@ -3838,6 +3838,40 @@ class AppLocalizationsIt extends AppLocalizations {
       'Registra il tuo peso corporeo (Progressi → Peso corporeo) e il coach potrà pianificare questo esercizio.';
 
   @override
+  String get progressMostAdded => 'PIÙ ZAVORRA';
+
+  @override
+  String get progressLeastAssistance => 'MENO ASSISTENZA';
+
+  @override
+  String get progressVolumeNeedsBodyWeight =>
+      'Registra il peso corporeo per contare il volume';
+
+  @override
+  String get metricAddedBody =>
+      'Peso aggiunto più alto della sessione (Corpo = nessuno)';
+
+  @override
+  String get metricAssistanceBody =>
+      'Assistenza più bassa della sessione: meno è meglio';
+
+  @override
+  String get metricEffectiveBody =>
+      'Su peso corporeo più zavorra, o meno assistenza';
+
+  @override
+  String get progressRepMaxesAddedBody =>
+      'Peso aggiunto più alto per almeno quelle ripetizioni, da sempre';
+
+  @override
+  String get progressRepMaxesAssistedBody =>
+      'Assistenza più bassa per almeno quelle ripetizioni, da sempre';
+
+  @override
+  String get analyticsBodyweightBySets =>
+      'Qui gli esercizi a corpo libero e assistiti contano per serie, non per peso.';
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

@@ -3,8 +3,8 @@ import '../../models/analytics.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
-import '../../utils/weight_format.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/load_format.dart';
 import 'analytics_common.dart';
 
 /// Every personal record, newest first, grouped under its exercise.
@@ -70,8 +70,9 @@ class _PersonalRecordsCardState extends State<PersonalRecordsCard> {
                   ),
                   Text(
                     record.reps == null
-                        ? formatWeight(record.weightKg, unit: widget.weightUnit)
-                        : '${formatWeight(record.weightKg, unit: widget.weightUnit)}'
+                        ? formatLoad(record.weightKg,
+                            unit: widget.weightUnit, type: record.loadType)
+                        : '${formatLoad(record.weightKg, unit: widget.weightUnit, type: record.loadType)}'
                             ' × ${record.reps}',
                     style: theme.textTheme.labelLarge,
                   ),

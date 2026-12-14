@@ -125,12 +125,22 @@ class ExerciseRepository {
   }
 
   Future<int> updateExercise(Exercise exercise) async {
-    return await _dbHelper.update(
+    final before =
+        exercise.id == null ? null : await getExerciseById(exercise.id!);
+    final count = await _dbHelper.update(
       'exercises',
       exercise.toMap(),
       where: 'id = ?',
       whereArgs: [exercise.id],
     );
+    // Assisted flips which set is the better one, so the record flags are
+    // redone when the load type moves in or out of it (plan 5).
+    final wasAssisted = before?.loadType == LoadType.assisted;
+    if (before != null &&
+        wasAssisted != (exercise.loadType == LoadType.assisted)) {
+      await WorkoutRepository().recalculatePersonalRecords(exercise.id!);
+    }
+    return count;
   }
 
   Future<int> deleteExercise(int id) async {

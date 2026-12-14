@@ -669,6 +669,15 @@ class WorkoutRepository {
     );
   }
 
+  Future<bool> _isAssisted(int exerciseId) async {
+    final rows = await _dbHelper.rawQuery(
+      'SELECT loadType FROM exercises WHERE id = ?',
+      [exerciseId],
+    );
+    return rows.isNotEmpty &&
+        rows.first['loadType'] == LoadType.assisted.storedName;
+  }
+
   /// Recomputes `isPersonalRecord` for every set of [exerciseId] and returns
   /// the ids that are now flagged.
   ///
@@ -690,10 +699,13 @@ class WorkoutRepository {
       'ORDER BY es.timestamp ASC, es.id ASC',
       [exerciseId],
     );
+    // An assisted lift's weight is the help: less is the harder set, so the
+    // rule runs on the negated number (plan 5).
+    final sign = await _isAssisted(exerciseId) ? -1.0 : 1.0;
 
     final recordIds = findRepRecords(rows.map((row) => (
           id: (row['id'] as num).toInt(),
-          weight: (row['weight'] as num).toDouble(),
+          weight: sign * (row['weight'] as num).toDouble(),
           reps: (row['reps'] as num).toInt(),
         )));
 
@@ -1003,10 +1015,12 @@ class WorkoutRepository {
     required double weight,
     required int reps,
   }) async {
+    // Assisted: an earlier set matches with at most this much help.
+    final atLeast = await _isAssisted(exerciseId) ? '<=' : '>=';
     final rows = await _dbHelper.rawQuery('''
       SELECT
         COUNT(*) as total,
-        SUM(CASE WHEN es.weight >= ? AND es.reps >= ? THEN 1 ELSE 0 END)
+        SUM(CASE WHEN es.weight $atLeast ? AND es.reps >= ? THEN 1 ELSE 0 END)
           as matching
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id

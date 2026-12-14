@@ -10,6 +10,7 @@ import '../utils/weight_format.dart';
 import 'exercise_repository.dart';
 import 'workout_repository.dart';
 import '../l10n/app_locale.dart';
+import '../l10n/load_format.dart';
 import '../l10n/workout_title.dart';
 import '../utils/workout_naming.dart';
 import 'workout_template_repository.dart';
@@ -251,6 +252,8 @@ class PdfReportService {
                           : '',
                       set: entry.value[i],
                       weightUnit: weightUnit,
+                      loadType: exercisesById[entry.key]?.loadType ??
+                          LoadType.external,
                     ),
               ],
             ),
@@ -270,6 +273,7 @@ class PdfReportService {
     required String exerciseName,
     required ExerciseSet set,
     required String weightUnit,
+    LoadType loadType = LoadType.external,
   }) {
     final markers = [
       if (set.isWarmup) AppLocale.l10n.pdfWarmup,
@@ -280,7 +284,7 @@ class PdfReportService {
       _ascii(exerciseName),
       set.isWarmup ? 'W' : '${set.setNumber}',
       set.weight != null
-          ? _ascii(formatWeight(set.weight!, unit: weightUnit))
+          ? _ascii(formatLoad(set.weight!, unit: weightUnit, type: loadType))
           : (set.duration != null ? set.formattedDuration : '-'),
       set.reps == null
           ? '-'
@@ -308,7 +312,7 @@ class PdfReportService {
     for (final rune in value.runes) {
       if (rune >= 0x20 && rune <= 0xFF) {
         buffer.writeCharCode(rune);
-      } else if (rune == 0x2022 || rune == 0xB7) {
+      } else if (rune == 0x2022 || rune == 0xB7 || rune == 0x2212) {
         buffer.write('-');
       }
     }

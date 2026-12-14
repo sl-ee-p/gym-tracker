@@ -1,6 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../models/analytics.dart';
+import '../../models/exercise.dart';
+import '../../providers/exercise_provider.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/chart_axis.dart';
@@ -53,7 +56,11 @@ class MuscleGroupVolumeCard extends StatelessWidget {
 
     return AnalyticsCard(
       title: AppLocalizations.of(context).analyticsVolumeByGroup,
-      subtitle: AppLocalizations.of(context).analyticsVolumeByGroupBody,
+      subtitle: context.select<ExerciseProvider, bool>((p) => p.exercises
+              .any((e) => e.loadType != LoadType.external))
+          ? '${AppLocalizations.of(context).analyticsVolumeByGroupBody} '
+              '${AppLocalizations.of(context).analyticsBodyweightBySets}'
+          : AppLocalizations.of(context).analyticsVolumeByGroupBody,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

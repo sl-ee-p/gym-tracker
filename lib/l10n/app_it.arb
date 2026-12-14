@@ -956,5 +956,14 @@
   "coachReasonBodyweightAddLoad": "{reps} ripetizioni, almeno {cap}: è ora di aggiungere peso con cintura o giubbotto.",
   "coachReasonAssistanceDone": "Non ti serve più assistenza: imposta questo esercizio a Corpo libero.",
   "coachUnsupportedBodyWeight": "Registra il tuo peso corporeo (Progressi → Peso corporeo) e il coach potrà pianificare questo esercizio.",
+  "progressMostAdded": "PIÙ ZAVORRA",
+  "progressLeastAssistance": "MENO ASSISTENZA",
+  "progressVolumeNeedsBodyWeight": "Registra il peso corporeo per contare il volume",
+  "metricAddedBody": "Peso aggiunto più alto della sessione (Corpo = nessuno)",
+  "metricAssistanceBody": "Assistenza più bassa della sessione: meno è meglio",
+  "metricEffectiveBody": "Su peso corporeo più zavorra, o meno assistenza",
+  "progressRepMaxesAddedBody": "Peso aggiunto più alto per almeno quelle ripetizioni, da sempre",
+  "progressRepMaxesAssistedBody": "Assistenza più bassa per almeno quelle ripetizioni, da sempre",
+  "analyticsBodyweightBySets": "Qui gli esercizi a corpo libero e assistiti contano per serie, non per peso.",
   "coachRepRangeGoalBothSides": "Ripetizioni {min}–{max} per il tuo obiettivo ({goal}), {sideMin}–{sideMax} per lato, di solito arrivi a {usual}"
 }

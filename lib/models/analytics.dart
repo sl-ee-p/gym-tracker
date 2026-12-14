@@ -1,4 +1,5 @@
 import '../utils/app_date.dart';
+import 'exercise.dart';
 
 /// Aggregated figures for one time window.
 class PeriodSummary {
@@ -61,10 +62,14 @@ class PersonalRecordEntry {
     required this.weightKg,
     required this.reps,
     required this.date,
+    this.loadType = LoadType.external,
   });
 
   final String exerciseName;
+
+  /// As logged: added load or assistance per [loadType].
   final double weightKg;
+  final LoadType loadType;
   final int? reps;
   final DateTime date;
 }

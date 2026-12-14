@@ -3816,6 +3816,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'Log your body weight (Progress → Body Weight) and the coach can plan this lift.';
 
   @override
+  String get progressMostAdded => 'MOST ADDED';
+
+  @override
+  String get progressLeastAssistance => 'LEAST ASSISTANCE';
+
+  @override
+  String get progressVolumeNeedsBodyWeight =>
+      'Log your body weight to count volume';
+
+  @override
+  String get metricAddedBody => 'Most weight added that session (BW = none)';
+
+  @override
+  String get metricAssistanceBody =>
+      'Least assistance used that session: lower is better';
+
+  @override
+  String get metricEffectiveBody =>
+      'On body weight plus added load, or minus assistance';
+
+  @override
+  String get progressRepMaxesAddedBody =>
+      'Most weight added for at least that many reps, all-time';
+
+  @override
+  String get progressRepMaxesAssistedBody =>
+      'Least assistance for at least that many reps, all-time';
+
+  @override
+  String get analyticsBodyweightBySets =>
+      'Bodyweight and assisted lifts count by sets here, not by weight.';
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

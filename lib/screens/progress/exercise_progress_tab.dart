@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../../models/analytics.dart';
+import '../../models/exercise.dart';
 import '../../providers/progress_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/user_provider.dart';
@@ -14,6 +15,7 @@ import '../../widgets/chart_axis.dart';
 import '../../widgets/exercise_picker_sheet.dart';
 import '../workout_detail_screen.dart';
 import '../../l10n/l10n_format.dart';
+import '../../l10n/load_format.dart';
 import '../../l10n/enum_labels.dart';
 import '../../l10n/app_locale.dart';
 import '../progress_screen.dart';
@@ -22,10 +24,18 @@ import 'progress_charts.dart';
 /// Best weight at each rep count — the numbers the rep-PR rule compares
 /// against, so "New best" on a 100 kg × 8 is explained by the 8-rep row.
 class RepMaxCard extends StatelessWidget {
-  const RepMaxCard({super.key, required this.repMaxes, required this.weightUnit});
+  const RepMaxCard({
+    super.key,
+    required this.repMaxes,
+    required this.weightUnit,
+    this.loadType = LoadType.external,
+  });
 
   final List<RepMax> repMaxes;
   final String weightUnit;
+
+  /// Bodyweight: most added; assisted: least assistance (plan 5).
+  final LoadType loadType;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +50,15 @@ class RepMaxCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(AppLocalizations.of(context).progressRepMaxes, style: theme.textTheme.titleMedium),
-            Text(AppLocalizations.of(context).progressRepMaxesBody,
+            Text(
+                switch (loadType) {
+                  LoadType.external =>
+                    AppLocalizations.of(context).progressRepMaxesBody,
+                  LoadType.bodyweight =>
+                    AppLocalizations.of(context).progressRepMaxesAddedBody,
+                  LoadType.assisted =>
+                    AppLocalizations.of(context).progressRepMaxesAssistedBody,
+                },
                 style: muted),
             const SizedBox(height: 8),
             for (final repMax in repMaxes)
@@ -57,7 +75,8 @@ class RepMaxCard extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        formatWeight(repMax.weightKg, unit: weightUnit),
+                        formatLoad(repMax.weightKg,
+                            unit: weightUnit, type: loadType),
                         style: NumericTextStyles.body(
                           color: theme.colorScheme.onSurface,
                         ),
@@ -161,6 +180,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
 
     setState(() => _selectedExerciseId = id);
     await progressProvider.loadExerciseProgress(id);
+    _fitMetricToLoadType();
     await _loadPersonalRecords(id);
   }
 
@@ -190,7 +210,19 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     await userProvider.updateLastProgressExercise(id);
     if (!mounted) return;
     await progressProvider.loadExerciseProgress(id);
+    _fitMetricToLoadType();
     await _loadPersonalRecords(id);
+  }
+
+  /// A bodyweight lift's top set is mostly "nothing added", a flat line at
+  /// zero: it opens on reps instead (plan 5). An assisted lift keeps the top
+  /// set, which plots its assistance.
+  void _fitMetricToLoadType() {
+    if (!mounted) return;
+    final type = context.read<ProgressProvider>().exerciseLoadType;
+    if (type == LoadType.bodyweight && _metric == ExerciseMetric.maxWeight) {
+      setState(() => _metric = ExerciseMetric.totalReps);
+    }
   }
 
   @override
@@ -338,12 +370,20 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                             child: Padding(
                               padding: const EdgeInsets.all(16),
                               child: Builder(builder: (context) {
+                                final assisted = progressProvider.exerciseLoadType ==
+                                    LoadType.assisted;
                                 final visibleMaxWeight = progressData
                                     .map((d) => d['maxWeight'] as double)
-                                    .reduce((a, b) => a > b ? a : b);
+                                    .reduce((a, b) =>
+                                        (assisted ? a < b : a > b) ? a : b);
                                 final allTimeMaxWeight =
                                     (_personalRecords?['maxWeight'] as num?)?.toDouble();
+                                final loadType = progressProvider.exerciseLoadType;
+                                // The stored all-time max is the heaviest
+                                // logged number: most assistance on an
+                                // assisted lift, so only external lifts use it.
                                 final showAllTimeCaption = allTimeMaxWeight != null &&
+                                    loadType == LoadType.external &&
                                     allTimeMaxWeight > visibleMaxWeight;
 
                                 return Column(
@@ -358,7 +398,11 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          AppLocalizations.of(context).progressMaxWeight,
+                                          switch (loadType) {
+                                            LoadType.external => AppLocalizations.of(context).progressMaxWeight,
+                                            LoadType.bodyweight => AppLocalizations.of(context).progressMostAdded,
+                                            LoadType.assisted => AppLocalizations.of(context).progressLeastAssistance,
+                                          },
                                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                                 letterSpacing: 0.5,
                                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -368,7 +412,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      formatWeight(visibleMaxWeight, unit: weightUnit),
+                                      formatLoad(visibleMaxWeight,
+                                          unit: weightUnit, type: loadType),
                                       style: NumericTextStyles.title(
                                         color: Theme.of(context).colorScheme.onSurface,
                                       ),
@@ -414,11 +459,14 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    formatWeight(
-                                      progressData.fold(0.0,
-                                          (sum, d) => sum + (d['totalVolume'] as double)),
-                                      unit: weightUnit,
-                                    ),
+                                    progressProvider.exerciseLoadType != LoadType.external &&
+                                            !progressProvider.exerciseHasBodyWeight
+                                        ? '—'
+                                        : formatWeight(
+                                            progressData.fold(0.0,
+                                                (sum, d) => sum + (d['totalVolume'] as double)),
+                                            unit: weightUnit,
+                                          ),
                                     style: NumericTextStyles.title(
                                       color: Theme.of(context).colorScheme.onSurface,
                                     ),
@@ -436,7 +484,11 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                     // All-time, like the "All-time" caption above — records
                     // don't reset because the date range is narrower.
                     if (_repMaxes.isNotEmpty) ...[
-                      RepMaxCard(repMaxes: _repMaxes, weightUnit: weightUnit),
+                      RepMaxCard(
+                        repMaxes: _repMaxes,
+                        weightUnit: weightUnit,
+                        loadType: progressProvider.exerciseLoadType,
+                      ),
                       const SizedBox(height: 16),
                     ],
 
@@ -452,7 +504,10 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             Text(
-                              _metric.localizedDescription(AppLocalizations.of(context)),
+                              _metricDescription(
+                                AppLocalizations.of(context),
+                                progressProvider,
+                              ),
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -512,8 +567,9 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(formatWeight(maxWeight,
-                                          unit: weightUnit)),
+                                      Text(formatLoad(maxWeight,
+                                          unit: weightUnit,
+                                          type: progressProvider.exerciseLoadType)),
                                       if (workoutId != null)
                                         const Icon(Icons.chevron_right,
                                             size: 18),
@@ -540,6 +596,19 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   }
 
   String _formatDate(DateTime date) => L10nFormat.date(date);
+
+  /// The chart's description, in a bodyweight or assisted lift's terms.
+  String _metricDescription(AppLocalizations l, ProgressProvider progress) {
+    final type = progress.exerciseLoadType;
+    if (type == LoadType.external) return _metric.localizedDescription(l);
+    return switch (_metric) {
+      ExerciseMetric.maxWeight => type == LoadType.assisted
+          ? l.metricAssistanceBody
+          : l.metricAddedBody,
+      ExerciseMetric.totalReps => _metric.localizedDescription(l),
+      _ => '${_metric.localizedDescription(l)}. ${l.metricEffectiveBody}',
+    };
+  }
 
   /// The bar rendering of the same series.
   ///
@@ -671,7 +740,11 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   }
 
   /// Formats a metric value for a tooltip, with a unit only where one applies.
-  String _formatMetric(double value) => _metric.isWeight
+  String _formatMetric(double value) => _metric == ExerciseMetric.maxWeight
+      ? formatLoad(value,
+          unit: weightUnit,
+          type: context.read<ProgressProvider>().exerciseLoadType)
+      : _metric.isWeight
       ? formatWeight(value, unit: weightUnit)
       : AppLocale.l10n.commonRepCount(value.round());
 

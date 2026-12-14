@@ -5213,6 +5213,42 @@
   "@coachUnsupportedBodyWeight": {
     "description": "Coach card: a bodyweight or assisted lift with no body weight logged."
   },
+  "progressMostAdded": "MOST ADDED",
+  "@progressMostAdded": {
+    "description": "Progress stat card label for a bodyweight lift (upper case like MAX WEIGHT)."
+  },
+  "progressLeastAssistance": "LEAST ASSISTANCE",
+  "@progressLeastAssistance": {
+    "description": "Progress stat card label for an assisted lift."
+  },
+  "progressVolumeNeedsBodyWeight": "Log your body weight to count volume",
+  "@progressVolumeNeedsBodyWeight": {
+    "description": "Volume card for a bodyweight lift with no body weight logged."
+  },
+  "metricAddedBody": "Most weight added that session (BW = none)",
+  "@metricAddedBody": {
+    "description": "Chart description, top set metric, bodyweight lift."
+  },
+  "metricAssistanceBody": "Least assistance used that session: lower is better",
+  "@metricAssistanceBody": {
+    "description": "Chart description, top set metric, assisted lift."
+  },
+  "metricEffectiveBody": "On body weight plus added load, or minus assistance",
+  "@metricEffectiveBody": {
+    "description": "Chart description suffix for e1RM and volume of a bodyweight or assisted lift."
+  },
+  "progressRepMaxesAddedBody": "Most weight added for at least that many reps, all-time",
+  "@progressRepMaxesAddedBody": {
+    "description": "Rep maxes card body for a bodyweight lift."
+  },
+  "progressRepMaxesAssistedBody": "Least assistance for at least that many reps, all-time",
+  "@progressRepMaxesAssistedBody": {
+    "description": "Rep maxes card body for an assisted lift."
+  },
+  "analyticsBodyweightBySets": "Bodyweight and assisted lifts count by sets here, not by weight.",
+  "@analyticsBodyweightBySets": {
+    "description": "Note under the volume-by-muscle-group subtitle when the library has such lifts."
+  },
   "coachRepRangeGoalBothSides": "Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}",
   "@coachRepRangeGoalBothSides": {
     "description": "Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.",

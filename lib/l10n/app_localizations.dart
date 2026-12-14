@@ -5831,6 +5831,60 @@ abstract class AppLocalizations {
   /// **'Log your body weight (Progress → Body Weight) and the coach can plan this lift.'**
   String get coachUnsupportedBodyWeight;
 
+  /// Progress stat card label for a bodyweight lift (upper case like MAX WEIGHT).
+  ///
+  /// In en, this message translates to:
+  /// **'MOST ADDED'**
+  String get progressMostAdded;
+
+  /// Progress stat card label for an assisted lift.
+  ///
+  /// In en, this message translates to:
+  /// **'LEAST ASSISTANCE'**
+  String get progressLeastAssistance;
+
+  /// Volume card for a bodyweight lift with no body weight logged.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your body weight to count volume'**
+  String get progressVolumeNeedsBodyWeight;
+
+  /// Chart description, top set metric, bodyweight lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Most weight added that session (BW = none)'**
+  String get metricAddedBody;
+
+  /// Chart description, top set metric, assisted lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Least assistance used that session: lower is better'**
+  String get metricAssistanceBody;
+
+  /// Chart description suffix for e1RM and volume of a bodyweight or assisted lift.
+  ///
+  /// In en, this message translates to:
+  /// **'On body weight plus added load, or minus assistance'**
+  String get metricEffectiveBody;
+
+  /// Rep maxes card body for a bodyweight lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Most weight added for at least that many reps, all-time'**
+  String get progressRepMaxesAddedBody;
+
+  /// Rep maxes card body for an assisted lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Least assistance for at least that many reps, all-time'**
+  String get progressRepMaxesAssistedBody;
+
+  /// Note under the volume-by-muscle-group subtitle when the library has such lifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bodyweight and assisted lifts count by sets here, not by weight.'**
+  String get analyticsBodyweightBySets;
+
   /// Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.
   ///
   /// In en, this message translates to:

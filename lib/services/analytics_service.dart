@@ -1,4 +1,5 @@
 import '../models/analytics.dart';
+import '../models/exercise.dart';
 import '../utils/app_date.dart';
 import 'database_helper.dart';
 import '../l10n/app_locale.dart';
@@ -14,17 +15,33 @@ class AnalyticsService {
 
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
+  /// A set's weight for volume: the load of an external lift; 0 for a
+  /// bodyweight or assisted one, whose logged number is added load or
+  /// assistance, not the load (plan 5): those count by sets here. Needs
+  /// `exercises e` joined; a set whose exercise row is gone reads external.
+  static const _volumeWeight =
+      "(CASE WHEN COALESCE(e.loadType, 'external') = 'external' "
+      'THEN COALESCE(es.weight, 0) ELSE 0 END)';
+
+  /// Dart-side [_volumeWeight] for a row with `loadType` and `weight`.
+  static double? _rowVolumeWeight(Map<String, dynamic> row) {
+    final type = row['loadType'] as String?;
+    if (type != null && type != 'external') return 0;
+    return (row['weight'] as num?)?.toDouble();
+  }
+
   /// Totals for completed workouts in the half-open range [start, end).
   Future<PeriodSummary> periodSummary(DateTime start, DateTime end) async {
     final rows = await _dbHelper.rawQuery('''
       SELECT
         COUNT(DISTINCT ws.id) as workouts,
         COUNT(es.id) as sets,
-        COALESCE(SUM(COALESCE(es.weight, 0) * COALESCE(es.reps, 0)), 0) as volume,
+        COALESCE(SUM($_volumeWeight * COALESCE(es.reps, 0)), 0) as volume,
         COALESCE(SUM(COALESCE(es.reps, 0)), 0) as reps
       FROM workout_sessions ws
       LEFT JOIN exercise_sets es
         ON es.workoutSessionId = ws.id AND es.isWarmup = 0
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ws.isCompleted = 1 AND ws.date >= ? AND ws.date < ?
     ''', [start.toIso8601String(), end.toIso8601String()]);
 
@@ -76,7 +93,7 @@ class AnalyticsService {
     }
 
     final rows = await _dbHelper.rawQuery('''
-      SELECT ws.date, e.muscleGroups, es.weight, es.reps
+      SELECT ws.date, e.muscleGroups, es.weight, es.reps, e.loadType
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id
@@ -92,7 +109,7 @@ class AnalyticsService {
       final key = epochDay(weekStart);
       weekStarts[key] = weekStart;
 
-      final volume = ((row['weight'] as num).toDouble()) *
+      final volume = (_rowVolumeWeight(row) ?? 0) *
           ((row['reps'] as num).toDouble());
       final groups = (row['muscleGroups'] as String?)
               ?.split(',')
@@ -139,7 +156,8 @@ class AnalyticsService {
     // LEFT JOIN so a record set logged against a since-deleted exercise still
     // appears, matching the CSV export's treatment of the same case.
     final rows = await _dbHelper.rawQuery('''
-      SELECT e.name as exerciseName, es.weight, es.reps, es.timestamp
+      SELECT e.name as exerciseName, es.weight, es.reps, es.timestamp,
+        e.loadType
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
@@ -157,6 +175,7 @@ class AnalyticsService {
           weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
           reps: (row['reps'] as num?)?.toInt(),
           date: DateTime.parse(row['timestamp'] as String),
+          loadType: LoadType.fromStored(row['loadType']),
         ),
     ];
   }
@@ -184,7 +203,7 @@ class AnalyticsService {
 
     final rows = await _dbHelper.rawQuery('''
       SELECT COALESCE(c.name, 'Uncategorised') as categoryName,
-             SUM(es.weight * es.reps) as volume
+             SUM($_volumeWeight * es.reps) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id
@@ -224,11 +243,12 @@ class AnalyticsService {
         ws.date as date,
         COUNT(CASE WHEN es.isWarmup = 0 THEN es.id END) as sets,
         COALESCE(SUM(CASE WHEN es.isWarmup = 0
-          THEN COALESCE(es.weight, 0) * COALESCE(es.reps, 0) ELSE 0 END), 0) as volume,
+          THEN $_volumeWeight * COALESCE(es.reps, 0) ELSE 0 END), 0) as volume,
         COALESCE(SUM(CASE WHEN es.isWarmup = 0
           THEN COALESCE(es.reps, 0) ELSE 0 END), 0) as reps
       FROM workout_sessions ws
       LEFT JOIN exercise_sets es ON es.workoutSessionId = ws.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY ws.id
       ORDER BY ws.date ASC
@@ -272,7 +292,7 @@ class AnalyticsService {
     }
 
     final rows = await _dbHelper.rawQuery('''
-      SELECT e.muscleGroups, es.weight, es.reps
+      SELECT e.muscleGroups, es.weight, es.reps, e.loadType
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id
@@ -289,7 +309,7 @@ class AnalyticsService {
           const <String>[];
       if (groups.isEmpty) continue;
 
-      final weight = (row['weight'] as num?)?.toDouble();
+      final weight = _rowVolumeWeight(row);
       final reps = (row['reps'] as num?)?.toDouble();
       // A bodyweight or timed-hold set (no weight logged) still counts as a
       // set of work toward the group; it just adds nothing to the volume.
@@ -385,9 +405,10 @@ class AnalyticsService {
           ELSE 'endurance'
         END as band,
         COUNT(es.id) as sets,
-        COALESCE(SUM(COALESCE(es.weight, 0) * es.reps), 0) as volume
+        COALESCE(SUM($_volumeWeight * es.reps), 0) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY band
     ''', args);
