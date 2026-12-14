@@ -1,7 +1,10 @@
+import 'dart:math';
+
 // The coach row inside the real SetInputForm: "Use" is the only thing that
 // fills the fields, "Not now" hides the row, and a stall offers a deload
 // that switches the target when started.
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
@@ -134,6 +137,7 @@ Future<void> _pump(
   UserProvider? user,
   RestTimerController? timer,
   Locale? locale,
+  bool dark = false,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.5;
@@ -150,7 +154,7 @@ Future<void> _pump(
         ),
       ],
       child: MaterialApp(
-        theme: AppTheme.light(),
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -373,6 +377,46 @@ void main() {
       timer.stop();
     });
 
+    for (final dark in [false, true]) {
+      testWidgets('the disabled rest chip stays readable '
+          '(${dark ? 'dark' : 'light'}, ≥ 3:1)', (tester) async {
+        final timer = RestTimerController(alerts: _SilentAlerts());
+        addTearDown(timer.dispose);
+        await _pump(
+          tester,
+          _report(),
+          sets: [_set(92.5, 5)],
+          service: live(),
+          timer: timer,
+          dark: dark,
+        );
+        timer.start(const Duration(minutes: 1));
+        await tester.pump();
+        final label = find.text('Rest 3:00');
+        final chip = find.ancestor(
+          of: label,
+          matching: find.byType(ActionChip),
+        );
+        expect(tester.widget<ActionChip>(chip).onPressed, isNull);
+        // The semantics label wraps the paragraph.
+        RenderParagraph? paragraph;
+        void visit(RenderObject o) {
+          if (o is RenderParagraph) paragraph ??= o;
+          o.visitChildren(visit);
+        }
+
+        visit(tester.renderObject(label));
+        final text = paragraph!.text.style!;
+        final scheme = (dark ? AppTheme.dark() : AppTheme.light()).colorScheme;
+        final background = tester.widget<ActionChip>(chip).disabledColor!;
+        // The chip sits on the card's surface; its fill is opaque.
+        expect(background.a, 1.0);
+        expect(_contrast(text.color!, background), greaterThanOrEqualTo(3.0));
+        expect(background, scheme.surfaceContainerHighest);
+        timer.stop();
+      });
+    }
+
     testWidgets('no RPE chip while RPE logging is off', (tester) async {
       await _pump(
         tester,
@@ -454,4 +498,11 @@ void main() {
       expect(find.text('Recupero 3:00'), findsOneWidget);
     });
   });
+}
+
+/// WCAG contrast ratio of two opaque colours.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
 }

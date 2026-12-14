@@ -190,7 +190,8 @@ class CoachSuggestionRow extends StatelessWidget {
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
             extras: [
-              if (showRest && restSeconds != null) _RestChip(seconds: restSeconds),
+              if (showRest && restSeconds != null)
+                _RestChip(seconds: restSeconds),
               if (rpeEnabled && onSetRpe != null && lastSet != null)
                 _RpeChip(
                   setNumber: workingSetsLogged,
@@ -411,13 +412,21 @@ class _RestChip extends StatelessWidget {
     final busy = context.select<RestTimerController?, bool?>(
       (t) => t == null ? null : t.isRunning || t.isPaused,
     );
+    // Disabled while resting, but the suggested time still matters: the
+    // default 38% label was about 2.3:1, so a filled chip with a muted label
+    // (plan 1, V2.4).
+    final enabled = busy == false;
+    final scheme = Theme.of(context).colorScheme;
+    final muted = enabled ? null : scheme.onSurfaceVariant;
     return ActionChip(
-      avatar: const Icon(Icons.timer_outlined, size: 18),
+      avatar: Icon(Icons.timer_outlined, size: 18, color: muted),
       label: Text(
         l10n.coachRestButton(time),
         semanticsLabel: l10n.coachRestSemantics(time),
+        style: muted == null ? null : TextStyle(color: muted),
       ),
-      onPressed: busy == false
+      disabledColor: scheme.surfaceContainerHighest,
+      onPressed: enabled
           ? () {
               FocusManager.instance.primaryFocus?.unfocus();
               context.read<RestTimerController>().start(
