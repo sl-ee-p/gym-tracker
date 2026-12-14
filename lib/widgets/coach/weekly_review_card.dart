@@ -13,6 +13,8 @@ import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
 import 'coach_today.dart';
 import '../../l10n/data_labels.dart';
+import '../../l10n/workout_title.dart';
+import '../../utils/workout_naming.dart';
 
 /// The Coach tab's weekly review (docs/COACH.md § 12): this week against the
 /// lifter's usual, new bests, stalled lifts, sets per muscle group and up to
@@ -181,6 +183,24 @@ class _Tile extends StatelessWidget {
 }
 
 class _Suggestion extends StatelessWidget {
+  /// "Repeat Push (30 Nov)": the workout's stored or derived name (plan 3,
+  /// H2); the date alone when it has nothing to be called by.
+  String _repeatLabel(BuildContext context, AppLocalizations l10n, String locale) {
+    final s = suggestion;
+    final date = DateFormat.MMMd(locale).format(s.workoutDate!);
+    final session = today.sessions
+        ?.where((t) => t.workoutId == s.workoutId)
+        .firstOrNull;
+    if (session == null) return l10n.coachReviewRepeat(date);
+    final title = workoutNamerOf(context).titleFor(
+      name: session.name,
+      workingSets: session.workingSets,
+      templateId: session.templateId,
+    );
+    if (title is UntitledTitle) return l10n.coachReviewRepeat(date);
+    return l10n.coachReviewRepeatNamed(workoutTitleText(l10n, title), date);
+  }
+
   const _Suggestion({
     required this.suggestion,
     required this.review,
@@ -232,9 +252,7 @@ class _Suggestion extends StatelessWidget {
       action = l10n.coachNextContinue;
     } else {
       action = switch (s.action) {
-        ReviewActionKind.repeatWorkout => l10n.coachReviewRepeat(
-          DateFormat.MMMd(locale).format(s.workoutDate!),
-        ),
+        ReviewActionKind.repeatWorkout => _repeatLabel(context, l10n, locale),
         ReviewActionKind.startTemplate => l10n.coachReviewStartTemplate(
           today.templateById(s.templateId)?.name ?? '',
         ),

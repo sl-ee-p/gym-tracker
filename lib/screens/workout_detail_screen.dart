@@ -19,6 +19,7 @@ import '../utils/app_date.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
+import '../l10n/workout_title.dart';
 
 class WorkoutDetailScreen extends StatefulWidget {
   final WorkoutSession workout;
@@ -73,7 +74,10 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: Text(_workout.name ?? AppLocalizations.of(context).detailTitle),
+        title: Text(_isLoading
+            ? (_workout.name ?? AppLocalizations.of(context).detailTitle)
+            : workoutDisplayName(AppLocalizations.of(context),
+                workoutNamerOf(context), _workout, _workoutSets)),
         actions: [
           IconButton(
             icon: const Icon(Icons.replay),
@@ -295,8 +299,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     ));
   }
 
-  /// The name an unnamed workout shows; filled in by plan 3, H2.
-  String? _derivedName() => null;
+  /// The name the workout shows without a stored one (plan 3, H2): the
+  /// Rename field's hint.
+  String _derivedName() => workoutDisplayName(
+        AppLocalizations.of(context),
+        workoutNamerFor(
+          templates: context.read<WorkoutProvider>().templates,
+          exercises: context.read<ExerciseProvider>().exercises,
+          categories: context.read<ExerciseProvider>().categories,
+        ),
+        _workout.copyWith(clearName: true),
+        _workoutSets,
+      );
 
   Widget _buildWorkoutHeaderCard() {
     final stats = _calculateWorkoutStats();

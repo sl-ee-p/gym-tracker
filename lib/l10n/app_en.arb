@@ -1119,6 +1119,18 @@
       }
     }
   },
+  "coachReviewRepeatNamed": "Repeat {name} ({date})",
+  "@coachReviewRepeatNamed": {
+    "description": "Suggestion action: start a copy of a logged workout, by its name (stored or derived) and date",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "coachReviewStartTemplate": "Start {template}",
   "@coachReviewStartTemplate": {
     "description": "Suggestion action: start a workout from a template.",

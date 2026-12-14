@@ -115,11 +115,8 @@ class TodayPlanner {
     ];
     if (usable.isEmpty) return null;
 
-    bool matches(TrainedSession s, PlanTemplate t) {
-      if (s.templateId != null && s.templateId == t.id) return true;
-      final named = s.name != null && _nameKey(s.name!) == _nameKey(t.name);
-      return named || _coversTemplate(s, t);
-    }
+    bool matches(TrainedSession s, PlanTemplate t) =>
+        sessionMatchesTemplate(s, t);
 
     int? lastDone(PlanTemplate t) {
       int? best;
@@ -246,6 +243,14 @@ class TodayPlanner {
       CoachStatus.holding => 5,
       CoachStatus.baseline => 6,
     };
+  }
+
+  /// Whether [s] counts as template [t]'s (the rule in [pick]'s doc). Also
+  /// names unnamed workouts in history (`lib/utils/workout_naming.dart`).
+  static bool sessionMatchesTemplate(TrainedSession s, PlanTemplate t) {
+    if (s.templateId != null && s.templateId == t.id) return true;
+    final named = s.name != null && _nameKey(s.name!) == _nameKey(t.name);
+    return named || _coversTemplate(s, t);
   }
 
   static String _nameKey(String name) => name.trim().toLowerCase();

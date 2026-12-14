@@ -9,6 +9,7 @@ import '../utils/app_date.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
+import '../l10n/workout_title.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
@@ -113,7 +114,12 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         title: Text(
-          workout.name ?? AppLocalizations.of(context).commonWorkoutUnnamed,
+          workoutDisplayName(
+            AppLocalizations.of(context),
+            workoutNamerOf(context),
+            workout,
+            workoutProvider.cachedSetsFor(workout.id!),
+          ),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),

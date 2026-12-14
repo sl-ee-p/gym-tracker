@@ -212,8 +212,9 @@ void main() {
     expect(find.text('Sets per muscle group'), findsOneWidget);
     expect(find.text('8 / 16'), findsOneWidget); // Back
 
-    // The last Push was Thursday 3 Dec.
-    await tester.tap(find.text('Repeat the Dec 3 workout'));
+    // The last Push was Thursday 3 Dec. Unnamed, and its exercises have no
+    // category here, so it goes by its top muscle groups (plan 3, H2).
+    await tester.tap(find.text('Repeat Chest · Triceps (Dec 3)'));
     await tester.pumpAndSettle();
     expect(workouts.duplicated, isNotNull);
     expect(find.text('Could not start the workout.'), findsOneWidget);
@@ -277,7 +278,7 @@ void main() {
     expect(find.text('Settimana del 7 dic · ancora 3 giorni'), findsOneWidget);
     // Default muscle groups show in the app's language (stored as "Chest").
     expect(find.text('Petto è indietro questa settimana'), findsOneWidget);
-    expect(find.text('Ripeti l\'allenamento del 3 dic'), findsOneWidget);
+    expect(find.text('Ripeti Petto · Tricipiti (3 dic)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

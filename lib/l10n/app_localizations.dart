@@ -995,6 +995,12 @@ abstract class AppLocalizations {
   /// **'Repeat the {date} workout'**
   String coachReviewRepeat(String date);
 
+  /// Suggestion action: start a copy of a logged workout, by its name (stored or derived) and date
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat {name} ({date})'**
+  String coachReviewRepeatNamed(String name, String date);
+
   /// Suggestion action: start a workout from a template.
   ///
   /// In en, this message translates to:

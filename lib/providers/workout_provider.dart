@@ -729,6 +729,10 @@ class WorkoutProvider extends ChangeNotifier {
     _currentWorkoutExercises.insertAll(safeInsertAt, members);
   }
 
+  /// The sets of a workout in the loaded history (empty if not loaded).
+  List<ExerciseSet> cachedSetsFor(int workoutId) =>
+      _workoutSets[workoutId] ?? const [];
+
   // Statistics
   double getTotalVolumeForWorkout(int workoutId) {
     final sets = _workoutSets[workoutId] ?? [];

@@ -150,6 +150,7 @@
   "coachReviewDeloadTitle": "{count, plural, =1{1 esercizio richiede uno scarico} other{{count} esercizi richiedono uno scarico}}",
   "coachReviewDeloadBody": "{exercise} è in stallo da {sessions, plural, =1{1 sessione} other{{sessions} sessioni}}",
   "coachReviewRepeat": "Ripeti l'allenamento del {date}",
+  "coachReviewRepeatNamed": "Ripeti {name} ({date})",
   "coachReviewStartTemplate": "Inizia {template}",
   "coachReviewOpenExercise": "Apri {exercise}",
   "coachReviewDismiss": "Nascondi fino alla prossima settimana",

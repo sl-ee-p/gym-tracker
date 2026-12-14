@@ -763,6 +763,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String coachReviewRepeatNamed(String name, String date) {
+    return 'Repeat $name ($date)';
+  }
+
+  @override
   String coachReviewStartTemplate(String template) {
     return 'Start $template';
   }

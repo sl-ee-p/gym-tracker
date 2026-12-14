@@ -10,6 +10,9 @@ import '../utils/weight_format.dart';
 import 'exercise_repository.dart';
 import 'workout_repository.dart';
 import '../l10n/app_locale.dart';
+import '../l10n/workout_title.dart';
+import '../utils/workout_naming.dart';
+import 'workout_template_repository.dart';
 
 /// Builds the printable workout-history report.
 ///
@@ -31,6 +34,11 @@ class PdfReportService {
     final workouts = await _workoutRepository.getAllWorkouts(limit: limit);
     final completed = workouts.where((w) => w.isCompleted).toList();
     final exercises = await _exerciseRepository.getAllExercises();
+    final namer = workoutNamerFor(
+      templates: await WorkoutTemplateRepository().getAllTemplates(),
+      exercises: exercises,
+      categories: await _exerciseRepository.getAllCategories(),
+    );
     final exercisesById = {
       for (final exercise in exercises)
         if (exercise.id != null) exercise.id!: exercise,
@@ -87,6 +95,7 @@ class PdfReportService {
                 workout,
                 setsByWorkout[workout.id] ?? const [],
                 exercisesById,
+                namer,
                 weightUnit,
               ),
         ],
@@ -169,6 +178,7 @@ class PdfReportService {
     WorkoutSession workout,
     List<ExerciseSet> sets,
     Map<int, Exercise> exercisesById,
+    WorkoutNamer namer,
     String weightUnit,
   ) {
     final byExercise = <int, List<ExerciseSet>>{};
@@ -186,7 +196,8 @@ class PdfReportService {
             children: [
               pw.Expanded(
                 child: pw.Text(
-                  _ascii(workout.name ?? AppLocale.l10n.commonWorkoutUnnamed),
+                  _ascii(workoutDisplayName(
+                      AppLocale.l10n, namer, workout, sets)),
                   style: pw.TextStyle(
                       fontSize: 13, fontWeight: pw.FontWeight.bold),
                 ),

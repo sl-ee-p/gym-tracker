@@ -19,6 +19,7 @@ import '../widgets/weight_goal_card.dart';
 import '../utils/app_date.dart';
 import '../l10n/app_locale.dart';
 import '../l10n/l10n_format.dart';
+import '../l10n/workout_title.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -426,7 +427,12 @@ class DashboardTab extends StatelessWidget {
                   backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: const Icon(Icons.fitness_center),
                 ),
-                title: Text(workout.name ?? AppLocalizations.of(context).commonWorkoutUnnamed),
+                title: Text(workoutDisplayName(
+                  AppLocalizations.of(context),
+                  workoutNamerOf(context),
+                  workout,
+                  workoutProvider.cachedSetsFor(workout.id!),
+                )),
                 subtitle: Text(_formatDate(workout.date)),
                 trailing: workout.duration != null 
                     ? Text(workout.formattedDuration)
