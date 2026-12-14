@@ -303,6 +303,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachRateTooHard => 'Too hard';
 
   @override
+  String get coachRateTooEasyInline => 'too easy';
+
+  @override
+  String get coachRateRightInline => 'about right';
+
+  @override
+  String get coachRateTooHardInline => 'too hard';
+
+  @override
   String coachRateSemantics(String target, String rating) {
     return 'Rate $target as $rating';
   }
@@ -3860,7 +3869,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupErrorNewer(int found, int known) {
-    return 'This backup was made by a newer version of the app (schema v$found; this one knows up to v$known). Update the app, then restore.';
+    return 'This backup was made by a newer version of the app (schema version $found; this one knows up to $known). Update the app, then restore.';
   }
 
   @override

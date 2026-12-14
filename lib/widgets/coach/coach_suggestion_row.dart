@@ -486,6 +486,14 @@ class _RatingPrompt extends StatelessWidget {
     CoachRating.tooHard => l10n.coachRateTooHard,
   };
 
+  /// [label] inside a sentence: lower case where the language wants it.
+  static String inlineLabel(AppLocalizations l10n, CoachRating r) =>
+      switch (r) {
+        CoachRating.tooEasy => l10n.coachRateTooEasyInline,
+        CoachRating.right => l10n.coachRateRightInline,
+        CoachRating.tooHard => l10n.coachRateTooHardInline,
+      };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -512,7 +520,7 @@ class _RatingPrompt extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
-                    l10n.coachRatedNoted(label(l10n, rating!)),
+                    l10n.coachRatedNoted(inlineLabel(l10n, rating!)),
                     style: theme.textTheme.bodySmall?.copyWith(color: muted),
                   ),
                 ),
@@ -542,7 +550,7 @@ class _RatingPrompt extends StatelessWidget {
                       Semantics(
                         label: l10n.coachRateSemantics(
                           target,
-                          label(l10n, r).toLowerCase(),
+                          inlineLabel(l10n, r),
                         ),
                         excludeSemantics: true,
                         button: true,

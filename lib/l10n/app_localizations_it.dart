@@ -304,6 +304,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coachRateTooHard => 'Troppo difficile';
 
   @override
+  String get coachRateTooEasyInline => 'troppo facile';
+
+  @override
+  String get coachRateRightInline => 'giusto';
+
+  @override
+  String get coachRateTooHardInline => 'troppo difficile';
+
+  @override
   String coachRateSemantics(String target, String rating) {
     return 'Valuta $target: $rating';
   }
@@ -3751,7 +3760,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get loadTypeAssistedBody =>
-      'Una macchina o un elastico ti aiuta: registra l\'assistenza, di più è più facile';
+      'Una macchina o un elastico ti aiuta: registra l’assistenza, di più è più facile';
 
   @override
   String get setAddedWeight => 'Peso aggiunto';
@@ -3786,7 +3795,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyweightHintDialogBody =>
-      'D\'ora in poi il peso che registri è quello aggiunto con cintura o giubbotto, 0 se nessuno. Le serie registrate sotto 1 kg possono diventare 0 kg aggiunti (prima viene salvata una copia dei dati) o restare come sono.';
+      'D’ora in poi il peso che registri è quello aggiunto con cintura o giubbotto, 0 se nessuno. Le serie registrate sotto 1 kg possono diventare 0 kg aggiunti (prima viene salvata una copia dei dati) o restare come sono.';
 
   @override
   String get bodyweightHintKeep => 'Lascia i pesi';
@@ -3884,7 +3893,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String backupErrorNewer(int found, int known) {
-    return 'Questo backup è stato creato da una versione più recente dell\'app (schema v$found; questa arriva alla v$known). Aggiorna l\'app, poi ripristina.';
+    return 'Questo backup è stato creato da una versione più recente dell’app (versione dello schema $found; questa arriva alla $known). Aggiorna l’app, poi ripristina.';
   }
 
   @override

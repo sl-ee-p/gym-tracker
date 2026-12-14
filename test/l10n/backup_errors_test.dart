@@ -28,7 +28,7 @@ void main() {
       'tables': <String, dynamic>{},
     }));
     expect(text, it.backupErrorNewer(99, DatabaseHelper.schemaVersion));
-    expect(text, contains('v99'));
+    expect(text, contains('99'));
     expect(text, startsWith('Questo backup'));
   });
 

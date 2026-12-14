@@ -491,6 +491,24 @@ abstract class AppLocalizations {
   /// **'Too hard'**
   String get coachRateTooHard;
 
+  /// "Too easy" inside a sentence, lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'too easy'**
+  String get coachRateTooEasyInline;
+
+  /// "About right" inside a sentence, lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'about right'**
+  String get coachRateRightInline;
+
+  /// "Too hard" inside a sentence, lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'too hard'**
+  String get coachRateTooHardInline;
+
   /// Screen-reader label of a rating chip, e.g. "Rate 92.5 kg × 6–8 as too hard".
   ///
   /// In en, this message translates to:
@@ -5906,7 +5924,7 @@ abstract class AppLocalizations {
   /// Restore error.
   ///
   /// In en, this message translates to:
-  /// **'This backup was made by a newer version of the app (schema v{found}; this one knows up to v{known}). Update the app, then restore.'**
+  /// **'This backup was made by a newer version of the app (schema version {found}; this one knows up to {known}). Update the app, then restore.'**
   String backupErrorNewer(int found, int known);
 
   /// Restore error.

@@ -268,7 +268,7 @@ void main() {
       expect(service.saved!.weightKg, 92.5);
       expect(service.saved!.repsMin, 8);
       expect(service.saved!.action, CoachAction.repeat);
-      expect(find.textContaining('Noted: Too hard'), findsOneWidget);
+      expect(find.textContaining('Noted: too hard'), findsOneWidget);
       expect(find.text('About right'), findsNothing);
 
       await tester.tap(find.text('Change'));
@@ -276,13 +276,13 @@ void main() {
       await tester.tap(find.text('About right'));
       await tester.pumpAndSettle();
       expect(service.stored, CoachRating.right);
-      expect(find.textContaining('Noted: About right'), findsOneWidget);
+      expect(find.textContaining('Noted: about right'), findsOneWidget);
     });
 
     testWidgets('a saved answer shows after a rebuild', (tester) async {
       final service = _FakeService(_report(), stored: CoachRating.tooEasy);
       await _pump(tester, _report(), logged: 2, service: service);
-      expect(find.textContaining('Noted: Too easy'), findsOneWidget);
+      expect(find.textContaining('Noted: too easy'), findsOneWidget);
     });
 
     testWidgets('deload sessions are not rated', (tester) async {

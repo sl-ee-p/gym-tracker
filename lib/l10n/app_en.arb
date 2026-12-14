@@ -496,6 +496,18 @@
   "@coachRateTooHard": {
     "description": "Rating chip: the suggestion was too heavy."
   },
+  "coachRateTooEasyInline": "too easy",
+  "@coachRateTooEasyInline": {
+    "description": "\"Too easy\" inside a sentence, lower case."
+  },
+  "coachRateRightInline": "about right",
+  "@coachRateRightInline": {
+    "description": "\"About right\" inside a sentence, lower case."
+  },
+  "coachRateTooHardInline": "too hard",
+  "@coachRateTooHardInline": {
+    "description": "\"Too hard\" inside a sentence, lower case."
+  },
   "coachRateSemantics": "Rate {target} as {rating}",
   "@coachRateSemantics": {
     "description": "Screen-reader label of a rating chip, e.g. \"Rate 92.5 kg × 6–8 as too hard\".",
@@ -5261,7 +5273,7 @@
   "@backupErrorNoVersion": {
     "description": "Restore error."
   },
-  "backupErrorNewer": "This backup was made by a newer version of the app (schema v{found}; this one knows up to v{known}). Update the app, then restore.",
+  "backupErrorNewer": "This backup was made by a newer version of the app (schema version {found}; this one knows up to {known}). Update the app, then restore.",
   "@backupErrorNewer": {
     "description": "Restore error.",
     "placeholders": {
