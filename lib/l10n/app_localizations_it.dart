@@ -974,6 +974,31 @@ class AppLocalizationsIt extends AppLocalizations {
   String get appInitRestart => 'Riavvia l\'applicazione';
 
   @override
+  String get safeModeTitle => 'PlateLog non è riuscita ad aggiornare i dati';
+
+  @override
+  String get safeModeBody =>
+      'Questa versione dell’app doveva aggiornare il modo in cui i dati sono salvati, e l’aggiornamento non è riuscito. I dati sono stati rimessi esattamente com’erano, quindi non si è perso nulla. Esporta il file del database per conservarne una copia e invia l’errore qui sotto allo sviluppatore. Aggiornare di nuovo l’app potrebbe risolvere.';
+
+  @override
+  String get safeModeBodyOpen =>
+      'PlateLog non è riuscita ad aprire il file che contiene i dati. È stato lasciato com’è. Esportalo per conservarne una copia e invia l’errore qui sotto allo sviluppatore.';
+
+  @override
+  String get safeModeExport => 'Esporta il file del database';
+
+  @override
+  String safeModeExported(String location) {
+    return 'Salvato in $location';
+  }
+
+  @override
+  String get safeModeCopyError => 'Copia l’errore';
+
+  @override
+  String get safeModeCopied => 'Errore copiato';
+
+  @override
   String get commonRetry => 'Riprova';
 
   @override
@@ -1663,6 +1688,27 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get backupsMissing =>
       'Questa copia non è più in Download/PlateLog/auto.';
+
+  @override
+  String get backupsUndo => 'Annulla';
+
+  @override
+  String get backupsUndoRestore => 'Annulla l’ultimo ripristino';
+
+  @override
+  String get backupsUndoClear => 'Annulla «Elimina tutti i dati»';
+
+  @override
+  String backupsUndoBody(String time) {
+    return 'Rimette i dati com’erano prima di: $time. Disponibile per 7 giorni.';
+  }
+
+  @override
+  String get backupsUndoConfirm =>
+      'Tutto ciò che c’è ora nell’app viene sostituito dai dati di prima. Anche quelli attuali vengono conservati in una copia.';
+
+  @override
+  String get backupsUndone => 'I dati precedenti sono stati ripristinati.';
 
   @override
   String get settingsExportData => 'Esporta dati';

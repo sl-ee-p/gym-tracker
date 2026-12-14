@@ -10,7 +10,11 @@ import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/screens/backups_screen.dart';
 import 'package:gym_app/services/backup_service.dart';
+import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/progress_provider.dart';
+import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/db_snapshots.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -50,6 +54,7 @@ void main() {
   tearDown(() async {
     BackupService.store = const DownloadsBackupFileStore();
     BackupService.writeFixedFiles = true;
+    await (await DatabaseHelper().database).close();
     DatabaseHelper.setDatabaseForTesting(null);
     await db.close();
     tempDir.deleteSync(recursive: true);
@@ -61,10 +66,25 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final user = UserProvider();
-    await tester.runAsync(user.initialize);
+    final exercises = ExerciseProvider();
+    final workouts = WorkoutProvider();
+    final progress = ProgressProvider();
+    await tester.runAsync(() async {
+      await user.initialize();
+      await Future.wait([
+        exercises.initialize(),
+        workouts.initialize(),
+        progress.initialize(savedDateRange: user.progressDateRange),
+      ]);
+    });
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: user,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: user),
+          ChangeNotifierProvider.value(value: exercises),
+          ChangeNotifierProvider.value(value: workouts),
+          ChangeNotifierProvider.value(value: progress),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('it'),
@@ -123,5 +143,25 @@ void main() {
       () => find.text(it.backupsMissing).evaluate().isNotEmpty,
     );
     expect(find.text(it.backupsMissing), findsOneWidget);
+  });
+
+  testWidgets('Undo after Clear all data puts the workouts back',
+      (tester) async {
+    await tester.runAsync(BackupService.clearUndoable);
+    await pumpScreen(tester);
+    expect(find.text(it.backupsUndoClear), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, it.backupsUndo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, it.backupsUndo));
+    await settle(
+        tester, () => find.text(it.backupsUndone).evaluate().isNotEmpty);
+
+    expect(find.text(it.backupsUndone), findsOneWidget);
+    expect(find.text(it.backupsUndoClear), findsNothing);
+    final rows = await tester.runAsync(() => DatabaseHelper()
+        .rawQuery('SELECT COUNT(*) AS n FROM workout_sessions'));
+    expect(rows!.single['n'], 3);
+    expect(await tester.runAsync(DbSnapshots.pendingUndo), isNull);
   });
 }

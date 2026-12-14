@@ -115,7 +115,7 @@ Future<bool> confirmAndRestore(
   }
 
   try {
-    await BackupService.restore(picked.backup);
+    await BackupService.restoreUndoable(picked.backup);
   } catch (e) {
     if (context.mounted) {
       await showRestoreError(

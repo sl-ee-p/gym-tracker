@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:gym_app/services/db_snapshots.dart';
 
 /// Runs before every test file. The app's text uses Inter, bundled in
 /// assets/google_fonts/ and loaded by google_fonts on first use. Since
@@ -24,5 +26,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await GoogleFonts.pendingFonts();
   // Let the font-change message and the frame it schedules go by.
   await Future<void>.delayed(Duration.zero);
+  // There is no path_provider in tests: database snapshots taken before a
+  // restore or a clear (plan 2, S2) go to a temp folder instead.
+  final snapshots = Directory.systemTemp.createTempSync('gym_app_snapshots');
+  DbSnapshots.directoryOverride = () async => snapshots;
   await testMain();
 }

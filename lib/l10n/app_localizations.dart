@@ -1289,6 +1289,48 @@ abstract class AppLocalizations {
   /// **'Please restart the application'**
   String get appInitRestart;
 
+  /// Safe mode screen title, shown when a database upgrade failed
+  ///
+  /// In en, this message translates to:
+  /// **'PlateLog couldn’t update its data'**
+  String get safeModeTitle;
+
+  /// Safe mode screen explanation
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app needed to update how your data is stored, and the update failed. Your data was put back exactly as it was, so nothing is lost. Export the database file to keep a copy, and send the error below to the developer. Updating the app again may fix it.'**
+  String get safeModeBody;
+
+  /// Safe mode explanation when the file could not be opened at all (no upgrade was running)
+  ///
+  /// In en, this message translates to:
+  /// **'PlateLog couldn’t open the file that holds your data. It was left as it is. Export it to keep a copy, and send the error below to the developer.'**
+  String get safeModeBodyOpen;
+
+  /// Safe mode button
+  ///
+  /// In en, this message translates to:
+  /// **'Export database file'**
+  String get safeModeExport;
+
+  /// Safe mode snackbar after export
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {location}'**
+  String safeModeExported(String location);
+
+  /// Safe mode button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the error'**
+  String get safeModeCopyError;
+
+  /// Safe mode snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Error copied'**
+  String get safeModeCopied;
+
   /// Retry button.
   ///
   /// In en, this message translates to:
@@ -2470,6 +2512,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This copy is no longer in Downloads/PlateLog/auto.'**
   String get backupsMissing;
+
+  /// Backups screen: button that reverts the last restore or clear
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get backupsUndo;
+
+  /// Backups screen card title
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last restore'**
+  String get backupsUndoRestore;
+
+  /// Backups screen card title, after Clear all data
+  ///
+  /// In en, this message translates to:
+  /// **'Undo “Clear All Data”'**
+  String get backupsUndoClear;
+
+  /// Backups screen undo card subtitle; time is like "Today at 18:04"
+  ///
+  /// In en, this message translates to:
+  /// **'Puts back your data as it was before {time}. Available for 7 days.'**
+  String backupsUndoBody(String time);
+
+  /// Backups screen undo confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in the app now is replaced by the data from before. What is there now is kept as a copy too.'**
+  String get backupsUndoConfirm;
+
+  /// Snackbar after Undo
+  ///
+  /// In en, this message translates to:
+  /// **'Your earlier data is back.'**
+  String get backupsUndone;
 
   /// Setting.
   ///

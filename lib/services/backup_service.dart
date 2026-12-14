@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'backup_rotation.dart';
 import 'database_helper.dart';
+import 'db_snapshots.dart';
 import 'export_service.dart';
 import 'workout_repository.dart';
 
@@ -229,6 +230,30 @@ class BackupService {
       fileName: 'platelog_pre_restore_$timestamp.json',
       content: await DatabaseHelper().exportAllTablesAsJson(),
     );
+  }
+
+  /// [restore] for the app: the current database is copied aside first,
+  /// so Settings → Backups can undo it for [DbSnapshots.undoWindow].
+  static Future<void> restoreUndoable(Map<String, dynamic> backup) async {
+    final snapshot =
+        await DatabaseHelper().snapshot(DbSnapshots.restoreReason);
+    await restore(backup);
+    await DbSnapshots.recordUndo(snapshot, DbSnapshots.restoreReason);
+  }
+
+  /// Clear all data, undoable the same way as [restoreUndoable].
+  static Future<void> clearUndoable() async {
+    final snapshot = await DatabaseHelper().snapshot(DbSnapshots.clearReason);
+    await DatabaseHelper().clearAllData(reseedDefaults: true);
+    await DbSnapshots.recordUndo(snapshot, DbSnapshots.clearReason);
+  }
+
+  /// Puts back the data from before [change]. What is there now is copied
+  /// aside first too, so even an Undo is never the only copy.
+  static Future<void> undo(UndoableChange change) async {
+    await DatabaseHelper().snapshot(DbSnapshots.undoReason);
+    await DatabaseHelper().replaceWithFile(change.file);
+    await DbSnapshots.clearUndo();
   }
 
   /// Replaces all data with [backup], then recomputes every personal-record

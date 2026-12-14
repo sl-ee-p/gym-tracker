@@ -8,6 +8,7 @@ import '../providers/user_provider.dart';
 import '../services/backup_rotation.dart';
 import '../services/backup_service.dart';
 import '../services/database_helper.dart';
+import '../services/db_snapshots.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
 
@@ -22,6 +23,7 @@ class BackupsScreen extends StatefulWidget {
 
 class _BackupsScreenState extends State<BackupsScreen> {
   List<AutoBackupEntry>? _dated;
+  UndoableChange? _undo;
   bool _busy = false;
 
   @override
@@ -32,7 +34,13 @@ class _BackupsScreenState extends State<BackupsScreen> {
 
   Future<void> _load() async {
     final dated = await BackupService.datedBackups();
-    if (mounted) setState(() => _dated = dated);
+    final undo = await DbSnapshots.pendingUndo();
+    if (mounted) {
+      setState(() {
+        _dated = dated;
+        _undo = undo;
+      });
+    }
   }
 
   Future<void> _backUpNow() async {
@@ -89,12 +97,57 @@ class _BackupsScreenState extends State<BackupsScreen> {
     }
   }
 
+  Future<void> _undoChange(UndoableChange change) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_undoTitle(l10n, change)),
+        content: Text(l10n.backupsUndoConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.backupsUndo),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await BackupService.undo(change);
+      if (!mounted) return;
+      await reloadProviders(context);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.backupsUndone)),
+      );
+    } catch (e) {
+      if (mounted) {
+        await showRestoreError(context, l10n.settingsRestoreFailedBody('$e'));
+      }
+    } finally {
+      await _load();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _undoTitle(AppLocalizations l10n, UndoableChange change) =>
+      change.reason == DbSnapshots.clearReason
+          ? l10n.backupsUndoClear
+          : l10n.backupsUndoRestore;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lastBackup = context.watch<UserProvider>().lastBackupAt;
     final dated = _dated;
+    final undo = _undo;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.backupsTitle)),
       bottomNavigationBar: const SystemNavBarSpacer(),
@@ -130,6 +183,22 @@ class _BackupsScreenState extends State<BackupsScreen> {
               ),
             ),
           ),
+          if (undo != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.undo),
+                title: Text(_undoTitle(l10n, undo)),
+                subtitle: Text(
+                  l10n.backupsUndoBody(formatBackupTime(context, undo.at)),
+                ),
+                trailing: TextButton(
+                  onPressed: _busy ? null : () => _undoChange(undo),
+                  child: Text(l10n.backupsUndo),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Text(l10n.backupsDatedTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),

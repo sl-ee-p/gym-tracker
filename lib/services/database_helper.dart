@@ -1,10 +1,30 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/exercise_category.dart';
 import '../models/exercise.dart';
+import 'db_snapshots.dart';
+
+/// The database couldn't be opened, almost always because a schema upgrade
+/// threw. The file was put back as it was before the upgrade, so no data is
+/// lost; the app shows its safe-mode screen instead of starting.
+class DatabaseOpenFailure implements Exception {
+  const DatabaseOpenFailure(this.error, {required this.path, this.snapshot});
+
+  final Object error;
+
+  /// The database file, as it was before the failed upgrade.
+  final String path;
+
+  /// The pre-upgrade snapshot, when an upgrade was due.
+  final String? snapshot;
+
+  @override
+  String toString() => 'DatabaseOpenFailure: $error';
+}
 
 /// What a backup file holds, for the restore confirmation.
 class BackupSummary {
@@ -74,18 +94,81 @@ class DatabaseHelper {
   Future<Database> _initDatabase() async {
     final databasePath = await getDatabasesPath();
     final path = join(databasePath, 'gym_tracker.db');
-    return openDatabaseAt(path);
+    return openWithSafetyNet(path);
   }
+
+  /// Opens [path] like [openDatabaseAt], but first copies the file aside
+  /// when a schema upgrade is due ([DbSnapshots]). If opening throws, the
+  /// copy is put back and a [DatabaseOpenFailure] is thrown, so a broken
+  /// migration can never leave a half-upgraded file behind. [version] is
+  /// for tests only.
+  Future<Database> openWithSafetyNet(String path, {int? version}) async {
+    final target = version ?? _databaseVersion;
+    String? snapshot;
+    try {
+      if (await File(path).exists()) {
+        final readOnly = await openReadOnlyDatabase(path);
+        final current = await readOnly.getVersion();
+        await readOnly.close();
+        if (current > 0 && current < target) {
+          snapshot =
+              (await DbSnapshots.ofClosedFile(path, 'upgrade-v$current')).path;
+        }
+      }
+    } catch (e) {
+      // Unreadable, or no room for the copy: don't upgrade without one.
+      throw DatabaseOpenFailure(e, path: path);
+    }
+    try {
+      return await openDatabaseAt(path, version: version);
+    } catch (e) {
+      debugPrint('Opening the database failed: $e');
+      if (snapshot != null) {
+        await _deleteDatabaseFiles(path);
+        await File(snapshot).copy(path);
+      }
+      throw DatabaseOpenFailure(e, path: path, snapshot: snapshot);
+    }
+  }
+
+  /// Swaps the database file for [source] (a [DbSnapshots] copy) and
+  /// reopens it, upgrading it if it is older. The caller reloads the
+  /// providers, as after a restore.
+  Future<void> replaceWithFile(File source) async {
+    final db = await database;
+    final path = db.path;
+    await db.close();
+    _database = null;
+    await _deleteDatabaseFiles(path);
+    await source.copy(path);
+    _database = await openDatabaseAt(path);
+  }
+
+  static Future<void> _deleteDatabaseFiles(String path) async {
+    for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+      final file = File('$path$suffix');
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+  /// A consistent copy of the open database, before a restore or a clear.
+  Future<File> snapshot(String reason) async =>
+      DbSnapshots.ofOpenDatabase(await database, reason);
+
+  /// Runs at the end of every upgrade, inside its transaction, so a test can
+  /// make one fail after it has changed something.
+  @visibleForTesting
+  static Future<void> Function(Database db)? upgradeFaultForTesting;
 
   /// Opens (creating or upgrading as needed) the production schema at an
   /// arbitrary path, using the exact same callbacks the app uses.
   /// Exposed (not `_`-private) only so migration tests can point the real
   /// schema logic at a fixture file. Not for use by app code.
   @visibleForTesting
-  Future<Database> openDatabaseAt(String path) {
+  Future<Database> openDatabaseAt(String path, {int? version}) {
     return openDatabase(
       path,
-      version: _databaseVersion,
+      version: version ?? _databaseVersion,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
       onDowngrade: _onDowngrade,
@@ -147,6 +230,7 @@ class DatabaseHelper {
     if (oldVersion < 15) {
       await _upgradeToV15(db);
     }
+    await upgradeFaultForTesting?.call(db);
   }
 
   /// Plan 4 T3/T4: a set count per template exercise (parallel to

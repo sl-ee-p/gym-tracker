@@ -15,6 +15,8 @@ import 'providers/workout_provider.dart';
 import 'providers/progress_provider.dart';
 import 'providers/rest_timer_controller.dart';
 import 'screens/home_screen.dart';
+import 'screens/safe_mode_screen.dart';
+import 'services/database_helper.dart';
 import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
@@ -123,6 +125,7 @@ class _AppInitializerState extends State<AppInitializer>
     with WidgetsBindingObserver {
   bool _isInitialized = false;
   bool _hasError = false;
+  DatabaseOpenFailure? _databaseFailure;
 
   @override
   void initState() {
@@ -190,6 +193,20 @@ class _AppInitializerState extends State<AppInitializer>
       final workoutProvider = context.read<WorkoutProvider>();
       final progressProvider = context.read<ProgressProvider>();
 
+      // The database first: the providers swallow their own load errors, so
+      // a failed upgrade would otherwise start an empty-looking app that
+      // retries the migration on every query.
+      try {
+        await DatabaseHelper().database;
+      } on DatabaseOpenFailure catch (failure) {
+        setState(() {
+          _databaseFailure = failure;
+          _isInitialized = true;
+        });
+        FlutterNativeSplash.remove();
+        return;
+      }
+
       // UserProvider first, on its own: it holds the persisted Progress date
       // range, and ProgressProvider needs that before it loads anything —
       // inside a Future.wait the order isn't guaranteed, so the range would
@@ -253,6 +270,20 @@ class _AppInitializerState extends State<AppInitializer>
             ],
           ),
         ),
+      );
+    }
+
+    final databaseFailure = _databaseFailure;
+    if (databaseFailure != null) {
+      return SafeModeScreen(
+        failure: databaseFailure,
+        onRetry: () {
+          setState(() {
+            _isInitialized = false;
+            _databaseFailure = null;
+          });
+          _initializeApp();
+        },
       );
     }
 

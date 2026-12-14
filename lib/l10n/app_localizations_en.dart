@@ -963,6 +963,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appInitRestart => 'Please restart the application';
 
   @override
+  String get safeModeTitle => 'PlateLog couldn’t update its data';
+
+  @override
+  String get safeModeBody =>
+      'This version of the app needed to update how your data is stored, and the update failed. Your data was put back exactly as it was, so nothing is lost. Export the database file to keep a copy, and send the error below to the developer. Updating the app again may fix it.';
+
+  @override
+  String get safeModeBodyOpen =>
+      'PlateLog couldn’t open the file that holds your data. It was left as it is. Export it to keep a copy, and send the error below to the developer.';
+
+  @override
+  String get safeModeExport => 'Export database file';
+
+  @override
+  String safeModeExported(String location) {
+    return 'Saved to $location';
+  }
+
+  @override
+  String get safeModeCopyError => 'Copy the error';
+
+  @override
+  String get safeModeCopied => 'Error copied';
+
+  @override
   String get commonRetry => 'Retry';
 
   @override
@@ -1650,6 +1675,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupsMissing =>
       'This copy is no longer in Downloads/PlateLog/auto.';
+
+  @override
+  String get backupsUndo => 'Undo';
+
+  @override
+  String get backupsUndoRestore => 'Undo the last restore';
+
+  @override
+  String get backupsUndoClear => 'Undo “Clear All Data”';
+
+  @override
+  String backupsUndoBody(String time) {
+    return 'Puts back your data as it was before $time. Available for 7 days.';
+  }
+
+  @override
+  String get backupsUndoConfirm =>
+      'Everything in the app now is replaced by the data from before. What is there now is kept as a copy too.';
+
+  @override
+  String get backupsUndone => 'Your earlier data is back.';
 
   @override
   String get settingsExportData => 'Export Data';

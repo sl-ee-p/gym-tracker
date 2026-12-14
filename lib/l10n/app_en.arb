@@ -1371,6 +1371,39 @@
   "@appInitRestart": {
     "description": "Startup error body."
   },
+  "safeModeTitle": "PlateLog couldn’t update its data",
+  "@safeModeTitle": {
+    "description": "Safe mode screen title, shown when a database upgrade failed"
+  },
+  "safeModeBody": "This version of the app needed to update how your data is stored, and the update failed. Your data was put back exactly as it was, so nothing is lost. Export the database file to keep a copy, and send the error below to the developer. Updating the app again may fix it.",
+  "@safeModeBody": {
+    "description": "Safe mode screen explanation"
+  },
+  "safeModeBodyOpen": "PlateLog couldn’t open the file that holds your data. It was left as it is. Export it to keep a copy, and send the error below to the developer.",
+  "@safeModeBodyOpen": {
+    "description": "Safe mode explanation when the file could not be opened at all (no upgrade was running)"
+  },
+  "safeModeExport": "Export database file",
+  "@safeModeExport": {
+    "description": "Safe mode button"
+  },
+  "safeModeExported": "Saved to {location}",
+  "@safeModeExported": {
+    "description": "Safe mode snackbar after export",
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "safeModeCopyError": "Copy the error",
+  "@safeModeCopyError": {
+    "description": "Safe mode button"
+  },
+  "safeModeCopied": "Error copied",
+  "@safeModeCopied": {
+    "description": "Safe mode snackbar"
+  },
   "commonRetry": "Retry",
   "@commonRetry": {
     "description": "Retry button."
@@ -2287,6 +2320,35 @@
   "backupsMissing": "This copy is no longer in Downloads/PlateLog/auto.",
   "@backupsMissing": {
     "description": "Restore error when a dated copy was deleted"
+  },
+  "backupsUndo": "Undo",
+  "@backupsUndo": {
+    "description": "Backups screen: button that reverts the last restore or clear"
+  },
+  "backupsUndoRestore": "Undo the last restore",
+  "@backupsUndoRestore": {
+    "description": "Backups screen card title"
+  },
+  "backupsUndoClear": "Undo “Clear All Data”",
+  "@backupsUndoClear": {
+    "description": "Backups screen card title, after Clear all data"
+  },
+  "backupsUndoBody": "Puts back your data as it was before {time}. Available for 7 days.",
+  "@backupsUndoBody": {
+    "description": "Backups screen undo card subtitle; time is like \"Today at 18:04\"",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "backupsUndoConfirm": "Everything in the app now is replaced by the data from before. What is there now is kept as a copy too.",
+  "@backupsUndoConfirm": {
+    "description": "Backups screen undo confirmation"
+  },
+  "backupsUndone": "Your earlier data is back.",
+  "@backupsUndone": {
+    "description": "Snackbar after Undo"
   },
   "settingsExportData": "Export Data",
   "@settingsExportData": {

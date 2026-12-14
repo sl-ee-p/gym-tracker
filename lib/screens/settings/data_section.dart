@@ -331,7 +331,7 @@ class _DataSectionState extends State<DataSection> {
     });
 
     try {
-      await DatabaseHelper().clearAllData(reseedDefaults: true);
+      await BackupService.clearUndoable();
 
       if (!mounted) return;
       await reloadProviders(context);
