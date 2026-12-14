@@ -3690,6 +3690,50 @@
   "@detailTitle": {
     "description": "Title of an unnamed workout's details."
   },
+  "detailOptions": "Workout options",
+  "@detailOptions": {
+    "description": "Tooltip of the Workout Details menu"
+  },
+  "detailRename": "Rename",
+  "@detailRename": {
+    "description": "Workout Details menu item and dialog title"
+  },
+  "detailChangeDate": "Change date and time",
+  "@detailChangeDate": {
+    "description": "Workout Details menu item"
+  },
+  "detailEditNotes": "Notes",
+  "@detailEditNotes": {
+    "description": "Workout Details menu item and dialog title"
+  },
+  "detailDelete": "Delete workout",
+  "@detailDelete": {
+    "description": "Workout Details menu item"
+  },
+  "detailDeleteTitle": "Delete this workout?",
+  "@detailDeleteTitle": {
+    "description": "Delete confirmation title"
+  },
+  "detailDeleteBody": "{sets, plural, =0{It has no sets} =1{Its set is deleted too} other{Its {sets} sets are deleted too}}{records, plural, =0{.} =1{, including 1 record. Later sets may become records instead.} other{, including {records} records. Later sets may become records instead.}}",
+  "@detailDeleteBody": {
+    "description": "Delete confirmation body",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "records": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDeleted": "Workout deleted",
+  "@detailDeleted": {
+    "description": "Snackbar after deleting a workout"
+  },
+  "detailDateInFuture": "A workout can’t be in the future.",
+  "@detailDateInFuture": {
+    "description": "Error when the chosen date and time are after now"
+  },
   "detailNothingToRepeat": "No exercises to repeat",
   "@detailNothingToRepeat": {
     "description": "Tooltip, disabled."

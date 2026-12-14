@@ -312,6 +312,32 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  /// Deletes a finished workout from history and returns its rows, so the
+  /// caller can offer Undo with [restoreDeletedWorkout] (plan 3, H1).
+  Future<WorkoutRows> deleteFromHistory(int workoutId) async {
+    final rows = await _repository.deleteWorkoutKeepingRows(workoutId);
+    _workoutSets.remove(workoutId);
+    await loadWorkoutHistory();
+    return rows;
+  }
+
+  Future<void> restoreDeletedWorkout(WorkoutRows rows) async {
+    await _repository.restoreWorkoutRows(rows);
+    await loadWorkoutHistory();
+  }
+
+  /// What deleting [workoutId] would remove, for the confirmation.
+  Future<WorkoutRows> workoutRows(int workoutId) =>
+      _repository.captureWorkout(workoutId);
+
+  /// Moves a finished workout to [date] (its sets keep their spacing) and
+  /// returns it as stored now.
+  Future<WorkoutSession> moveWorkout(WorkoutSession workout, DateTime date) async {
+    await _repository.moveWorkout(workout.id!, date);
+    await loadWorkoutHistory();
+    return workout.copyWith(date: date);
+  }
+
   // Exercise set management
   /// Logs a set and returns it, including the id and the resolved
   /// `isPersonalRecord` flag assigned at insert time.

@@ -2721,6 +2721,50 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailTitle => 'Dettagli allenamento';
 
   @override
+  String get detailOptions => 'Opzioni allenamento';
+
+  @override
+  String get detailRename => 'Rinomina';
+
+  @override
+  String get detailChangeDate => 'Cambia data e ora';
+
+  @override
+  String get detailEditNotes => 'Note';
+
+  @override
+  String get detailDelete => 'Elimina allenamento';
+
+  @override
+  String get detailDeleteTitle => 'Eliminare questo allenamento?';
+
+  @override
+  String detailDeleteBody(int sets, int records) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: 'Vengono eliminate anche le sue $sets serie',
+      one: 'Viene eliminata anche la sua serie',
+      zero: 'Non ha serie',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      records,
+      locale: localeName,
+      other:
+          ', compresi $records record. Serie successive potrebbero diventare record al loro posto.',
+      one: ', compreso 1 record. Serie successive potrebbero diventare record al suo posto.',
+      zero: '.',
+    );
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String get detailDeleted => 'Allenamento eliminato';
+
+  @override
+  String get detailDateInFuture => 'Un allenamento non può essere nel futuro.';
+
+  @override
   String get detailNothingToRepeat => 'Nessun esercizio da ripetere';
 
   @override

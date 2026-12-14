@@ -57,13 +57,17 @@ class WorkoutSession {
     Duration? duration,
     bool? isCompleted,
     int? templateId,
+    // `copyWith(name: null)` keeps the old value, so clearing one (an
+    // emptied Rename or Notes dialog) has to be asked for.
+    bool clearName = false,
+    bool clearNotes = false,
   }) {
     return WorkoutSession(
       id: id ?? this.id,
       date: date ?? this.date,
-      name: name ?? this.name,
+      name: clearName ? null : (name ?? this.name),
       categoryId: categoryId ?? this.categoryId,
-      notes: notes ?? this.notes,
+      notes: clearNotes ? null : (notes ?? this.notes),
       duration: duration ?? this.duration,
       isCompleted: isCompleted ?? this.isCompleted,
       templateId: templateId ?? this.templateId,

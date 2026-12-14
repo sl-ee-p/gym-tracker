@@ -1,0 +1,179 @@
+// Plan 3 H1: Workout Details' menu renames a workout, and deletes it with
+// an Undo that puts it back. Real providers and SQLite, Italian, 360 dp.
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/l10n/app_locale.dart';
+import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/models/workout_session.dart';
+import 'package:gym_app/providers/coach_provider.dart';
+import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/progress_provider.dart';
+import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/workout_detail_screen.dart';
+import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/workout_repository.dart';
+import 'package:gym_app/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  late Directory tempDir;
+  late Database db;
+  late WorkoutSession workout;
+  final it = lookupAppLocalizations(const Locale('it'));
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    tempDir = Directory.systemTemp.createTempSync('gym_app_detail_menu');
+    db = await DatabaseHelper().openDatabaseAt(
+      p.join(tempDir.path, 'gym_tracker.db'),
+    );
+    DatabaseHelper.setDatabaseForTesting(db);
+    final exercise = (await db.query('exercises', limit: 1)).single;
+    workout = WorkoutSession(
+      date: DateTime(2026, 12, 1, 18),
+      isCompleted: true,
+      duration: const Duration(minutes: 50),
+    );
+    workout = workout.copyWith(
+      id: await db.insert('workout_sessions', workout.toMap()..remove('id')),
+    );
+    for (var i = 1; i <= 3; i++) {
+      await db.insert('exercise_sets', {
+        'workoutSessionId': workout.id,
+        'exerciseId': exercise['id'],
+        'setNumber': i,
+        'weight': 60.0 + i,
+        'reps': 8,
+        'timestamp': DateTime(2026, 12, 1, 18, i).toIso8601String(),
+      });
+    }
+    await WorkoutRepository().recalculateAllPersonalRecords();
+  });
+
+  tearDown(() async {
+    DatabaseHelper.setDatabaseForTesting(null);
+    await db.close();
+    tempDir.deleteSync(recursive: true);
+    AppLocale.reset();
+  });
+
+  Future<void> settle(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 200 && !done(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<WorkoutProvider> pump(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final user = UserProvider();
+    final exercises = ExerciseProvider();
+    final workouts = WorkoutProvider();
+    final progress = ProgressProvider();
+    await tester.runAsync(() async {
+      await user.initialize();
+      await Future.wait([
+        exercises.initialize(),
+        workouts.initialize(),
+        progress.initialize(savedDateRange: user.progressDateRange),
+      ]);
+    });
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: user),
+          ChangeNotifierProvider.value(value: exercises),
+          ChangeNotifierProvider.value(value: workouts),
+          ChangeNotifierProvider.value(value: progress),
+          ChangeNotifierProvider.value(
+            value: CoachProvider()
+              ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: true),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => WorkoutDetailScreen(workout: workout),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await settle(
+      tester,
+      () => find.byTooltip(it.detailOptions).evaluate().isNotEmpty,
+    );
+    return workouts;
+  }
+
+  Future<void> openMenu(WidgetTester tester, String item) async {
+    await tester.tap(find.byTooltip(it.detailOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(item));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('rename stores the name and shows it', (tester) async {
+    final workouts = await pump(tester);
+    await openMenu(tester, it.detailRename);
+    await tester.enterText(find.byType(TextField), '  Spinta pesante ');
+    await tester.tap(find.text(it.commonSave));
+    await settle(
+      tester,
+      () => workouts.workoutHistory.any((w) => w.name == 'Spinta pesante'),
+    );
+    expect(find.text('Spinta pesante'), findsOneWidget);
+    final row = await tester.runAsync(() => db.query('workout_sessions'));
+    expect(row!.single['name'], 'Spinta pesante');
+  });
+
+  testWidgets('delete with counts, then Undo', (tester) async {
+    final workouts = await pump(tester);
+    await openMenu(tester, it.detailDelete);
+    await settle(tester,
+        () => find.text(it.detailDeleteTitle).evaluate().isNotEmpty);
+    expect(find.text(it.detailDeleteBody(3, 2)), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, it.commonDelete));
+    await settle(
+      tester,
+      () => find.text(it.detailDeleted).evaluate().isNotEmpty,
+    );
+    expect(find.text('open'), findsOneWidget, reason: 'Details closed');
+    expect(workouts.workoutHistory, isEmpty);
+
+    await tester.tap(find.text(it.backupsUndo));
+    await settle(tester, () => workouts.workoutHistory.isNotEmpty);
+    final sets = await tester.runAsync(() => db.query('exercise_sets'));
+    expect(sets, hasLength(3));
+    expect(workouts.workoutHistory.single.id, workout.id);
+  });
+}

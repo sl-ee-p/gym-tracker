@@ -2701,6 +2701,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailTitle => 'Workout Details';
 
   @override
+  String get detailOptions => 'Workout options';
+
+  @override
+  String get detailRename => 'Rename';
+
+  @override
+  String get detailChangeDate => 'Change date and time';
+
+  @override
+  String get detailEditNotes => 'Notes';
+
+  @override
+  String get detailDelete => 'Delete workout';
+
+  @override
+  String get detailDeleteTitle => 'Delete this workout?';
+
+  @override
+  String detailDeleteBody(int sets, int records) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: 'Its $sets sets are deleted too',
+      one: 'Its set is deleted too',
+      zero: 'It has no sets',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      records,
+      locale: localeName,
+      other:
+          ', including $records records. Later sets may become records instead.',
+      one: ', including 1 record. Later sets may become records instead.',
+      zero: '.',
+    );
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String get detailDeleted => 'Workout deleted';
+
+  @override
+  String get detailDateInFuture => 'A workout can’t be in the future.';
+
+  @override
   String get detailNothingToRepeat => 'No exercises to repeat';
 
   @override

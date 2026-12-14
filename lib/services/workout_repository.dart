@@ -8,6 +8,22 @@ import '../models/workout_exercise_group.dart';
 import '../utils/personal_records.dart';
 import 'database_helper.dart';
 
+/// A workout's rows in every table that holds them, as stored.
+class WorkoutRows {
+  const WorkoutRows(this.tables);
+
+  final Map<String, List<Map<String, Object?>>> tables;
+
+  List<Map<String, Object?>> get sets => tables['exercise_sets'] ?? const [];
+
+  Set<int> get exerciseIds => {
+        for (final set in sets) (set['exerciseId'] as num).toInt(),
+      };
+
+  /// Sets flagged as a record when the rows were taken.
+  int get records => sets.where((s) => s['isPersonalRecord'] == 1).length;
+}
+
 class WorkoutRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
@@ -64,6 +80,84 @@ class WorkoutRepository {
       where: 'id = ?',
       whereArgs: [workout.id],
     );
+  }
+
+  /// The tables that hold a workout's rows, keyed by the column naming it.
+  static const _workoutTables = {
+    'workout_sessions': 'id',
+    'exercise_sets': 'workoutSessionId',
+    'workout_exercise_groups': 'workoutSessionId',
+    'coach_feedback': 'workoutSessionId',
+    'readiness': 'workoutSessionId',
+  };
+
+  /// Every row of workout [id], as stored, for Undo after a delete.
+  Future<WorkoutRows> captureWorkout(int id) async {
+    return WorkoutRows({
+      for (final MapEntry(key: table, value: column) in _workoutTables.entries)
+        table: [
+          for (final row in await _dbHelper.query(
+            table,
+            where: '$column = ?',
+            whereArgs: [id],
+          ))
+            Map<String, Object?>.of(row),
+        ],
+    });
+  }
+
+  /// Deletes workout [id] like [deleteWorkout], returning its rows so
+  /// [restoreWorkoutRows] can put it back (plan 3, H1).
+  Future<WorkoutRows> deleteWorkoutKeepingRows(int id) async {
+    final rows = await captureWorkout(id);
+    await deleteWorkout(id);
+    return rows;
+  }
+
+  /// Puts back a workout deleted by [deleteWorkoutKeepingRows], with its
+  /// original ids, in one transaction; then recomputes the records its
+  /// sets take part in.
+  Future<void> restoreWorkoutRows(WorkoutRows rows) async {
+    await _dbHelper.transaction<void>((txn) async {
+      for (final table in _workoutTables.keys) {
+        for (final row in rows.tables[table] ?? const []) {
+          await txn.insert(table, row);
+        }
+      }
+    });
+    for (final exerciseId in rows.exerciseIds) {
+      await recalculatePersonalRecords(exerciseId);
+    }
+  }
+
+  /// Moves workout [id] to [date]. Its sets, check-in and coach ratings
+  /// shift by the same offset, so their order and spacing hold; records
+  /// are recomputed, since what came "earlier" changed (plan 3, H1).
+  Future<void> moveWorkout(int id, DateTime date) async {
+    final rows = await captureWorkout(id);
+    final sessions = rows.tables['workout_sessions']!;
+    if (sessions.isEmpty) throw StateError('Workout $id not found');
+    final offset =
+        date.difference(DateTime.parse(sessions.single['date'] as String));
+    String shift(Object? value) =>
+        DateTime.parse(value as String).add(offset).toIso8601String();
+    await _dbHelper.transaction<void>((txn) async {
+      await txn.update('workout_sessions', {'date': date.toIso8601String()},
+          where: 'id = ?', whereArgs: [id]);
+      for (final (table, column) in const [
+        ('exercise_sets', 'timestamp'),
+        ('coach_feedback', 'date'),
+        ('readiness', 'date'),
+      ]) {
+        for (final row in rows.tables[table]!) {
+          await txn.update(table, {column: shift(row[column])},
+              where: 'id = ?', whereArgs: [row['id']]);
+        }
+      }
+    });
+    for (final exerciseId in rows.exerciseIds) {
+      await recalculatePersonalRecords(exerciseId);
+    }
   }
 
   /// Deletes the workout and every set logged against it.

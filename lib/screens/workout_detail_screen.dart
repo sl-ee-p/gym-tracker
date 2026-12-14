@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../dialogs/edit_set_dialog.dart';
 import '../dialogs/save_as_template_dialog.dart';
+import '../dialogs/text_input_dialog.dart';
 import '../models/exercise.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
@@ -9,7 +10,9 @@ import '../providers/workout_provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
+import '../services/data_reload.dart';
 import '../utils/weight_format.dart';
+import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
 import 'workout_screen.dart';
 import '../utils/app_date.dart';
@@ -30,6 +33,8 @@ class WorkoutDetailScreen extends StatefulWidget {
 }
 
 class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
+  /// The workout as edited here (rename, date, notes).
+  late WorkoutSession _workout = widget.workout;
 
   /// The display unit for every weight this screen renders. Stored weights
   /// are always kg; formatWeight converts before formatting.
@@ -45,11 +50,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   Future<void> _loadWorkoutDetails() async {
-    if (widget.workout.id == null) return;
+    if (_workout.id == null) return;
     
     try {
       final workoutProvider = context.read<WorkoutProvider>();
-      final sets = await workoutProvider.getWorkoutSets(widget.workout.id!);
+      final sets = await workoutProvider.getWorkoutSets(_workout.id!);
       
       setState(() {
         _workoutSets = sets;
@@ -68,14 +73,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
-        title: Text(widget.workout.name ?? AppLocalizations.of(context).detailTitle),
+        title: Text(_workout.name ?? AppLocalizations.of(context).detailTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.replay),
             tooltip: _workoutSets.isEmpty ? AppLocalizations.of(context).detailNothingToRepeat : AppLocalizations.of(context).detailRepeat,
             onPressed: _isLoading || _workoutSets.isEmpty
                 ? null
-                : () => repeatPastWorkout(context, widget.workout),
+                : () => repeatPastWorkout(context, _workout),
           ),
           IconButton(
             icon: const Icon(Icons.bookmark_add_outlined),
@@ -84,10 +89,37 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 ? null
                 : () => saveWorkoutAsTemplate(
                       context,
-                      workoutId: widget.workout.id!,
-                      workoutName: widget.workout.name,
-                      workoutCategoryId: widget.workout.categoryId,
+                      workoutId: _workout.id!,
+                      workoutName: _workout.name,
+                      workoutCategoryId: _workout.categoryId,
                     ),
+          ),
+          AppOverflowMenu(
+            tooltip: AppLocalizations.of(context).detailOptions,
+            enabled: !_isLoading,
+            items: [
+              AppMenuItem(
+                label: AppLocalizations.of(context).detailRename,
+                icon: Icons.edit_outlined,
+                onSelected: _rename,
+              ),
+              AppMenuItem(
+                label: AppLocalizations.of(context).detailChangeDate,
+                icon: Icons.event_outlined,
+                onSelected: _changeDate,
+              ),
+              AppMenuItem(
+                label: AppLocalizations.of(context).detailEditNotes,
+                icon: Icons.notes,
+                onSelected: _editNotes,
+              ),
+              AppMenuItem(
+                label: AppLocalizations.of(context).detailDelete,
+                icon: Icons.delete_outline,
+                isDestructive: true,
+                onSelected: _delete,
+              ),
+            ],
           ),
         ],
       ),
@@ -139,6 +171,133 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     );
   }
 
+  /// Every provider, read now: Delete's Undo runs after this screen closed.
+  Future<void> Function() _reloader() {
+    final user = context.read<UserProvider>();
+    final exercises = context.read<ExerciseProvider>();
+    final workouts = context.read<WorkoutProvider>();
+    final progress = context.read<ProgressProvider>();
+    return () => reloadAllData(
+          userProvider: user,
+          exerciseProvider: exercises,
+          workoutProvider: workouts,
+          progressProvider: progress,
+        );
+  }
+
+  Future<void> _rename() async {
+    final l10n = AppLocalizations.of(context);
+    final name = await showTextInputDialog(
+      context,
+      title: l10n.detailRename,
+      initial: _workout.name ?? '',
+      hint: _derivedName(),
+    );
+    if (name == null || !mounted) return;
+    final renamed = name.isEmpty
+        ? _workout.copyWith(clearName: true)
+        : _workout.copyWith(name: name);
+    await context.read<WorkoutProvider>().updateWorkout(renamed);
+    if (mounted) setState(() => _workout = renamed);
+  }
+
+  Future<void> _editNotes() async {
+    final l10n = AppLocalizations.of(context);
+    final notes = await showTextInputDialog(
+      context,
+      title: l10n.detailEditNotes,
+      initial: _workout.notes ?? '',
+      maxLines: 6,
+    );
+    if (notes == null || !mounted) return;
+    final edited = notes.isEmpty
+        ? _workout.copyWith(clearNotes: true)
+        : _workout.copyWith(notes: notes);
+    await context.read<WorkoutProvider>().updateWorkout(edited);
+    if (mounted) setState(() => _workout = edited);
+  }
+
+  /// A date, then a time. The sets move with the workout.
+  Future<void> _changeDate() async {
+    final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: _workout.date.isAfter(now) ? now : _workout.date,
+      firstDate: DateTime(2000),
+      lastDate: now,
+      helpText: l10n.detailChangeDate,
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_workout.date),
+    );
+    if (time == null || !mounted) return;
+    final date = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (date.isAfter(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.detailDateInFuture)),
+      );
+      return;
+    }
+    final reload = _reloader();
+    final moved =
+        await context.read<WorkoutProvider>().moveWorkout(_workout, date);
+    if (!mounted) return;
+    setState(() => _workout = moved);
+    await _loadWorkoutDetails();
+    await reload();
+  }
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final workouts = context.read<WorkoutProvider>();
+    final rows = await workouts.workoutRows(_workout.id!);
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.detailDeleteTitle),
+        content: Text(l10n.detailDeleteBody(rows.sets.length, rows.records)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final reload = _reloader();
+    final deleted = await workouts.deleteFromHistory(_workout.id!);
+    if (mounted) Navigator.of(context).pop();
+    await reload();
+    messenger.showSnackBar(SnackBar(
+      content: Text(l10n.detailDeleted),
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(
+        label: l10n.backupsUndo,
+        onPressed: () async {
+          await workouts.restoreDeletedWorkout(deleted);
+          await reload();
+        },
+      ),
+    ));
+  }
+
+  /// The name an unnamed workout shows; filled in by plan 3, H2.
+  String? _derivedName() => null;
+
   Widget _buildWorkoutHeaderCard() {
     final stats = _calculateWorkoutStats();
     
@@ -163,13 +322,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _formatDate(widget.workout.date),
+                        _formatDate(_workout.date),
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                     ],
                   ),
                 ),
-                if (widget.workout.duration != null)
+                if (_workout.duration != null)
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,7 +341,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _formatDuration(widget.workout.duration!),
+                          _formatDuration(_workout.duration!),
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),
                       ],
@@ -222,7 +381,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             ),
             
             // Notes (if any)
-            if (widget.workout.notes != null && widget.workout.notes!.isNotEmpty) ...[
+            if (_workout.notes != null && _workout.notes!.isNotEmpty) ...[
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 16),
@@ -232,7 +391,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                widget.workout.notes!,
+                _workout.notes!,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ],

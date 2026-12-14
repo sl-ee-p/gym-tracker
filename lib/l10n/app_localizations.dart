@@ -4073,6 +4073,60 @@ abstract class AppLocalizations {
   /// **'Workout Details'**
   String get detailTitle;
 
+  /// Tooltip of the Workout Details menu
+  ///
+  /// In en, this message translates to:
+  /// **'Workout options'**
+  String get detailOptions;
+
+  /// Workout Details menu item and dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get detailRename;
+
+  /// Workout Details menu item
+  ///
+  /// In en, this message translates to:
+  /// **'Change date and time'**
+  String get detailChangeDate;
+
+  /// Workout Details menu item and dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get detailEditNotes;
+
+  /// Workout Details menu item
+  ///
+  /// In en, this message translates to:
+  /// **'Delete workout'**
+  String get detailDelete;
+
+  /// Delete confirmation title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this workout?'**
+  String get detailDeleteTitle;
+
+  /// Delete confirmation body
+  ///
+  /// In en, this message translates to:
+  /// **'{sets, plural, =0{It has no sets} =1{Its set is deleted too} other{Its {sets} sets are deleted too}}{records, plural, =0{.} =1{, including 1 record. Later sets may become records instead.} other{, including {records} records. Later sets may become records instead.}}'**
+  String detailDeleteBody(int sets, int records);
+
+  /// Snackbar after deleting a workout
+  ///
+  /// In en, this message translates to:
+  /// **'Workout deleted'**
+  String get detailDeleted;
+
+  /// Error when the chosen date and time are after now
+  ///
+  /// In en, this message translates to:
+  /// **'A workout can’t be in the future.'**
+  String get detailDateInFuture;
+
   /// Tooltip, disabled.
   ///
   /// In en, this message translates to:
