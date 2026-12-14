@@ -259,7 +259,8 @@ class BackupService {
     try {
       decoded = jsonDecode(contents);
     } on FormatException {
-      throw const FormatException('The file is not valid JSON.');
+      throw const BackupValidationError(
+          BackupErrorCode.notJson, 'The file is not valid JSON.');
     }
     final summary = DatabaseHelper.validateBackup(decoded);
     return (backup: decoded as Map<String, dynamic>, summary: summary);

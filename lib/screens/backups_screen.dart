@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/backup_errors.dart';
 import '../providers/user_provider.dart';
 import '../services/backup_rotation.dart';
 import '../services/backup_service.dart';
@@ -87,7 +88,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
       try {
         picked = BackupService.readBackup(contents);
       } on FormatException catch (e) {
-        await showRestoreError(context, e.message);
+        await showRestoreError(context, backupErrorText(l10n, e));
         return;
       }
       if (!mounted) return;

@@ -3872,6 +3872,29 @@ class AppLocalizationsIt extends AppLocalizations {
       'Qui gli esercizi a corpo libero e assistiti contano per serie, non per peso.';
 
   @override
+  String get backupErrorNotJson => 'Il file non è un JSON valido.';
+
+  @override
+  String get backupErrorNotBackup =>
+      'Questo non è un backup di PlateLog (esportazione JSON \"Tutto\").';
+
+  @override
+  String get backupErrorNoVersion =>
+      'Il backup non indica la versione dello schema.';
+
+  @override
+  String backupErrorNewer(int found, int known) {
+    return 'Questo backup è stato creato da una versione più recente dell\'app (schema v$found; questa arriva alla v$known). Aggiorna l\'app, poi ripristina.';
+  }
+
+  @override
+  String get backupErrorNoTables => 'Il backup non contiene tabelle.';
+
+  @override
+  String get backupErrorDamaged =>
+      'Il backup è danneggiato: alcuni dati non hanno la forma prevista.';
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/backup_errors.dart';
 import '../../providers/user_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/database_helper.dart';
@@ -277,7 +278,8 @@ class _DataSectionState extends State<DataSection> {
       picked = BackupService.readBackup(utf8.decode(await file.readAsBytes()));
     } on FormatException catch (e) {
       if (!mounted) return;
-      await _showRestoreError(e.message);
+      await _showRestoreError(
+          backupErrorText(AppLocalizations.of(context), e));
       return;
     } catch (e) {
       if (!mounted) return;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../l10n/backup_errors.dart';
 import '../../l10n/l10n_format.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/progress_provider.dart';
@@ -118,9 +119,12 @@ Future<bool> confirmAndRestore(
     await BackupService.restoreUndoable(picked.backup);
   } catch (e) {
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await showRestoreError(
         context,
-        AppLocalizations.of(context).settingsRestoreFailedBody('$e'),
+        l10n.settingsRestoreFailedBody(
+          e is FormatException ? backupErrorText(l10n, e) : '$e',
+        ),
       );
     }
     return false;

@@ -965,5 +965,11 @@
   "progressRepMaxesAddedBody": "Peso aggiunto più alto per almeno quelle ripetizioni, da sempre",
   "progressRepMaxesAssistedBody": "Assistenza più bassa per almeno quelle ripetizioni, da sempre",
   "analyticsBodyweightBySets": "Qui gli esercizi a corpo libero e assistiti contano per serie, non per peso.",
+  "backupErrorNotJson": "Il file non è un JSON valido.",
+  "backupErrorNotBackup": "Questo non è un backup di PlateLog (esportazione JSON \"Tutto\").",
+  "backupErrorNoVersion": "Il backup non indica la versione dello schema.",
+  "backupErrorNewer": "Questo backup è stato creato da una versione più recente dell'app (schema v{found}; questa arriva alla v{known}). Aggiorna l'app, poi ripristina.",
+  "backupErrorNoTables": "Il backup non contiene tabelle.",
+  "backupErrorDamaged": "Il backup è danneggiato: alcuni dati non hanno la forma prevista.",
   "coachRepRangeGoalBothSides": "Ripetizioni {min}–{max} per il tuo obiettivo ({goal}), {sideMin}–{sideMax} per lato, di solito arrivi a {usual}"
 }

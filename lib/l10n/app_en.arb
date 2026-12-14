@@ -5249,6 +5249,38 @@
   "@analyticsBodyweightBySets": {
     "description": "Note under the volume-by-muscle-group subtitle when the library has such lifts."
   },
+  "backupErrorNotJson": "The file is not valid JSON.",
+  "@backupErrorNotJson": {
+    "description": "Restore error."
+  },
+  "backupErrorNotBackup": "This is not a PlateLog backup (JSON \"Everything\" export).",
+  "@backupErrorNotBackup": {
+    "description": "Restore error."
+  },
+  "backupErrorNoVersion": "The backup has no schema version.",
+  "@backupErrorNoVersion": {
+    "description": "Restore error."
+  },
+  "backupErrorNewer": "This backup was made by a newer version of the app (schema v{found}; this one knows up to v{known}). Update the app, then restore.",
+  "@backupErrorNewer": {
+    "description": "Restore error.",
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "known": {
+        "type": "int"
+      }
+    }
+  },
+  "backupErrorNoTables": "The backup has no tables.",
+  "@backupErrorNoTables": {
+    "description": "Restore error."
+  },
+  "backupErrorDamaged": "The backup is damaged: some of its data is not in the expected shape.",
+  "@backupErrorDamaged": {
+    "description": "Restore error."
+  },
   "coachRepRangeGoalBothSides": "Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}",
   "@coachRepRangeGoalBothSides": {
     "description": "Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.",

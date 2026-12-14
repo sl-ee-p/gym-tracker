@@ -3849,6 +3849,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Bodyweight and assisted lifts count by sets here, not by weight.';
 
   @override
+  String get backupErrorNotJson => 'The file is not valid JSON.';
+
+  @override
+  String get backupErrorNotBackup =>
+      'This is not a PlateLog backup (JSON \"Everything\" export).';
+
+  @override
+  String get backupErrorNoVersion => 'The backup has no schema version.';
+
+  @override
+  String backupErrorNewer(int found, int known) {
+    return 'This backup was made by a newer version of the app (schema v$found; this one knows up to v$known). Update the app, then restore.';
+  }
+
+  @override
+  String get backupErrorNoTables => 'The backup has no tables.';
+
+  @override
+  String get backupErrorDamaged =>
+      'The backup is damaged: some of its data is not in the expected shape.';
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

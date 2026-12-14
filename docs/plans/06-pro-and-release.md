@@ -15,6 +15,9 @@
 - **Play:** 1.0.0+8 is on internal/closed testing. AABs up to 1.2.1+18 were built and never uploaded beyond that. The Play listing (EN + IT texts, screenshots without the Coach tab) is in `~/platelog-store/`.
 - **Release manifest rule:** no INTERNET (billing's datatransport is removed with `tools:node="remove"`, commit `188a0a1`). The privacy policy relies on it.
 
+## Owner's decision (2026-12-14)
+**Nothing goes behind Pro for now.** R1–R4 are on hold, and `feature/pro-unlock` stays unmerged. The first production release (R5–R6) can go ahead without billing, which also keeps the release manifest free of INTERNET with nothing to strip.
+
 ## R1: decide the split (owner's call, before any code)
 **A proposal to put to the owner, with the default to take if they don't answer:**
 

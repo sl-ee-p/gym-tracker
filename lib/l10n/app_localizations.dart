@@ -5885,6 +5885,42 @@ abstract class AppLocalizations {
   /// **'Bodyweight and assisted lifts count by sets here, not by weight.'**
   String get analyticsBodyweightBySets;
 
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not valid JSON.'**
+  String get backupErrorNotJson;
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a PlateLog backup (JSON \"Everything\" export).'**
+  String get backupErrorNotBackup;
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup has no schema version.'**
+  String get backupErrorNoVersion;
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was made by a newer version of the app (schema v{found}; this one knows up to v{known}). Update the app, then restore.'**
+  String backupErrorNewer(int found, int known);
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup has no tables.'**
+  String get backupErrorNoTables;
+
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is damaged: some of its data is not in the expected shape.'**
+  String get backupErrorDamaged;
+
   /// Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.
   ///
   /// In en, this message translates to:

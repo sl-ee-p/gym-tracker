@@ -26,6 +26,21 @@ class DatabaseOpenFailure implements Exception {
   String toString() => 'DatabaseOpenFailure: $error';
 }
 
+/// Why a backup can't be restored. A [FormatException], so callers that
+/// only want a message still work; screens map [code] to the app's
+/// language (`backupErrorText`), since this layer has no context.
+class BackupValidationError extends FormatException {
+  const BackupValidationError(this.code, super.message, {this.found, this.known});
+
+  final BackupErrorCode code;
+
+  /// For [BackupErrorCode.newerVersion]: the file's schema and this build's.
+  final int? found;
+  final int? known;
+}
+
+enum BackupErrorCode { notJson, notBackup, noVersion, newerVersion, noTables, damaged }
+
 /// What a backup file holds, for the restore confirmation.
 class BackupSummary {
   const BackupSummary({
@@ -905,22 +920,27 @@ class DatabaseHelper {
   static BackupSummary validateBackup(Object? decoded) {
     if (decoded is! Map<String, dynamic> ||
         decoded['format'] != exportFormat) {
-      throw const FormatException(
+      throw const BackupValidationError(BackupErrorCode.notBackup,
           'This is not a PlateLog backup (JSON "Everything" export).');
     }
     final version = decoded['schemaVersion'];
     if (version is! int) {
-      throw const FormatException('The backup has no schema version.');
+      throw const BackupValidationError(BackupErrorCode.noVersion,
+          'The backup has no schema version.');
     }
     if (version > _databaseVersion) {
-      throw FormatException(
+      throw BackupValidationError(
+          BackupErrorCode.newerVersion,
           'This backup was made by a newer version of the app (schema '
           'v$version; this one knows up to v$_databaseVersion). Update the '
-          'app, then restore.');
+          'app, then restore.',
+          found: version,
+          known: _databaseVersion);
     }
     final tables = decoded['tables'];
     if (tables is! Map<String, dynamic>) {
-      throw const FormatException('The backup has no tables.');
+      throw const BackupValidationError(
+          BackupErrorCode.noTables, 'The backup has no tables.');
     }
     int count(String table) {
       final rows = tables[table];
@@ -963,7 +983,8 @@ class DatabaseHelper {
         final rows = tables[table];
         if (rows == null) continue;
         if (rows is! List) {
-          throw FormatException('"$table" in the backup is not a list of rows.');
+          throw BackupValidationError(BackupErrorCode.damaged,
+              '"$table" in the backup is not a list of rows.');
         }
         final columns = {
           for (final info in await txn.rawQuery('PRAGMA table_info($table)'))
@@ -971,7 +992,8 @@ class DatabaseHelper {
         };
         for (final row in rows) {
           if (row is! Map<String, dynamic>) {
-            throw FormatException('A row in "$table" is not an object.');
+            throw BackupValidationError(BackupErrorCode.damaged,
+                'A row in "$table" is not an object.');
           }
           await txn.insert(table, {
             for (final entry in row.entries)
