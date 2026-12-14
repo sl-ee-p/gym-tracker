@@ -1,0 +1,208 @@
+// Plan 2 S1: the dated automatic backups. The retention policy is a pure
+// function, so it is pinned around the awkward calendar edges; the service
+// is then run against real SQLite and a folder standing in for Downloads.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/services/backup_rotation.dart';
+import 'package:gym_app/services/backup_service.dart';
+import 'package:gym_app/services/database_helper.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../helpers/folder_backup_store.dart';
+
+AutoBackupEntry entry(DateTime day, {int workouts = 20}) => AutoBackupEntry(
+  fileName: datedBackupFileName(day),
+  writtenAt: DateTime(day.year, day.month, day.day, 18),
+  workouts: workouts,
+  sets: workouts * 10,
+  weightEntries: 0,
+);
+
+void main() {
+  group('isoWeekKey', () {
+    test('1 Jan can belong to the previous year', () {
+      expect(isoWeekKey(DateTime(2027, 1, 1)), '2026-W53'); // a Friday
+      expect(isoWeekKey(DateTime(2021, 1, 3)), '2020-W53'); // a Sunday
+    });
+
+    test('31 Dec can belong to the next year', () {
+      expect(isoWeekKey(DateTime(2024, 12, 30)), '2025-W01'); // a Monday
+      expect(isoWeekKey(DateTime(2025, 12, 31)), '2026-W01');
+    });
+
+    test('a week runs Monday to Sunday', () {
+      expect(isoWeekKey(DateTime(2026, 12, 14)), '2026-W51'); // Monday
+      expect(isoWeekKey(DateTime(2026, 12, 20)), '2026-W51'); // Sunday
+      expect(isoWeekKey(DateTime(2026, 12, 21)), '2026-W52');
+      expect(isoWeekKey(DateTime(2026, 12, 28)), '2026-W53');
+    });
+
+    test('a DST change does not move the day', () {
+      expect(isoWeekKey(DateTime(2026, 3, 29, 23)), '2026-W13');
+      expect(isoWeekKey(DateTime(2026, 10, 25, 1)), '2026-W43');
+    });
+  });
+
+  group('BackupRetention', () {
+    const policy = BackupRetention();
+
+    test('keeps everything up to 7 files', () {
+      final entries = [
+        for (var d = 1; d <= 7; d++) entry(DateTime(2026, 12, d)),
+      ];
+      expect(policy.toPrune(entries), isEmpty);
+    });
+
+    test('a year of daily copies keeps 7 daily plus 8 weekly', () {
+      final entries = [
+        for (var d = 0; d < 365; d++)
+          entry(DateTime(2026, 1, 1).add(Duration(days: d))),
+      ];
+      final pruned = policy.toPrune(entries);
+      final kept = {for (final e in entries) e.fileName}.difference(pruned);
+      // 31 Dec 2026 is a Thursday: the last 7 days (25–31 Dec) cover
+      // W52 and W53, 2 of the 8 weeks.
+      expect(kept, contains('platelog_2026-12-31.json'));
+      expect(kept, contains('platelog_2026-12-25.json'));
+      expect(kept, isNot(contains('platelog_2026-12-24.json')));
+      // The newest file of each of the 6 older weeks is that week's Sunday.
+      expect(kept, contains('platelog_2026-12-20.json'));
+      expect(kept, contains('platelog_2026-11-15.json'));
+      expect(kept, isNot(contains('platelog_2026-11-08.json')));
+      expect(kept.length, 7 + 6);
+    });
+
+    test('weeks are counted among those with a backup, not from today', () {
+      // Two copies a month apart, then a long break: nothing is pruned.
+      final entries = [
+        for (var m = 1; m <= 9; m++) entry(DateTime(2026, m, 10)),
+      ];
+      // 9 files in 9 different weeks: 7 newest + 8 weeks covers them all
+      // but the oldest.
+      expect(policy.toPrune(entries), {'platelog_2026-01-10.json'});
+    });
+
+    test('week 53 and week 1 are different weeks', () {
+      final entries = [
+        entry(DateTime(2026, 12, 29)), // 2026-W53
+        entry(DateTime(2027, 1, 5)), // 2027-W01
+      ];
+      const tight = BackupRetention(daily: 0, weekly: 2);
+      expect(tight.toPrune(entries), isEmpty);
+      const oneWeek = BackupRetention(daily: 0, weekly: 1);
+      expect(oneWeek.toPrune(entries), {'platelog_2026-12-29.json'});
+    });
+  });
+
+  group('isSuspiciousShrink', () {
+    test('under half of at least 10 workouts', () {
+      expect(isSuspiciousShrink(previousWorkouts: 86, newWorkouts: 42), isTrue);
+      expect(
+        isSuspiciousShrink(previousWorkouts: 86, newWorkouts: 43),
+        isFalse,
+      );
+      expect(isSuspiciousShrink(previousWorkouts: 9, newWorkouts: 0), isFalse);
+      expect(isSuspiciousShrink(previousWorkouts: 10, newWorkouts: 4), isTrue);
+    });
+  });
+
+  group('BackupService dated copies', () {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+
+    late Directory tempDir;
+    late Database db;
+    late FolderStore store;
+    late DateTime clock;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      tempDir = Directory.systemTemp.createTempSync('gym_app_backup_rotation');
+      db = await DatabaseHelper().openDatabaseAt(
+        p.join(tempDir.path, 'gym_tracker.db'),
+      );
+      DatabaseHelper.setDatabaseForTesting(db);
+      final auto = Directory(p.join(tempDir.path, 'auto'))..createSync();
+      store = FolderStore(auto);
+      BackupService.store = store;
+      BackupService.writeFixedFiles = false;
+      clock = DateTime(2026, 12, 1, 18);
+      BackupService.now = () => clock;
+    });
+
+    tearDown(() async {
+      BackupService.store = const DownloadsBackupFileStore();
+      BackupService.writeFixedFiles = true;
+      BackupService.now = DateTime.now;
+      DatabaseHelper.setDatabaseForTesting(null);
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    });
+
+    Future<void> addWorkouts(int n) async {
+      for (var i = 0; i < n; i++) {
+        await db.insert('workout_sessions', {
+          'date': clock.toIso8601String(),
+          'isCompleted': 1,
+        });
+      }
+    }
+
+    test('one file per day, a later run that day replaces it', () async {
+      await addWorkouts(1);
+      expect((await BackupService.run()).succeeded, isTrue);
+      await addWorkouts(1);
+      clock = clock.add(const Duration(hours: 2));
+      await BackupService.run();
+      expect(store.names, {'platelog_2026-12-01.json'});
+      final entries = await BackupService.datedBackups();
+      expect(entries.single.workouts, 2);
+
+      final restored = jsonDecode(
+        (await BackupService.readDated('platelog_2026-12-01.json'))!,
+      );
+      expect(DatabaseHelper.validateBackup(restored).workouts, 2);
+    });
+
+    test('20 days of workouts keep 7 daily plus the older weeks', () async {
+      for (var d = 0; d < 20; d++) {
+        await addWorkouts(1);
+        await BackupService.run();
+        clock = clock.add(const Duration(days: 1));
+      }
+      // 1–20 Dec 2026: 14–20 daily; weeks W49 (Sun 6), W50 (Sun 13).
+      expect(store.names, {
+        'platelog_2026-12-06.json',
+        for (var d = 13; d <= 20; d++) 'platelog_2026-12-$d.json',
+      });
+      expect((await BackupService.datedBackups()).length, store.names.length);
+    });
+
+    test('a big shrink keeps every copy and today\'s earlier one', () async {
+      await addWorkouts(12);
+      for (var d = 0; d < 9; d++) {
+        await BackupService.run();
+        clock = clock.add(const Duration(days: 1));
+      }
+      clock = clock.subtract(const Duration(days: 1, hours: -1));
+      final before = store.names;
+      await db.delete('workout_sessions');
+      final outcome = await BackupService.run();
+      expect(outcome.shrank, isTrue);
+      expect(store.names, {...before, 'platelog_2026-12-09_1900.json'});
+      final good = jsonDecode(
+        (await BackupService.readDated('platelog_2026-12-09.json'))!,
+      );
+      expect(DatabaseHelper.validateBackup(good).workouts, 12);
+
+      // The next run compares with the shrunk copy, so pruning resumes.
+      clock = clock.add(const Duration(days: 1));
+      expect((await BackupService.run()).shrank, isFalse);
+    });
+  });
+}

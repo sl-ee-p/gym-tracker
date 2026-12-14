@@ -589,6 +589,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     if (outcome.succeeded) {
       await userProvider.recordBackupAt(DateTime.now());
+      if (outcome.shrank && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context).workoutBackupShrank),
+          duration: const Duration(seconds: 10),
+        ));
+      }
       return;
     }
 

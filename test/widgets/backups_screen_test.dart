@@ -1,0 +1,127 @@
+// Plan 2 S1: Settings → Backups lists the dated copies with their counts,
+// and "Back up now" writes today's copy. Real SQLite, a folder standing in
+// for Downloads/PlateLog/auto, Italian on a 360 dp phone.
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/l10n/app_locale.dart';
+import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/screens/backups_screen.dart';
+import 'package:gym_app/services/backup_service.dart';
+import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../helpers/folder_backup_store.dart';
+
+void main() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  late Directory tempDir;
+  late Database db;
+  late FolderStore store;
+  final it = lookupAppLocalizations(const Locale('it'));
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    tempDir = Directory.systemTemp.createTempSync('gym_app_backups_screen');
+    db = await DatabaseHelper().openDatabaseAt(
+      p.join(tempDir.path, 'gym_tracker.db'),
+    );
+    DatabaseHelper.setDatabaseForTesting(db);
+    for (var i = 0; i < 3; i++) {
+      await db.insert('workout_sessions', {
+        'date': DateTime(2026, 12, 1 + i, 18).toIso8601String(),
+        'isCompleted': 1,
+      });
+    }
+    store = FolderStore(Directory(p.join(tempDir.path, 'auto'))..createSync());
+    BackupService.store = store;
+    BackupService.writeFixedFiles = false;
+  });
+
+  tearDown(() async {
+    BackupService.store = const DownloadsBackupFileStore();
+    BackupService.writeFixedFiles = true;
+    DatabaseHelper.setDatabaseForTesting(null);
+    await db.close();
+    tempDir.deleteSync(recursive: true);
+    AppLocale.reset();
+  });
+
+  Future<void> pumpScreen(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final user = UserProvider();
+    await tester.runAsync(user.initialize);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: user,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const BackupsScreen(),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> settle(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 100 && !done(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('empty, then Back up now lists today\'s copy', (tester) async {
+    await pumpScreen(tester);
+    expect(find.text(it.backupsNever), findsOneWidget);
+    expect(find.text(it.backupsDatedEmpty), findsOneWidget);
+
+    await tester.tap(find.text(it.backupsNow));
+    await settle(tester, () => store.names.isNotEmpty);
+    await settle(
+      tester,
+      () => find.text(it.backupsSaved).evaluate().isNotEmpty,
+    );
+
+    expect(store.names, hasLength(1));
+    expect(find.text(it.backupsDatedEmpty), findsNothing);
+    expect(find.text(it.settingsBackupSummary(3, 0, 0)), findsOneWidget);
+    expect(find.text(it.backupsSaved), findsOneWidget);
+    expect(
+      find.textContaining(it.settingsLastBackup('').trim()),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a copy deleted in the Files app says so', (tester) async {
+    await tester.runAsync(BackupService.run);
+    store.dir.listSync().single.deleteSync();
+    await pumpScreen(tester);
+
+    await tester.tap(find.text(it.settingsRestoreButton));
+    await settle(
+      tester,
+      () => find.text(it.backupsMissing).evaluate().isNotEmpty,
+    );
+    expect(find.text(it.backupsMissing), findsOneWidget);
+  });
+}

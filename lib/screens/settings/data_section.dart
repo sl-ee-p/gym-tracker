@@ -3,18 +3,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
-import '../../l10n/l10n_format.dart';
-import '../../providers/exercise_provider.dart';
-import '../../providers/progress_provider.dart';
 import '../../providers/user_provider.dart';
-import '../../providers/workout_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/database_helper.dart';
 import '../../services/export_service.dart';
 import '../../services/pdf_report_service.dart';
-import '../../utils/app_date.dart';
 import '../../widgets/app_overflow_menu.dart';
-import '../../services/data_reload.dart';
+import '../backups_screen.dart';
+import 'restore_flow.dart';
 
 /// What an export writes. [label] is the menu entry; [extension] and
 /// [description] feed the filename and the completion dialog.
@@ -102,13 +98,24 @@ class _DataSectionState extends State<DataSection> {
                     userProvider.autoBackupEnabled
                         ? (lastBackup == null
                             ? AppLocalizations.of(context).settingsAutoBackupBody
-                            : AppLocalizations.of(context).settingsLastBackup(_formatBackupTime(lastBackup)))
+                            : AppLocalizations.of(context).settingsLastBackup(formatBackupTime(context, lastBackup)))
                         : AppLocalizations.of(context).settingsAutoBackupOff,
                   ),
                   value: userProvider.autoBackupEnabled,
                   onChanged: userProvider.updateAutoBackupEnabled,
                 );
               },
+            ),
+
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.history),
+              title: Text(AppLocalizations.of(context).backupsTitle),
+              subtitle: Text(AppLocalizations.of(context).settingsBackupsBody),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const BackupsScreen()),
+              ),
             ),
 
             ListTile(
@@ -173,16 +180,6 @@ class _DataSectionState extends State<DataSection> {
         ),
       ),
     );
-  }
-
-  /// "Today at 18:04" / "Yesterday at 18:04" / "12/3/2026 at 18:04".
-  String _formatBackupTime(DateTime time) {
-    final days = daysBetween(time, DateTime.now());
-    final clock =
-        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-    if (days == 0) return AppLocalizations.of(context).settingsTimeToday(clock);
-    if (days == 1) return AppLocalizations.of(context).settingsTimeYesterday(clock);
-    return AppLocalizations.of(context).settingsTimeDate(L10nFormat.date(time), clock);
   }
 
   Future<void> _exportData(_ExportFormat format) async {
@@ -289,98 +286,16 @@ class _DataSectionState extends State<DataSection> {
     }
     if (!mounted) return;
 
-    final summary = picked.summary;
-    final exportedAt = summary.exportedAt;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).settingsRestore),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (exportedAt != null)
-              Text(AppLocalizations.of(context).settingsBackupFrom(_formatBackupTime(exportedAt))),
-            const SizedBox(height: 8),
-            Text(
-              [
-                AppLocalizations.of(context).settingsBackupSummary(summary.workouts, summary.sets, summary.weightEntries),
-                if (summary.measurements > 0)
-                  AppLocalizations.of(context).settingsBackupMeasurements(summary.measurements),
-              ].join(' · '),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              AppLocalizations.of(context).settingsRestoreWarning,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(AppLocalizations.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(AppLocalizations.of(context).settingsRestoreButton),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
     setState(() => _isDataActionInProgress = true);
     try {
-      final String safetyCopy;
-      try {
-        safetyCopy = await BackupService.writeSafetyCopy();
-      } catch (e) {
-        if (!mounted) return;
-        await _showRestoreError(
-            AppLocalizations.of(context).settingsSafetyCopyFailed('$e'));
-        return;
-      }
-
-      await BackupService.restore(picked.backup);
-      if (!mounted) return;
-      await reloadAllData(
-        userProvider: context.read<UserProvider>(),
-        exerciseProvider: context.read<ExerciseProvider>(),
-        workoutProvider: context.read<WorkoutProvider>(),
-        progressProvider: context.read<ProgressProvider>(),
-      );
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).settingsRestored(safetyCopy)),
-          duration: const Duration(seconds: 6),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      await _showRestoreError(
-          AppLocalizations.of(context).settingsRestoreFailedBody('$e'));
+      await confirmAndRestore(context, picked);
     } finally {
       if (mounted) setState(() => _isDataActionInProgress = false);
     }
   }
 
-  Future<void> _showRestoreError(String message) {
-    return showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).settingsRestoreFailed),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(AppLocalizations.of(context).commonOk),
-          ),
-        ],
-      ),
-    );
-  }
+  Future<void> _showRestoreError(String message) =>
+      showRestoreError(context, message);
 
   Future<void> _clearAllData() async {
     final confirmed = await showDialog<bool>(
@@ -419,12 +334,7 @@ class _DataSectionState extends State<DataSection> {
       await DatabaseHelper().clearAllData(reseedDefaults: true);
 
       if (!mounted) return;
-      await reloadAllData(
-        userProvider: context.read<UserProvider>(),
-        exerciseProvider: context.read<ExerciseProvider>(),
-        workoutProvider: context.read<WorkoutProvider>(),
-        progressProvider: context.read<ProgressProvider>(),
-      );
+      await reloadProviders(context);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

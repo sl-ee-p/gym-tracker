@@ -1613,6 +1613,12 @@ abstract class AppLocalizations {
   /// **'Backup failed'**
   String get workoutBackupFailedTitle;
 
+  /// Snackbar when the new auto-backup shrank by more than half
+  ///
+  /// In en, this message translates to:
+  /// **'This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.'**
+  String get workoutBackupShrank;
+
   /// Fallback error text.
   ///
   /// In en, this message translates to:
@@ -2410,6 +2416,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off — only manual exports are written'**
   String get settingsAutoBackupOff;
+
+  /// Settings → Backups screen title and its entry in Data management
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get backupsTitle;
+
+  /// Subtitle of the Backups entry in Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Daily copies, back up now, undo a restore'**
+  String get settingsBackupsBody;
+
+  /// Backups screen, before the first backup
+  ///
+  /// In en, this message translates to:
+  /// **'No automatic backup yet'**
+  String get backupsNever;
+
+  /// Backups screen button
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get backupsNow;
+
+  /// Snackbar after Back up now
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get backupsSaved;
+
+  /// Backups screen section title
+  ///
+  /// In en, this message translates to:
+  /// **'Daily copies'**
+  String get backupsDatedTitle;
+
+  /// Backups screen, explains the retention
+  ///
+  /// In en, this message translates to:
+  /// **'In Downloads/PlateLog/auto: one per day for the last 7 days with a backup, plus one per week for 8 weeks.'**
+  String get backupsDatedBody;
+
+  /// Backups screen, no dated copies
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. The first one is written after your next workout.'**
+  String get backupsDatedEmpty;
+
+  /// Restore error when a dated copy was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This copy is no longer in Downloads/PlateLog/auto.'**
+  String get backupsMissing;
 
   /// Setting.
   ///

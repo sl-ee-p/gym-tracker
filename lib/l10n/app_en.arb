@@ -1640,6 +1640,10 @@
   "@workoutBackupFailedTitle": {
     "description": "Dialog title."
   },
+  "workoutBackupShrank": "This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.",
+  "@workoutBackupShrank": {
+    "description": "Snackbar when the new auto-backup shrank by more than half"
+  },
   "commonUnknownError": "Unknown error",
   "@commonUnknownError": {
     "description": "Fallback error text."
@@ -2247,6 +2251,42 @@
   "settingsAutoBackupOff": "Off — only manual exports are written",
   "@settingsAutoBackupOff": {
     "description": "Setting subtitle."
+  },
+  "backupsTitle": "Backups",
+  "@backupsTitle": {
+    "description": "Settings → Backups screen title and its entry in Data management"
+  },
+  "settingsBackupsBody": "Daily copies, back up now, undo a restore",
+  "@settingsBackupsBody": {
+    "description": "Subtitle of the Backups entry in Settings"
+  },
+  "backupsNever": "No automatic backup yet",
+  "@backupsNever": {
+    "description": "Backups screen, before the first backup"
+  },
+  "backupsNow": "Back up now",
+  "@backupsNow": {
+    "description": "Backups screen button"
+  },
+  "backupsSaved": "Backup saved",
+  "@backupsSaved": {
+    "description": "Snackbar after Back up now"
+  },
+  "backupsDatedTitle": "Daily copies",
+  "@backupsDatedTitle": {
+    "description": "Backups screen section title"
+  },
+  "backupsDatedBody": "In Downloads/PlateLog/auto: one per day for the last 7 days with a backup, plus one per week for 8 weeks.",
+  "@backupsDatedBody": {
+    "description": "Backups screen, explains the retention"
+  },
+  "backupsDatedEmpty": "None yet. The first one is written after your next workout.",
+  "@backupsDatedEmpty": {
+    "description": "Backups screen, no dated copies"
+  },
+  "backupsMissing": "This copy is no longer in Downloads/PlateLog/auto.",
+  "@backupsMissing": {
+    "description": "Restore error when a dated copy was deleted"
   },
   "settingsExportData": "Export Data",
   "@settingsExportData": {

@@ -1,14 +1,21 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backup_rotation.dart';
 import 'database_helper.dart';
 import 'export_service.dart';
 import 'workout_repository.dart';
 
 /// What a backup attempt did, so the caller can record it and say so.
 class BackupOutcome {
-  const BackupOutcome({required this.succeeded, this.location, this.error});
+  const BackupOutcome({
+    required this.succeeded,
+    this.location,
+    this.error,
+    this.shrank = false,
+  });
 
   final bool succeeded;
 
@@ -16,20 +23,110 @@ class BackupOutcome {
   final String? location;
 
   final String? error;
+
+  /// The new backup holds under half the workouts of the previous one
+  /// ([isSuspiciousShrink]): every older dated copy was kept, and the
+  /// lifter should be told once.
+  final bool shrank;
 }
 
-/// Writes the rolling automatic backup that runs after each completed workout.
+/// Where the dated automatic backups live. The app's own implementation is
+/// `Download/PlateLog/auto/` through [ExportService]; tests use a folder.
+abstract class BackupFileStore {
+  /// Writes [content] as [fileName] (replacing a file of that name) and
+  /// returns a human-readable location.
+  Future<String> write(String fileName, String content);
+
+  /// The file's text, or null if it is gone.
+  Future<String?> read(String fileName);
+
+  /// True when the file is gone afterwards.
+  Future<bool> delete(String fileName);
+}
+
+class DownloadsBackupFileStore implements BackupFileStore {
+  const DownloadsBackupFileStore();
+
+  static const subfolder = 'auto';
+
+  @override
+  Future<String> write(String fileName, String content) =>
+      ExportService.exportToDownloads(
+        fileName: fileName,
+        content: content,
+        subfolder: subfolder,
+      );
+
+  @override
+  Future<String?> read(String fileName) =>
+      ExportService.readFromDownloads(fileName: fileName, subfolder: subfolder);
+
+  @override
+  Future<bool> delete(String fileName) => ExportService.deleteFromDownloads(
+        fileName: fileName,
+        subfolder: subfolder,
+      );
+}
+
+/// Writes the automatic backup that runs after each completed workout.
 ///
-/// Two fixed filenames, deliberately: each run overwrites the previous
-/// automatic backup in place, so exactly one is kept, distinct from the
-/// manually-triggered timestamped exports in Settings, which accumulate.
-/// JSON is the restorable snapshot of every table; the CSV is the same set
-/// data in a form a spreadsheet can open without any tooling.
+/// Two fixed filenames, overwritten every time, so a sync tool or the
+/// lifter can find the latest by name: JSON is the restorable snapshot of
+/// every table, the CSV the same set data for a spreadsheet. Next to them,
+/// a dated JSON copy per day goes to `PlateLog/auto/` and old ones are
+/// pruned by [BackupRetention], so one bad day can't overwrite the only
+/// good copy (plan 2, S1).
 class BackupService {
   const BackupService._();
 
   static const jsonFileName = 'platelog_auto_backup.json';
   static const csvFileName = 'platelog_auto_backup.csv';
+
+  /// SharedPreferences key of the dated copies written so far (a JSON list
+  /// of [AutoBackupEntry]); MediaStore can't list a folder.
+  static const indexKey = 'backup_auto_index';
+
+  @visibleForTesting
+  static BackupFileStore store = const DownloadsBackupFileStore();
+
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
+  /// Writes the fixed files too; off in tests, which only check the dated
+  /// copies.
+  @visibleForTesting
+  static bool writeFixedFiles = true;
+
+  static const retention = BackupRetention();
+
+  /// The dated copies on record, newest first.
+  static Future<List<AutoBackupEntry>> datedBackups() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(indexKey);
+    if (raw == null) return [];
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return [];
+    }
+    if (decoded is! List) return [];
+    return [
+      for (final item in decoded) ?AutoBackupEntry.fromJson(item),
+    ]..sort((a, b) => b.writtenAt.compareTo(a.writtenAt));
+  }
+
+  static Future<void> _saveIndex(List<AutoBackupEntry> entries) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      indexKey,
+      jsonEncode([for (final entry in entries) entry.toJson()]),
+    );
+  }
+
+  /// The text of a dated copy, or null if the file is gone (deleted in the
+  /// Files app, or written by an earlier install).
+  static Future<String?> readDated(String fileName) => store.read(fileName);
 
   /// Never throws. A backup failing must not be able to fail the workout that
   /// triggered it — the previous implementation swallowed errors for that
@@ -39,23 +136,69 @@ class BackupService {
   static Future<BackupOutcome> run() async {
     try {
       final databaseHelper = DatabaseHelper();
-      final json = await databaseHelper.exportAllTablesAsJson();
-      final location = await ExportService.exportToDownloads(
-        fileName: jsonFileName,
-        content: json,
-      );
+      final data = await databaseHelper.exportAllTables();
+      final json = const JsonEncoder.withIndent('  ').convert(data);
+      String? location;
+      if (writeFixedFiles) {
+        location = await ExportService.exportToDownloads(
+          fileName: jsonFileName,
+          content: json,
+        );
+        final csv = await databaseHelper.exportAllSetsAsCsv();
+        await ExportService.exportToDownloads(
+          fileName: csvFileName,
+          content: csv,
+        );
+      }
 
-      final csv = await databaseHelper.exportAllSetsAsCsv();
-      await ExportService.exportToDownloads(
-        fileName: csvFileName,
-        content: csv,
-      );
-
-      return BackupOutcome(succeeded: true, location: location);
+      final summary = DatabaseHelper.validateBackup(data);
+      final shrank = await _writeDatedCopy(json, summary);
+      return BackupOutcome(succeeded: true, location: location, shrank: shrank);
     } catch (e) {
       debugPrint('Auto-backup after workout completion failed: $e');
       return BackupOutcome(succeeded: false, error: e.toString());
     }
+  }
+
+  /// Writes today's dated copy and prunes the old ones; returns whether the
+  /// data shrank suspiciously, in which case today's earlier copy (if any)
+  /// is kept under its own name and nothing is pruned.
+  static Future<bool> _writeDatedCopy(String json, BackupSummary summary) async {
+    final when = now();
+    final entries = await datedBackups();
+    final shrank = entries.isNotEmpty &&
+        isSuspiciousShrink(
+          previousWorkouts: entries.first.workouts,
+          newWorkouts: summary.workouts,
+        );
+    var fileName = datedBackupFileName(when);
+    if (shrank && entries.any((e) => e.fileName == fileName)) {
+      fileName = datedBackupFileName(when, withTime: true);
+    }
+    await store.write(fileName, json);
+    entries
+      ..removeWhere((e) => e.fileName == fileName)
+      ..add(AutoBackupEntry(
+        fileName: fileName,
+        writtenAt: when,
+        workouts: summary.workouts,
+        sets: summary.sets,
+        weightEntries: summary.weightEntries,
+      ));
+    if (!shrank) {
+      for (final name in retention.toPrune(entries)) {
+        // A file that can't be deleted stays on record, to be tried again.
+        try {
+          if (await store.delete(name)) {
+            entries.removeWhere((e) => e.fileName == name);
+          }
+        } catch (e) {
+          debugPrint('Could not prune $name: $e');
+        }
+      }
+    }
+    await _saveIndex(entries);
+    return shrank;
   }
 
   /// Decodes a picked backup file and checks it can be restored. Throws a

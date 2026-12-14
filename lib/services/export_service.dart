@@ -21,14 +21,82 @@ class ExportService {
   /// fallback is a plain File.copy, which also overwrites). Manual exports
   /// should keep passing a fresh timestamped filename each call so they
   /// keep accumulating as separate files, same as today.
+  ///
+  /// [subfolder] goes under `Download/PlateLog/` (the dated automatic
+  /// backups use `auto`).
   static Future<String> exportToDownloads({
     required String fileName,
     required String content,
+    String? subfolder,
   }) {
     return _write(
       fileName: fileName,
+      subfolder: subfolder,
       writeTempFile: (file) => file.writeAsString(content),
     );
+  }
+
+  /// Reads back a text file this app wrote with [exportToDownloads], or
+  /// null if it is gone. MediaStore only hands an app the files it created
+  /// itself (and only until it is reinstalled), which is all this needs.
+  static Future<String?> readFromDownloads({
+    required String fileName,
+    String? subfolder,
+  }) async {
+    if (Platform.isAndroid) {
+      final tempDirectory = await getTemporaryDirectory();
+      final tempFile =
+          File('${tempDirectory.path}${Platform.pathSeparator}read_$fileName');
+      await MediaStore.ensureInitialized();
+      MediaStore.appFolder = _appFolder;
+      final found = await MediaStore().readFile(
+        fileName: fileName,
+        tempFilePath: tempFile.path,
+        dirType: DirType.download,
+        dirName: DirName.download,
+        relativePath: _relativePath(subfolder),
+      );
+      if (!found || !await tempFile.exists()) return null;
+      try {
+        return await tempFile.readAsString();
+      } finally {
+        await tempFile.delete();
+      }
+    }
+    final file = await _documentsFile(fileName, subfolder);
+    return await file.exists() ? file.readAsString() : null;
+  }
+
+  /// Deletes a file this app wrote with [exportToDownloads]. True when it
+  /// is gone afterwards, including when it was already missing.
+  static Future<bool> deleteFromDownloads({
+    required String fileName,
+    String? subfolder,
+  }) async {
+    if (Platform.isAndroid) {
+      await MediaStore.ensureInitialized();
+      MediaStore.appFolder = _appFolder;
+      return MediaStore().deleteFile(
+        fileName: fileName,
+        dirType: DirType.download,
+        dirName: DirName.download,
+        relativePath: _relativePath(subfolder),
+      );
+    }
+    final file = await _documentsFile(fileName, subfolder);
+    if (await file.exists()) await file.delete();
+    return true;
+  }
+
+  static const _appFolder = 'PlateLog';
+
+  static String? _relativePath(String? subfolder) =>
+      subfolder == null ? null : '$_appFolder/$subfolder';
+
+  static Future<File> _documentsFile(String fileName, String? subfolder) async {
+    final appDirectory = await getApplicationDocumentsDirectory();
+    final parts = [appDirectory.path, ?subfolder, fileName];
+    return File(parts.join(Platform.pathSeparator));
   }
 
   /// Binary counterpart of [exportToDownloads], for formats that aren't text
@@ -39,12 +107,14 @@ class ExportService {
   }) {
     return _write(
       fileName: fileName,
+      subfolder: null,
       writeTempFile: (file) => file.writeAsBytes(bytes),
     );
   }
 
   static Future<String> _write({
     required String fileName,
+    required String? subfolder,
     required Future<void> Function(File file) writeTempFile,
   }) async {
     if (Platform.isAndroid) {
@@ -55,20 +125,22 @@ class ExportService {
       await writeTempFile(tempFile);
 
       await MediaStore.ensureInitialized();
-      MediaStore.appFolder = 'PlateLog';
+      MediaStore.appFolder = _appFolder;
       final saveInfo = await MediaStore().saveFile(
         tempFilePath: tempFile.path,
         dirType: DirType.download,
         dirName: DirName.download,
+        relativePath: _relativePath(subfolder),
       );
 
       if (saveInfo == null) {
         throw Exception('Could not save "$fileName" to Downloads');
       }
-      return 'Downloads/${MediaStore.appFolder}/${saveInfo.name}';
+      final folder = _relativePath(subfolder) ?? _appFolder;
+      return 'Downloads/$folder/${saveInfo.name}';
     } else {
-      final appDirectory = await getApplicationDocumentsDirectory();
-      final exportFile = File('${appDirectory.path}${Platform.pathSeparator}$fileName');
+      final exportFile = await _documentsFile(fileName, subfolder);
+      await exportFile.parent.create(recursive: true);
       await writeTempFile(exportFile);
       return exportFile.path;
     }

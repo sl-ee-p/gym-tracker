@@ -1168,6 +1168,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutBackupFailedTitle => 'Backup failed';
 
   @override
+  String get workoutBackupShrank =>
+      'This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.';
+
+  @override
   String get commonUnknownError => 'Unknown error';
 
   @override
@@ -1616,6 +1620,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAutoBackupOff => 'Off — only manual exports are written';
+
+  @override
+  String get backupsTitle => 'Backups';
+
+  @override
+  String get settingsBackupsBody => 'Daily copies, back up now, undo a restore';
+
+  @override
+  String get backupsNever => 'No automatic backup yet';
+
+  @override
+  String get backupsNow => 'Back up now';
+
+  @override
+  String get backupsSaved => 'Backup saved';
+
+  @override
+  String get backupsDatedTitle => 'Daily copies';
+
+  @override
+  String get backupsDatedBody =>
+      'In Downloads/PlateLog/auto: one per day for the last 7 days with a backup, plus one per week for 8 weeks.';
+
+  @override
+  String get backupsDatedEmpty =>
+      'None yet. The first one is written after your next workout.';
+
+  @override
+  String get backupsMissing =>
+      'This copy is no longer in Downloads/PlateLog/auto.';
 
   @override
   String get settingsExportData => 'Export Data';
