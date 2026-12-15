@@ -14,6 +14,7 @@ class UndoableChange {
     required this.at,
     required this.reason,
     this.prefs,
+    this.lastWorkoutId,
   });
 
   final File file;
@@ -24,6 +25,10 @@ class UndoableChange {
 
   /// [DbSnapshots.restoreReason] or [DbSnapshots.clearReason].
   final String reason;
+
+  /// The highest workout id right after the change, so Undo can say how
+  /// many workouts were logged since; null in a record from before 1.10.2.
+  final int? lastWorkoutId;
 }
 
 /// Copies of the SQLite file, taken before anything replaces the data
@@ -127,6 +132,7 @@ class DbSnapshots {
     File snapshot,
     String reason, {
     Map<String, Object>? prefs,
+    int? lastWorkoutId,
   }) async {
     final store = await SharedPreferences.getInstance();
     await store.setString(
@@ -136,6 +142,7 @@ class DbSnapshots {
         'at': now().toIso8601String(),
         'reason': reason,
         'prefs': ?prefs,
+        'lastWorkoutId': ?lastWorkoutId,
       }),
     );
   }
@@ -153,6 +160,7 @@ class DbSnapshots {
         at: DateTime.parse(json['at'] as String),
         reason: json['reason'] as String,
         prefs: json['prefs'] as Map<String, dynamic>?,
+        lastWorkoutId: (json['lastWorkoutId'] as num?)?.toInt(),
       );
       if (now().difference(change.at) > undoWindow) return null;
       if (!await change.file.exists()) return null;

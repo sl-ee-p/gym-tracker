@@ -288,22 +288,60 @@ class BackupService {
         await DatabaseHelper().snapshot(DbSnapshots.restoreReason);
     final prefs = await currentPrefs();
     await restore(backup);
+    await _forgetBackfill();
     await DbSnapshots.recordUndo(snapshot, DbSnapshots.restoreReason,
-        prefs: prefs);
+        prefs: prefs, lastWorkoutId: await _lastWorkoutId());
   }
 
-  /// Clear all data, undoable the same way as [restoreUndoable].
+  /// Clear all data, undoable the same way as [restoreUndoable]. The
+  /// coach's [backedUpPrefs] go too (a training block on an empty history
+  /// makes no sense) and come back with Undo.
   static Future<void> clearUndoable() async {
     final snapshot = await DatabaseHelper().snapshot(DbSnapshots.clearReason);
+    final prefs = await currentPrefs();
     await DatabaseHelper().clearAllData(reseedDefaults: true);
-    await DbSnapshots.recordUndo(snapshot, DbSnapshots.clearReason);
+    await applyPrefs(const {});
+    await _forgetBackfill();
+    await DbSnapshots.recordUndo(snapshot, DbSnapshots.clearReason,
+        prefs: prefs, lastWorkoutId: await _lastWorkoutId());
+  }
+
+  /// The highest workout id ever handed out: every workout logged after an
+  /// undoable change has a larger one, backfilled ones included.
+  static Future<int> _lastWorkoutId() async {
+    final rows = await DatabaseHelper().rawQuery(
+      "SELECT seq FROM sqlite_sequence WHERE name = 'workout_sessions'",
+    );
+    return rows.isEmpty ? 0 : (rows.first['seq'] as num?)?.toInt() ?? 0;
+  }
+
+  /// How many finished workouts Undo of [change] would take away: the ones
+  /// logged after it. 0 for a change recorded before this was tracked.
+  static Future<int> workoutsLoggedSince(UndoableChange change) async {
+    final last = change.lastWorkoutId;
+    if (last == null) return 0;
+    final rows = await DatabaseHelper().rawQuery(
+      'SELECT COUNT(*) AS n FROM workout_sessions WHERE isCompleted = 1 AND id > ?',
+      [last],
+    );
+    return (rows.first['n'] as num?)?.toInt() ?? 0;
+  }
+
+  /// The workout a backfill mark (`WorkoutProvider.backfillKey`) names is
+  /// gone, or another workout may now have its id, after a clear or a
+  /// restore.
+  static Future<void> _forgetBackfill() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('backfill_workout_id');
   }
 
   /// Puts back the data from before [change]. What is there now is copied
-  /// aside first too, so even an Undo is never the only copy.
+  /// aside first too (kept with the newest snapshots, for a developer to
+  /// recover; the app has no way back to it).
   static Future<void> undo(UndoableChange change) async {
     await DatabaseHelper().snapshot(DbSnapshots.undoReason);
     await DatabaseHelper().replaceWithFile(change.file);
+    await _forgetBackfill();
     final prefs = change.prefs;
     if (prefs != null) await applyPrefs(prefs);
     await DbSnapshots.clearUndo();

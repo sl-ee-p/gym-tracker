@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/backup_errors.dart';
 import '../../l10n/l10n_format.dart';
+import '../../providers/coach_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/progress_provider.dart';
 import '../../providers/user_provider.dart';
@@ -25,12 +26,30 @@ String formatBackupTime(BuildContext context, DateTime time) {
 }
 
 /// Reloads every provider from the database, after it was replaced.
-Future<void> reloadProviders(BuildContext context) => reloadAllData(
-  userProvider: context.read<UserProvider>(),
-  exerciseProvider: context.read<ExerciseProvider>(),
-  workoutProvider: context.read<WorkoutProvider>(),
-  progressProvider: context.read<ProgressProvider>(),
-);
+Future<void> reloadProviders(BuildContext context) =>
+    providerReloader(context)();
+
+/// [reloadProviders] with the providers read now, from a mounted [context],
+/// so it still runs if the screen is gone by the time the data is replaced.
+Future<void> Function() providerReloader(BuildContext context) {
+  final user = context.read<UserProvider>();
+  final exercises = context.read<ExerciseProvider>();
+  final workouts = context.read<WorkoutProvider>();
+  final progress = context.read<ProgressProvider>();
+  CoachProvider? coach;
+  try {
+    coach = context.read<CoachProvider>();
+  } on ProviderNotFoundException {
+    coach = null; // Some screens' tests run without the coach.
+  }
+  return () => reloadAllData(
+    userProvider: user,
+    exerciseProvider: exercises,
+    workoutProvider: workouts,
+    progressProvider: progress,
+    coachProvider: coach,
+  );
+}
 
 Future<void> showRestoreError(BuildContext context, String message) {
   return showDialog<void>(
@@ -56,6 +75,7 @@ Future<bool> confirmAndRestore(
   BuildContext context,
   ({Map<String, dynamic> backup, BackupSummary summary}) picked,
 ) async {
+  final reload = providerReloader(context);
   final summary = picked.summary;
   final exportedAt = summary.exportedAt;
   final confirmed = await showDialog<bool>(
@@ -129,8 +149,8 @@ Future<bool> confirmAndRestore(
     }
     return false;
   }
-  if (!context.mounted) return true;
-  await reloadProviders(context);
+  // Even if the lifter left the screen meanwhile: the database is new.
+  await reload();
   if (!context.mounted) return true;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(

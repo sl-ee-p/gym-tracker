@@ -162,7 +162,7 @@ class WorkoutProvider extends ChangeNotifier {
     if (template == null) return;
     final library = {
       for (final e in await _exerciseRepository.getAllExercises())
-        if (e.id != null) e.id!,
+        if (e.id != null && !e.isArchived) e.id!,
     };
     var insertAt = 0;
     for (final id in template.exerciseIds) {
@@ -278,12 +278,14 @@ class WorkoutProvider extends ChangeNotifier {
     final sourceSets = await _repository.getSetsByWorkout(sourceWorkoutSessionId);
     final orderedExerciseIds = _orderedExerciseIds(sourceSets);
 
-    // Drop exercises no longer in the library: exercise deletion is a hard,
-    // unconditional delete with no cascade from exercises -> exercise_sets,
-    // so a source workout can reference an exercise id that no longer
-    // exists.
+    // Drop exercises no longer in the library: archived ones (deleted after
+    // they got sets), and ids whose row is gone in data from before v16.
     final existingExercises = await _exerciseRepository.getAllExercises();
-    final existingIds = existingExercises.map((e) => e.id).whereType<int>().toSet();
+    final existingIds = existingExercises
+        .where((e) => !e.isArchived)
+        .map((e) => e.id)
+        .whereType<int>()
+        .toSet();
     final validExerciseIds = orderedExerciseIds.where(existingIds.contains).toList();
 
     await startWorkout(
@@ -1065,8 +1067,13 @@ class WorkoutProvider extends ChangeNotifier {
     if (template == null) {
       throw Exception('Template not found');
     }
+    // Archived exercises stay in the template, but not in a new workout.
     final existingExercises = await _exerciseRepository.getAllExercises();
-    final existingIds = existingExercises.map((e) => e.id).whereType<int>().toSet();
+    final existingIds = existingExercises
+        .where((e) => !e.isArchived)
+        .map((e) => e.id)
+        .whereType<int>()
+        .toSet();
     final validExerciseIds = template.exerciseIds.where(existingIds.contains).toList();
 
     await startWorkout(

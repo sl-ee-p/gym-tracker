@@ -152,7 +152,10 @@ void main() {
     expect(find.text(it.backupsUndoClear), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, it.backupsUndo));
-    await tester.pumpAndSettle();
+    // The dialog opens once it has counted the workouts Undo would drop.
+    await settle(tester,
+        () => find.widgetWithText(FilledButton, it.backupsUndo).evaluate().isNotEmpty);
+    expect(find.text(it.backupsUndoConfirm), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, it.backupsUndo));
     await settle(
         tester, () => find.text(it.backupsUndone).evaluate().isNotEmpty);

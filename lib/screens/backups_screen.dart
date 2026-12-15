@@ -100,11 +100,17 @@ class _BackupsScreenState extends State<BackupsScreen> {
 
   Future<void> _undoChange(UndoableChange change) async {
     final l10n = AppLocalizations.of(context);
+    final reload = providerReloader(context);
+    final lost = await BackupService.workoutsLoggedSince(change);
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_undoTitle(l10n, change)),
-        content: Text(l10n.backupsUndoConfirm),
+        content: Text([
+          l10n.backupsUndoConfirm,
+          if (lost > 0) l10n.backupsUndoDropsWorkouts(lost),
+        ].join('\n\n')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -121,8 +127,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
     setState(() => _busy = true);
     try {
       await BackupService.undo(change);
-      if (!mounted) return;
-      await reloadProviders(context);
+      await reload();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.backupsUndone)),

@@ -81,4 +81,41 @@ void main() {
         where: 'id = ?', whereArgs: [legs['id']])))!.single;
     expect(after['name'], 'Legs');
   });
+
+  // Audit A13: the count is what the library shows; archived ones are named.
+  testWidgets('a category counts its archived exercises apart',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final exercises = ExerciseProvider();
+    late int active;
+    await tester.runAsync(() async {
+      final legs = (await db.query('exercise_categories',
+          where: 'name = ?', whereArgs: ['Legs'])).single['id'];
+      final rows = await db.query('exercises',
+          where: 'categoryId = ?', whereArgs: [legs]);
+      await db.update('exercises', {'archivedAt': '2026-12-01T10:00:00.000'},
+          where: 'id = ?', whereArgs: [rows.first['id']]);
+      active = rows.length - 1;
+      await exercises.initialize();
+    });
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: exercises,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('it'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const CategoriesScreen(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining(
+          '${it.categoriesExerciseCount(active)} · ${it.categoriesArchivedCount(1)}'),
+      findsOneWidget,
+    );
+  });
 }

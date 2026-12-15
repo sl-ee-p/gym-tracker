@@ -37,7 +37,10 @@ class CategoriesScreen extends StatelessWidget {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final category = categories[index];
-              final exerciseCount = exerciseProvider.exercises
+              final exerciseCount = exerciseProvider.activeExercises
+                  .where((exercise) => exercise.categoryId == category.id)
+                  .length;
+              final archivedCount = exerciseProvider.archivedExercises
                   .where((exercise) => exercise.categoryId == category.id)
                   .length;
 
@@ -57,6 +60,8 @@ class CategoriesScreen extends StatelessWidget {
                         category.description!.trim().isNotEmpty)
                       category.description!.trim(),
                     AppLocalizations.of(context).categoriesExerciseCount(exerciseCount),
+                    if (archivedCount > 0)
+                      AppLocalizations.of(context).categoriesArchivedCount(archivedCount),
                   ].join(' · '),
                 ),
                 trailing: AppOverflowMenu(
@@ -193,6 +198,12 @@ class CategoriesScreen extends StatelessWidget {
     ExerciseCategory category,
     int count,
   ) {
+    // Archived exercises move too, so their history keeps a category.
+    final archived = context
+        .read<ExerciseProvider>()
+        .archivedExercises
+        .where((exercise) => exercise.categoryId == category.id)
+        .length;
     final others = context
         .read<ExerciseProvider>()
         .categories
@@ -210,6 +221,13 @@ class CategoriesScreen extends StatelessWidget {
             Text(
               AppLocalizations.of(context).categoriesMoveExercises(count),
             ),
+            if (archived > 0) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                AppLocalizations.of(context).categoriesMoveArchived(archived),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             Flexible(
               child: SingleChildScrollView(

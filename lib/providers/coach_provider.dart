@@ -636,6 +636,24 @@ class CoachProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets everything cached per workout after the database was replaced
+  /// (a restore, a clear, an Undo): a workout id may now name another
+  /// workout, and the review dismissals may have come back from a backup.
+  void reset() {
+    _analyses.clear();
+    _loadedGeneration.clear();
+    _ratings.clear();
+    _changingRating.clear();
+    _checkIns.clear();
+    _checkInSkipped.clear();
+    _dismissed.clear();
+    _deloadStarted.clear();
+    _deloadDeclined.clear();
+    _dismissedWeek = null;
+    _dismissedKeys = null;
+    _changed();
+  }
+
   @override
   void dispose() {
     _disposed = true;

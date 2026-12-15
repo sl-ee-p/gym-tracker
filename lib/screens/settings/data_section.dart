@@ -332,11 +332,10 @@ class _DataSectionState extends State<DataSection> {
       _isDataActionInProgress = true;
     });
 
+    final reload = providerReloader(context);
     try {
       await BackupService.clearUndoable();
-
-      if (!mounted) return;
-      await reloadProviders(context);
+      await reload();
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

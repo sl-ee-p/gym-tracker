@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../providers/coach_provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
@@ -14,7 +15,9 @@ Future<void> reloadAllData({
   required ExerciseProvider exerciseProvider,
   required WorkoutProvider workoutProvider,
   required ProgressProvider progressProvider,
+  CoachProvider? coachProvider,
 }) async {
+  coachProvider?.reset();
   await userProvider.initialize();
   await Future.wait([
     exerciseProvider.initialize(),

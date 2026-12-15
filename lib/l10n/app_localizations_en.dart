@@ -1747,7 +1747,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsUndoConfirm =>
-      'Everything in the app now is replaced by the data from before. What is there now is kept as a copy too.';
+      'Everything in the app now is replaced by the data from before.';
+
+  @override
+  String backupsUndoDropsWorkouts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count workouts logged since then go too.',
+      one: 'The workout logged since then goes too.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get backupsUndone => 'Your earlier data is back.';
@@ -2055,6 +2066,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String categoriesArchivedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count archived',
+      one: '1 archived',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get categoriesOptions => 'Category options';
 
   @override
@@ -2100,6 +2122,19 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count exercises still use this category. Move them to:',
       one: '1 exercise still uses this category. Move it to:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoriesMoveArchived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'That includes $count archived exercises, so their history keeps a category.',
+      one:
+          'That includes 1 archived exercise, so its history keeps a category.',
     );
     return '$_temp0';
   }

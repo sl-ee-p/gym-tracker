@@ -2434,9 +2434,18 @@
       }
     }
   },
-  "backupsUndoConfirm": "Everything in the app now is replaced by the data from before. What is there now is kept as a copy too.",
+  "backupsUndoConfirm": "Everything in the app now is replaced by the data from before.",
   "@backupsUndoConfirm": {
     "description": "Backups screen undo confirmation"
+  },
+  "backupsUndoDropsWorkouts": "{count, plural, =1{The workout logged since then goes too.} other{The {count} workouts logged since then go too.}}",
+  "@backupsUndoDropsWorkouts": {
+    "description": "Undo confirmation: finished workouts logged after the restore or clear.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "backupsUndone": "Your earlier data is back.",
   "@backupsUndone": {
@@ -2844,6 +2853,15 @@
       }
     }
   },
+  "categoriesArchivedCount": "{count, plural, =1{1 archived} other{{count} archived}}",
+  "@categoriesArchivedCount": {
+    "description": "Archived exercises in a category, after the exercise count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "categoriesOptions": "Category options",
   "@categoriesOptions": {
     "description": "Overflow menu tooltip."
@@ -2913,6 +2931,15 @@
   "categoriesMoveExercises": "{count, plural, =1{1 exercise still uses this category. Move it to:} other{{count} exercises still use this category. Move them to:}}",
   "@categoriesMoveExercises": {
     "description": "Reassign dialog.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoriesMoveArchived": "{count, plural, =1{That includes 1 archived exercise, so its history keeps a category.} other{That includes {count} archived exercises, so their history keeps a category.}}",
+  "@categoriesMoveArchived": {
+    "description": "Reassign dialog: how many of the exercises are archived.",
     "placeholders": {
       "count": {
         "type": "int"

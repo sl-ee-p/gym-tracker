@@ -2624,8 +2624,14 @@ abstract class AppLocalizations {
   /// Backups screen undo confirmation
   ///
   /// In en, this message translates to:
-  /// **'Everything in the app now is replaced by the data from before. What is there now is kept as a copy too.'**
+  /// **'Everything in the app now is replaced by the data from before.'**
   String get backupsUndoConfirm;
+
+  /// Undo confirmation: finished workouts logged after the restore or clear.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The workout logged since then goes too.} other{The {count} workouts logged since then go too.}}'**
+  String backupsUndoDropsWorkouts(int count);
 
   /// Snackbar after Undo
   ///
@@ -3029,6 +3035,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 exercise} other{{count} exercises}}'**
   String categoriesExerciseCount(int count);
 
+  /// Archived exercises in a category, after the exercise count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 archived} other{{count} archived}}'**
+  String categoriesArchivedCount(int count);
+
   /// Overflow menu tooltip.
   ///
   /// In en, this message translates to:
@@ -3088,6 +3100,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 exercise still uses this category. Move it to:} other{{count} exercises still use this category. Move them to:}}'**
   String categoriesMoveExercises(int count);
+
+  /// Reassign dialog: how many of the exercises are archived.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{That includes 1 archived exercise, so its history keeps a category.} other{That includes {count} archived exercises, so their history keeps a category.}}'**
+  String categoriesMoveArchived(int count);
 
   /// Empty state.
   ///
