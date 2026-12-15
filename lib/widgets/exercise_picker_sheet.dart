@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../dialogs/exercise_form_dialog.dart';
+import '../dialogs/unarchive_offer_dialog.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
 import '../utils/exercise_search.dart';
@@ -171,6 +172,16 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
     final existing = requestedName.isEmpty
         ? null
         : context.read<ExerciseProvider>().findByName(requestedName);
+    if (existing != null && existing.isArchived) {
+      // Never pick an archived exercise: offer it back first (audit I5).
+      if (await offerUnarchive(context, existing) && mounted) {
+        final back = context.read<ExerciseProvider>().findByName(requestedName);
+        if (back != null && !widget.excludeExerciseIds.contains(back.id)) {
+          _resolveCreatedOrFound(back);
+        }
+      }
+      return;
+    }
     if (existing != null) {
       if (existing.id != null &&
           !widget.excludeExerciseIds.contains(existing.id)) {

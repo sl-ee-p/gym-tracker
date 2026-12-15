@@ -2806,6 +2806,30 @@
       }
     }
   },
+  "exercisesMergeLoadTypes": "Careful: {source} is “{sourceType}” and {target} is “{targetType}”. The sets keep their numbers, so a logged {sourceField} will count as {targetField}.",
+  "@exercisesMergeLoadTypes": {
+    "description": "Merge confirmation, when the two exercises have different load types. The fields are the lower-cased set-form labels (weight, added weight, assistance)",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "sourceType": {
+        "type": "String"
+      },
+      "targetType": {
+        "type": "String"
+      },
+      "sourceField": {
+        "type": "String"
+      },
+      "targetField": {
+        "type": "String"
+      }
+    }
+  },
   "exercisesMergeEnd": "{name} is then deleted. This can’t be undone, except by restoring a backup.",
   "@exercisesMergeEnd": {
     "description": "Merge confirmation, last sentence",
@@ -3001,6 +3025,37 @@
   "exerciseFormNameExists": "\"{name}\" already exists",
   "@exerciseFormNameExists": {
     "description": "Validator.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseFormNameArchived": "\"{name}\" is archived: unarchive it from Exercises → Archived",
+  "@exerciseFormNameArchived": {
+    "description": "Name validator when the name belongs to an archived exercise",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseArchivedTitle": "“{name}” is archived",
+  "@exerciseArchivedTitle": {
+    "description": "Dialog when a new exercise name belongs to an archived exercise",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseArchivedBody": "It kept its name and its history. Unarchive it to use it again, with all its past sets.",
+  "@exerciseArchivedBody": {
+    "description": "Body of the archived-name dialog"
+  },
+  "exerciseUnarchived": "{name} is back in the library",
+  "@exerciseUnarchived": {
+    "description": "Snackbar after unarchiving from the archived-name dialog",
     "placeholders": {
       "name": {
         "type": "String"

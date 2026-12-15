@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/exercise.dart';
+import 'unarchive_offer_dialog.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/user_provider.dart';
 import '../theme/app_theme.dart';
@@ -130,7 +131,9 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                           excludingId: widget.exercise?.id,
                         );
                         if (clash != null) {
-                          return AppLocalizations.of(context).exerciseFormNameExists(clash.name);
+                          return clash.isArchived
+                              ? AppLocalizations.of(context).exerciseFormNameArchived(clash.name)
+                              : AppLocalizations.of(context).exerciseFormNameExists(clash.name);
                         }
                         return null;
                       },
@@ -378,6 +381,19 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
   }
 
   Future<void> _saveExercise() async {
+    // A new exercise named like an archived one: offer that one back (I5).
+    if (widget.exercise == null) {
+      final clash = context.read<ExerciseProvider>().findByName(
+        _nameController.text.trim(),
+      );
+      if (clash != null && clash.isArchived) {
+        if (await offerUnarchive(context, clash) && mounted) {
+          Navigator.pop(context, true);
+          return;
+        }
+        if (!mounted) return;
+      }
+    }
     if (!_formKey.currentState!.validate()) {
       return;
     }

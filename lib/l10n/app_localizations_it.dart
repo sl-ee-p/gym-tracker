@@ -2049,6 +2049,18 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String exercisesMergeLoadTypes(
+    String source,
+    String target,
+    String sourceType,
+    String targetType,
+    String sourceField,
+    String targetField,
+  ) {
+    return 'Attenzione: $source è «$sourceType» e $target è «$targetType». Le serie mantengono i loro numeri, quindi un valore di $sourceField registrato varrà come $targetField.';
+  }
+
+  @override
   String exercisesMergeEnd(String name) {
     return '$name viene poi eliminato. Non si può annullare, se non ripristinando un backup.';
   }
@@ -2196,6 +2208,25 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String exerciseFormNameExists(String name) {
     return '\"$name\" esiste già';
+  }
+
+  @override
+  String exerciseFormNameArchived(String name) {
+    return '\"$name\" è archiviato: ripristinalo da Esercizi → Archiviati';
+  }
+
+  @override
+  String exerciseArchivedTitle(String name) {
+    return '«$name» è archiviato';
+  }
+
+  @override
+  String get exerciseArchivedBody =>
+      'Ha mantenuto il nome e lo storico. Ripristinalo per usarlo di nuovo, con tutte le serie passate.';
+
+  @override
+  String exerciseUnarchived(String name) {
+    return '$name è di nuovo nella libreria';
   }
 
   @override

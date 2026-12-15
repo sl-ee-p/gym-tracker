@@ -7,6 +7,7 @@ import 'exercise_details_screen.dart';
 import 'muscle_map_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
+import '../l10n/enum_labels.dart';
 import '../models/exercise.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import 'settings/restore_flow.dart';
@@ -408,6 +409,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           l10n.exercisesMergeMoves(counts.sets),
           if (counts.templates > 0) l10n.exercisesMergeTemplates(counts.templates),
           if (counts.ratings > 0) l10n.exercisesMergeRatings(counts.ratings),
+          ?mergeLoadTypeWarning(l10n, source, target),
           l10n.exercisesMergeEnd(source.name),
         ].join(' ')),
         actions: [
@@ -449,4 +451,24 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       setState(() {});
     }
   }
+}
+
+/// The merge confirmation's warning when [source] and [target] read a logged
+/// weight differently (audit I4): the sets move with their numbers as they
+/// are, so a bodyweight lift's 0 kg would become a 0 kg load. Null when the
+/// load types match.
+String? mergeLoadTypeWarning(
+  AppLocalizations l10n,
+  Exercise source,
+  Exercise target,
+) {
+  if (source.loadType == target.loadType) return null;
+  return l10n.exercisesMergeLoadTypes(
+    source.name,
+    target.name,
+    source.loadType.localizedLabel(l10n),
+    target.loadType.localizedLabel(l10n),
+    source.loadType.weightFieldLabel(l10n).toLowerCase(),
+    target.loadType.weightFieldLabel(l10n).toLowerCase(),
+  );
 }

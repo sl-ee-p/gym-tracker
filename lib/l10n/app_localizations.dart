@@ -2999,6 +2999,19 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 coach rating moves too.} other{{count} coach ratings move too.}}'**
   String exercisesMergeRatings(int count);
 
+  /// Merge confirmation, when the two exercises have different load types. The fields are the lower-cased set-form labels (weight, added weight, assistance)
+  ///
+  /// In en, this message translates to:
+  /// **'Careful: {source} is “{sourceType}” and {target} is “{targetType}”. The sets keep their numbers, so a logged {sourceField} will count as {targetField}.'**
+  String exercisesMergeLoadTypes(
+    String source,
+    String target,
+    String sourceType,
+    String targetType,
+    String sourceField,
+    String targetField,
+  );
+
   /// Merge confirmation, last sentence
   ///
   /// In en, this message translates to:
@@ -3190,6 +3203,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{name}\" already exists'**
   String exerciseFormNameExists(String name);
+
+  /// Name validator when the name belongs to an archived exercise
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is archived: unarchive it from Exercises → Archived'**
+  String exerciseFormNameArchived(String name);
+
+  /// Dialog when a new exercise name belongs to an archived exercise
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is archived'**
+  String exerciseArchivedTitle(String name);
+
+  /// Body of the archived-name dialog
+  ///
+  /// In en, this message translates to:
+  /// **'It kept its name and its history. Unarchive it to use it again, with all its past sets.'**
+  String get exerciseArchivedBody;
+
+  /// Snackbar after unarchiving from the archived-name dialog
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back in the library'**
+  String exerciseUnarchived(String name);
 
   /// Required field.
   ///
