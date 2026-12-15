@@ -72,7 +72,7 @@ Labels used below:
 ### A5. New findings from this inspection
 | # | Finding | Status | Goes to |
 |---|---|---|---|
-| N1 | The pre-upgrade snapshot (`DbSnapshots.ofClosedFile`) copies only the main DB file. Android kills apps without closing the DB, so recent commits can still be in `-wal`. If the upgrade then fails, the put-back deletes `-wal` and restores the stale copy, and those commits are lost. | Plausible, data loss on a failed upgrade | P1-M4 |
+| N1 | The pre-upgrade snapshot (`DbSnapshots.ofClosedFile`) copies only the main DB file. Android kills apps without closing the DB, so recent commits can still be in `-wal`. If the upgrade then fails, the put-back deletes `-wal` and restores the stale copy, and those commits are lost. | Confirmed by a test (P1-M4), fixed in 1.10.3 | P1-M4 |
 | N2 | The put-back (`replaceWithFile`, the failed-upgrade path) deletes the files first, then copies. A kill mid-copy leaves a partial file. | Plausible | P1-M4 |
 | N3 | The safe-mode "export database" reads only the main file (`safe_mode_screen.dart:43`). | Confirmed | P1-M4 |
 | N4 | The running rest timer isn't persisted, and `stop()` does nothing when idle (`rest_timer_controller.dart:116, :305`). So after the process dies mid-rest, Finish doesn't cancel the OS "Rest done" alarm. Restore, Clear and Undo don't stop a running rest either. | Plausible / confirmed | P1-M4 |
@@ -203,6 +203,12 @@ Must · M, high: raw SQLite files and native alarms.
   - the new tests fail on `fix/audit` and pass after;
   - the suite and the guard are green;
   - device: start a rest → force-stop → relaunch → Finish → no "Rest done".
+- **Outcome (2026-12-15, branch `fix/upgrade-safety`, 1.10.3+40):**
+  - N1 is **confirmed**: `test/services/upgrade_safety_test.dart` lost all 5 WAL-only workouts on the old code. The upgrade check now opens read-write without a version and snapshots through `DbSnapshots.ofOpenDatabase` (`VACUUM INTO`, or checkpoint + copy); closing that connection checkpoints the WAL. `ofClosedFile` is gone.
+  - N2: `_swapIn` copies to `<db>.replacing`, flushes, drops `-wal`/`-shm`/`-journal`, renames. A failed swap in `replaceWithFile` reopens the old file; a failed put-back still ends in safe mode.
+  - N3: `DatabaseHelper.databaseFiles`; the export keeps the SQLite suffixes.
+  - N4: an idle `stop()` and `clearLeftovers` (startup, after the notification init; the alarm is kept while a workout is open); `reloadAllData` stops a rest.
+  - 882 tests, analyze clean, guard 5/5 identical. **Device pass not done** (phone offline in adb; the owner chose to skip). Use `am kill` on a backgrounded app, not force-stop: force-stop cancels the app's alarms itself, so it can't show the bug.
 
 #### P1-M5 · Audit carry-overs I1, I4, I5
 Should · S–M, medium.
@@ -911,7 +917,7 @@ Never do these:
 | P1-M1 | Record what is released | Must | S | todo |
 | P1-M2 | One authoritative branch | Must | S | done 2026-12-15 |
 | P1-M3 | Quality bar + device checklist | Must | S | done 2026-12-15 |
-| P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | todo |
+| P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
 | P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | todo |
 | P1-M6 | Build provenance + release checks | Must | S | todo |
 | P1-M7 | Device verification | Must | L | todo |

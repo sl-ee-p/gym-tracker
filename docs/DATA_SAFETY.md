@@ -25,7 +25,7 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 
 ## When an upgrade fails
 
-Before a schema upgrade the database file is copied aside. If the upgrade throws, the copy is put back, and the app opens a safe-mode screen instead of starting: it explains that nothing was lost, shows the error (with a Copy button), and can export the database file to Downloads. Retry tries again (an app update is usually the fix). A file that can't be opened at all gets the same screen, saying it was left as it is.
+Before a schema upgrade the database is copied aside through SQLite (`VACUUM INTO`, or a checkpoint and a copy on Android 10 and older), so commits a killed process left in the `-wal` file are in the copy too (since 1.10.3). If the upgrade throws, the copy is put back, and the app opens a safe-mode screen instead of starting: it explains that nothing was lost, shows the error (with a Copy button), and can export the database to Downloads (the main file plus its `-wal` and `-shm`, under the same name, so they open together). Putting a copy back, here and in Undo, writes a sibling file first, then renames it over the database, so a kill mid-way leaves the old file or the new one, never half of one. Retry tries again (an app update is usually the fix). A file that can't be opened at all gets the same screen, saying it was left as it is.
 
 ## Sets with no exercise
 

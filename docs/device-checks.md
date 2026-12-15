@@ -22,6 +22,8 @@ Each item is tagged with the code area it protects. **IT** = check in Italian to
 - Finish an empty workout: Discard / Keep Workout. *(workout_screen; pending, audit)*
 - Cancel and Discard stop the timer and the OS alarms. *(rest timer)*
 - Kill the process mid-workout, reopen: the workout, its template members and groups come back. *(workout_provider)*
+- Start a rest, background the app, `adb shell am kill com.slp.platelog` (not force-stop, which drops the alarm itself), relaunch, Finish: no "Rest done" afterwards, and no stale ongoing notification. Restore, Clear and Undo with a rest running stop it. *(rest timer, startup cleanup; pending, P1-M4 N4)*
+- Safe mode (debug build with a failing upgrade): Export saves the `.db`, and its `-wal`/`-shm` if any, to Downloads. *(safe_mode_screen; pending, P1-M4 N3)*
 - Backfill a workout from last week; its coach row; no set stamped in the future. *(backfill; pending, plan 3 H3)*
 - Readiness check-in: switch it on, a bad-sleep day lowers the plan one step, the Why sheet, then cancel. **IT** *(coach/readiness; pending, plan 1 / N6)*
 

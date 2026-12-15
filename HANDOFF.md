@@ -1,3 +1,14 @@
+# Handoff: PlateLog, P1-M4 code done (2026-12-15)
+
+## Current state
+- **P1-M4** on `fix/upgrade-safety` (1.10.3+40, 4 commits on `main`): N1 pre-upgrade snapshot through SQLite (the WAL-loss is reproduced by a test on the old code), N2 atomic swap for the put-back and Undo, N3 safe-mode export with `-wal`/`-shm`, N4 idle `stop()` + startup `clearLeftovers` + restore/clear/Undo stop a rest. Details: roadmap P1-M4 "Outcome".
+- **Checks:** `flutter analyze --fatal-infos` clean, 882/882 tests, real-data coach guard 5/5 byte-identical, fresh debug APK built.
+- **Not verified:** no device pass (phone at 192.168.0.4 shows "offline" in adb = needs a new pairing code; the owner chose to skip). Items are in `docs/device-checks.md` (Lifecycle, *pending, P1-M4*); they fold into P1-M7.
+- **Owner items on hold (said "wait"):** publish the local `gh-pages` policy (d12e749), copy the pro-unlock bundle to TC1, delete the merged branches, the P1-M1 Play facts, the Console checks.
+- **Next:** P1-M5 (audit carry-overs I1, I4, I5), effort **medium**; or P1-M6 (build provenance + release checks), medium.
+
+---
+
 # Handoff: PlateLog, P1-M2 + P1-M3 done, P1-M8 drafted (2026-12-15)
 
 ## Current state
