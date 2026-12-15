@@ -1,3 +1,15 @@
+# Handoff: PlateLog, roadmap written (2026-12-15)
+
+## Current state
+- **Plan of record:** `docs/roadmap-2026-12.md` (branch `docs/roadmap-2026-12`, on top of `fix/audit`, pushed, not merged). Four phases, 33 milestones; it replaces the order in `docs/plans/README.md`. Docs only, no code changed.
+- **Checked on 15 Dec (`fix/audit`, 1.10.2+39):** analyze 0 issues, 873/873 tests, CI green, the five real-data coach reports byte-identical.
+- **Facts it rests on:** the branches are one linear stack (`main` 1.7.2+34 is 32 commits behind); the owner's phone runs schema v10 (9 Dec backup), so the next update runs v11 to v17 on real data; no release after 1.2.1+18 was built, and none is tagged.
+- **New gaps found (roadmap A5):** the pre-upgrade snapshot skips `-wal` (N1), the put-back is delete-then-copy (N2), the safe-mode export skips `-wal` (N3), a rest alarm can outlive a killed process (N4); calculation and backup-check gaps N5–N10; the live privacy policy still describes billing (N11).
+- **Owner decisions waiting (roadmap H):** what is on Play, fast-forward `main` now, archive `feature/pro-unlock`, phone pairing.
+- **Next:** P1-M1 and P1-M2 (owner input), then P1-M4 (upgrade safety net), recommended effort high.
+
+---
+
 # Handoff: PlateLog, audit fixes on fix/audit (2026-12-15)
 
 ## Current state

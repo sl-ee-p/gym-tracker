@@ -1,0 +1,871 @@
+# PlateLog roadmap, December 2026
+
+Written 2026-12-15 against `fix/audit` @ `56db4c3` (1.10.2+39, schema v17). It is the plan of record from now on. Plans 1–8 in `docs/plans/` stay as the history of how the app got here.
+
+Labels used below:
+- **Confirmed:** checked on 15 Dec, in the code or by running a command.
+- **Reported:** taken from the docs, HANDOFF or notes, not re-checked.
+- **Assumption:** stated, together with what changes if it is wrong.
+
+## A. Current state
+
+### A1. Git (confirmed)
+- `fix/audit` @ `56db4c3` is checked out, clean, and identical to origin.
+- The work branches form one linear stack. Each branch is a fast-forward of the one before it. Nothing diverges, so fast-forwarding `main` to `fix/audit` brings in everything with no conflicts.
+
+| Branch | Version | Schema | Commits over main |
+|---|---|---|---|
+| `main` | 1.7.2+34 | v15 | 0 |
+| `feature/data-safety` | 1.8.0+35 | v16 | 7 |
+| `feature/history` | 1.9.0+36 | v16 | 12 |
+| `feature/bodyweight` | 1.10.0+37 | v17 | 17 |
+| `fix/polish` | 1.10.1+38 | v17 | 24 |
+| `docs/audit-2026-12` | 1.10.1+38 | v17 | 25 |
+| `fix/audit` | 1.10.2+39 | v17 | 32 |
+
+- `feature/templates` and `chore/code-health` are already in `main`. They are stale refs.
+- `feature/pro-unlock` is local only and was never pushed:
+  - 12 commits on a 1.0.0-era base (schema v8), 104 commits behind `main`;
+  - it contains Play Billing, which conflicts with the no-monetisation principle.
+- The local `gh-pages` is one commit behind origin (a Quattrino policy). There are no git tags.
+
+### A2. Release state
+- **Confirmed:** the dev box has release AABs 1.0.0+10, 1.0.0+11, 1.1.0+16 and 1.2.1+18 (13 Nov), and nothing newer.
+  - An AAB carries no commit id.
+  - 1.2.1+18 was presumably built from `main` near `c79b4b8`, at schema v10. That can't be proven, because the tree may have had uncommitted changes.
+- **Confirmed:** the owner's own phone exported a backup on 9 Dec with `schemaVersion: 10`. It runs 1.2.x, so its next update will run seven migrations, v11 to v17, on real data.
+- **Reported** (plan 6, 13 Dec): 1.0.0+8 is on internal or closed testing. The later AABs were "never uploaded beyond that".
+- **Discrepancy:** the brief says PlateLog is published on Google Play, but the repo records no production rollout. **Assumption:** Play holds a build of 1.2.1+18 or earlier on some track. P1-M1 replaces this assumption with the Play Console facts.
+  - Either way, nothing built since 13 Nov has been released: coach v2, Italian, plans 2–5 and the audit.
+
+### A3. Quality signals (run on 15 Dec on `fix/audit`)
+- **Confirmed:**
+  - `flutter analyze --fatal-infos`: no issues.
+  - `flutter test`: 873 / 873 green, in 91 test files.
+  - CI on `56db4c3`: all three jobs green.
+  - Real-data coach guard (`~/scratch/plan7/guard.sh`): 5 / 5 byte-identical.
+- **Confirmed:** ARB parity is enforced by a test (986 keys in each language).
+- **Confirmed:** `src/main/AndroidManifest.xml` asks for these permissions, and has no INTERNET:
+  - `WRITE_EXTERNAL_STORAGE` (maxSdk 28)
+  - `POST_NOTIFICATIONS`
+  - `SCHEDULE_EXACT_ALARM`
+  - `RECEIVE_BOOT_COMPLETED`
+  - `VIBRATE`
+
+  `GoogleFonts` runtime fetching is off.
+- **Reported:** the merged release manifest was last checked for +18. It has not been checked for 1.10.x.
+- **Reported:** the last real-phone pass was plan 7, on 1.7.2+34 (13 Dec). Plan 1 V1 and plans 2, 3, 5 and 8 have had no device pass.
+
+### A4. The audit, checked against the code
+- **A1–A17 are fixed** in code, with tests (confirmed):
+  - A1: the timer is stopped in `workout_screen.dart` at :594, :704 and :730.
+  - A2: archived exercises are filtered in `workout_provider.dart` at :165, :285 and :1051.
+  - A3: `volumeFor` is used in History, Details, the PDF and the CSV.
+  - A4: `clearUndoable` clears the coach prefs and the backfill mark.
+  - A5: `providerReloader`.
+- **Improvements not done:**
+  - I1 (confirmed): `duplicateWorkout` copies exercise ids only, with no groups and no `templateId`.
+  - I2 (confirmed): the weekly review's "usual" includes deload weeks (`weekly_review.dart:252`).
+  - I3 and I4: per the audit.
+  - I5 (confirmed): the duplicate-name message has no archive hint.
+
+### A5. New findings from this inspection
+| # | Finding | Status | Goes to |
+|---|---|---|---|
+| N1 | The pre-upgrade snapshot (`DbSnapshots.ofClosedFile`) copies only the main DB file. Android kills apps without closing the DB, so recent commits can still be in `-wal`. If the upgrade then fails, the put-back deletes `-wal` and restores the stale copy, and those commits are lost. | Plausible, data loss on a failed upgrade | P1-M4 |
+| N2 | The put-back (`replaceWithFile`, the failed-upgrade path) deletes the files first, then copies. A kill mid-copy leaves a partial file. | Plausible | P1-M4 |
+| N3 | The safe-mode "export database" reads only the main file (`safe_mode_screen.dart:43`). | Confirmed | P1-M4 |
+| N4 | The running rest timer isn't persisted, and `stop()` does nothing when idle (`rest_timer_controller.dart:116, :305`). So after the process dies mid-rest, Finish doesn't cancel the OS "Rest done" alarm. Restore, Clear and Undo don't stop a running rest either. | Plausible / confirmed | P1-M4 |
+| N5 | `repsBothSides` is read only by the coach. On Progress and Analytics, e1RM is null for those lifts (16 total reps is over the 12-rep cap), and the rep-range bands put them in "endurance". | Confirmed | P2-M3 |
+| N6 | Progress → Exercise "N sets" counts warm-ups (`progress_provider.dart:139`). | Confirmed | P2-M3 |
+| N7 | Epley is implemented three times: `models/analytics.dart:122` (capped), `coach/readiness.dart:182` (uncapped) and `coach/next_set.dart` (inverse). | Confirmed | P2-M1 (documented; the coach copies stay) |
+| N8 | `validateBackup` checks only the format, the version and that `tables` is a map. A missing table counts as 0 rows, and the import empties that table. Nothing reads a written backup back. | Confirmed | P2-M5/M6 |
+| N9 | Restore runs orphan repair, the PR recompute, prefs and the Undo record after the import transaction. A kill there leaves stale record flags and no Undo. | Confirmed | P2-M8 |
+| N10 | Merge (and the coach reset) takes no snapshot and has no Undo. Restore, Clear, Undo and the bodyweight rewrite do take one. | Confirmed | P2-M8 |
+| N11 | The live privacy policy describes Play Billing and "PlateLog Pro", which no build has. `COACH.md` still has a "Free vs Pro" section. | Confirmed | P1-M8 |
+| N12 | No release provenance: no tags, no SHA in the build, no AAB hash log. | Confirmed | P1-M1/M6 |
+
+### A6. Discrepancies with the brief
+- **"Published on Google Play":** not on record. See A2.
+- **"Schema v17":** true only on the unmerged stack. `main` is at v15, and the owner's phone at v10.
+- **"873 tests, 5/5 reports unchanged, zero high findings":** all confirmed by re-running them today.
+- **"Audit fixed":** true for A1–A17. N1–N4 are new residual gaps. I1–I5 are open.
+- **"Snapshots before destructive actions":** not before a merge or a coach reset (N10).
+- **"No Internet permission":** true in the main manifest. The merged release manifest hasn't been re-checked since +18.
+- **Monetisation:** an unmerged billing branch and a live policy text still exist. Both are to be retired.
+
+### A7. Biggest technical risks
+1. The first real upgrade of the owner's data (v10 → v17, seven migrations) depends on a safety net with a WAL gap (N1, N2).
+2. A month of unreleased work (plans 2, 3 and 5, plus the audit) has never run on a phone.
+3. There's no way to prove which commit a Play build came from.
+4. "Backup succeeded" means "written", not "verified" (N8).
+5. Calculation rules are spread across code: A3 already happened once, and N5 and N6 are still open.
+6. The CI coach guard covers session and next-set reports only. The weekly review, deload detection, readiness and bodyweight have no whole-history regression report in CI.
+7. Process-death paths: the timer and interrupted restores.
+8. One test device (Android 16). API 24–29 can only be checked on an emulator.
+
+## B. The four phases
+| Phase | Goal | Outcome | Depends on |
+|---|---|---|---|
+| **P1 Trust and release integrity** | Release what exists, verified, from one branch | A tagged release on the owner's phone and on Play, with no known serious defects | none |
+| **P2 Data integrity and foundations** | Backups that prove themselves, a restore that survives interruption, one set of calculations | Verified backups, a trial restore, System Health, a calculation spec with shared code | P1 (released baseline, provenance) |
+| **P3 Coach you can evaluate** | Measure and explain the coach without changing what it decides | A wider guard, outcome reports, a confidence level, deload-aware review and analytics | P2-M2/M3 (calculations), P1-M2 |
+| **P4 Daily tracking** | Less friction during a real session | Last-session line, faster entry, Undo last set, a timer that survives the process, a key-lifts dashboard | P1-M4, P2-M2/M3, P3-M5 |
+
+No phase needs a schema change. v18 stays unused unless the owner picks P3-M7.
+
+## C. Milestones
+Each milestone lists: priority · size (S/M/L) and the session effort to use (low/medium/high), with the reason.
+
+### Phase 1: establish trust and release integrity
+
+#### P1-M1 · Record what is actually released
+Must · S, low: the owner reads the Play Console; docs only.
+- **Objective:** know which build is installed where, and from which commit.
+- **Exists:** four AABs in `~` (no commit id); plan 6's note; the owner's 9 Dec backup at v10.
+- **Work:**
+  - The owner lists, for each Play track: versionCode, versionName, rollout, date.
+  - Read the owner's installed version from Android Settings → Apps. Before 1.6.1, About is hard-coded to "1.0.0".
+  - New `docs/RELEASES.md`, one row per uploaded build: version, code, schema, track, date, commit (or "presumed `c79b4b8`"), the AAB's SHA-256, notes.
+  - The owner decides the target track for the P1 release.
+- **Files:** `docs/RELEASES.md` (new).
+- **Depends:** the owner.
+- **Risks:** none.
+- **Tests:** n/a.
+- **Accepted when:** every track and the owner's phone are listed with a source, or marked "unknown" where the Console can't tell.
+
+#### P1-M2 · One authoritative branch
+Must · S, low: fast-forwards only.
+- **Objective:** end the seven-deep stack.
+- **Exists:** the linear stack (A1). The old rule was "merge after the device pass".
+- **Work:**
+  - Fast-forward `main` to `docs/roadmap-2026-12`, then push.
+  - From then on, `main` is the CI-green integration branch, and a release tag (P1-M9) means "verified". This needs owner decision 2.
+  - Archive `feature/pro-unlock` as `~/platelog-release/archive/pro-unlock-2026-10.bundle` (plus an off-box copy), verify it, then delete the local branch. This needs owner decision 3.
+  - Delete the merged remote branches only after `git merge-base --is-ancestor` passes for each, and only after asking.
+  - Fetch `gh-pages`.
+- **Files:** none in the tree.
+- **Depends:** owner decisions 2 and 3.
+- **Risks:** `main` would hold code that hasn't had a device pass. Mitigation: nothing ships without P1-M7 and P1-M9, and CI, the tests and the guard are green. If the owner keeps the old rule, do P1-M7 first. No other milestone changes.
+- **Tests:** CI on `main`; `git bundle verify`.
+- **Accepted when:** `git branch -a` shows `main` and `gh-pages` (plus any active work branch), and `main` equals the old stack tip plus the roadmap commit.
+
+#### P1-M3 · Quality bar and device checklist
+Must · S, low: docs.
+- **Objective:** a permanent release gate, plus one reusable device checklist.
+- **Exists:** the Definition of Done in the private `~/.claude/CLAUDE.md`, and device lists scattered across plans 1, 2, 3, 5 and 8.
+- **Work:**
+  - `docs/quality-bar.md`: the gates from section E, who runs each, and where the evidence goes (`~/scratch/<release>/`, never the repo).
+  - `docs/device-checks.md`:
+    - groups: lifecycle, timer and notifications, data actions, upgrade, calculations, l10n, permissions, old Android;
+    - each item tagged with the code area it protects;
+    - a 15-minute smoke set.
+    - Every pending item from plans 1–8 is moved into it once.
+  - Point `CLAUDE.md` at both files.
+- **Depends:** none.
+- **Risks:** a list too long to run. Keep the smoke set short and run only the groups the diff touches.
+- **Accepted when:** both docs exist, and no pending device item is left only in the old plans.
+
+#### P1-M4 · Upgrade safety net and residual lifecycle gaps (N1–N4)
+Must · M, high: raw SQLite files and native alarms.
+- **Objective:** close the gaps before the release runs v10 → v17 on real data.
+- **Exists:**
+  - `openWithSafetyNet` (`database_helper.dart:120`);
+  - `DbSnapshots.ofOpenDatabase` (checkpoints since A9) and `ofClosedFile`;
+  - the A1 stops in the screen handlers;
+  - `NotificationService.cancelRestComplete` / `cancelRestOngoing`.
+- **Work:**
+  1. Before the pre-upgrade copy, checkpoint the WAL: open read-write without a version, run `PRAGMA wal_checkpoint(TRUNCATE)`, close. Or copy `-wal` along with the main file and put both back. Write the failing test first.
+  2. Make the put-back and `replaceWithFile` copy to a sibling temp file, flush, delete `-wal`/`-shm`, then rename over the target. A rename is atomic on one filesystem.
+  3. The safe-mode export includes `-wal` and `-shm`.
+  4. Finish, Cancel and Discard cancel the OS rest alarm and the ongoing notification even when the controller is idle. At startup, with no active workout, cancel any leftovers.
+  5. Restore, Clear and Undo stop a running rest.
+- **Files:**
+  - `lib/services/db_snapshots.dart`
+  - `lib/services/database_helper.dart`
+  - `lib/screens/safe_mode_screen.dart`
+  - `lib/providers/rest_timer_controller.dart`
+  - `lib/main.dart`
+  - `lib/screens/settings/restore_flow.dart`
+  - `lib/screens/backups_screen.dart`
+  - `lib/screens/settings/data_section.dart`
+- **Depends:** P1-M2.
+- **Risks:**
+  - The open path can brick startup. Keep safe mode and `upgradeFaultForTesting`, and never edit a migration.
+  - Patch exact lines only: some of these files aren't formatted.
+- **Tests:** the pattern of `test/services/audit_storage_test.dart`:
+  - WAL on, autocheckpoint 0, a "crashed" copy of the db and its `-wal`: the snapshot holds every commit;
+  - a test-only v99 that fails after uncheckpointed commits keeps them;
+  - a fault between copy and rename leaves the old DB intact;
+  - an idle controller's Finish cancels alarm 1001 (fake sink);
+  - startup cleanup.
+- **Accepted when:**
+  - the new tests fail on `fix/audit` and pass after;
+  - the suite and the guard are green;
+  - device: start a rest → force-stop → relaunch → Finish → no "Rest done".
+
+#### P1-M5 · Audit carry-overs I1, I4, I5
+Should · S–M, medium.
+- **Objective:** fix what the audit suggested and a lifter would notice. I2 moves to P3-M4 (it changes coach output). I3 moves to P2-M3 (CSV).
+- **Work:**
+  - **I1:** a repeat keeps the superset groups and the `templateId`, for non-archived members only. A group left with one member dissolves.
+  - **I4:** the merge confirmation warns when the load types differ.
+  - **I5:** the duplicate-name message names the archived exercise and offers Unarchive.
+  - EN and IT strings.
+- **Files:**
+  - `lib/providers/workout_provider.dart` (`duplicateWorkout`)
+  - the merge dialog in `lib/screens/exercises_screen.dart`
+  - `lib/dialogs/exercise_form_dialog.dart`
+  - `lib/providers/exercise_provider.dart`
+  - the ARBs
+- **Depends:** P1-M2.
+- **Risks:** with I1, rotation now follows a repeated template workout. That is intended. Check that `TodayPlanner` matching doesn't count it twice.
+- **Tests:**
+  - repeating a superset workout keeps its groups;
+  - an archived member is skipped;
+  - rotation advances;
+  - the merge text for each load type;
+  - Unarchive from the duplicate message.
+- **Accepted when:** the tests pass, the guard is identical, and the device items are added to `device-checks.md`.
+
+#### P1-M6 · Build provenance and automated release checks
+Must · S, medium.
+- **Objective:** trace any build to one commit, and have a machine check the offline promise.
+- **Work:**
+  1. `tool/build_release.sh`:
+     - refuses a dirty tree;
+     - passes `--dart-define=GIT_SHA` and `GIT_DIRTY`;
+     - Settings → About shows "1.11.0+40 · <sha>" ("dev" when unset);
+     - writes the SHA-256 of the AAB and the mapping into `RELEASES.md`;
+     - tags `v<ver>+<code>`;
+     - copies the AAB, the mapping and the symbols to `~/platelog-release/<ver>/`.
+     - It runs only when the owner asks for a release build.
+  2. `tool/release_check.sh`:
+     - analyze, test, the synthetic guard;
+     - the real-data guard, if the backups are present;
+     - `./gradlew :app:processReleaseManifest`;
+     - fails on INTERNET or on any permission outside an allowlist.
+  3. CI: the same merged-release-manifest check in the `android-build` job (no signing needed).
+- **Files:**
+  - `tool/build_release.sh` and `tool/release_check.sh` (new)
+  - `.github/workflows/ci.yml`
+  - the About section under `lib/screens/settings/`
+  - `docs/RELEASES.md`
+- **Depends:** P1-M1, P1-M2.
+- **Risks:** a manual build without the define shows "dev"; it never crashes.
+- **Tests:**
+  - a widget test that About shows the define;
+  - a one-off CI run on a scratch branch with INTERNET added fails (not merged).
+- **Accepted when:** CI blocks INTERNET in the release manifest, and About shows the SHA on the phone.
+
+#### P1-M7 · Device verification of the integrated build
+Must · L, medium: needs the phone paired.
+- **Objective:** prove plans 1–3, 5 and 8 and P1-M4/M5 on Android.
+- **Exists:**
+  - `device-checks.md`;
+  - the `ui.py` and `shot.sh` helpers in `~/scratch/coach-v2/n9/`;
+  - the test phone (LineageOS, Android 16);
+  - the a16 AVD.
+- **Work:** one debug build of `main`, with evidence in `~/scratch/p1-m7/`.
+  - **a. Upgrade with real data.**
+    1. Build a debug APK of the 1.2.1+18 commit and install it.
+    2. Restore the owner's newest v10 backup, then log a workout, a rating and a rest.
+    3. Install the `main` debug build over it (v10 → v17 in place). Both builds are debug-signed with the same key.
+    4. Compare the counts.
+    5. Then run the dated backups, Restore + Undo, Clear + Undo, archive and unarchive, and merge.
+  - **b. Lifecycle:**
+    - start, finish, cancel, discard, and a rest running at Finish;
+    - background and foreground;
+    - force-stop and `am kill` mid-rest and mid-workout;
+    - a restart restores the template members and the supersets;
+    - notification permission denied, then granted;
+    - exact alarms denied, so the inexact path runs;
+    - a reminder fires on a locked phone;
+    - backfill mode.
+  - **c. Calculations and screens:**
+    - bodyweight, assisted and both-sides lifts: form, labels, records, Progress, History, Details, PDF and CSV volumes;
+    - kg and lb;
+    - EN and IT at 360 dp;
+    - the Coach tab in dark and light.
+  - **d. Emulator, only for API levels the phone can't cover:**
+    - API 28/29: the file-copy snapshot path and the exports via `WRITE_EXTERNAL_STORAGE`;
+    - API 24: a smoke test;
+    - API 31–33: the exact-alarm request flow.
+- **Depends:** P1-M3 to M6, and the owner's pairing code.
+- **Risks:** the phone is unreachable. Wait and ask; never fall back to the emulator for (a) to (c).
+- **Tests:** every bug found gets a failing automated test first, where one can be written.
+- **Accepted when:** every item for this release is ticked with a screenshot or a note, and every bug is either fixed or listed as a known issue with its severity.
+
+#### P1-M8 · Privacy policy, listing and docs match the app (N11)
+Must · S, low. The owner publishes the Console changes.
+- **Work:**
+  - Remove the billing and Pro text from the policy (`gh-pages:privacy.html`; touch only PlateLog's file there).
+  - List the real permissions and what each is for.
+  - Mention the dated backups in `Download/PlateLog/auto` and the private snapshots.
+  - An Italian page is optional.
+  - Re-check the Data safety form (nothing collected or shared), the ads declaration (none) and the content rating.
+  - Mark `COACH.md` "Free vs Pro" and plan 6 as superseded.
+  - Refreshing the listing screenshots is optional and the owner's call.
+- **Depends:** none. It can run at any time in P1.
+- **Accepted when:** the live policy matches the release candidate's merged manifest.
+
+#### P1-M9 · Verified release through Play
+Must · M, low/medium: owner-driven.
+- **Work:**
+  1. Bump to 1.11.0+40 and write release notes in EN and IT.
+  2. Run `release_check.sh`, then build the AAB (only when the owner asks).
+  3. Run an x86_64 release smoke test on the emulator first, as an R8 check.
+  4. Upload to internal testing.
+  5. On the test phone, install the currently released build **from Play**, restore a backup, then update **from Play** to the candidate.
+     - Play App Signing means a locally signed APK can't upgrade a Play install. This is the only true test of the owner's own update path.
+  6. Run the smoke set.
+  7. The owner exports a backup, then updates their own phone.
+  8. Promote according to owner decision 1.
+  9. Fill in `RELEASES.md` and tag the commit.
+- **Depends:** P1-M1 to M8.
+- **Risks:** missing R8 keep rules; a versionCode that is not above every uploaded one.
+- **Accepted when:** the owner's phone runs the tagged build with counts equal to their pre-update backup, and the `RELEASES.md` row is complete.
+
+### Phase 2: data integrity and technical foundations
+
+#### P2-M1 · Write down every training calculation
+Must · S, medium.
+- **Objective:** one definition per number, written before any code moves.
+- **Exists:**
+  - volume: `ExerciseSet.volumeFor` and the SQL `AnalyticsService._volumeWeight`;
+  - e1RM: `estimateOneRepMax` (Epley, null above 12 reps);
+  - the coach's own Epley copies (N7);
+  - records: `utils/personal_records.dart`, plus negated weight for assisted lifts;
+  - effective load and the body-weight lookup fallback: `coach/body_load.dart:58–80`;
+  - `formatLoad`; kg storage and display conversion (`utils/weight_format.dart`).
+- **Work:** `docs/CALCULATIONS.md`. For each metric:
+  - definition and inputs;
+  - the warm-up and partial-rep rule;
+  - per load type, and the both-sides rule;
+  - body-weight lookup and fallback;
+  - units and rounding;
+  - where it is computed (`file:function`);
+  - deliberate differences, such as the coach using one body weight per plan where Progress uses one per date.
+
+  Number every divergence; they feed P2-M3.
+- **Accepted when:** every figure on Home, History, Details, Progress, Analytics, the PDF, the CSV and the coach maps to a section.
+
+#### P2-M2 · One calculation module, no behaviour change
+Must · M, medium.
+- **Objective:** screens and exports can't drift apart again (that is how A3 happened).
+- **Work:**
+  - New `lib/metrics/`: pure Dart, no Flutter, with a test that checks its imports, like `lib/coach/`. It holds:
+    - the working-set filter and external volume;
+    - e1RM and reps per side;
+    - the record key by load type;
+    - effective load, delegated to `BodyLoad`, which stays where it is.
+  - Point these at it: `ExerciseSet.volumeFor`, `ProgressProvider`, the Dart side of `AnalyticsService`, `PdfReportService`, the CSV export and the records code.
+  - Keep the SQL expression, and add a seeded parity test: the SQL sum equals the Dart sum.
+  - The coach keeps its own formulas, so the guard can't move.
+- **Files:**
+  - `lib/metrics/` (new)
+  - `lib/models/exercise_set.dart`
+  - `lib/models/analytics.dart`
+  - `lib/providers/progress_provider.dart`
+  - `lib/services/analytics_service.dart`
+  - `lib/services/pdf_report_service.dart`
+  - `lib/services/database_helper.dart` (CSV)
+  - `lib/utils/personal_records.dart`
+- **Risks:** small changes in output.
+- **Tests:**
+  - goldens on the synthetic history, taken before the refactor: Progress data, Analytics summaries, CSV and PDF totals;
+  - seeded property tests in the style of `next_set_test`, with no new dependency:
+    - volume ≥ 0;
+    - external volume doesn't depend on body weight;
+    - assisted records are monotone in assistance;
+    - kg → lb → kg display stays stable.
+- **Accepted when:** the goldens and the guard are identical, and only call sites moved.
+
+#### P2-M3 · Calculation corrections (N5, N6, I3)
+Must · S–M, medium: the numbers change on purpose.
+- **Work:** one commit each, with the before and after.
+  1. Both-sides lifts: e1RM and the rep bands use reps per side (odd totals floor).
+  2. Progress set counts leave out warm-ups.
+  3. The workouts CSV gets columns for external volume and for the bodyweight/assisted set count.
+  4. Anything else P2-M1 lists.
+- **Tests:** a test per fix; regenerated goldens, with the reason in the commit message.
+- **Accepted when:** `CALCULATIONS.md` has no open divergence, or each one left is marked deliberate.
+
+#### P2-M4 · Database consistency check
+Must · M, high.
+- **Objective:** foreign keys are off on purpose. This check replaces the guarantees they would give. It is reused by P2-M5/M7/M9.
+- **Work:** `DatabaseConsistency.check(db)`, read-only, returning a report. It covers:
+  - `quick_check` (`integrity_check` on demand);
+  - sets whose workout or exercise is missing;
+  - groups, ratings and check-ins that point at a missing row;
+  - templates that name a missing exercise;
+  - more than one active workout;
+  - sets dated in the future;
+  - a duplicate (workout, exercise, setNumber);
+  - completed workouts with no sets (counted only).
+
+  Repairs stay where they are (`repairOrphanedSets`).
+- **Files:** `lib/services/database_consistency.dart` (new).
+- **Tests:**
+  - one seeded broken row per check;
+  - a clean synthetic history reports nothing;
+  - 5 years of data checks in under 1 s on ffi.
+- **Accepted when:** the owner's latest backup (outside the repo) is either clean or its findings are explained.
+
+#### P2-M5 · Backup inspector and counts in every export (N8)
+Must · M, high.
+- **Work:**
+  1. Exports gain `"integrity"`: row counts per table, plus the app version and SHA. The `format` id stays the same, so older apps ignore it.
+  2. `BackupInspector` (pure Dart) checks:
+     - the tables required at that `schemaVersion`;
+     - the required columns and their types;
+     - duplicate ids;
+     - references;
+     - the counts against `"integrity"`.
+
+     Errors block a restore; warnings show in the dialog.
+  3. (Should) SHA-256 over the canonical `tables`, using `package:crypto` (already a transitive dependency; promote it to direct).
+- **Files:**
+  - `lib/services/backup_inspector.dart` (new)
+  - `lib/services/database_helper.dart`
+  - `lib/services/backup_service.dart`
+  - `lib/l10n/backup_errors.dart`
+  - the ARBs
+- **Risks:** rejecting a valid old backup. Every old-schema fixture must still pass; add any that are missing.
+- **Tests:** truncated JSON, a missing table, a count mismatch, a dangling set, and all old-schema fixtures accepted.
+- **Accepted when:** a crafted incomplete file is refused with a clear message in EN and IT.
+
+#### P2-M6 · Verify every backup after writing it
+Must · M, medium.
+- **Work:**
+  - After every write (automatic and manual), read the file back through MediaStore (`ExportService.readFromDownloads`).
+  - Inspect it, and compare the counts with the database at export time.
+  - Store `backup_last_verified` (when, file, counts, ok, error).
+  - Settings → Backups shows "Last verified backup …".
+  - A failure is always visible (on the screen plus one SnackBar), never silent.
+- **Risks:** an extra ~1 MB read after each workout; MediaStore latency on old Android.
+- **Tests:** a `BackupFileStore` that truncates or drops the write makes the verification fail; the good path passes.
+- **Accepted when:** on the phone, a backup shows as verified with its counts.
+
+#### P2-M7 · Trial restore into a temporary database
+Must · M, high.
+- **Work:**
+  - `importAllTables` takes a target `Database`.
+  - `BackupService.trialRestore`:
+    1. opens a temp file at the current schema (`openDatabaseAt`);
+    2. imports, repairs, recomputes the records and runs P2-M4;
+    3. compares the counts;
+    4. deletes the temp file.
+  - It runs before every real restore (any error refuses the restore), and from Settings → Backups → "Test restore", which records the last successful test.
+- **Risks:** repositories use the singleton database. Pass the database explicitly, so the trial never touches the live one.
+- **Tests:**
+  - after a trial, the live DB is byte-identical;
+  - a bad backup fails the trial, and the real restore never starts.
+- **Accepted when:** the restore flow runs the trial first.
+
+#### P2-M8 · Restore, Undo and merge that survive interruption (N9, N10)
+Must · M–L, high.
+- **Decision:** keep the in-place transactional import rather than building the database aside and swapping files. With P1-M4's atomic put-back and P2-M7's trial, the guarantee is the same with less change. Revisit only if a device test disagrees.
+- **Work:**
+  - A journal in prefs (op, snapshot, stage), written before the import.
+  - The Undo record is written before the import.
+  - The post-import steps are made idempotent, and re-run at startup while the journal is open.
+  - The journal is cleared last.
+  - Clear and Undo follow the same pattern.
+  - Merge and the coach reset take a snapshot and offer Undo.
+  - Free space must be at least 2 × the database plus the backup before a snapshot or a restore. It is read through a small StatFs method channel (no new package).
+- **Files:**
+  - `lib/services/backup_service.dart`
+  - `lib/services/db_snapshots.dart`
+  - `lib/services/exercise_repository.dart`
+  - `lib/main.dart` (startup)
+  - `MainActivity.kt`
+- **Tests:**
+  - fault hooks after each stage, then a simulated relaunch: the end state equals a completed restore;
+  - a store that throws "storage full";
+  - Undo after a merge.
+- **Accepted when:** every stage boundary has a test, and on the device, `am kill` during a large restore is finished by the relaunch.
+
+#### P2-M9 · System Health screen
+Should (its core is Must) · M, medium.
+- **Work:** Settings → System health shows:
+  - the version and SHA, the schema version, the database size;
+  - the consistency check (runs on tap);
+  - the last backup written and verified, and the dated copies on record against those still present;
+  - the last restore test;
+  - snapshots and any pending Undo;
+  - free storage;
+  - the notification permission and exact-alarm capability (`refreshExactAlarmCapability`);
+  - language, units, coach and goal.
+
+  "Copy diagnostics" holds these values only, with no exercise names, workouts or notes. Training data is added only through an opt-in "counts" box. The screen says exactly what the export contains.
+- **Files:** `lib/screens/settings/system_health_screen.dart` (new), `NotificationService`, the ARBs.
+- **Tests:**
+  - widget tests in EN and IT, plus the Italian smoke walk;
+  - the diagnostics contain no exercise name from the fixture.
+- **Accepted when:** the screen is right on the phone.
+
+#### P2-M10 · Long-history and upgrade-chain tests
+Should · M, medium.
+- **Exists:** frozen per-version migration tests; `integration_test/perf_test.dart` (600 workouts); `tool/synthetic_history.dart`.
+- **Work:**
+  1. Full-chain tests: populated v8 and v10 databases (the shipped schemas), built from frozen SQL plus synthetic rows, upgraded to the current schema; compare the exported rows.
+  2. A 5-year synthetic history (about 1,300 workouts and 30,000 sets) with ffi timing budgets for:
+     - History search and paging;
+     - Analytics;
+     - export, inspect and trial restore;
+     - the consistency check.
+
+     Keep the margins generous, to avoid flaky tests.
+  3. Run `perf_test` on the phone once per phase.
+- **Accepted when:** the budgets are written in `quality-bar.md` and met.
+
+### Phase 3: make the coach demonstrably useful
+
+#### P3-M1 · Widen the coach guard first
+Must · M, medium.
+- **Objective:** protect the parts that P3 changes before changing them.
+- **Work:**
+  - New backtester modes:
+    - `--review`: replays every day (nudges, the usual, the gaps);
+    - `--deload`: the detected weeks.
+  - Add the existing `--bodyweight` report to CI.
+  - Add a **second** synthetic fixture with bodyweight, assisted and both-sides lifts, check-ins and a planned deload week. It is a new file, so today's two reports stay byte-identical.
+  - Extend `guard.sh` (outside the repo) the same way.
+- **Files:**
+  - `tool/coach_backtest*.dart`
+  - `tool/synthetic_history.dart`
+  - `test/fixtures/`
+  - `.github/workflows/ci.yml`
+- **Accepted when:** CI fails if any of these reports changes.
+
+#### P3-M2 · Measure outcomes from the history (no schema)
+Must · M, high.
+- **Exists:** everything a replay needs is stored:
+  - sets (weight, reps, RPE, warm-up, time), ratings and check-ins;
+  - body weights by date;
+  - deload weeks (in backups since 1.8.0);
+  - the engine is deterministic and takes `asOf`;
+  - the backtester already scores agreement, exact weight, reps in target and next-set decisions.
+- **Not stored:**
+  - the goal in force at the time (`coachGoal` holds the current one only);
+  - whether "Use" was tapped;
+  - the engine version that showed the advice.
+
+  A replay therefore scores today's engine, not what the owner saw. That is enough to evaluate the engine.
+- **Work:**
+  - An `engineVersion` constant in `lib/coach`, bumped with any intentional change and printed in every report.
+  - New report sections:
+    - by confidence level (after P3-M3);
+    - after breaks of 14+ and 28+ days;
+    - a "too hard" proxy: missed by 2+ reps, or rated too hard;
+    - a "too easy" proxy: hit at RPE ≤ 7, or rated too easy;
+    - stability: up, down, up within 3 sessions;
+    - by month.
+  - Each section states that agreement isn't the same as optimal.
+- **Accepted when:** the reports run on both fixtures and on the owner's data, with a short written reading of the real report kept in `~/scratch`.
+
+#### P3-M3 · Confidence that means something
+Should · M, high.
+- **Work:** `lib/coach/confidence.dart` returns High, Moderate or Low, plus the reason codes that set it, from:
+  - qualifying sessions in the window;
+  - days since the last one;
+  - a baseline, `welcomeBack` or unsupported status (any of these means Low);
+  - the age of the body weight, for bodyweight lifts;
+  - a recent rating that contradicts the rule;
+  - a load-type or both-sides change inside the window.
+
+  It shows no percentages. It is output-only: `analyze` and `nextSet` never read it, so the guard stays identical. The UI shows one line in the Why sheet and a marker on the lift board, in EN and IT.
+- **Testable definition:** in P3-M2's report, the exact-weight and reps-in-target rates must order High > Moderate > Low on both fixtures and on the real data. If they don't, change the thresholds, not the wording.
+- **Accepted when:** the ordering holds, there are unit tests per rule, and the guard is identical.
+
+#### P3-M4 · Deload weeks out of the review's usual (I2)
+Should · S, medium: an intended change in coach output.
+- **Work:** exclude planned and detected deload weeks from the `usual` (`weekly_review.dart:252–259`). Look further back, up to 8 weeks, to keep 4 trained weeks. The review says the deload weeks were left out.
+- **Tests:**
+  - unit tests;
+  - the P3-M1 review report changes, with the diff explained and the baselines regenerated in the same commit.
+
+#### P3-M5 · Deload-aware analytics
+Should · M, medium.
+- **Work:**
+  - Give Progress and Analytics the same deload-week set the coach uses (planned weeks from `CoachReviewStore` plus detected ones).
+  - Mark those weeks on the trend chart and the heatmap.
+  - Week-over-week against a deload week says so, instead of showing "−40%".
+  - Muscle-balance and rep-range baselines leave deload weeks out.
+  - Consistency still counts them as trained weeks.
+  - Strength trends keep the points, but no "drop" is drawn across them.
+- **Files:**
+  - `lib/services/analytics_service.dart`
+  - `lib/screens/analytics/*`
+  - `lib/providers/progress_provider.dart`
+  - `lib/coach/deload_week.dart` (read-only)
+- **Tests:** a synthetic history with a deload week; widget tests in EN and IT.
+
+#### P3-M6 · Rule changes only on evidence
+Nice-to-have, conditional · per change.
+- **Candidates:** only those that come out of the P3-M2/M3 reports, such as the behaviour after a break or COACH_V2 open question 15.
+- **What each change needs:**
+  - its own branch;
+  - the reasoning in `COACH.md`;
+  - an `engineVersion` bump;
+  - before and after on both fixtures and on the real data;
+  - baselines regenerated in the same commit;
+  - unit and synthetic-history tests;
+  - updated reason codes and EN/IT text.
+
+#### P3-M7 · In-app recommendation log (schema v18)
+Nice-to-have · M. Owner decision 5; the default is not to do it.
+- **When it is worth doing:** only for in-app "followed the coach N%" statistics, or if replays drift too far from what was shown.
+- **What it would take:**
+  - a `coach_shown` table (workout, exercise, set, target, action, reason, `engineVersion`, used);
+  - `_upgradeToV18` with a frozen test;
+  - export and import;
+  - inspector rules.
+- Everything else in P3 works without it.
+
+### Phase 4: make daily tracking exceptional
+
+#### P4-M1 · Measure a real session first
+Must · S, low: needs the phone.
+- **Work:** record one real workout and note:
+  - taps and seconds per logged set;
+  - keyboard opens;
+  - scrolls;
+  - mis-taps;
+  - how often the lifter looks for last session's numbers.
+
+  Rank the top three frictions. Each later P4 milestone names the friction it removes. One that removes none is dropped.
+
+#### P4-M2 · Last session in the exercise card
+Must · M, medium.
+- **Exists:**
+  - the coach card shows "Last top set" (coach on only);
+  - `set_input_form.dart:76–83` deliberately doesn't prefill.
+- **Work:**
+  - One line under the exercise header: "Last: 60 × 8, 57.5 × 7 @ 9.5 · 3 days ago". It shows working sets, uses `formatLoad`, and notes "per side" for both-sides lifts.
+  - Tapping it shows the last 3 sessions.
+  - One indexed query (`idx_exercise_sets_exercise`), cached per workout.
+  - With the coach on, don't repeat its line.
+- **Tests:**
+  - widgets: bodyweight, assisted, lb, IT, no history;
+  - performance on the 5-year history.
+
+#### P4-M3 · Faster, safer set entry
+Should · M, medium.
+- **Work:** only what P4-M1 justifies:
+  - ± step buttons (the plate step from the equipment, and 1 rep);
+  - an explicit "Same as last set" chip, so the no-prefill rule holds;
+  - keyboard Next → reps → Log;
+  - the Log button within thumb reach;
+  - 48 dp targets and semantics labels;
+  - one TalkBack check.
+- **Tests:** the input flow, and the layout at 360 × 640 in EN and IT (the pattern of `workout_layout_test`).
+
+#### P4-M4 · Undo last set
+Should · S–M, high: state spans the timer and the coach.
+- **Exists:**
+  - `deleteSet` recomputes records;
+  - the set-added SnackBar (`workout_screen.dart:655`);
+  - `nextSet` re-plans from today's sets.
+- **Rules:**
+  - It applies only to the active workout's most recent set, from the SnackBar or the set's own row.
+  - It deletes the set and recomputes the records.
+  - A rest started by that set stops, with its OS alarm. A rest started some other way is left alone.
+  - It clears `CoachProvider`'s per-workout cache, so the coach row re-plans.
+  - The superset pointer steps back one.
+  - After a restart there is no Undo, only the normal delete.
+  - Backfill follows the same rules, without the timer.
+- **Tests:**
+  - undo with a rest running, inside a superset, and on a record set;
+  - the coach row after the undo equals the row before that set.
+
+#### P4-M5 · The rest timer survives the process
+Should · M, high: native.
+- **Work:**
+  - Persist the end time (or the paused remainder) together with the active workout id.
+  - On launch, restore it, or show "Rest done" if the time has passed.
+  - Clear it on finish, cancel, restore and clear.
+  - Builds on P1-M4 item 4.
+- **Tests:**
+  - controller tests with a fake clock and store;
+  - device: kill the app mid-rest, relaunch, and the same countdown is still running.
+
+#### P4-M6 · Key lifts over 3, 6 and 12 months
+Should · M, medium.
+- **Work:** Progress → Key lifts.
+  - Up to 6 lifts. The default is the coach's main lifts (most trained in 56 days); they can be pinned.
+  - Each lift is shown in its own terms:
+    - external: e1RM and best weight;
+    - bodyweight: best reps and best added load;
+    - assisted: least assistance;
+    - both-sides lifts: per side.
+  - A 3-, 6- or 12-month change is shown only when there is data at both ends.
+  - It never compares or ranks lifts across load types.
+- **Depends:** P2-M2/M3, and P3-M5 for the deload marks.
+
+#### P4-M7 · Swap an exercise in today's workout
+Nice-to-have · S, medium.
+- **Work:** "Swap for…" opens the picker, sorted by shared muscle groups, and swaps the exercise in this workout only:
+  - the template is untouched;
+  - history is logged under the exercise actually done;
+  - the coach plans the substitute from its own history.
+
+  No schema change.
+- **Not recommended:** stored alternatives per exercise. They need a table, links between exercises and rules for the coach, all for one lifter whose gym rarely changes.
+
+#### P4-M8 · Training calendar
+Not recommended now.
+- **Why:** no planned dates exist in the data. Templates have an order and a rotation, but no dates. A planner would need a new scheduling model and a schema change.
+- **Already covered:** the heatmap shows consistency, and the Coach tab's strip shows the deload week.
+- **The cheap useful part** (deload shading, tapping a day) is in P3-M5.
+
+## D. Order and dependencies
+- **P1:** M1 → M2 → M3 → (M4 ∥ M5 ∥ M6) → M7 → M9. M8 can happen at any point before M9.
+  - The owner's input is needed in M1, M2, M7 and M9.
+- **P2** has two tracks:
+  - calculations: M1 → M2 → M3;
+  - data: M4 → M5 → M6 → M7 → M8 → M9.
+
+  M10 can run at any time after M4. P2-M1 is docs only and can be done while P1 waits for the phone.
+- **P3:** M1 first, then M2 → M3, and M4 and M5 after M1. M6 only after M2 and M3. M7 is optional.
+- **P4:** M1 first. Then:
+  - M2 → M3;
+  - M4 and M5 after P1-M4;
+  - M6 after P2-M2/M3 and P3-M5;
+  - M7 at any time.
+- **Schema:** no milestone needs one except P3-M7 (v18). P2-M5 adds a top-level JSON key, which older builds ignore.
+- **Device testing is essential for:** P1-M4 (alarms, WAL), P1-M7, P1-M9, P2-M6 (MediaStore read-back), P2-M8 (kill mid-restore), P2-M9, and P4-M1 to M5.
+- **The guard must grow before:** P2-M2 (app-side goldens) and P3 (P3-M1).
+
+## E. Definition of done
+- **Every milestone:**
+  - `flutter analyze --fatal-infos` clean, and the full suite green;
+  - the coach guard (CI synthetic and real data) identical, unless the milestone changes it on purpose;
+  - ARB parity;
+  - for changed screens, a debug APK on the real phone, in EN and IT, with screenshots outside the repo;
+  - a version bump, docs and the roadmap status updated;
+  - commit and push;
+  - a "Not verified" list for anything skipped.
+- **P1 exit:**
+  - one branch;
+  - the owner's phone and the chosen Play track run a tagged build from a clean commit, with `release_check.sh` green;
+  - a full `device-checks.md` run is recorded;
+  - no open High or Medium finding, and the known Lows are listed in `RELEASES.md`;
+  - the privacy policy matches the merged manifest;
+  - CI blocks INTERNET.
+- **P2 exit:**
+  - every backup is verified after it is written;
+  - a restore runs a trial first, and an interrupted restore recovers;
+  - merge has Undo;
+  - System Health works on the phone;
+  - `CALCULATIONS.md` has no open divergence;
+  - the goldens and property tests are in place;
+  - the 5-year budgets are met;
+  - device passes are done for M6 to M9;
+  - all of it ships in a release.
+- **P3 exit:**
+  - the wider guard is in CI;
+  - the outcome report on the real data has been read and summarised (outside the repo);
+  - the confidence ordering holds;
+  - the deload-aware review and analytics work on the phone;
+  - every intentional coach change is documented, with `engineVersion` bumped;
+  - all of it ships in a release.
+- **P4 exit:**
+  - repeating P4-M1's measurement shows fewer taps and seconds per set;
+  - the lifecycle device group is clean;
+  - all of it ships in a release.
+
+## F. Regression prevention (never break these)
+| Area | Invariant | Protected by |
+|---|---|---|
+| Lifecycle | One active workout; Finish, Cancel and Discard stop the timer and the OS alarms; a restart restores template members and groups; a backfill never stamps a future set | workout_finish/provider tests, device lifecycle group |
+| Migrations | `_upgradeToVN` blocks are append-only; frozen per-version tests; old backups restore | `database_migration_test`, old-schema restore tests, P2-M10 |
+| Backups | Snapshot before every destructive change; 7-day Undo; shrink guard; prefs whitelist; Clear clears the coach prefs | backup, snapshot and prefs tests, P2-M6/M7 |
+| Archive | Archived exercises never come back on their own; history keeps their names | A2 tests |
+| Calculations | Volume excludes bodyweight and assisted loads; records follow the load type; e1RM cap; body-weight lookup rules; stored in kg | P2-M2 goldens and properties, `CALCULATIONS.md` |
+| Coach | Deterministic; reason codes, never text; Balanced = the default config; no ratings = stateless rules; never reads UI or entitlement state | CI synthetic guard, `guard.sh`, P3-M1 |
+| L10n | EN/IT parity; no literals; stored names never translated in storage | `arb_parity_test`, `italian_smoke_test` |
+| Privacy | No INTERNET in release; no fonts fetched at runtime; no analytics SDK; diagnostics hold no training data; personal data never in git | the P1-M6 CI check, review, `.gitignore` |
+| Performance | Budgets on 5 years of history | `perf_test`, P2-M10 |
+
+Never do these:
+- edit a shipped migration;
+- turn on SQLite foreign-key enforcement casually (it changes delete semantics app-wide);
+- add an analytics or crash SDK;
+- put coach maths in widgets;
+- commit backups, backtest reports, `key.properties` or the keystore.
+
+## G. Git workflow
+- `main` is authoritative and always CI-green.
+- One branch per milestone, named `p<phase>/m<n>-<slug>` (for example `p1/m4-upgrade-safety-net`), branched from `main` and fast-forward merged. Rebase on `main` if it has moved. No merge commits, matching the history.
+- Stack at most two branches. A milestone waiting for the phone can still merge once it is CI-green; its device items are tracked in `device-checks.md`, and only a release needs them done.
+- Small commits, one concern each. An intentional coach change goes in its own commit, with its baselines regenerated in that same commit.
+- Tags `v<ver>+<code>` only for builds uploaded to Play, made by `build_release.sh`.
+- Version per phase release:
+  - 1.11 for P1, 1.12 for P2, 1.13 for P3;
+  - 1.14 for P4, or 2.0 if the owner wants.
+  - Patch releases for fixes.
+- Never force-push `main`, rewrite pushed history, or delete an unmerged branch without asking.
+- Update `HANDOFF.md` at the end of each session, and the status column in H after each milestone.
+
+## H. Priorities and status
+| ID | Title | Priority | Size | Status |
+|---|---|---|---|---|
+| P1-M1 | Record what is released | Must | S | todo |
+| P1-M2 | One authoritative branch | Must | S | todo |
+| P1-M3 | Quality bar + device checklist | Must | S | todo |
+| P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | todo |
+| P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | todo |
+| P1-M6 | Build provenance + release checks | Must | S | todo |
+| P1-M7 | Device verification | Must | L | todo |
+| P1-M8 | Policy/listing consistency | Must | S | todo |
+| P1-M9 | Verified release through Play | Must | M | todo |
+| P2-M1 | Calculation spec | Must | S | todo |
+| P2-M2 | One calculation module | Must | M | todo |
+| P2-M3 | Calculation corrections | Must | S–M | todo |
+| P2-M4 | Consistency check | Must | M | todo |
+| P2-M5 | Backup inspector + counts | Must | M | todo |
+| P2-M6 | Verify after write | Must | M | todo |
+| P2-M7 | Trial restore | Must | M | todo |
+| P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | todo |
+| P2-M9 | System Health | Should | M | todo |
+| P2-M10 | Long-history + chain tests | Should | M | todo |
+| P3-M1 | Widen the coach guard | Must | M | todo |
+| P3-M2 | Outcome evaluation | Must | M | todo |
+| P3-M3 | Confidence | Should | M | todo |
+| P3-M4 | Review usual without deloads | Should | S | todo |
+| P3-M5 | Deload-aware analytics | Should | M | todo |
+| P3-M6 | Evidence-driven rule changes | Nice | per change | conditional |
+| P3-M7 | Recommendation log (v18) | Nice | M | owner decision |
+| P4-M1 | Measure a real session | Must | S | todo |
+| P4-M2 | Last session in the card | Must | M | todo |
+| P4-M3 | Faster set entry | Should | M | todo |
+| P4-M4 | Undo last set | Should | S–M | todo |
+| P4-M5 | Timer survives the process | Should | M | todo |
+| P4-M6 | Key lifts 3/6/12 months | Should | M | todo |
+| P4-M7 | Swap an exercise today | Nice | S | todo |
+| P4-M8 | Training calendar | Not now | n/a | not recommended |
+
+**Not worth doing, and why:**
+- Rebuilding restore as build-aside-and-swap: after P1-M4, P2-M7 and P2-M8 it gives the same guarantee.
+- Turning on FK enforcement: P2-M4 gives the visibility without changing delete semantics.
+- Stored exercise alternatives, and a calendar of planned sessions: see P4-M7 and P4-M8.
+- Confidence as a percentage.
+- Cloud sync, accounts, or an LLM coach: they break the product principles.
+- Vendoring `media_store_plus` or migrating to built-in Kotlin now: watch only (`FLUTTER_UPGRADE.md`), unless an upgrade forces it.
+- Reviving `feature/pro-unlock`.
+- Tests that only raise the count.
+
+**Owner decisions:**
+1. What is on Play, track by track, and where the P1 release should go.
+2. Adopt "main = CI-green integration, tags = verified releases" and fast-forward `main` now. Recommended: yes.
+3. `feature/pro-unlock`: archive it as an off-repo bundle and delete it (recommended), push an archive branch instead, or keep it.
+4. Pair the phone for P1-M7. Use emulators only for API 24, 28/29 and 31–33.
+5. P3-M7's recommendation log. Default: no.
+6. Still open from plan 1: V2.8 (Home ring against the review's usual). Default: leave it as it is.
+7. Optional: refresh the Play listing screenshots (Coach tab, Italian).
+
+**Recommended first task:**
+- First P1-M1 and P1-M2, which take minutes of the owner's input.
+- Then **P1-M4**, the first engineering task. The owner's phone will jump from v10 to v17, through the exact path whose safety net has the WAL gap.
