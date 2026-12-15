@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
+import '../models/workout_exercise_group.dart';
 import '../models/workout_template.dart';
 import '../services/workout_repository.dart';
 import '../services/exercise_repository.dart';
@@ -263,6 +264,11 @@ class WorkoutProvider extends ChangeNotifier {
   /// workout was logged are silently skipped, so the new workout never
   /// contains an exercise id that can't be resolved.
   ///
+  /// Its supersets/circuits come along (a group left with one member goes
+  /// standalone), and so does the template it was started from, if that
+  /// still exists: rotation and planned set counts follow the repeat
+  /// (audit I1).
+  ///
   /// Throws if a workout is already active or [sourceWorkoutSessionId]
   /// can't be found.
   Future<void> duplicateWorkout(int sourceWorkoutSessionId) async {
@@ -288,13 +294,34 @@ class WorkoutProvider extends ChangeNotifier {
         .toSet();
     final validExerciseIds = orderedExerciseIds.where(existingIds.contains).toList();
 
+    final sourceTemplateId = sourceWorkout.templateId;
+    final templateId = sourceTemplateId != null &&
+            await _templateRepository.getTemplateById(sourceTemplateId) != null
+        ? sourceTemplateId
+        : null;
+
     await startWorkout(
       workoutName: sourceWorkout.name,
       categoryId: sourceWorkout.categoryId,
+      templateId: templateId,
     );
 
     for (final exerciseId in validExerciseIds) {
       await addExerciseToWorkout(exerciseId);
+    }
+
+    final members = <int, List<WorkoutExerciseGroup>>{};
+    for (final g in await _repository.getWorkoutExerciseGroups(sourceWorkoutSessionId)) {
+      members.putIfAbsent(g.groupId, () => []).add(g);
+    }
+    for (final group in members.values) {
+      group.sort((a, b) => a.groupOrder.compareTo(b.groupOrder));
+      final valid = [
+        for (final g in group)
+          if (validExerciseIds.contains(g.exerciseId)) g.exerciseId,
+      ];
+      if (valid.length < 2) continue;
+      await groupExercises(valid);
     }
   }
 
