@@ -38,6 +38,9 @@ Each item is tagged with the code area it protects. **IT** = check in Italian to
 - Restore then Undo; Clear all then Undo (the Coach tab loses the block; Undo brings it back and names the workouts it drops). *(backups, snapshots; pending, plan 2, audit)*
 - Archive then unarchive an exercise; a category with an archived exercise; a template with an archived exercise starts without it. *(archive; pending, plan 2, audit A2)*
 - Merge two exercises, on a copy of the owner's data. *(merge; pending, plan 2)*
+- Merge a bodyweight exercise into an external one: the confirmation warns about the load types. **IT** *(merge; pending, P1-M5 I4)*
+- Add an exercise named like an archived one (from Exercises and from a workout's picker): the Unarchive offer brings it back, Cancel leaves the field message. **IT** *(exercise form, picker; pending, P1-M5 I5)*
+- Repeat a workout that had a superset and came from a template: the group and the planned set counts come back; the Coach tab's rotation moves on after it. *(repeat; pending, P1-M5 I1)*
 - Dated backups across two real days in the Files app; the shrink warning. *(backups; pending, plan 2)*
 - Reinstall, then check that the dated-backup index points at the right file. *(MediaStore; pending, audit A7)*
 - Delete + Undo a workout (the N2 leftover test workout on the debug phone); a date change that moves a record; change the date close to now. *(history; pending, plan 3, audit)*

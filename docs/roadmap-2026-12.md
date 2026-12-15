@@ -233,6 +233,11 @@ Should · S–M, medium.
   - the merge text for each load type;
   - Unarchive from the duplicate message.
 - **Accepted when:** the tests pass, the guard is identical, and the device items are added to `device-checks.md`.
+- **Outcome (2026-12-15, branch `fix/audit-carryovers`, 1.10.4+41):**
+  - I1: `duplicateWorkout` regroups the source's supersets (members still in the library; a group under 2 goes standalone) and keeps `templateId` if that template still exists. A restart then also brings back the template's exercises with no set yet (`_restoreTemplateExercises`), as for a template start. `TodayPlanner` counts a session once (its own template first), so nothing is double-counted.
+  - I4: `mergeLoadTypeWarning` (in `exercises_screen.dart`) adds one sentence to the merge confirmation.
+  - I5: `offerUnarchive` (`lib/dialogs/unarchive_offer_dialog.dart`) from the exercise form's Add and from the picker's "Create" (which used to pick the archived exercise itself); editing onto an archived name gets a field message.
+  - 890 tests (8 new), analyze clean, guard 5/5. Device pass skipped by the owner; items in `device-checks.md`. The picker path has no widget test.
 
 #### P1-M6 · Build provenance and automated release checks
 Must · S, medium.
@@ -918,7 +923,7 @@ Never do these:
 | P1-M2 | One authoritative branch | Must | S | done 2026-12-15 |
 | P1-M3 | Quality bar + device checklist | Must | S | done 2026-12-15 |
 | P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
-| P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | todo |
+| P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | code done 2026-12-15 (1.10.4+41); device pass pending |
 | P1-M6 | Build provenance + release checks | Must | S | todo |
 | P1-M7 | Device verification | Must | L | todo |
 | P1-M8 | Policy/listing consistency | Must | S | todo |

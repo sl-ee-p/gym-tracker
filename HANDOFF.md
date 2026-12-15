@@ -1,3 +1,14 @@
+# Handoff: PlateLog, P1-M5 code done (2026-12-15)
+
+## Current state
+- **P1-M5** on `fix/audit-carryovers` (1.10.4+41): I1 repeat keeps supersets + template, I4 merge load-type warning, I5 Unarchive offer for an archived name. Details: roadmap P1-M5 "Outcome".
+- **Checks:** analyze clean, 890/890 tests, coach guard 5/5 identical.
+- **Not verified:** no device pass (owner skipped; phone .4 still "offline" in adb). Items marked *pending, P1-M5* in `docs/device-checks.md`.
+- **Owner items on hold:** publish the local `gh-pages` policy (d12e749), TC1 copy of the pro-unlock bundle, deleting merged branches, P1-M1 Play facts, Console checks.
+- **Next:** P1-M6 (build provenance + release checks), effort **medium**.
+
+---
+
 # Handoff: PlateLog, P1-M4 code done (2026-12-15)
 
 ## Current state
