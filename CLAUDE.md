@@ -82,6 +82,7 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 
 ## Existing documentation
 
+- `docs/roadmap-2026-12.md` is the plan of record (phases P1–P4, status in section H). `docs/quality-bar.md` is the gate for every milestone and release; `docs/device-checks.md` is the one device checklist (smoke set + groups).
 - `docs/plans/` holds the improvement plans written after 1.6.2: `README.md` is the index, the recommended order and the rules every plan follows (schema numbering, the coach guard, where personal data lives). Each plan has its milestones, a progress log and open questions.
 - `docs/COACH.md` is the coach's rules as built; `docs/COACH_V2.md` the finished coach v2 plan (N0–N9).
 - `docs/FLUTTER_UPGRADE.md` covers the 3.50 upgrade and the Kotlin/plugin watch.

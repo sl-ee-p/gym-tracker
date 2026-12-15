@@ -2,7 +2,7 @@
 
 The coach reads an exercise's logged history and does four things. It estimates the 1RM trend and suggests the next session's weight and reps. It also flags stalls and recommends a deload. All of it is pure maths on existing data. The only state is the lifter's optional ratings (§ 8b, schema v10).
 
-Status: built on `feature/coach` (C0–C5) and extended on `feature/coach-feedback` (F1–F5: Settings switch, ratings, explanations; 1.2.0+17), merged into `main` on 2026-11-13 (1.2.1+18). Free for now; see Free vs Pro for the gating follow-up. Coach v2 (`docs/COACH_V2.md`) is in progress on `feature/coach-v2`; its in-workout layer is § 10.
+Status: built on `feature/coach` (C0–C5) and extended on `feature/coach-feedback` (F1–F5: Settings switch, ratings, explanations; 1.2.0+17), merged into `main` on 2026-11-13 (1.2.1+18). Free (see Free vs Pro). Coach v2 (`docs/COACH_V2.md`) is in progress on `feature/coach-v2`; its in-workout layer is § 10.
 
 ## Progression rules (v1, tunable by the backtest)
 All maths works on **completed** workouts only. A **working set** is non-warm-up, weight > 0, reps ≥ 1; partial reps are ignored. Sessions with an exercise = "exposures". Weights are computed in kg and rounded in the **display unit**.
@@ -297,10 +297,7 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
 - **Visuals:** existing tokens only (`AppSpacing`, `AppRadius`, `NumericTextStyles`, colour scheme roles), no new colours. Bottom sheets pad by `MediaQuery.paddingOf(context).bottom`.
 
 ## Free vs Pro
-- Free for now, on `main`, as decided.
-- **Follow-up when Pro merges** (recorded in docs, not built now):
-  - add `ProFeature.coach` and wrap the details card in `ProGate`
-  - free users simply don't see the workout row, which honours MONETIZATION.md's "no paywall on the active workout screen"
+- **Superseded (2026-12-14):** the owner decided nothing goes behind Pro. `feature/pro-unlock` was archived as a bundle outside the repo on 2026-12-15 (roadmap P1-M2) and won't be revived. The coach is free.
 
 ## Architecture and files
 - **`lib/coach/`** (pure Dart, no Flutter imports):

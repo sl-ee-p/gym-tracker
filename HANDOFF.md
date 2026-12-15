@@ -1,3 +1,14 @@
+# Handoff: PlateLog, P1-M2 + P1-M3 done, P1-M8 drafted (2026-12-15)
+
+## Current state
+- **P1-M2 done:** `main` fast-forwarded to the roadmap tip (fe018d3, 1.10.2+39, schema v17) and pushed. `feature/pro-unlock` archived as `~/platelog-release/archive/pro-unlock-2026-10.bundle` (`git bundle verify` ok, SHA-256 d0e32788…), then the local branch deleted. **No off-box copy yet** (TC1 needs the owner's OK). The merged work branches (local and remote) are still there: deleting them needs the owner's OK.
+- **P1-M3 done:** `docs/quality-bar.md` (milestone and release gates) and `docs/device-checks.md` (smoke set + groups; every pending device item from plans 1–8 moved in, marked *pending*). `CLAUDE.md` points at both.
+- **P1-M8 in progress:** `COACH.md` "Free vs Pro", plan 6 and the plans index marked superseded. The privacy policy rewrite (no billing, dated backups, undo copies, storage permission) is committed on the **local** `gh-pages` branch (d12e749), **not pushed**: publishing it is the owner's call, and the roadmap wants it to match the release candidate's merged manifest (checked in P1-M6). The owner still re-checks the Play Console Data safety form, ads and content rating.
+- **P1-M1 waiting on the owner:** Play tracks (versionCode, versionName, rollout, date), the version installed on their phone (Settings → Apps), the target track.
+- **Next:** P1-M4 (upgrade safety net, N1–N4), effort **high**.
+
+---
+
 # Handoff: PlateLog, roadmap written (2026-12-15)
 
 ## Current state

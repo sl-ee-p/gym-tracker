@@ -1,0 +1,36 @@
+# Quality bar
+
+The permanent gate for every milestone and every release. Device checks are listed in [`device-checks.md`](device-checks.md). The invariants that must never break are in the roadmap's section F (`docs/roadmap-2026-12.md`).
+
+Evidence (screenshots, notes, backtest reports, backups) goes in `~/scratch/<release or milestone>/` on the dev box, **never in the repo**.
+
+## Every milestone
+
+| Gate | Who | How | Evidence |
+|---|---|---|---|
+| Static analysis | Claude | `flutter analyze --fatal-infos`: zero issues, infos included | the command's output in the summary |
+| Full test suite | Claude | `flutter test`, the whole suite. Say so if only part of it was re-run | the pass count in the summary |
+| Coach guard | Claude + CI | CI synthetic reports byte-identical; `~/scratch/plan7/guard.sh` on the real data byte-identical. A milestone that moves the coach on purpose regenerates the fixtures in the same commit and bumps `engineVersion` | CI run; guard output |
+| ARB parity | CI | `arb_parity_test`, `italian_smoke_test` | CI run |
+| Device pass | Claude, owner pairs the phone | a fresh debug APK on the real phone, every changed screen in EN and IT; the groups of `device-checks.md` that the diff touches | `~/scratch/<milestone>/` |
+| Version, docs | Claude | `pubspec.yaml` bumped; the roadmap status (section H) and the plan updated | the commit |
+| Commit and push | Claude | after each sub-feature passes; CI green on the pushed commit | CI run |
+| Not verified | Claude | every skipped item above is listed under "Not verified" in the summary and in `HANDOFF.md` | `HANDOFF.md` |
+
+A milestone with UI changes is not done on green unit tests alone.
+
+## Every release (P1 exit and later)
+
+| Gate | Who | Evidence |
+|---|---|---|
+| A tagged build from a clean commit on `main`, CI green | Claude | the tag, `docs/RELEASES.md` |
+| `release_check.sh` green (P1-M6): no INTERNET in the merged release manifest, signing, mapping, version | Claude | its output in `~/scratch/<release>/` |
+| A full `device-checks.md` run, including the upgrade group from the oldest installed schema | Claude + owner | `~/scratch/<release>/NOTES.md` |
+| No open High or Medium finding; the known Lows listed in `RELEASES.md` | Claude | `docs/RELEASES.md` |
+| The privacy policy and the Play listing match the merged manifest and the app | owner publishes | gh-pages commit, Console |
+| The AAB's SHA-256 and commit recorded | Claude | `docs/RELEASES.md` |
+
+## Branches
+
+- `main` is the CI-green integration branch. Work branches start from it and fast-forward back into it.
+- A release tag means "verified": it is set only after the release gates above pass.

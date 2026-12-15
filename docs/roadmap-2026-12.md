@@ -909,8 +909,8 @@ Never do these:
 | ID | Title | Priority | Size | Status |
 |---|---|---|---|---|
 | P1-M1 | Record what is released | Must | S | todo |
-| P1-M2 | One authoritative branch | Must | S | todo |
-| P1-M3 | Quality bar + device checklist | Must | S | todo |
+| P1-M2 | One authoritative branch | Must | S | done 2026-12-15 |
+| P1-M3 | Quality bar + device checklist | Must | S | done 2026-12-15 |
 | P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | todo |
 | P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | todo |
 | P1-M6 | Build provenance + release checks | Must | S | todo |

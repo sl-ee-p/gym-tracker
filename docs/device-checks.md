@@ -1,0 +1,77 @@
+# Device checks
+
+One reusable checklist for the real phone. Run the **smoke set** on every build that goes on the phone. Run only the **groups the diff touches** for a milestone, and **every group** for a release (`quality-bar.md`).
+
+Setup: the owner turns on Developer options → Wireless debugging → Pair device and gives the ip:port and the code (the IP moves; `nmap -p 30000-49999 <ip>` finds the port). Use the owner's newest backup, kept in `~/scratch/`, never in the repo. Helpers (`ui.py`, `shot.sh`, `find.sh`) are in `~/scratch/plan7/dev/`; point them at the phone's port. Emulators only for API levels the phone can't cover (24, 28/29, 31–33).
+
+Each item is tagged with the code area it protects. **IT** = check in Italian too. Items marked *(pending)* have never run on the real phone; they come from plans 1–8 and must run once before the P1 release.
+
+## Smoke set (about 15 minutes)
+
+1. Install over the previous build without force-stopping: data, language and an open workout survive.
+2. Home: ring, heatmap, Customise home order. *(home)*
+3. Start a workout from a template, log 2 sets, let the rest timer finish with the screen locked: one notification, Pause works. *(workout, rest timer)*
+4. Coach tab: next workout, lift board, a row → Exercise details. **IT** *(coach)*
+5. Finish the workout: no "Rest done" afterwards; History shows it with the derived name. *(lifecycle, history)*
+6. Export a backup; the dated copy appears in Files → Download/PlateLog/auto. *(backups)*
+7. Switch the language EN ↔ IT; scroll every tab for overflow. *(l10n)*
+
+## Lifecycle
+
+- Finish with a rest running: no "Rest done" afterwards. *(workout_provider, rest timer; pending, audit A1)*
+- Finish an empty workout: Discard / Keep Workout. *(workout_screen; pending, audit)*
+- Cancel and Discard stop the timer and the OS alarms. *(rest timer)*
+- Kill the process mid-workout, reopen: the workout, its template members and groups come back. *(workout_provider)*
+- Backfill a workout from last week; its coach row; no set stamped in the future. *(backfill; pending, plan 3 H3)*
+- Readiness check-in: switch it on, a bad-sleep day lowers the plan one step, the Why sheet, then cancel. **IT** *(coach/readiness; pending, plan 1 / N6)*
+
+## Timer and notifications
+
+- Rest notification and its buttons. **IT** *(notifications; pending, plan 1)*
+- A weekly reminder set 2 minutes ahead fires with the phone locked. *(reminders; pending, plan 1)*
+- Notification sound switch: silent channels stay silent. *(notifications)*
+
+## Data actions
+
+- Restore then Undo; Clear all then Undo (the Coach tab loses the block; Undo brings it back and names the workouts it drops). *(backups, snapshots; pending, plan 2, audit)*
+- Archive then unarchive an exercise; a category with an archived exercise; a template with an archived exercise starts without it. *(archive; pending, plan 2, audit A2)*
+- Merge two exercises, on a copy of the owner's data. *(merge; pending, plan 2)*
+- Dated backups across two real days in the Files app; the shrink warning. *(backups; pending, plan 2)*
+- Reinstall, then check that the dated-backup index points at the right file. *(MediaStore; pending, audit A7)*
+- Delete + Undo a workout (the N2 leftover test workout on the debug phone); a date change that moves a record; change the date close to now. *(history; pending, plan 3, audit)*
+- History search by exercise and by an Italian muscle name; derived names. **IT** *(history; pending, plan 3)*
+
+## Upgrade
+
+- Install over the oldest schema still on a phone (the owner's is v10) with real data: every migration runs, data and settings survive, a snapshot is taken. *(database_helper migrations, safety net)*
+- Do not force-stop before the upgrade: a stopped app misses MY_PACKAGE_REPLACED (reminders re-registered). *(boot/upgrade receivers)*
+
+## Calculations
+
+- Mark Pull-ups as bodyweight, rewrite 0.1 → 0; the lift board row, a session target, a mid-workout next set, the charts; an assisted dip created by hand. *(body_load, coach; pending, plan 5)*
+- History, Details and the PDF volume with an assisted lift. *(analytics volume; pending, audit A3)*
+- An lb exercise and a plate-loaded exercise: the plate calculator from the set form. *(units; pending, plan 1)*
+- The five both-sides lifts show ranges per side. *(repsBothSides)*
+
+## Coach
+
+- Weekly review: the card, Show all, Hide until next week. **IT** *(coach/weekly_review; pending, plan 1 / N4)*
+- Deload: a week running today (seed `coach_deload_weeks` via `run-as`) shows the strip, the "Coach · deload" target and End deload week; a week that ended yesterday shows "Deload week done". *(coach/deload_week; pending, plan 1 / N5)*
+- Goals and blocks: a block's deload week reached (prefs edit). *(coach goals; pending, plan 1 / N9)*
+- Templates: save Push and Legs from history, set counts, rotation on, the Coach tab picks the next day, "Set 3 of 3 → Planned sets done", edit a template, the "Add … to Push" nudge, a superset saved as a template. *(templates; pending, plan 4)*
+
+## L10n and themes
+
+- Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; pending, plan 1 / N7)*
+- The Progress chip "Tutto" fits on a 360 dp phone. *(l10n; pending, plan 1)*
+- Dark theme on the Coach tab and the template screens; light theme on one workout. *(theme; pending, plans 1 and 4)*
+
+## Permissions
+
+- Notifications permission prompt on a fresh install; denying it doesn't break the rest timer screen. *(notifications)*
+- Release build only: no INTERNET in the merged manifest (`release_check.sh`, P1-M6). *(privacy)*
+
+## Old Android (emulator)
+
+- API 28/29: a snapshot taken while the database is open includes the WAL. *(snapshots; pending, audit A9)*
+- API 24: install, a workout, a backup. *(minSdk)*

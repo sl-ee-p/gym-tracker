@@ -1,5 +1,7 @@
 # Plan 6: Pro unlock and the first production release
 
+> **Superseded (2026-12-15).** Nothing goes behind Pro (owner, 2026-12-14); `feature/pro-unlock` is archived as a bundle outside the repo. The release work moved to `docs/roadmap-2026-12.md` phase 1 (P1-M6 to P1-M9). Kept for the record.
+
 **Goal:** bring the 2026-10-21 Pro unlock onto today's app (coach v2, Italian, Flutter 3.50), decide where the coach sits in the split, test a real purchase, and take PlateLog from internal/closed testing to production.
 
 **Version:** 2.0.0 (the first public release). **Schema:** none (the entitlement lives in SharedPreferences).
