@@ -6,6 +6,7 @@ import 'coach_models.dart';
 import 'load_grid.dart';
 import 'next_set.dart';
 import 'readiness.dart';
+import 'today_plan.dart' show calendarDaysBetween;
 
 export 'coach_goal.dart';
 
@@ -386,7 +387,7 @@ class ProgressionEngine {
       );
     }
 
-    final daysSince = _days(last.date, now);
+    final daysSince = calendarDaysBetween(last.date, now);
     CoachStatus status;
     CoachSuggestion suggestion;
     DeloadAdvice? deload;
@@ -416,7 +417,7 @@ class ProgressionEngine {
         reasons.add(
           CoachReason(
             CoachReasonCode.deloadWeek,
-            days: _days(now, last.plannedUntil!),
+            days: calendarDaysBetween(now, last.plannedUntil!),
             weight: preU,
           ),
         );
@@ -628,7 +629,9 @@ class ProgressionEngine {
       // A light session in the last two weeks means the lifter already
       // backed off; calling a deload on top of it would be noise.
       final recentLight = sessions.any(
-        (s) => s.light && _days(s.date, last.date) <= c.recentLightDays,
+        (s) =>
+            s.light &&
+            calendarDaysBetween(s.date, last.date) <= c.recentLightDays,
       );
       final flaggedNow =
           base.flagged &&
@@ -669,7 +672,7 @@ class ProgressionEngine {
           ..add(
             CoachReason(
               CoachReasonCode.deloadWeek,
-              days: _days(now, activeWeek.end),
+              days: calendarDaysBetween(now, activeWeek.end),
               weight: w,
             ),
           );
@@ -690,7 +693,7 @@ class ProgressionEngine {
         ..add(
           CoachReason(
             CoachReasonCode.deloadWeek,
-            days: _days(now, activeWeek.end),
+            days: calendarDaysBetween(now, activeWeek.end),
             weight: from,
           ),
         );
@@ -883,7 +886,8 @@ class ProgressionEngine {
   /// rated: an easy deload is the point of it.
   CoachRating? _ratingOf(List<CoachFeedback> feedback, _Session session) {
     for (final f in feedback.reversed) {
-      if (f.action != CoachAction.deload && _days(f.date, session.date) == 0) {
+      if (f.action != CoachAction.deload &&
+          calendarDaysBetween(f.date, session.date) == 0) {
         return f.rating;
       }
     }
@@ -915,7 +919,7 @@ class ProgressionEngine {
     for (final f in recent) {
       var signal = f.rating.value.toDouble();
       for (final s in sessions) {
-        if (_days(f.date, s.date) != 0) continue;
+        if (calendarDaysBetween(f.date, s.date) != 0) continue;
         final atWeight =
             (s.top.weightKg - f.weightKg).abs() <=
             math.max(0.3, f.weightKg * 0.01);
@@ -1018,7 +1022,7 @@ class ProgressionEngine {
       // A break long enough to earn a "welcome back" cut also acts as a
       // deload: the comparison window starts again after it.
       if (i > 0 &&
-          _days(sessions[i - 1].date, s.date) >
+          calendarDaysBetween(sessions[i - 1].date, s.date) >
               math.max(
                 c.shortBreakDays,
                 2 * _usualGap(sessions.sublist(0, i)),
@@ -1165,7 +1169,8 @@ class ProgressionEngine {
       );
       var afterBreak = false;
       for (var j = compared.last; j < i; j++) {
-        if (_days(sessions[j].date, sessions[j + 1].date) > breakDays) {
+        if (calendarDaysBetween(sessions[j].date, sessions[j + 1].date) >
+            breakDays) {
           afterBreak = true;
         }
       }
@@ -1212,7 +1217,7 @@ class ProgressionEngine {
   int _usualGap(List<_Session> sessions) {
     final gaps = <double>[
       for (var i = math.max(1, sessions.length - 8); i < sessions.length; i++)
-        _days(sessions[i - 1].date, sessions[i].date).toDouble(),
+        calendarDaysBetween(sessions[i - 1].date, sessions[i].date).toDouble(),
     ];
     return gaps.isEmpty ? 0 : _median(gaps).round();
   }
@@ -1222,12 +1227,6 @@ class ProgressionEngine {
     final m = s.length ~/ 2;
     return s.length.isOdd ? s[m] : (s[m - 1] + s[m]) / 2;
   }
-
-  static int _days(DateTime a, DateTime b) => DateTime(
-    b.year,
-    b.month,
-    b.day,
-  ).difference(DateTime(a.year, a.month, a.day)).inDays;
 
   static double _round2(double v) => (v * 100).roundToDouble() / 100;
 }
