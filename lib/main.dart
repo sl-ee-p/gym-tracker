@@ -62,9 +62,10 @@ class MyApp extends StatelessWidget {
               bodyWeightKg: user.currentWeight,
             ),
         ),
-        // Left lazy: the first read is the workout screen's header pill, long
-        // after UserProvider.initialize() has loaded the persisted duration,
-        // and no timer can be running before something has constructed this.
+        // Lazy, but AppInitializer reads it at startup (to clear what a killed
+        // process left behind), before UserProvider.initialize(). That is
+        // safe: the remembered duration is read from the settings only when
+        // the picker opens, and no timer can be running before then.
         ChangeNotifierProvider(
           create: (context) {
             final controller = RestTimerController(
@@ -196,6 +197,7 @@ class _AppInitializerState extends State<AppInitializer>
       final exerciseProvider = context.read<ExerciseProvider>();
       final workoutProvider = context.read<WorkoutProvider>();
       final progressProvider = context.read<ProgressProvider>();
+      final restTimer = context.read<RestTimerController>();
 
       // The database first: the providers swallow their own load errors, so
       // a failed upgrade would otherwise start an empty-looking app that
@@ -230,6 +232,15 @@ class _AppInitializerState extends State<AppInitializer>
       // refuses to create the channel can't land the user on the "Failed to
       // initialize app" screen over a feature they may never use.
       unawaited(NotificationService.instance.initialize());
+
+      // A process killed mid-rest leaves its ongoing notification and its
+      // "Rest done" alarm behind, and the timer isn't persisted (roadmap
+      // N4). With no workout open that rest is over: clear both. With one,
+      // keep the alarm, which still announces a real rest.
+      final workoutOpen = workoutProvider.activeWorkout != null;
+      unawaited(NotificationService.instance.initialize().then(
+            (_) => restTimer.clearLeftovers(keepAlarm: workoutOpen),
+          ));
 
       // Re-applied every launch rather than trusted from last time: it picks
       // up a timezone change, and it costs nothing when nothing changed.

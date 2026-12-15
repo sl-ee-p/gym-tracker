@@ -117,7 +117,10 @@ class _NoRestTimerScheduler implements RestTimerScheduler {
 /// and backgrounding, but a cold start finds it idle. The scheduled
 /// notification still fires from the OS in that case, so the user is told the
 /// rest ended — only the in-app "Rest done!" state is lost. Fixing it properly
-/// means writing `_endTime` to the profile row and restoring on launch.
+/// means writing `_endTime` to the profile row and restoring on launch
+/// (roadmap P4-M5). Until then an idle [stop] still clears the OS side, and
+/// startup calls [clearLeftovers], so a workout that ends after such a
+/// restart can't be followed by a "Rest done" (roadmap N4).
 class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   static const Duration minDuration = Duration(seconds: 15);
   static const Duration maxDuration = Duration(minutes: 15);
@@ -300,11 +303,29 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Hard cancel from any phase. The only thing that stops a running timer —
-  /// closing the modal deliberately does not.
+  /// closing the modal deliberately does not. When idle it still cancels the
+  /// alarm and the ongoing notification: after the process died mid-rest,
+  /// this controller starts idle while the old process's alarm is pending.
   void stop() {
-    if (_phase == RestTimerPhase.idle) return;
+    if (_phase == RestTimerPhase.idle) {
+      unawaited(clearLeftovers());
+      return;
+    }
     _resetToIdle();
     _afterMutation();
+  }
+
+  /// Clears what an earlier process may have left in the OS: the ongoing
+  /// notification (its buttons reach nothing now) and, unless [keepAlarm],
+  /// the pending "Rest done" alarm. Startup keeps the alarm while a workout
+  /// is still open, since that rest is still real. Only acts while idle, so
+  /// it can never undo a rest this process is running.
+  Future<void> clearLeftovers({bool keepAlarm = false}) async {
+    if (_phase != RestTimerPhase.idle) return;
+    await Future.wait(<Future<void>>[
+      if (!keepAlarm) _scheduler.cancel(),
+      _scheduler.hideOngoing(),
+    ]);
   }
 
   /// Dismisses the "Rest done!" state. No-op in any other phase, so callers

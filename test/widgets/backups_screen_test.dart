@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/screens/backups_screen.dart';
 import 'package:gym_app/services/backup_service.dart';
@@ -61,7 +62,10 @@ void main() {
     AppLocale.reset();
   });
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    RestTimerController? restTimer,
+  }) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -84,6 +88,7 @@ void main() {
           ChangeNotifierProvider.value(value: exercises),
           ChangeNotifierProvider.value(value: workouts),
           ChangeNotifierProvider.value(value: progress),
+          if (restTimer != null) ChangeNotifierProvider.value(value: restTimer),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -148,7 +153,11 @@ void main() {
   testWidgets('Undo after Clear all data puts the workouts back',
       (tester) async {
     await tester.runAsync(BackupService.clearUndoable);
-    await pumpScreen(tester);
+    // A rest left running belongs to the data Undo replaces (roadmap N4).
+    final restTimer = RestTimerController(alerts: _SilentAlerts());
+    addTearDown(restTimer.dispose);
+    restTimer.start(const Duration(seconds: 90));
+    await pumpScreen(tester, restTimer: restTimer);
     expect(find.text(it.backupsUndoClear), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, it.backupsUndo));
@@ -166,5 +175,15 @@ void main() {
         .rawQuery('SELECT COUNT(*) AS n FROM workout_sessions'));
     expect(rows!.single['n'], 3);
     expect(await tester.runAsync(DbSnapshots.pendingUndo), isNull);
+    expect(restTimer.phase, RestTimerPhase.idle);
   });
+}
+
+class _SilentAlerts implements RestTimerAlerts {
+  @override
+  void haptic() {}
+  @override
+  Future<void> chime() async {}
+  @override
+  void dispose() {}
 }

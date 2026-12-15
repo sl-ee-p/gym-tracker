@@ -7,6 +7,7 @@ import '../../l10n/l10n_format.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/progress_provider.dart';
+import '../../providers/rest_timer_controller.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/backup_service.dart';
@@ -42,12 +43,19 @@ Future<void> Function() providerReloader(BuildContext context) {
   } on ProviderNotFoundException {
     coach = null; // Some screens' tests run without the coach.
   }
+  RestTimerController? restTimer;
+  try {
+    restTimer = context.read<RestTimerController>();
+  } on ProviderNotFoundException {
+    restTimer = null; // Nor the rest timer.
+  }
   return () => reloadAllData(
     userProvider: user,
     exerciseProvider: exercises,
     workoutProvider: workouts,
     progressProvider: progress,
     coachProvider: coach,
+    restTimer: restTimer,
   );
 }
 

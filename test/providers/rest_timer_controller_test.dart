@@ -347,6 +347,43 @@ void main() {
         expect(controller.remaining, Duration.zero);
       }
     });
+
+    // Roadmap N4: a process killed mid-rest leaves its alarm armed, and the
+    // new process's controller starts idle. Finishing must still clear it.
+    test('an idle stop still cancels the alarm and the ongoing notification',
+        () async {
+      controller.stop();
+      await pumpEventQueue();
+      expect(controller.phase, RestTimerPhase.idle);
+      expect(scheduler.cancels, 1);
+      expect(scheduler.ongoingHides, 1);
+    });
+  });
+
+  group('leftovers from an earlier process', () {
+    test('no open workout: the alarm and the ongoing notification go',
+        () async {
+      await controller.clearLeftovers();
+      expect(scheduler.cancels, 1);
+      expect(scheduler.ongoingHides, 1);
+    });
+
+    test('an open workout keeps the alarm, its rest is still real', () async {
+      await controller.clearLeftovers(keepAlarm: true);
+      expect(scheduler.cancels, 0);
+      expect(scheduler.ongoingHides, 1);
+    });
+
+    test('never touches a rest this process is running', () async {
+      controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+      controller.start(const Duration(seconds: 60));
+      await pumpEventQueue();
+      final cancels = scheduler.cancels;
+      await controller.clearLeftovers();
+      expect(controller.phase, RestTimerPhase.running);
+      expect(scheduler.cancels, cancels);
+      expect(scheduler.scheduledFor, isNotNull);
+    });
   });
 
   group('notification scheduling', () {
