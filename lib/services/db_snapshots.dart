@@ -54,6 +54,10 @@ class DbSnapshots {
   @visibleForTesting
   static DateTime Function() now = DateTime.now;
 
+  /// Takes the plain-copy path of [ofOpenDatabase], as on SQLite < 3.27.
+  @visibleForTesting
+  static bool forceFileCopyForTesting = false;
+
   static Future<Directory> _directory() async {
     final dir = directoryOverride != null
         ? await directoryOverride!()
@@ -85,10 +89,19 @@ class DbSnapshots {
   /// copy, taken between transactions.
   static Future<File> ofOpenDatabase(Database db, String reason) async {
     final target = await _target(reason);
-    try {
-      await db.execute('VACUUM INTO ?', [target.path]);
-    } on DatabaseException {
-      if (await target.exists()) await target.delete();
+    var copied = false;
+    if (!forceFileCopyForTesting) {
+      try {
+        await db.execute('VACUUM INTO ?', [target.path]);
+        copied = true;
+      } on DatabaseException {
+        if (await target.exists()) await target.delete();
+      }
+    }
+    if (!copied) {
+      // Android 9+ opens databases in WAL mode, where the last commits can
+      // still be in the -wal file: write them into the main file first.
+      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       await File(db.path).copy(target.path);
     }
     await prune();

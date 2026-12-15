@@ -37,7 +37,8 @@ class BackupOutcome {
 /// `Download/PlateLog/auto/` through [ExportService]; tests use a folder.
 abstract class BackupFileStore {
   /// Writes [content] as [fileName] (replacing a file of that name) and
-  /// returns a human-readable location.
+  /// returns the name it was saved under. MediaStore can pick another one
+  /// ("… (1).json") when a file of that name belongs to an earlier install.
   Future<String> write(String fileName, String content);
 
   /// The file's text, or null if it is gone.
@@ -53,12 +54,15 @@ class DownloadsBackupFileStore implements BackupFileStore {
   static const subfolder = 'auto';
 
   @override
-  Future<String> write(String fileName, String content) =>
-      ExportService.exportToDownloads(
-        fileName: fileName,
-        content: content,
-        subfolder: subfolder,
-      );
+  Future<String> write(String fileName, String content) async {
+    // The location ends in the name MediaStore used.
+    final location = await ExportService.exportToDownloads(
+      fileName: fileName,
+      content: content,
+      subfolder: subfolder,
+    );
+    return location.split('/').last;
+  }
 
   @override
   Future<String?> read(String fileName) =>
@@ -224,11 +228,12 @@ class BackupService {
     if (shrank && entries.any((e) => e.fileName == fileName)) {
       fileName = datedBackupFileName(when, withTime: true);
     }
-    await store.write(fileName, json);
+    // On record under the name it got, so Restore and pruning find it.
+    final saved = await store.write(fileName, json);
     entries
-      ..removeWhere((e) => e.fileName == fileName)
+      ..removeWhere((e) => e.fileName == fileName || e.fileName == saved)
       ..add(AutoBackupEntry(
-        fileName: fileName,
+        fileName: saved,
         writtenAt: when,
         workouts: summary.workouts,
         sets: summary.sets,

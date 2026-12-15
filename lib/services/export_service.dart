@@ -122,22 +122,27 @@ class ExportService {
       // directory first and is handed over from there.
       final tempDirectory = await getTemporaryDirectory();
       final tempFile = File('${tempDirectory.path}${Platform.pathSeparator}$fileName');
-      await writeTempFile(tempFile);
+      try {
+        await writeTempFile(tempFile);
 
-      await MediaStore.ensureInitialized();
-      MediaStore.appFolder = _appFolder;
-      final saveInfo = await MediaStore().saveFile(
-        tempFilePath: tempFile.path,
-        dirType: DirType.download,
-        dirName: DirName.download,
-        relativePath: _relativePath(subfolder),
-      );
+        await MediaStore.ensureInitialized();
+        MediaStore.appFolder = _appFolder;
+        final saveInfo = await MediaStore().saveFile(
+          tempFilePath: tempFile.path,
+          dirType: DirType.download,
+          dirName: DirName.download,
+          relativePath: _relativePath(subfolder),
+        );
 
-      if (saveInfo == null) {
-        throw Exception('Could not save "$fileName" to Downloads');
+        if (saveInfo == null) {
+          throw Exception('Could not save "$fileName" to Downloads');
+        }
+        final folder = _relativePath(subfolder) ?? _appFolder;
+        return 'Downloads/$folder/${saveInfo.name}';
+      } finally {
+        // The plugin deletes it after a save, but not when the save fails.
+        if (await tempFile.exists()) await tempFile.delete();
       }
-      final folder = _relativePath(subfolder) ?? _appFolder;
-      return 'Downloads/$folder/${saveInfo.name}';
     } else {
       final exportFile = await _documentsFile(fileName, subfolder);
       await exportFile.parent.create(recursive: true);
