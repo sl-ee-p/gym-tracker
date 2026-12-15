@@ -1640,6 +1640,48 @@ abstract class AppLocalizations {
   /// Snackbar.
   ///
   /// In en, this message translates to:
+  /// **'Could not delete the set: {error}'**
+  String workoutSetDeleteFailed(String error);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish the workout: {error}'**
+  String workoutFinishFailed(String error);
+
+  /// Dialog title when finishing a workout without sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish an empty workout?'**
+  String get workoutDiscardEmptyTitle;
+
+  /// Dialog body when finishing a workout without sets.
+  ///
+  /// In en, this message translates to:
+  /// **'This workout has no sets. Discard it, or keep logging?'**
+  String get workoutDiscardEmptyBody;
+
+  /// Button: delete the empty workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get workoutDiscard;
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the template: {error}'**
+  String templatesDeleteFailed(String error);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save: {error}'**
+  String commonSaveFailed(String error);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
   /// **'Could not log the warm-ups: {error}'**
   String workoutWarmupsFailed(String error);
 
@@ -4168,6 +4210,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A workout can’t be in the future.'**
   String get detailDateInFuture;
+
+  /// Snackbar when a moved workout would end after now.
+  ///
+  /// In en, this message translates to:
+  /// **'At that time the workout would end in the future. Pick an earlier start.'**
+  String get detailDateEndsInFuture;
 
   /// Tooltip, disabled.
   ///

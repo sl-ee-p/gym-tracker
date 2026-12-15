@@ -515,6 +515,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   Future<void> _completeWorkout() async {
+    // Nothing logged: finishing would put an empty workout in the history,
+    // the heatmap and the weekly goal, so offer to discard it instead.
+    if (context.read<WorkoutProvider>().currentSets.isEmpty) {
+      await _offerDiscardEmpty();
+      return;
+    }
     var saveAsTemplate = false;
     // A past workout isn't timed: Finish asks how long it took.
     final backfill = context.read<WorkoutProvider>().isBackfill;
@@ -567,12 +573,25 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     final progressProvider = context.read<ProgressProvider>();
     final userProvider = context.read<UserProvider>();
+    final restTimer = context.read<RestTimerController>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     final finished = context.read<WorkoutProvider>().activeWorkout;
-    await context.read<WorkoutProvider>().completeWorkout(
-          duration: backfill
-              ? Duration(minutes: minutes != null && minutes > 0 ? minutes : 60)
-              : null,
-        );
+    try {
+      await context.read<WorkoutProvider>().completeWorkout(
+            duration: backfill
+                ? Duration(minutes: minutes != null && minutes > 0 ? minutes : 60)
+                : null,
+          );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.workoutFinishFailed('$e'))),
+      );
+      return;
+    }
+    // The timer is app-wide: a rest left running would ring after the
+    // workout is over.
+    restTimer.stop();
 
     // The dashboard stays mounted underneath a pushed WorkoutScreen, so
     // nothing remounts to refresh the heatmap, goal ring or achievements when
@@ -680,8 +699,35 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
 
     if (confirmed == true && mounted) {
+      final restTimer = context.read<RestTimerController>();
       await context.read<WorkoutProvider>().cancelWorkout();
+      restTimer.stop();
     }
+  }
+
+  /// Finish with no set logged: discard the workout, or keep logging.
+  Future<void> _offerDiscardEmpty() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).workoutDiscardEmptyTitle),
+        content: Text(AppLocalizations.of(context).workoutDiscardEmptyBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(AppLocalizations.of(context).workoutKeep),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(AppLocalizations.of(context).workoutDiscard),
+          ),
+        ],
+      ),
+    );
+    if (discard != true || !mounted) return;
+    final restTimer = context.read<RestTimerController>();
+    await context.read<WorkoutProvider>().cancelWorkout();
+    restTimer.stop();
   }
 
   Future<void> _showAddExerciseDialog() async {
@@ -797,7 +843,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onTap: () => workoutProvider.selectExercise(exerciseId),
               onEditSet: (set) => _editSet(exercise, set),
               onDeleteSet: (set) async {
-                await workoutProvider.deleteSet(set.id!);
+                final messenger = ScaffoldMessenger.of(context);
+                final l10n = AppLocalizations.of(context);
+                try {
+                  await workoutProvider.deleteSet(set.id!);
+                } catch (e) {
+                  messenger.showSnackBar(SnackBar(
+                    content: Text(l10n.workoutSetDeleteFailed('$e')),
+                  ));
+                }
               },
               onRemoveExercise: () =>
                   workoutProvider.removeExerciseFromWorkout(exerciseId),

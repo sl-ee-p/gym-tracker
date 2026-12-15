@@ -1182,6 +1182,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String workoutSetDeleteFailed(String error) {
+    return 'Could not delete the set: $error';
+  }
+
+  @override
+  String workoutFinishFailed(String error) {
+    return 'Could not finish the workout: $error';
+  }
+
+  @override
+  String get workoutDiscardEmptyTitle => 'Finish an empty workout?';
+
+  @override
+  String get workoutDiscardEmptyBody =>
+      'This workout has no sets. Discard it, or keep logging?';
+
+  @override
+  String get workoutDiscard => 'Discard';
+
+  @override
+  String templatesDeleteFailed(String error) {
+    return 'Could not delete the template: $error';
+  }
+
+  @override
+  String commonSaveFailed(String error) {
+    return 'Could not save: $error';
+  }
+
+  @override
   String workoutWarmupsFailed(String error) {
     return 'Could not log the warm-ups: $error';
   }
@@ -2768,6 +2798,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailDateInFuture => 'A workout can’t be in the future.';
+
+  @override
+  String get detailDateEndsInFuture =>
+      'At that time the workout would end in the future. Pick an earlier start.';
 
   @override
   String get detailNothingToRepeat => 'No exercises to repeat';

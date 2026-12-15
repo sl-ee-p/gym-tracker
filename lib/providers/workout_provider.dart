@@ -135,6 +135,13 @@ class WorkoutProvider extends ChangeNotifier {
               members.any((id) => !_currentWorkoutExercises.contains(id));
           if (hasMissingMember) _makeGroupContiguous(groupId);
         }
+      } else {
+        // A restore or a clear can take the active workout away: nothing
+        // of it may linger for code that doesn't check hasActiveWorkout.
+        _currentSets = [];
+        _currentWorkoutExercises = [];
+        _workoutStartTime = null;
+        _selectedExerciseId = null;
       }
 
       notifyListeners();
@@ -196,14 +203,19 @@ class WorkoutProvider extends ChangeNotifier {
   /// When a set logged now is stamped: now, or in a backfill two minutes
   /// after the latest set so far (one minute after the start for the
   /// first), so the sets keep their order and land on the chosen day.
+  /// Never after now: a backfill that started recently runs out of
+  /// minutes, and its last sets then sit a millisecond apart, still in order.
   DateTime _setTimestamp() {
+    final now = DateTime.now();
     final start = _backfillStart;
-    if (start == null) return DateTime.now();
+    if (start == null) return now;
     var latest = start.subtract(const Duration(minutes: 1));
     for (final set in _currentSets) {
       if (set.timestamp.isAfter(latest)) latest = set.timestamp;
     }
-    return latest.add(const Duration(minutes: 2));
+    final next = latest.add(const Duration(minutes: 2));
+    if (!next.isAfter(now)) return next;
+    return latest.isBefore(now) ? now : latest.add(const Duration(milliseconds: 1));
   }
 
   // Workout management
@@ -327,6 +339,7 @@ class WorkoutProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error completing workout: $e');
+      rethrow;
     }
   }
 
@@ -373,6 +386,7 @@ class WorkoutProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating workout: $e');
+      rethrow;
     }
   }
 
@@ -589,6 +603,7 @@ class WorkoutProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error deleting set: $e');
+      rethrow;
     }
   }
 
@@ -1035,6 +1050,7 @@ class WorkoutProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error deleting template: $e');
+      rethrow;
     }
   }
 

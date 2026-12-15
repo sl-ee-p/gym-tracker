@@ -240,7 +240,15 @@ class _TemplateCard extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      await context.read<WorkoutProvider>().deleteTemplate(template.id!);
+      final messenger = ScaffoldMessenger.of(context);
+      final l10n = AppLocalizations.of(context);
+      try {
+        await context.read<WorkoutProvider>().deleteTemplate(template.id!);
+      } catch (e) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.templatesDeleteFailed('$e'))),
+        );
+      }
     }
   }
 }

@@ -1664,6 +1664,54 @@
       }
     }
   },
+  "workoutSetDeleteFailed": "Could not delete the set: {error}",
+  "@workoutSetDeleteFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutFinishFailed": "Could not finish the workout: {error}",
+  "@workoutFinishFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutDiscardEmptyTitle": "Finish an empty workout?",
+  "@workoutDiscardEmptyTitle": {
+    "description": "Dialog title when finishing a workout without sets."
+  },
+  "workoutDiscardEmptyBody": "This workout has no sets. Discard it, or keep logging?",
+  "@workoutDiscardEmptyBody": {
+    "description": "Dialog body when finishing a workout without sets."
+  },
+  "workoutDiscard": "Discard",
+  "@workoutDiscard": {
+    "description": "Button: delete the empty workout."
+  },
+  "templatesDeleteFailed": "Could not delete the template: {error}",
+  "@templatesDeleteFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "commonSaveFailed": "Could not save: {error}",
+  "@commonSaveFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "workoutWarmupsFailed": "Could not log the warm-ups: {error}",
   "@workoutWarmupsFailed": {
     "description": "Snackbar.",
@@ -3777,6 +3825,10 @@
   "detailDateInFuture": "A workout can’t be in the future.",
   "@detailDateInFuture": {
     "description": "Error when the chosen date and time are after now"
+  },
+  "detailDateEndsInFuture": "At that time the workout would end in the future. Pick an earlier start.",
+  "@detailDateEndsInFuture": {
+    "description": "Snackbar when a moved workout would end after now."
   },
   "detailNothingToRepeat": "No exercises to repeat",
   "@detailNothingToRepeat": {

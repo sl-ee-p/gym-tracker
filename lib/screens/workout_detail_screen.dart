@@ -16,6 +16,7 @@ import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
 import 'workout_screen.dart';
 import '../utils/app_date.dart';
+import '../utils/workout_span.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
@@ -201,8 +202,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final renamed = name.isEmpty
         ? _workout.copyWith(clearName: true)
         : _workout.copyWith(name: name);
-    await context.read<WorkoutProvider>().updateWorkout(renamed);
-    if (mounted) setState(() => _workout = renamed);
+    if (await _save(renamed) && mounted) setState(() => _workout = renamed);
   }
 
   Future<void> _editNotes() async {
@@ -217,8 +217,22 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final edited = notes.isEmpty
         ? _workout.copyWith(clearNotes: true)
         : _workout.copyWith(notes: notes);
-    await context.read<WorkoutProvider>().updateWorkout(edited);
-    if (mounted) setState(() => _workout = edited);
+    if (await _save(edited) && mounted) setState(() => _workout = edited);
+  }
+
+  /// Saves [workout]; false (and a message) when it couldn't.
+  Future<bool> _save(WorkoutSession workout) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    try {
+      await context.read<WorkoutProvider>().updateWorkout(workout);
+      return true;
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+      );
+      return false;
+    }
   }
 
   /// A date, then a time. The sets move with the workout.
@@ -242,6 +256,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     if (date.isAfter(now)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.detailDateInFuture)),
+      );
+      return;
+    }
+    // The sets move with the start, so the last one must stay in the past.
+    if (date.add(workoutSpan(_workout, _workoutSets)).isAfter(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.detailDateEndsInFuture)),
       );
       return;
     }

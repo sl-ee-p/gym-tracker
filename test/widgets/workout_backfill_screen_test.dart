@@ -94,6 +94,9 @@ void main() {
         progress.initialize(savedDateRange: user.progressDateRange),
       ]);
       await workouts.startBackfill(start);
+      // An empty workout offers to discard instead of finishing.
+      await workouts.addSet(
+          exerciseId: exercises.exercises.first.id!, weight: 40, reps: 8);
     });
     await tester.pumpWidget(MultiProvider(
       providers: [
@@ -138,7 +141,12 @@ void main() {
     expect(find.text(it.workoutBackfillDuration), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '42');
     await tester.tap(find.text(it.workoutCompleteConfirmButton));
-    await settle(tester, () => !workouts.hasActiveWorkout);
+    // Until the whole finish flow is over: the history reload and the
+    // automatic backup run after the workout stops being active.
+    await settle(
+      tester,
+      () => Directory(p.join(tempDir.path, 'auto')).listSync().isNotEmpty,
+    );
 
     final row = await tester.runAsync(() => db.query('workout_sessions'));
     expect(row!.single['duration'], 42);

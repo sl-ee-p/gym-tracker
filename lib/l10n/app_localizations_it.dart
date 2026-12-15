@@ -1193,6 +1193,36 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String workoutSetDeleteFailed(String error) {
+    return 'Impossibile eliminare la serie: $error';
+  }
+
+  @override
+  String workoutFinishFailed(String error) {
+    return 'Impossibile terminare l’allenamento: $error';
+  }
+
+  @override
+  String get workoutDiscardEmptyTitle => 'Terminare un allenamento vuoto?';
+
+  @override
+  String get workoutDiscardEmptyBody =>
+      'Questo allenamento non ha serie. Vuoi scartarlo o continuare?';
+
+  @override
+  String get workoutDiscard => 'Scarta';
+
+  @override
+  String templatesDeleteFailed(String error) {
+    return 'Impossibile eliminare il modello: $error';
+  }
+
+  @override
+  String commonSaveFailed(String error) {
+    return 'Impossibile salvare: $error';
+  }
+
+  @override
   String workoutWarmupsFailed(String error) {
     return 'Impossibile registrare il riscaldamento: $error';
   }
@@ -2788,6 +2818,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get detailDateInFuture => 'Un allenamento non può essere nel futuro.';
+
+  @override
+  String get detailDateEndsInFuture =>
+      'A quell’ora l’allenamento finirebbe nel futuro. Scegli un inizio precedente.';
 
   @override
   String get detailNothingToRepeat => 'Nessun esercizio da ripetere';
