@@ -85,7 +85,7 @@ class PdfReportService {
         build: (context) => [
           _title(completed),
           pw.SizedBox(height: 16),
-          _summaryTable(completed, setsByWorkout, weightUnit),
+          _summaryTable(completed, setsByWorkout, exercisesById, weightUnit),
           pw.SizedBox(height: 24),
           if (completed.isEmpty)
             pw.Text(_ascii(AppLocale.l10n.pdfNoWorkouts),
@@ -125,6 +125,7 @@ class PdfReportService {
   static pw.Widget _summaryTable(
     List<WorkoutSession> workouts,
     Map<int, List<ExerciseSet>> setsByWorkout,
+    Map<int, Exercise> exercisesById,
     String weightUnit,
   ) {
     var totalSets = 0;
@@ -137,7 +138,9 @@ class PdfReportService {
         // Warm-ups are excluded from volume everywhere else in the app; the
         // report has to agree or the numbers won't reconcile.
         if (set.isWarmup) continue;
-        totalVolumeKg += set.volume ?? 0;
+        totalVolumeKg += set.volumeFor(
+          exercisesById[set.exerciseId]?.loadType ?? LoadType.external,
+        );
       }
       totalMinutes += workout.duration?.inMinutes ?? 0;
     }

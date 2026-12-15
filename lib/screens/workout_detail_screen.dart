@@ -541,12 +541,19 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   Map<String, dynamic> _calculateWorkoutStats() {
     final exerciseIds = <int>{};
     double totalVolume = 0;
+    final loadTypes = {
+      for (final e in context.read<ExerciseProvider>().exercises)
+        if (e.id != null) e.id!: e.loadType,
+    };
     
     for (final set in _workoutSets) {
       exerciseIds.add(set.exerciseId);
       // Warm-ups excluded, as in every other volume figure — otherwise this
       // header disagreed with the history list and the PDF for one workout.
-      if (!set.isWarmup) totalVolume += set.volume ?? 0;
+      if (!set.isWarmup) {
+        totalVolume +=
+            set.volumeFor(loadTypes[set.exerciseId] ?? LoadType.external);
+      }
     }
     
     return {

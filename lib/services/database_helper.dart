@@ -1043,7 +1043,8 @@ class DatabaseHelper {
   }
 
   /// One row per completed workout: the summary a spreadsheet is actually
-  /// useful for. The per-set CSV above is the detail view; this is the
+  /// useful for. Volume counts external lifts only, as Analytics does
+  /// (bodyweight and assisted sets log added load or assistance). The per-set CSV above is the detail view; this is the
   /// overview, and computing the aggregates in SQL keeps it a single query
   /// rather than the N+1 the history screen does in Dart.
   Future<String> exportWorkoutsAsCsv() async {
@@ -1054,9 +1055,11 @@ class DatabaseHelper {
         c.name as categoryName,
         COUNT(es.id) as totalSets,
         COUNT(DISTINCT es.exerciseId) as exerciseCount,
-        SUM(CASE WHEN es.isWarmup = 0 THEN COALESCE(es.weight, 0) * COALESCE(es.reps, 0) ELSE 0 END) as totalVolume
+        SUM(CASE WHEN es.isWarmup = 0 AND COALESCE(e.loadType, 'external') = 'external'
+            THEN COALESCE(es.weight, 0) * COALESCE(es.reps, 0) ELSE 0 END) as totalVolume
       FROM workout_sessions ws
       LEFT JOIN exercise_sets es ON es.workoutSessionId = ws.id
+      LEFT JOIN exercises e ON e.id = es.exerciseId
       LEFT JOIN exercise_categories c ON ws.categoryId = c.id
       WHERE ws.isCompleted = 1
       GROUP BY ws.id

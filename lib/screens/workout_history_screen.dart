@@ -605,12 +605,18 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   }
 
   Map<String, dynamic> _getWorkoutStats(List<ExerciseSet> sets) {
+    final loadTypes = {
+      for (final e in context.read<ExerciseProvider>().exercises)
+        if (e.id != null) e.id!: e.loadType,
+    };
     return {
       'exercises': sets.map((set) => set.exerciseId).toSet().length,
       'sets': sets.length,
-      'volume': sets
-          .where((set) => !set.isWarmup)
-          .fold(0.0, (total, set) => total + (set.volume ?? 0)),
+      'volume': sets.where((set) => !set.isWarmup).fold(
+            0.0,
+            (total, set) => total +
+                set.volumeFor(loadTypes[set.exerciseId] ?? LoadType.external),
+          ),
     };
   }
   

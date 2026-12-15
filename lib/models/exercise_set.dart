@@ -1,4 +1,5 @@
 import '../l10n/app_locale.dart';
+import 'exercise.dart';
 
 class ExerciseSet {
   int? id;
@@ -125,6 +126,14 @@ class ExerciseSet {
     }
     return null;
   }
+
+  /// What this set adds to a workout's volume, by the exercise's [type]:
+  /// [volume] for an external lift, 0 for a bodyweight or assisted one,
+  /// whose logged weight is added load or assistance (plan 5). Warm-ups are
+  /// the caller's to leave out. The same rule as
+  /// `AnalyticsService._volumeWeight`, so every total agrees.
+  double volumeFor(LoadType type) =>
+      type == LoadType.external ? (volume ?? 0) : 0;
 
   /// True when there are partial reps worth showing.
   bool get hasPartialReps => partialReps != null && partialReps! > 0;

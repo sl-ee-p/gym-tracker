@@ -842,13 +842,6 @@ class WorkoutProvider extends ChangeNotifier {
       _workoutSets[workoutId] ?? const [];
 
   // Statistics
-  double getTotalVolumeForWorkout(int workoutId) {
-    final sets = _workoutSets[workoutId] ?? [];
-    return sets
-        .where((set) => !set.isWarmup)
-        .fold(0.0, (total, set) => total + (set.volume ?? 0));
-  }
-
   int getTotalSetsForWorkout(int workoutId) {
     return _workoutSets[workoutId]?.length ?? 0;
   }
@@ -856,21 +849,6 @@ class WorkoutProvider extends ChangeNotifier {
   int getUniqueExerciseCountForWorkout(int workoutId) {
     final sets = _workoutSets[workoutId] ?? [];
     return sets.map((set) => set.exerciseId).toSet().length;
-  }
-
-  Map<String, dynamic> getCurrentWorkoutStats() {
-    final totalSets = _currentSets.length;
-    final totalVolume = _currentSets
-        .where((set) => !set.isWarmup)
-        .fold(0.0, (sum, set) => sum + (set.volume ?? 0));
-    final uniqueExercises = getCurrentWorkoutExercises().length;
-    
-    return {
-      'totalSets': totalSets,
-      'totalVolume': totalVolume,
-      'uniqueExercises': uniqueExercises,
-      'duration': currentWorkoutDuration,
-    };
   }
 
   // Get last set for an exercise (for reference in next set)

@@ -16,6 +16,7 @@ import 'package:gym_app/screens/workout_detail_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/utils/weight_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
@@ -175,5 +176,32 @@ void main() {
     final sets = await tester.runAsync(() => db.query('exercise_sets'));
     expect(sets, hasLength(3));
     expect(workouts.workoutHistory.single.id, workout.id);
+  });
+
+  // Audit A3: an assisted lift's logged weight is help, not load, so it
+  // adds nothing to the workout's volume (as in Analytics).
+  testWidgets('volume leaves the assisted lift out', (tester) async {
+    await tester.runAsync(() async {
+      final category =
+          (await db.query('exercise_categories', limit: 1)).single['id'];
+      final dip = await db.insert('exercises', {
+        'name': 'Assisted Dip',
+        'categoryId': category,
+        'loadType': 'assisted',
+      });
+      await db.insert('exercise_sets', {
+        'workoutSessionId': workout.id,
+        'exerciseId': dip,
+        'setNumber': 1,
+        'weight': 30.0,
+        'reps': 8,
+        'timestamp': DateTime(2026, 12, 1, 18, 10).toIso8601String(),
+      });
+    });
+    await pump(tester);
+    // (61 + 62 + 63) × 8 from the external lift only; with the dip it
+    // would have been 1728.
+    expect(find.text(formatWeight(1488, unit: 'kg')), findsOneWidget);
+    expect(find.text(formatWeight(1728, unit: 'kg')), findsNothing);
   });
 }

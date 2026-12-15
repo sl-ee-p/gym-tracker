@@ -3,7 +3,6 @@ import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
-import '../models/exercise.dart';
 import '../models/workout_exercise_group.dart';
 import '../models/workout_template.dart';
 import '../utils/personal_records.dart';
@@ -747,54 +746,6 @@ class WorkoutRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
-  }
-
-  // Get workout summary with exercises and sets
-  Future<Map<String, dynamic>> getWorkoutSummary(int workoutId) async {
-    final workout = await getWorkoutById(workoutId);
-    if (workout == null) return {};
-
-    final sets = await getSetsByWorkout(workoutId);
-    
-    // Group sets by exercise
-    final Map<int, List<ExerciseSet>> exerciseSets = {};
-    for (final set in sets) {
-      exerciseSets.putIfAbsent(set.exerciseId, () => []).add(set);
-    }
-
-    // Get exercise details
-    final List<Map<String, dynamic>> exercises = [];
-    for (final exerciseId in exerciseSets.keys) {
-      final exerciseData = await _dbHelper.query(
-        'exercises',
-        where: 'id = ?',
-        whereArgs: [exerciseId],
-      );
-      
-      if (exerciseData.isNotEmpty) {
-        final exercise = Exercise.fromMap(exerciseData.first);
-        final setList = exerciseSets[exerciseId]!;
-
-        exercises.add({
-          'exercise': exercise,
-          'sets': setList,
-          'totalSets': setList.length,
-          'totalVolume': setList
-              .where((set) => !set.isWarmup)
-              .fold(0.0, (sum, set) => sum + (set.volume ?? 0)),
-        });
-      }
-    }
-
-    return {
-      'workout': workout,
-      'exercises': exercises,
-      'totalExercises': exercises.length,
-      'totalSets': sets.length,
-      'totalVolume': sets
-          .where((set) => !set.isWarmup)
-          .fold(0.0, (sum, set) => sum + (set.volume ?? 0)),
-    };
   }
 
   // Get progress data for an exercise (for charts)
