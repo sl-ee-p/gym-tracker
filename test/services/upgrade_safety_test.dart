@@ -162,4 +162,19 @@ void main() {
       expect(await countAt(dbPath), 0);
     },
   );
+
+  test('a raw copy of the database lists the -wal with it (N3)', () async {
+    await crashWithCommitsInWal(2);
+    final names = (await DatabaseHelper.databaseFiles(dbPath))
+        .map((f) => p.basename(f.path));
+    expect(names, ['gym_tracker.db', 'gym_tracker.db-wal']);
+
+    // The main file and its -wal, copied side by side, are the whole data.
+    final copyPath = p.join(tempDir.path, 'export', 'copy.db');
+    Directory(p.dirname(copyPath)).createSync();
+    for (final file in await DatabaseHelper.databaseFiles(dbPath)) {
+      file.copySync('$copyPath${file.path.substring(dbPath.length)}');
+    }
+    expect(await countAt(copyPath), 2);
+  });
 }

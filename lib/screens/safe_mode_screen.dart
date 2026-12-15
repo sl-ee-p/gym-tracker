@@ -38,10 +38,22 @@ class _SafeModeScreenState extends State<SafeModeScreen> {
           .replaceAll(':', '-')
           .split('.')
           .first;
-      final location = await ExportService.exportBytesToDownloads(
-        fileName: 'platelog_database_$stamp.db',
-        bytes: await File(widget.failure.path).readAsBytes(),
-      );
+      // The -wal and -shm files keep their SQLite names next to the main
+      // file, so the three open together as one database.
+      String? location;
+      for (final file in await DatabaseHelper.databaseFiles(
+        widget.failure.path,
+      )) {
+        final suffix = file.path.substring(widget.failure.path.length);
+        final saved = await ExportService.exportBytesToDownloads(
+          fileName: 'platelog_database_$stamp.db$suffix',
+          bytes: await file.readAsBytes(),
+        );
+        location ??= saved;
+      }
+      if (location == null) {
+        throw FileSystemException('Not found', widget.failure.path);
+      }
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.safeModeExported(location))),
       );

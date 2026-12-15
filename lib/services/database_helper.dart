@@ -178,6 +178,14 @@ class DatabaseHelper {
     }
   }
 
+  /// The files SQLite keeps for the database at [path] that exist now,
+  /// main file first: commits not checkpointed yet live in `-wal`, and a
+  /// copy of the database needs them all (roadmap N3).
+  static Future<List<File>> databaseFiles(String path) async => [
+    for (final suffix in const ['', '-wal', '-shm'])
+      if (await File('$path$suffix').exists()) File('$path$suffix'),
+  ];
+
   static const _swapSuffix = '.replacing';
 
   /// Replaces the closed database at [path] with a copy of [source], so
