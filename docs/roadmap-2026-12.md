@@ -109,10 +109,10 @@ Labels used below:
 |---|---|---|---|
 | **P1 Trust and release integrity** | Release what exists, verified, from one branch | A tagged release on the owner's phone and on Play, with no known serious defects | none |
 | **P2 Data integrity and foundations** | Backups that prove themselves, a restore that survives interruption, one set of calculations | Verified backups, a trial restore, System Health, a calculation spec with shared code | P1 (released baseline, provenance) |
-| **P3 Coach you can evaluate** | Measure and explain the coach without changing what it decides | A wider guard, outcome reports, a confidence level, deload-aware review and analytics | P2-M2/M3 (calculations), P1-M2 |
+| **P3 Coach you can evaluate** | Measure and explain the coach. Change what it decides only on evidence, starting with today's workout context | A wider guard, outcome reports, a confidence level, targets that know the exercise order and the same-muscle work already done, deload-aware review and analytics | P2-M2/M3 (calculations), P1-M2 |
 | **P4 Daily tracking** | Less friction during a real session | Last-session line, faster entry, Undo last set, a timer that survives the process, a key-lifts dashboard | P1-M4, P2-M2/M3, P3-M5 |
 
-No phase needs a schema change. v18 stays unused unless the owner picks P3-M7.
+No phase needs a schema change. v18 stays unused unless the owner picks P3-M8, or P3-M6 shows a primary muscle group is needed.
 
 ## C. Milestones
 Each milestone lists: priority · size (S/M/L) and the session effort to use (low/medium/high), with the reason.
@@ -530,7 +530,7 @@ Must · M, medium.
     - `--review`: replays every day (nudges, the usual, the gaps);
     - `--deload`: the detected weeks.
   - Add the existing `--bodyweight` report to CI.
-  - Add a **second** synthetic fixture with bodyweight, assisted and both-sides lifts, check-ins and a planned deload week. It is a new file, so today's two reports stay byte-identical.
+  - Add a **second** synthetic fixture with bodyweight, assisted and both-sides lifts, check-ins, a planned deload week, and varied exercise order (the same lift sometimes first, sometimes after same-muscle work, for P3-M6). It is a new file, so today's two reports stay byte-identical.
   - Extend `guard.sh` (outside the repo) the same way.
 - **Files:**
   - `tool/coach_backtest*.dart`
@@ -557,6 +557,7 @@ Must · M, high.
   - An `engineVersion` constant in `lib/coach`, bumped with any intentional change and printed in every report.
   - New report sections:
     - by confidence level (after P3-M3);
+    - by workout context: position, and earlier same-muscle sets (feeds P3-M6);
     - after breaks of 14+ and 28+ days;
     - a "too hard" proxy: missed by 2+ reps, or rated too hard;
     - a "too easy" proxy: hit at RPE ≤ 7, or rated too easy;
@@ -602,9 +603,102 @@ Should · M, medium.
   - `lib/coach/deload_week.dart` (read-only)
 - **Tests:** a synthetic history with a deload week; widget tests in EN and IT.
 
-#### P3-M6 · Rule changes only on evidence
+#### P3-M6 · Targets that know today's workout (exercise order and same-muscle work)
+Must (the owner's request, 15 Dec) · L, high: a new coach input, a calibration and UI. It is switched on only if the backtest says it helps.
+- **Objective:**
+  - Today an exercise's session target is the same whether it comes first or after two exercises for the same muscles (a chest press done first, or after incline press and flyes).
+  - The target should reflect the work already done in this workout.
+  - It should also reflect the context of the past session it came from: if the lift came third last time and comes first today, last time's numbers understate it.
+- **Exists:**
+  - `CoachExposure` (`lib/coach/coach_models.dart`) holds a date and that exercise's sets only, so `analyze` treats every past session as if it had the same context.
+  - `nextSet` (`lib/coach/next_set.dart`, `FatigueModel`) adapts within one exercise, from today's sets of that exercise only.
+  - The readiness shift is the pattern to follow. `ProgressionEngine.withReadiness`:
+    - runs after `analyze`, in `CoachProvider._engineSessionReport`;
+    - is calibrated from the lifter's own history (§ 14);
+    - moves at most one load step;
+    - says when it doesn't apply (`readinessIgnored`);
+    - is never seen by `analyze`.
+  - The data is already stored, so no schema change is needed:
+    - every set has a timestamp and an exercise id, so each past workout's order can be rebuilt;
+    - every exercise has its muscle groups.
+
+    The groups are a flat list, with no primary or secondary role (Bench Press = "Chest, Triceps, Shoulders").
+- **Work, stage A** (output-only, like readiness):
+  1. **The context of an exposure** (pure, new `lib/coach/workout_context.dart`). For exercise X in one workout, from the working sets logged before X's first working set:
+     - its position (the n-th exercise started);
+     - earlier working sets that share a muscle group with X, weighted by overlap (shared groups ÷ X's groups);
+     - earlier hard sets (RPE ≥ 9, or no RPE logged);
+     - all earlier working sets.
+
+     Edge cases:
+     - in a superset, only the sets logged before X started count;
+     - warm-ups never count;
+     - a backfilled workout uses its stamped order;
+     - an exercise with no muscle groups gets its position and the total only;
+     - the muscle groups are read as they are now, so an edited list also applies to the past (documented).
+  2. **Carry it to the engine.** `CoachExposure` gets an optional `context`, filled in by `CoachService` and `tool/backtest_data.dart`. `analyze` ignores it, so the guard stays byte-identical.
+  3. **Calibrate it from the lifter's own history** (like § 14):
+     - Across all lifts, measure how a top set's e1RM changes, against that lift's own recent level, with more earlier same-muscle sets.
+     - It uses `lib/metrics` (P2-M2); both-sides lifts are measured per side.
+     - If the history has too little variation (always the same order), or the effect is under one load step, the calibration doesn't shift and says so.
+  4. **`ProgressionEngine.withContext`** runs after `analyze` and after readiness. It compares today's context with the context of the sessions the target came from:
+     - Clearly more same-muscle work today: one load step lighter, same reps. Bodyweight and assisted lifts work on effective load, so a lighter assisted set means more assistance.
+     - Clearly less: one step heavier, only when calibrated (owner decision 8). Never on a deload, a baseline, an unsupported lift, or right after a missed target.
+     - Readiness and context together move the target at most two steps from `analyze`'s.
+     - `nextSet` re-plans from this target, as it does today.
+  5. **Live and planned context:**
+     - In a workout, the target is recomputed from today's logged sets when the lifter opens or returns to an exercise, never while they are typing a set.
+     - The Today hub and the next-workout card assume the template's order, and say so.
+     - `CoachProvider` invalidates the context when a set is added, edited, deleted or undone (P4-M4).
+  6. **Explain it:**
+     - New reason codes `contextLighter`, `contextHeavier` and `contextIgnored` (codes, never text).
+     - One line under the target, in EN and IT, e.g. "One step lighter: 6 chest sets already done today (last time this came first)".
+     - The Why sheet shows today's context next to the reference session's.
+- **Measure before switching it on:** a `--context` backtest mode reports:
+  - how much order variation each lift has (positions, and earlier same-muscle sets);
+  - the effect measured in each bucket;
+  - weight-exact and reps-in-target with and without the shift, on the tuning and holdout windows.
+
+  It is on by default only if the holdout doesn't get worse. Otherwise it stays off in `CoachConfig`, the measurement is kept, and the reason is written down. The same report runs on the owner's data, outside the repo.
+- **Stage B, later, through P3-M7:** let `analyze` itself read history in context. For example, a miss that came after much more same-muscle work than usual would count less toward a stall.
+  - This changes `analyze`, so it needs an `engineVersion` bump and regenerated baselines.
+  - Do it only if stage A's report shows misses or stalls being misread because of exercise order.
+- **Files:**
+  - `lib/coach/workout_context.dart` (new)
+  - `lib/coach/coach_models.dart`
+  - `lib/coach/progression_engine.dart`
+  - `lib/services/coach_service.dart`
+  - `lib/providers/coach_provider.dart`
+  - `lib/widgets/coach/{coach_suggestion_row,coach_card,coach_why_sheet,coach_text,next_workout_card}.dart`
+  - `tool/backtest_data.dart`, `tool/coach_backtest.dart`, `tool/synthetic_history.dart`
+  - the ARBs
+  - `docs/COACH.md` (a new section once it is built)
+- **Depends:**
+  - P3-M1, whose second fixture must vary the order, with the same lift done both first and after same-muscle work;
+  - P3-M2 (the report framework and `engineVersion`);
+  - P2-M2 (one e1RM).
+- **Risks:**
+  - The flat muscle list overstates overlap: triceps work "pre-fatigues" Bench Press. Start with overlap weighting. Add a primary-group flag (schema v18) only if the backtest shows overlap is too coarse.
+  - The history may vary too little to calibrate. Then the coach stays honest: no shift, with the reason shown.
+  - A target that moves mid-workout could surprise the lifter. It changes only when an exercise is opened.
+- **Tests:**
+  - context extraction: order, supersets, warm-ups, no muscle groups, backfill;
+  - a rule table: first vs third, equal context, deload, baseline, unsupported, bodyweight and assisted, combined with readiness;
+  - calibration: too little variation means no shift;
+  - seeded properties:
+    - equal context changes nothing;
+    - more earlier same-muscle work is never heavier;
+    - the total shift is never more than two steps;
+  - widget tests for the reason line and the Why sheet, in EN and IT;
+  - the existing guard reports stay byte-identical, and the `--context` report on the fixture becomes a CI baseline.
+- **Accepted when:**
+  - the holdout is no worse, or the shift stays off with the reason written down;
+  - on the phone, the same lift shows a lighter target, with its reason, when done third after same-muscle work than when done first, in EN and IT;
+  - the guard is identical.
+
+#### P3-M7 · Rule changes only on evidence
 Nice-to-have, conditional · per change.
-- **Candidates:** only those that come out of the P3-M2/M3 reports, such as the behaviour after a break or COACH_V2 open question 15.
+- **Candidates:** only those that come out of the P3-M2/M3/M6 reports, such as the behaviour after a break, COACH_V2 open question 15, or stage B of P3-M6 (`analyze` reading history in context).
 - **What each change needs:**
   - its own branch;
   - the reasoning in `COACH.md`;
@@ -614,7 +708,7 @@ Nice-to-have, conditional · per change.
   - unit and synthetic-history tests;
   - updated reason codes and EN/IT text.
 
-#### P3-M7 · In-app recommendation log (schema v18)
+#### P3-M8 · In-app recommendation log (schema v18)
 Nice-to-have · M. Owner decision 5; the default is not to do it.
 - **When it is worth doing:** only for in-app "followed the coach N%" statistics, or if replays drift too far from what was shown.
 - **What it would take:**
@@ -647,6 +741,7 @@ Must · M, medium.
   - Tapping it shows the last 3 sessions.
   - One indexed query (`idx_exercise_sets_exercise`), cached per workout.
   - With the coach on, don't repeat its line.
+  - Optionally say where it came in that workout ("done 3rd"), the same context P3-M6 uses.
 - **Tests:**
   - widgets: bodyweight, assisted, lb, IT, no history;
   - performance on the 5-year history.
@@ -728,14 +823,14 @@ Not recommended now.
   - data: M4 → M5 → M6 → M7 → M8 → M9.
 
   M10 can run at any time after M4. P2-M1 is docs only and can be done while P1 waits for the phone.
-- **P3:** M1 first, then M2 → M3, and M4 and M5 after M1. M6 only after M2 and M3. M7 is optional.
+- **P3:** M1 first, then M2 → M3 and M2 → M6 (workout context), and M4 and M5 after M1. M7 only after M2, M3 and M6. M8 is optional.
 - **P4:** M1 first. Then:
   - M2 → M3;
   - M4 and M5 after P1-M4;
   - M6 after P2-M2/M3 and P3-M5;
   - M7 at any time.
-- **Schema:** no milestone needs one except P3-M7 (v18). P2-M5 adds a top-level JSON key, which older builds ignore.
-- **Device testing is essential for:** P1-M4 (alarms, WAL), P1-M7, P1-M9, P2-M6 (MediaStore read-back), P2-M8 (kill mid-restore), P2-M9, and P4-M1 to M5.
+- **Schema:** no milestone needs one except P3-M8 (v18), and P3-M6 only if a primary-muscle flag proves necessary. P2-M5 adds a top-level JSON key, which older builds ignore.
+- **Device testing is essential for:** P1-M4 (alarms, WAL), P1-M7, P1-M9, P2-M6 (MediaStore read-back), P2-M8 (kill mid-restore), P2-M9, P3-M6 (the same lift done first and third), and P4-M1 to M5.
 - **The guard must grow before:** P2-M2 (app-side goldens) and P3 (P3-M1).
 
 ## E. Definition of done
@@ -768,6 +863,7 @@ Not recommended now.
   - the wider guard is in CI;
   - the outcome report on the real data has been read and summarised (outside the repo);
   - the confidence ordering holds;
+  - workout-context targets are measured on the real data, and checked on the phone if switched on (or left off, with the reason written down);
   - the deload-aware review and analytics work on the phone;
   - every intentional coach change is documented, with `engineVersion` bumped;
   - all of it ships in a release.
@@ -784,7 +880,7 @@ Not recommended now.
 | Backups | Snapshot before every destructive change; 7-day Undo; shrink guard; prefs whitelist; Clear clears the coach prefs | backup, snapshot and prefs tests, P2-M6/M7 |
 | Archive | Archived exercises never come back on their own; history keeps their names | A2 tests |
 | Calculations | Volume excludes bodyweight and assisted loads; records follow the load type; e1RM cap; body-weight lookup rules; stored in kg | P2-M2 goldens and properties, `CALCULATIONS.md` |
-| Coach | Deterministic; reason codes, never text; Balanced = the default config; no ratings = stateless rules; never reads UI or entitlement state | CI synthetic guard, `guard.sh`, P3-M1 |
+| Coach | Deterministic; reason codes, never text; Balanced = the default config; no ratings = stateless rules; never reads UI or entitlement state; readiness and workout context shift only after `analyze`, at most two steps in total | CI synthetic guard, `guard.sh`, P3-M1 |
 | L10n | EN/IT parity; no literals; stored names never translated in storage | `arb_parity_test`, `italian_smoke_test` |
 | Privacy | No INTERNET in release; no fonts fetched at runtime; no analytics SDK; diagnostics hold no training data; personal data never in git | the P1-M6 CI check, review, `.gitignore` |
 | Performance | Budgets on 5 years of history | `perf_test`, P2-M10 |
@@ -836,8 +932,9 @@ Never do these:
 | P3-M3 | Confidence | Should | M | todo |
 | P3-M4 | Review usual without deloads | Should | S | todo |
 | P3-M5 | Deload-aware analytics | Should | M | todo |
-| P3-M6 | Evidence-driven rule changes | Nice | per change | conditional |
-| P3-M7 | Recommendation log (v18) | Nice | M | owner decision |
+| P3-M6 | Targets that know today's workout | Must | L | todo |
+| P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |
+| P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
 | P4-M1 | Measure a real session | Must | S | todo |
 | P4-M2 | Last session in the card | Must | M | todo |
 | P4-M3 | Faster set entry | Should | M | todo |
@@ -862,9 +959,10 @@ Never do these:
 2. Adopt "main = CI-green integration, tags = verified releases" and fast-forward `main` now. Recommended: yes.
 3. `feature/pro-unlock`: archive it as an off-repo bundle and delete it (recommended), push an archive branch instead, or keep it.
 4. Pair the phone for P1-M7. Use emulators only for API 24, 28/29 and 31–33.
-5. P3-M7's recommendation log. Default: no.
+5. P3-M8's recommendation log. Default: no.
 6. Still open from plan 1: V2.8 (Home ring against the review's usual). Default: leave it as it is.
 7. Optional: refresh the Play listing screenshots (Coach tab, Italian).
+8. P3-M6: may the workout context also make a target heavier (one step, only when calibrated) when today's lift comes earlier than the session it is based on? Default: yes. A primary muscle group per exercise? Default: no; use overlap weighting until the backtest says otherwise.
 
 **Recommended first task:**
 - First P1-M1 and P1-M2, which take minutes of the owner's input.

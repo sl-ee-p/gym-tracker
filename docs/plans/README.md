@@ -12,7 +12,7 @@ Written 2026-12-13. Everything in `docs/COACH_V2.md` (N0–N9) and `docs/FLUTTER
 | 6 | [Pro unlock and the first production release](06-pro-and-release.md) | **On hold: the owner wants nothing behind Pro for now (2026-12-14).** `feature/pro-unlock` sits on a 1.0.0 base. 1.0.0+8 is still only on internal/closed testing | 6 milestones, high | none |
 | 7 | [Code health](07-code-health.md) | **Done and merged into `main` (1.7.2+34)**: analyze at 0 with fatal infos, CI coach guard, docs, LF, screens split, plugin watch, perf checked on the phone | 5 milestones, low–medium | none |
 | 8 | [Whole-app audit, 2026-12-15](08-audit-2026-12.md) | **A1–A17 fixed (1.10.2+39, `fix/audit` on top of `fix/polish`, not merged); device pass to do.** I1–I5 (improvements) not started | 6 fix milestones, low–medium | none |
-| — | [Roadmap, 2026-12-15](../roadmap-2026-12.md) | **Plan of record from now on.** Four phases (trust and release, data integrity, coach evaluation, daily tracking), 33 milestones, current-state assessment | 4 phases | none planned (v18 only if P3-M7) |
+| — | [Roadmap, 2026-12-15](../roadmap-2026-12.md) | **Plan of record from now on.** Four phases (trust and release, data integrity, coach evaluation, daily tracking), 34 milestones, current-state assessment | 4 phases | none planned (v18 only if P3-M8) |
 
 ## Recommended order
 **Superseded on 2026-12-15 by [`docs/roadmap-2026-12.md`](../roadmap-2026-12.md)**, the four-phase plan of record. The order below is kept as history.
