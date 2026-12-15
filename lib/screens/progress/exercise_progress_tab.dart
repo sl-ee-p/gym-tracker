@@ -137,8 +137,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   /// range fixed.
   ///
   /// Every step is guarded against the id belonging to a since-deleted
-  /// exercise: deletion is a hard delete with no cascade, so both a saved id
-  /// and an old set can outlive their exercise.
+  /// exercise: an exercise with no sets is really deleted, so a saved id can
+  /// outlive it (one with sets is archived since v16 and still resolves).
   Future<void> _selectInitialExercise() async {
     if (!mounted) return;
     final exerciseProvider = context.read<ExerciseProvider>();

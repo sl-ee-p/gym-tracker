@@ -18,7 +18,8 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 
 ## Undo
 
-- **Undo the last restore** and **Undo "Clear All Data"** are offered in Settings → Backups for 7 days. Undo swaps the snapshot taken just before back in (and the coach keys, after a restore), and what was there is snapshotted first, so even an Undo is never the only copy.
+- **Undo the last restore** and **Undo "Clear All Data"** are offered in Settings → Backups for 7 days. Undo swaps the snapshot taken just before back in, with the coach keys from before. What was there is snapshotted first (in the private snapshots folder, for a developer; the app has no way back to it). The confirmation says how many finished workouts logged since then will go.
+- **Clear All Data** also clears the coach keys (training block, deload weeks, review dismissals), so an empty history doesn't show an old block.
 - **Archive instead of delete.** Deleting an exercise that has sets archives it: it leaves the library, the pickers and the Coach board, while history, records and charts keep its name. The Archived filter (next to All on the Exercises screen, once something is archived) has Unarchive. An exercise with no sets is still really deleted.
 - **Merge** (Exercises → ⋮ → Merge into…) moves one exercise's sets, superset groups, coach ratings and template entries into another, recomputes records, and deletes the first. It can't be undone in the app, only by restoring a backup, and the confirmation says so.
 

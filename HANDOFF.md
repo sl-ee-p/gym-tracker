@@ -1,3 +1,24 @@
+# Handoff: PlateLog, audit fixes on fix/audit (2026-12-15)
+
+## Current state
+- **Audit:** `docs/plans/08-audit-2026-12.md` (plan 8). The owner asked for every finding to be fixed: **A1–A17 are fixed on `fix/audit` (1.10.2+39)**, one commit per milestone F1–F6. The Outcome table in the plan says what changed.
+- **Branch stack:** `fix/audit` sits on `docs/audit-2026-12`, which sits on `fix/polish`. All pushed, **none merged**, and each is a fast-forward of the one before. Merging `fix/audit` brings plans 2, 3 and 5, plan 1's fixes and the audit. `main` = 1.7.2+34. The next schema change is still v18.
+- **Checks:**
+  - `flutter analyze --fatal-infos`: 0 issues.
+  - Full suite: green (873, 19 new).
+  - The five real-data coach reports and the two CI synthetic reports: byte-identical.
+- **Not done:** the improvements I1–I5 in the plan (suggestions, not bugs). They are the owner's pick.
+- **Not verified:**
+  - **No device pass.** The phone was not on adb. It needs Wireless debugging → Pair device, and the owner gives the ip:port + code.
+  - Run plan 8's device list together with the pending plan 1 V1 and plan 2/3/5 checks, on one debug build of `fix/audit`.
+  - A7 (backup names after a reinstall) and A9 (WAL on Android 9/10) only show on real Android.
+- **Gotchas found while fixing:**
+  - `tools.py arb_add` doesn't check for an existing key, and a duplicate key in an ARB silently overrides the original. `workoutEmptyTitle` already existed, so the new keys became `workoutDiscardEmpty*`. Check for duplicates after every add.
+  - `flutter analyze | tail` hides the exit code; use `set -o pipefail`.
+- **Next:** pair the phone, run the device passes, then fast-forward `main` to `fix/audit`.
+
+---
+
 # Handoff: PlateLog, plan 1 V2 + V3 (polish fixes) on fix/polish (2026-12-14)
 
 ## Current state

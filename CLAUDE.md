@@ -61,7 +61,9 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 
 ### Data safety (plan 2, `docs/DATA_SAFETY.md`)
 
-- Every JSON export goes through `BackupService.exportAll` (tables + `"prefs"`), and the app's restores through `BackupService.restoreUndoable` / `clearUndoable`, which snapshot the database first (`DbSnapshots`) so Settings → Backups can undo for 7 days. `BackupService.restore` alone is the bare import (tests, and the inside of the undoable one).
+- Every JSON export goes through `BackupService.exportAll` (tables + `"prefs"`), and the app's restores through `BackupService.restoreUndoable` / `clearUndoable`, which snapshot the database first (`DbSnapshots`) so Settings → Backups can undo for 7 days. `BackupService.restore` alone is the bare import (tests, and the inside of the undoable one). A clear also clears the backed-up prefs (Undo puts them back), and all three drop the backfill mark.
+- After the database is replaced, reload with `providerReloader(context)`, read **before** the first `await` (`lib/screens/settings/restore_flow.dart`), so the reload runs even if the screen is gone; it also resets `CoachProvider`'s per-workout caches.
+- Anything that starts a workout from a list of exercise ids (a template, a repeat, the restart rebuild) skips archived exercises.
 - The database opens through `DatabaseHelper.openWithSafetyNet`: a snapshot before any upgrade, put back if it throws, then `DatabaseOpenFailure` and the safe-mode screen. Keep `upgradeFaultForTesting` as the last line of `_onUpgrade`.
 - Exercises with sets are archived (`exercises.archivedAt`, schema v16), never deleted: `ExerciseProvider.exercises` holds every exercise so names resolve; anything the lifter picks from uses `activeExercises`. A restore repairs sets whose exercise row is missing (`ExerciseRepository.repairOrphanedSets`).
 - Tests: `DbSnapshots` writes to a temp folder (set in `test/flutter_test_config.dart`); dated backups take a `BackupFileStore` (`test/helpers/folder_backup_store.dart`).
@@ -76,7 +78,7 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 
 - `exercises.loadType` (schema v17, `LoadType` in `lib/models/exercise.dart`): `external`, `bodyweight` (the logged weight is added load; under 1 kg reads as none) or `assisted` (the logged weight is the assistance, more is easier). Show a logged weight with `formatLoad` (`lib/l10n/load_format.dart`: "BW + 10 kg", "BW − 25 kg"), never `formatWeight`, wherever the exercise can be bodyweight or assisted.
 - The coach runs these on effective load through `BodyLoad` (`lib/coach/body_load.dart`, `docs/COACH.md` § 16): `CoachAnalysis.report` is in logged numbers, `engineReport` and `history` in effective load; anything that feeds the engine (readiness shift, `nextSet`, ratings) goes through the engine side and back. External lifts never touch it, so the coach guard can't move.
-- Records on an assisted lift compare on the negated weight (less help is the harder set); analytics volume counts bodyweight and assisted lifts by sets (`AnalyticsService._volumeWeight`).
+- Records on an assisted lift compare on the negated weight (less help is the harder set); volume counts bodyweight and assisted lifts by sets everywhere: `AnalyticsService._volumeWeight` in SQL and `ExerciseSet.volumeFor(loadType)` in Dart (History, Workout Details, the PDF, the workouts CSV). Never sum `ExerciseSet.volume` for a total.
 
 ## Existing documentation
 

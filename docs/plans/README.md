@@ -7,11 +7,11 @@ Written 2026-12-13. Everything in `docs/COACH_V2.md` (N0–N9) and `docs/FLUTTER
 | 1 | [Verification debt and polish](01-verification-and-polish.md) | **V2 fixes built (1.10.1+38, `fix/polish` on top of `feature/bodyweight`, not merged); V1 phone pass to do.** N3–N7 were only checked on the emulator. Fixes the "Seen, not changed" list | 3 milestones, medium | none |
 | 2 | [Data safety](02-data-safety.md) | **Built (1.8.0+35, `feature/data-safety`, not merged); device pass to do.** Dated backups, snapshots + Undo, safe mode, archive and merge, coach prefs in backups | 5 milestones, high | v16 |
 | 3 | [History management](03-history-management.md) | **Built (1.9.0+36, `feature/history` on top of `feature/data-safety`, not merged); device pass to do.** Edit/delete past workouts with Undo, derived names, log a past workout, search | 4 milestones, medium | none |
-| 4 | [Templates and programs](04-templates-and-programs.md) | **Done (1.7.0+32, `feature/templates`, not merged); emulator pass, phone pass to do** | 5 milestones, medium–high | v15 |
+| 4 | [Templates and programs](04-templates-and-programs.md) | **Done and merged into `main` (1.7.0+32); emulator pass, phone pass to do** | 5 milestones, medium–high | v15 |
 | 5 | [Bodyweight and assisted lifts](05-bodyweight-lifts.md) | **Built (1.10.0+37, `feature/bodyweight` on top of `feature/history`, not merged); device pass to do.** Load type per exercise, the coach on effective load, charts/records/volume/exports | 4 milestones, high–xhigh | v17 |
 | 6 | [Pro unlock and the first production release](06-pro-and-release.md) | **On hold: the owner wants nothing behind Pro for now (2026-12-14).** `feature/pro-unlock` sits on a 1.0.0 base. 1.0.0+8 is still only on internal/closed testing | 6 milestones, high | none |
-| 7 | [Code health](07-code-health.md) | **Done (1.7.2+34, `chore/code-health`, not merged)**: analyze at 0 with fatal infos, CI coach guard, docs, LF, screens split, plugin watch, perf checked on the phone | 5 milestones, low–medium | none |
-| 8 | [Whole-app audit, 2026-12-15](08-audit-2026-12.md) | **Report only, nothing fixed yet.** 5 Medium, 12 Low, 5 improvements on `fix/polish`; the owner picks the fix milestones F1–F6 | 6 fix milestones, low–medium | none |
+| 7 | [Code health](07-code-health.md) | **Done and merged into `main` (1.7.2+34)**: analyze at 0 with fatal infos, CI coach guard, docs, LF, screens split, plugin watch, perf checked on the phone | 5 milestones, low–medium | none |
+| 8 | [Whole-app audit, 2026-12-15](08-audit-2026-12.md) | **A1–A17 fixed (1.10.2+39, `fix/audit` on top of `fix/polish`, not merged); device pass to do.** I1–I5 (improvements) not started | 6 fix milestones, low–medium | none |
 
 ## Recommended order
 1. **Plan 1 first.** It is cheap, it finds bugs before more code piles on, and it needs the phone (ask for it to be unlocked, with wireless debugging on).

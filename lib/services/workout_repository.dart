@@ -301,8 +301,9 @@ class WorkoutRepository {
   /// never fired: SQLite enforces foreign keys per connection and only when
   /// `PRAGMA foreign_keys` is ON, which this app deliberately never sets —
   /// `exercise_sets.exerciseId` references `exercises` with no ON DELETE
-  /// clause, so enforcement would make `deleteExercise` (an intentional hard
-  /// delete) start throwing. Until this, cancelling a workout orphaned its
+  /// clause, so enforcement would make `deleteExercise` start throwing (the
+  /// UI only hard-deletes an exercise with no sets; one with sets is
+  /// archived since v16). Until this, cancelling a workout orphaned its
   /// sets forever: invisible to every screen, but still counted by the
   /// Progress screen's all-time max weight.
   Future<int> deleteWorkout(int id) async {

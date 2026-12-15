@@ -1006,10 +1006,11 @@ class DatabaseHelper {
 
   Future<String> exportAllSetsAsCsv() async {
     final db = await database;
-    // LEFT JOIN exercises (not INNER): this app allows hard-deleting an
-    // exercise with no cascade to its exercise_sets rows, so an INNER JOIN
-    // would silently drop historical sets logged against a since-deleted
-    // exercise from what's meant to be a durable backup/export.
+    // LEFT JOIN exercises (not INNER): before v16 an exercise could be
+    // hard-deleted with no cascade to its sets, and a restore of such a
+    // backup could in principle still leave one without its row, so an
+    // INNER JOIN could silently drop history from a durable export. Since
+    // v16 exercises with sets are archived, never deleted.
     final rows = await db.rawQuery('''
       SELECT
         ws.date as workoutDate, ws.name as workoutName, e.name as exerciseName,
