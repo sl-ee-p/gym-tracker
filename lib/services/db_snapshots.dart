@@ -108,14 +108,6 @@ class DbSnapshots {
     return target;
   }
 
-  /// A copy of the closed database file at [path].
-  static Future<File> ofClosedFile(String path, String reason) async {
-    final target = await _target(reason);
-    await File(path).copy(target.path);
-    await prune();
-    return target;
-  }
-
   /// Every snapshot, newest first.
   static Future<List<File>> all() async {
     final dir = await _directory();

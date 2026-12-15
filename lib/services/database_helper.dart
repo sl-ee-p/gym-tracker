@@ -112,22 +112,34 @@ class DatabaseHelper {
     return openWithSafetyNet(path);
   }
 
-  /// Opens [path] like [openDatabaseAt], but first copies the file aside
-  /// when a schema upgrade is due ([DbSnapshots]). If opening throws, the
-  /// copy is put back and a [DatabaseOpenFailure] is thrown, so a broken
+  /// Opens [path] like [openDatabaseAt], but first copies the database
+  /// aside when a schema upgrade is due ([DbSnapshots]). If opening throws,
+  /// the copy is put back and a [DatabaseOpenFailure] is thrown, so a broken
   /// migration can never leave a half-upgraded file behind. [version] is
   /// for tests only.
   Future<Database> openWithSafetyNet(String path, {int? version}) async {
     final target = version ?? _databaseVersion;
     String? snapshot;
     try {
+      final leftover = File('$path$_swapSuffix');
+      if (await leftover.exists()) await leftover.delete();
       if (await File(path).exists()) {
-        final readOnly = await openReadOnlyDatabase(path);
-        final current = await readOnly.getVersion();
-        await readOnly.close();
-        if (current > 0 && current < target) {
-          snapshot =
-              (await DbSnapshots.ofClosedFile(path, 'upgrade-v$current')).path;
+        // Read-write, with no version, so nothing is created or upgraded.
+        // A process Android killed can leave its last commits in -wal, and
+        // a copy of the main file alone would miss them (roadmap N1): the
+        // snapshot goes through SQLite, and closing this connection
+        // checkpoints the WAL into the main file.
+        final probe = await openDatabase(path, singleInstance: false);
+        try {
+          final current = await probe.getVersion();
+          if (current > 0 && current < target) {
+            snapshot = (await DbSnapshots.ofOpenDatabase(
+              probe,
+              'upgrade-v$current',
+            )).path;
+          }
+        } finally {
+          await probe.close();
         }
       }
     } catch (e) {
@@ -139,8 +151,11 @@ class DatabaseHelper {
     } catch (e) {
       debugPrint('Opening the database failed: $e');
       if (snapshot != null) {
-        await _deleteDatabaseFiles(path);
-        await File(snapshot).copy(path);
+        try {
+          await _swapIn(File(snapshot), path);
+        } catch (putBack) {
+          debugPrint('Putting the pre-upgrade copy back failed: $putBack');
+        }
       }
       throw DatabaseOpenFailure(e, path: path, snapshot: snapshot);
     }
@@ -154,21 +169,54 @@ class DatabaseHelper {
     final path = db.path;
     await db.close();
     _database = null;
-    await _deleteDatabaseFiles(path);
-    await source.copy(path);
-    _database = await openDatabaseAt(path);
+    try {
+      await _swapIn(source, path);
+    } finally {
+      // The new file, or the old one if the swap failed: the app keeps a
+      // database either way.
+      _database = await openDatabaseAt(path);
+    }
   }
 
-  static Future<void> _deleteDatabaseFiles(String path) async {
-    for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+  static const _swapSuffix = '.replacing';
+
+  /// Replaces the closed database at [path] with a copy of [source], so
+  /// that a kill at any point leaves either the old file or the new one,
+  /// never a partial copy (roadmap N2): the copy goes to a sibling file and
+  /// reaches the disk first, then a rename (atomic on one filesystem) swaps
+  /// it in.
+  static Future<void> _swapIn(File source, String path) async {
+    final temp = File('$path$_swapSuffix');
+    try {
+      await source.copy(temp.path);
+      final raf = await temp.open(mode: FileMode.append);
+      try {
+        await raf.flush();
+      } finally {
+        await raf.close();
+      }
+      await replaceFaultForTesting?.call();
+    } catch (_) {
+      if (await temp.exists()) await temp.delete();
+      rethrow;
+    }
+    // A -wal or -shm left from the old file would be replayed against the
+    // new one.
+    for (final suffix in const ['-wal', '-shm', '-journal']) {
       final file = File('$path$suffix');
       if (await file.exists()) await file.delete();
     }
+    await temp.rename(path);
   }
 
   /// A consistent copy of the open database, before a restore or a clear.
   Future<File> snapshot(String reason) async =>
       DbSnapshots.ofOpenDatabase(await database, reason);
+
+  /// Runs after a database swap's copy, before the rename, so a test can
+  /// stand in for a kill there.
+  @visibleForTesting
+  static Future<void> Function()? replaceFaultForTesting;
 
   /// Runs at the end of every upgrade, inside its transaction, so a test can
   /// make one fail after it has changed something.
