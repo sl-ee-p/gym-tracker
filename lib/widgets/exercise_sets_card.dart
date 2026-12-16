@@ -15,6 +15,10 @@ import '../l10n/data_labels.dart';
 
 class ExerciseSetsCard extends StatelessWidget {
   final Exercise exercise;
+
+  /// The weight column: wider where a load reads "BW − 25 kg" (P1-M7).
+  double get _weightWidth =>
+      exercise.loadType == LoadType.external ? 68 : 96;
   final List<ExerciseSet> sets;
   final Function(ExerciseSet)? onDeleteSet;
   final Function(ExerciseSet)? onEditSet;
@@ -219,7 +223,7 @@ class ExerciseSetsCard extends StatelessWidget {
                     SizedBox(width: 30, child: Text(AppLocalizations.of(context).setsColumnSet, style: TextStyle(fontWeight: FontWeight.w600))),
                     if (exercise.isWeightBased) ...[
                       const SizedBox(width: 16),
-                      SizedBox(width: 60, child: Text(AppLocalizations.of(context).setWeight, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                      SizedBox(width: _weightWidth - 8, child: Text(AppLocalizations.of(context).setWeight, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
                     ],
                     if (exercise.isRepsBased) ...[
                       const SizedBox(width: 16),
@@ -332,9 +336,9 @@ class ExerciseSetsCard extends StatelessWidget {
               if (exercise.isWeightBased) ...[
                 const SizedBox(width: 16),
                 SizedBox(
-                  width: 68,
+                  width: _weightWidth,
                   // "BW − 25 kg" for a bodyweight or assisted lift (P1-M7),
-                  // shrunk to stay on one line.
+                  // shrunk to stay on one line if it must.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
