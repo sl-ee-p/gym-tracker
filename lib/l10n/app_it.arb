@@ -431,7 +431,7 @@
   "settingsRestoreBody": "Sostituisce tutti i dati con un'esportazione \"Tutto (JSON)\"",
   "settingsRestoreButton": "Ripristina",
   "settingsClearAll": "Elimina tutti i dati",
-  "settingsClearAllBody": "Elimina tutti i dati (annullabile per 7 giorni)",
+  "settingsClearAllBody": "Tutti i dati di allenamento, annullabile per 7 giorni",
   "settingsDataInfoTitle": "Dove sono i dati",
   "settingsDataInfoBody": "I tuoi allenamenti sono salvati solo sul dispositivo, in un database SQLite. Restano privati e non serve una connessione a Internet. Conviene comunque esportarli regolarmente come backup.",
   "settingsTimeToday": "Oggi alle {clock}",

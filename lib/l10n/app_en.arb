@@ -2479,7 +2479,7 @@
   "@settingsClearAll": {
     "description": "Setting, dialog title and confirm."
   },
-  "settingsClearAllBody": "Delete all workout data (undo for 7 days)",
+  "settingsClearAllBody": "All workout data, with 7 days to undo",
   "@settingsClearAllBody": {
     "description": "Setting subtitle."
   },

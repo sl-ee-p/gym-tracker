@@ -517,48 +517,23 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
             
             const SizedBox(height: 4),
             
-            // Stats Row
-            Row(
+            // Stats Row: wraps, so a long language fits a 360 dp phone
+            // (P1-M7).
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
               children: [
-                // Duration
-                if (workout.duration != null) ...[
-                  Icon(
-                    Icons.timer,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _formatDuration(workout.duration!),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(width: 16),
-                ],
-                
-                // Exercises
-                Icon(
+                if (workout.duration != null)
+                  _stat(context, Icons.timer, _formatDuration(workout.duration!)),
+                _stat(
+                  context,
                   Icons.fitness_center,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-                Text(
                   AppLocalizations.of(context).workoutExerciseCount(stats['exercises'] as int),
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                
-                const SizedBox(width: 16),
-                
-                // Sets
-                Icon(
+                _stat(
+                  context,
                   Icons.repeat,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 4),
-                Text(
                   AppLocalizations.of(context).workoutSetCount(stats['sets'] as int),
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
@@ -650,6 +625,22 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   
   String _formatTime(DateTime date) {
     return L10nFormat.clock(date);
+  }
+
+  /// An icon and its value, kept together when the stats row wraps.
+  Widget _stat(BuildContext context, IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 4),
+        Text(text, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
   }
 
   String _formatDuration(Duration duration) {

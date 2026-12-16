@@ -1786,8 +1786,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsClearAll => 'Clear All Data';
 
   @override
-  String get settingsClearAllBody =>
-      'Delete all workout data (undo for 7 days)';
+  String get settingsClearAllBody => 'All workout data, with 7 days to undo';
 
   @override
   String get settingsDataInfoTitle => 'Data Storage Info';

@@ -1800,7 +1800,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsClearAllBody =>
-      'Elimina tutti i dati (annullabile per 7 giorni)';
+      'Tutti i dati di allenamento, annullabile per 7 giorni';
 
   @override
   String get settingsDataInfoTitle => 'Dove sono i dati';

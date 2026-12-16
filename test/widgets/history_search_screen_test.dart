@@ -46,6 +46,8 @@ void main() {
       final id = await db.insert('workout_sessions', {
         'date': date.toIso8601String(),
         'name': exercise == press ? 'Spinta' : 'Tirata',
+        // P1-M7: with a duration the stats row overflowed at 360 dp.
+        'duration': 3,
         'isCompleted': 1,
       });
       await db.insert('exercise_sets', {

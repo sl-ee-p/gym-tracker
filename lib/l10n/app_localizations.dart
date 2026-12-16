@@ -2684,7 +2684,7 @@ abstract class AppLocalizations {
   /// Setting subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete all workout data (undo for 7 days)'**
+  /// **'All workout data, with 7 days to undo'**
   String get settingsClearAllBody;
 
   /// Dialog title.
