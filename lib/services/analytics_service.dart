@@ -398,8 +398,8 @@ class AnalyticsService {
     final rows = await _dbHelper.rawQuery('''
       SELECT
         CASE
-          WHEN es.reps <= 5 THEN 'strength'
-          WHEN es.reps <= 12 THEN 'hypertrophy'
+          WHEN $repsPerSideSql <= 5 THEN 'strength'
+          WHEN $repsPerSideSql <= 12 THEN 'hypertrophy'
           ELSE 'endurance'
         END as band,
         COUNT(es.id) as sets,

@@ -922,18 +922,18 @@
  "repRangeBreakdown": [
   [
    "strength",
-   206,
-   56800.0
+   309,
+   128765.0
   ],
   [
    "hypertrophy",
-   1456,
-   630647.5
+   1354,
+   559625.0
   ],
   [
    "endurance",
-   60,
-   31357.5
+   59,
+   30415.0
   ]
  ],
  "muscleGroupVolume": [
@@ -7685,7 +7685,7 @@
     {
      "avgWeight": 84.886364,
      "date": "2025-08-05T00:00:00.000",
-     "estimated1RM": 107.916667,
+     "estimated1RM": 96.25,
      "maxWeight": 87.5,
      "note": null,
      "notes": [],
@@ -7697,7 +7697,7 @@
     {
      "avgWeight": 83.409091,
      "date": "2025-08-11T00:00:00.000",
-     "estimated1RM": 107.666667,
+     "estimated1RM": 96.333333,
      "maxWeight": 85.0,
      "note": null,
      "notes": [],
@@ -7709,7 +7709,7 @@
     {
      "avgWeight": 86.625,
      "date": "2025-08-18T00:00:00.000",
-     "estimated1RM": 107.916667,
+     "estimated1RM": 96.25,
      "maxWeight": 87.5,
      "note": null,
      "notes": [],
@@ -7721,7 +7721,7 @@
     {
      "avgWeight": 83.375,
      "date": "2025-08-25T00:00:00.000",
-     "estimated1RM": 104.833333,
+     "estimated1RM": 93.5,
      "maxWeight": 85.0,
      "note": null,
      "notes": [],
@@ -7733,7 +7733,7 @@
     {
      "avgWeight": 81.176471,
      "date": "2025-09-01T00:00:00.000",
-     "estimated1RM": 104.5,
+     "estimated1RM": 93.5,
      "maxWeight": 82.5,
      "note": null,
      "notes": [],
@@ -7745,7 +7745,7 @@
     {
      "avgWeight": 81.323529,
      "date": "2025-09-15T00:00:00.000",
-     "estimated1RM": 107.25,
+     "estimated1RM": 93.5,
      "maxWeight": 82.5,
      "note": null,
      "notes": [],
@@ -7757,7 +7757,7 @@
     {
      "avgWeight": 72.5,
      "date": "2025-09-22T00:00:00.000",
-     "estimated1RM": 99.083333,
+     "estimated1RM": 87.0,
      "maxWeight": 72.5,
      "note": null,
      "notes": [],
@@ -7769,7 +7769,7 @@
     {
      "avgWeight": 82.5,
      "date": "2025-09-29T00:00:00.000",
-     "estimated1RM": 107.25,
+     "estimated1RM": 93.5,
      "maxWeight": 82.5,
      "note": null,
      "notes": [],
@@ -7781,7 +7781,7 @@
     {
      "avgWeight": 90.0,
      "date": "2025-10-06T00:00:00.000",
-     "estimated1RM": 111.0,
+     "estimated1RM": 99.0,
      "maxWeight": 90.0,
      "note": null,
      "notes": [],
@@ -7793,7 +7793,7 @@
     {
      "avgWeight": 87.5,
      "date": "2025-10-11T00:00:00.000",
-     "estimated1RM": 110.833333,
+     "estimated1RM": 99.166667,
      "maxWeight": 87.5,
      "note": null,
      "notes": [],
@@ -7805,7 +7805,7 @@
     {
      "avgWeight": 83.823529,
      "date": "2025-10-17T00:00:00.000",
-     "estimated1RM": 110.5,
+     "estimated1RM": 96.333333,
      "maxWeight": 85.0,
      "note": null,
      "notes": [],
@@ -7817,7 +7817,7 @@
     {
      "avgWeight": 88.75,
      "date": "2025-10-24T00:00:00.000",
-     "estimated1RM": 111.0,
+     "estimated1RM": 99.0,
      "maxWeight": 90.0,
      "note": null,
      "notes": [],
@@ -7829,7 +7829,7 @@
     {
      "avgWeight": 85.0,
      "date": "2025-10-31T00:00:00.000",
-     "estimated1RM": 107.666667,
+     "estimated1RM": 96.333333,
      "maxWeight": 85.0,
      "note": null,
      "notes": [],
@@ -7841,7 +7841,7 @@
     {
      "avgWeight": 82.395833,
      "date": "2025-11-06T00:00:00.000",
-     "estimated1RM": 107.25,
+     "estimated1RM": 93.5,
      "maxWeight": 85.0,
      "note": null,
      "notes": [],
@@ -7853,7 +7853,7 @@
     {
      "avgWeight": 87.5,
      "date": "2025-11-12T00:00:00.000",
-     "estimated1RM": 113.75,
+     "estimated1RM": 99.166667,
      "maxWeight": 87.5,
      "note": null,
      "notes": [],
@@ -7865,7 +7865,7 @@
     {
      "avgWeight": 77.5,
      "date": "2025-11-19T00:00:00.000",
-     "estimated1RM": 105.916667,
+     "estimated1RM": 90.416667,
      "maxWeight": 77.5,
      "note": null,
      "notes": [],
@@ -7877,7 +7877,7 @@
     {
      "avgWeight": 84.166667,
      "date": "2025-11-26T00:00:00.000",
-     "estimated1RM": 104.833333,
+     "estimated1RM": 93.5,
      "maxWeight": 85.0,
      "note": null,
      "notes": [],
@@ -7889,7 +7889,7 @@
     {
      "avgWeight": 92.5,
      "date": "2025-12-03T00:00:00.000",
-     "estimated1RM": 114.083333,
+     "estimated1RM": 101.75,
      "maxWeight": 92.5,
      "note": null,
      "notes": [],
@@ -7901,7 +7901,7 @@
     {
      "avgWeight": 89.210526,
      "date": "2025-12-09T00:00:00.000",
-     "estimated1RM": 114.0,
+     "estimated1RM": 102.0,
      "maxWeight": 90.0,
      "note": null,
      "notes": [],
@@ -7913,7 +7913,7 @@
     {
      "avgWeight": 92.5,
      "date": "2025-12-15T00:00:00.000",
-     "estimated1RM": 117.166667,
+     "estimated1RM": 104.833333,
      "maxWeight": 92.5,
      "note": null,
      "notes": [],
@@ -7925,7 +7925,7 @@
     {
      "avgWeight": 95.0,
      "date": "2025-12-22T00:00:00.000",
-     "estimated1RM": 117.166667,
+     "estimated1RM": 104.5,
      "maxWeight": 95.0,
      "note": null,
      "notes": [],
@@ -7937,7 +7937,7 @@
     {
      "avgWeight": 90.972222,
      "date": "2025-12-27T00:00:00.000",
-     "estimated1RM": 114.083333,
+     "estimated1RM": 101.75,
      "maxWeight": 92.5,
      "note": null,
      "notes": [],
@@ -7949,7 +7949,7 @@
     {
      "avgWeight": 87.5,
      "date": "2026-01-01T00:00:00.000",
-     "estimated1RM": 110.833333,
+     "estimated1RM": 99.166667,
      "maxWeight": 87.5,
      "note": null,
      "notes": [],
@@ -7961,7 +7961,7 @@
     {
      "avgWeight": 95.0,
      "date": "2026-01-06T00:00:00.000",
-     "estimated1RM": 120.333333,
+     "estimated1RM": 107.666667,
      "maxWeight": 95.0,
      "note": null,
      "notes": [],
@@ -7973,7 +7973,7 @@
     {
      "avgWeight": 90.0,
      "date": "2026-01-19T00:00:00.000",
-     "estimated1RM": 114.0,
+     "estimated1RM": 102.0,
      "maxWeight": 90.0,
      "note": null,
      "notes": [],
@@ -7985,7 +7985,7 @@
     {
      "avgWeight": 95.0,
      "date": "2026-01-26T00:00:00.000",
-     "estimated1RM": 120.333333,
+     "estimated1RM": 107.666667,
      "maxWeight": 95.0,
      "note": null,
      "notes": [],
@@ -7997,7 +7997,7 @@
     {
      "avgWeight": 97.5,
      "date": "2026-02-02T00:00:00.000",
-     "estimated1RM": 123.5,
+     "estimated1RM": 110.5,
      "maxWeight": 97.5,
      "note": null,
      "notes": [],
@@ -8009,7 +8009,7 @@
     {
      "avgWeight": 91.805556,
      "date": "2026-02-07T00:00:00.000",
-     "estimated1RM": 114.083333,
+     "estimated1RM": 101.75,
      "maxWeight": 92.5,
      "note": null,
      "notes": [],
@@ -8021,7 +8021,7 @@
     {
      "avgWeight": 95.0,
      "date": "2026-02-12T00:00:00.000",
-     "estimated1RM": 117.166667,
+     "estimated1RM": 104.5,
      "maxWeight": 95.0,
      "note": null,
      "notes": [],
@@ -8033,7 +8033,7 @@
     {
      "avgWeight": 97.5,
      "date": "2026-02-18T00:00:00.000",
-     "estimated1RM": 123.5,
+     "estimated1RM": 110.5,
      "maxWeight": 97.5,
      "note": null,
      "notes": [],
@@ -8045,7 +8045,7 @@
     {
      "avgWeight": 95.0,
      "date": "2026-02-25T00:00:00.000",
-     "estimated1RM": 117.166667,
+     "estimated1RM": 104.5,
      "maxWeight": 95.0,
      "note": null,
      "notes": [],
@@ -8057,7 +8057,7 @@
     {
      "avgWeight": 100.0,
      "date": "2026-03-03T00:00:00.000",
-     "estimated1RM": 126.666667,
+     "estimated1RM": 113.333333,
      "maxWeight": 100.0,
      "note": null,
      "notes": [],
@@ -8069,7 +8069,7 @@
     {
      "avgWeight": 80.0,
      "date": "2026-03-09T00:00:00.000",
-     "estimated1RM": 112.0,
+     "estimated1RM": 96.0,
      "maxWeight": 80.0,
      "note": null,
      "notes": [],
@@ -8081,7 +8081,7 @@
     {
      "avgWeight": 95.0,
      "date": "2026-03-16T00:00:00.000",
-     "estimated1RM": 120.333333,
+     "estimated1RM": 107.666667,
      "maxWeight": 95.0,
      "note": null,
      "notes": [],
@@ -8093,7 +8093,7 @@
     {
      "avgWeight": 103.522727,
      "date": "2026-03-21T00:00:00.000",
-     "estimated1RM": 136.5,
+     "estimated1RM": 119.0,
      "maxWeight": 105.0,
      "note": null,
      "notes": [],
@@ -8105,7 +8105,7 @@
     {
      "avgWeight": 97.5,
      "date": "2026-03-27T00:00:00.000",
-     "estimated1RM": 123.5,
+     "estimated1RM": 110.5,
      "maxWeight": 100.0,
      "note": null,
      "notes": [],
@@ -8117,7 +8117,7 @@
     {
      "avgWeight": 101.428571,
      "date": "2026-04-02T00:00:00.000",
-     "estimated1RM": 129.833333,
+     "estimated1RM": 116.166667,
      "maxWeight": 102.5,
      "note": null,
      "notes": [],
@@ -8129,7 +8129,7 @@
     {
      "avgWeight": 101.818182,
      "date": "2026-04-07T00:00:00.000",
-     "estimated1RM": 133.25,
+     "estimated1RM": 116.166667,
      "maxWeight": 102.5,
      "note": null,
      "notes": [],
@@ -8141,7 +8141,7 @@
     {
      "avgWeight": 107.5,
      "date": "2026-04-13T00:00:00.000",
-     "estimated1RM": 139.75,
+     "estimated1RM": 121.833333,
      "maxWeight": 107.5,
      "note": null,
      "notes": [],
@@ -8153,7 +8153,7 @@
     {
      "avgWeight": 110.0,
      "date": "2026-04-20T00:00:00.000",
-     "estimated1RM": 143.0,
+     "estimated1RM": 124.666667,
      "maxWeight": 110.0,
      "note": null,
      "notes": [],
@@ -8165,7 +8165,7 @@
     {
      "avgWeight": 102.5,
      "date": "2026-04-27T00:00:00.000",
-     "estimated1RM": 133.25,
+     "estimated1RM": 116.166667,
      "maxWeight": 102.5,
      "note": null,
      "notes": [],
@@ -8177,7 +8177,7 @@
     {
      "avgWeight": 92.5,
      "date": "2026-05-04T00:00:00.000",
-     "estimated1RM": 129.5,
+     "estimated1RM": 111.0,
      "maxWeight": 92.5,
      "note": null,
      "notes": [],
@@ -8189,7 +8189,7 @@
     {
      "avgWeight": 105.875,
      "date": "2026-05-09T00:00:00.000",
-     "estimated1RM": 133.0,
+     "estimated1RM": 119.0,
      "maxWeight": 107.5,
      "note": null,
      "notes": [],
@@ -8201,7 +8201,7 @@
     {
      "avgWeight": 107.5,
      "date": "2026-05-14T00:00:00.000",
-     "estimated1RM": 132.583333,
+     "estimated1RM": 118.25,
      "maxWeight": 107.5,
      "note": null,
      "notes": [],
@@ -8213,7 +8213,7 @@
     {
      "avgWeight": 105.0,
      "date": "2026-05-19T00:00:00.000",
-     "estimated1RM": 133.0,
+     "estimated1RM": 119.0,
      "maxWeight": 105.0,
      "note": null,
      "notes": [],
@@ -8225,7 +8225,7 @@
     {
      "avgWeight": 111.5,
      "date": "2026-06-01T00:00:00.000",
-     "estimated1RM": 146.25,
+     "estimated1RM": 127.5,
      "maxWeight": 112.5,
      "note": null,
      "notes": [],
@@ -8237,7 +8237,7 @@
     {
      "avgWeight": 107.5,
      "date": "2026-06-06T00:00:00.000",
-     "estimated1RM": 136.166667,
+     "estimated1RM": 121.833333,
      "maxWeight": 107.5,
      "note": null,
      "notes": [],
@@ -8249,7 +8249,7 @@
     {
      "avgWeight": 103.75,
      "date": "2026-06-18T00:00:00.000",
-     "estimated1RM": 136.5,
+     "estimated1RM": 119.0,
      "maxWeight": 105.0,
      "note": null,
      "notes": [],
@@ -8261,7 +8261,7 @@
     {
      "avgWeight": 112.777778,
      "date": "2026-06-24T00:00:00.000",
-     "estimated1RM": 141.833333,
+     "estimated1RM": 126.5,
      "maxWeight": 115.0,
      "note": null,
      "notes": [],
@@ -8273,7 +8273,7 @@
     {
      "avgWeight": 97.5,
      "date": "2026-06-30T00:00:00.000",
-     "estimated1RM": 136.5,
+     "estimated1RM": 117.0,
      "maxWeight": 97.5,
      "note": null,
      "notes": [],

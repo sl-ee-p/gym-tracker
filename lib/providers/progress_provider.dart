@@ -103,9 +103,9 @@ class ProgressProvider extends ChangeNotifier {
         startDate: startDate ?? _startDate,
         endDate: endDate ?? _endDate,
       );
-      final loadType =
-          (await ExerciseRepository().getExerciseById(exerciseId))?.loadType ??
-              LoadType.external;
+      final exercise = await ExerciseRepository().getExerciseById(exerciseId);
+      final loadType = exercise?.loadType ?? LoadType.external;
+      final bothSides = exercise?.repsBothSides ?? false;
       final bodyWeights = loadType == LoadType.external
           ? const <BodyWeightEntry>[]
           : [
@@ -129,7 +129,8 @@ class ProgressProvider extends ChangeNotifier {
       
       groupedData.forEach((dateKey, sets) {
         if (loadType != LoadType.external) {
-          final day = _bodyLoadDay(dateKey, sets, loadType, bodyWeights);
+          final day =
+              _bodyLoadDay(dateKey, sets, loadType, bodyWeights, bothSides);
           if (day != null) _exerciseProgressData.add(day);
           return;
         }
@@ -165,7 +166,8 @@ class ProgressProvider extends ChangeNotifier {
           totalVolume += setVolume(LoadType.external, weight, reps);
           totalReps += reps;
 
-          final estimate = estimateOneRepMax(weight, reps);
+          final estimate = estimateOneRepMax(
+              weight, repsPerSide(reps, bothSides: bothSides));
           if (estimate != null &&
               (maxEstimated1RM == null || estimate > maxEstimated1RM)) {
             maxEstimated1RM = estimate;
@@ -389,6 +391,7 @@ class ProgressProvider extends ChangeNotifier {
     List<Map<String, dynamic>> sets,
     LoadType loadType,
     List<BodyWeightEntry> bodyWeights,
+    bool bothSides,
   ) {
     final date = DateTime.parse(dateKey);
     final bw = BodyLoad.bodyWeightAt(date, bodyWeights);
@@ -413,7 +416,8 @@ class ProgressProvider extends ChangeNotifier {
       if (bw != null) {
         final effective = effectiveLoad(loadType, bw, weight);
         volume += effective * r;
-        final estimate = estimateOneRepMax(effective, r);
+        final estimate =
+            estimateOneRepMax(effective, repsPerSide(r, bothSides: bothSides));
         if (estimate != null && (best1RM == null || estimate > best1RM)) {
           best1RM = estimate;
         }

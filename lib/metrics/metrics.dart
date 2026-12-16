@@ -38,6 +38,17 @@ double setVolume(LoadType type, double? weight, int? reps) =>
 /// warm-up. [isWarmup] as stored (0/1) or as a bool.
 bool isWorkingSet(Object? isWarmup) => isWarmup != 1 && isWarmup != true;
 
+/// Reps on one side of a both-sides lift (`Exercise.repsBothSides`: 16
+/// logged = 8 a side; an odd total floors), the logged reps otherwise.
+/// What e1RM and the rep-range bands count (CALCULATIONS.md § 0.5).
+int repsPerSide(int reps, {required bool bothSides}) =>
+    bothSides ? reps ~/ 2 : reps;
+
+/// [repsPerSide] in SQL. Needs `exercise_sets es` and `exercises e`.
+const String repsPerSideSql =
+    '(CASE WHEN COALESCE(e.repsBothSides, 0) = 1 '
+    'THEN es.reps / 2 ELSE es.reps END)';
+
 /// Epley one-rep-max estimate: `w x (1 + reps/30)`.
 ///
 /// Returns null above [maxMeaningfulReps]. Every 1RM formula is fitted to low
