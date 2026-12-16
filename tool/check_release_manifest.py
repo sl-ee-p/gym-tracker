@@ -22,8 +22,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # Each entry: why the app has it.
 ALLOWED = {
-    # Dated backups in Download/PlateLog on Android 9 and older (maxSdk 28).
-    "android.permission.WRITE_EXTERNAL_STORAGE",
     # Rest timer and reminders (flutter_local_notifications).
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.SCHEDULE_EXACT_ALARM",

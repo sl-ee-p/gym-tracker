@@ -1,3 +1,16 @@
+# Handoff: PlateLog, minSdk 29 + P1-M8 (2026-12-16)
+
+## Current state
+- **main** = P1-M7 merged (fast-forward), then minSdk 29 + P1-M8 (1.12.0+44).
+- **minSdk 29** (owner's call): the API 28 storage High is closed by dropping Android 7–9. `WRITE_EXTERNAL_STORAGE` removed from the manifest and the release allowlist; release merged manifest = 8 permissions, no INTERNET.
+- **P1-M8:** policy updated on the **local** `gh-pages` (d12e749 + 9e52e2e), not pushed. Roadmap P1-M8 "Outcome".
+- **Checks:** analyze clean, 899/899 tests, `check_release_manifest.py` OK on a fresh `processReleaseManifest`, debug APK built (minSdkVersion 29).
+- **Not verified:** no device pass of the new build (phone .4:5555 "unauthorized": accept the Allow prompt); nothing changed on screen. CI on this push: check it.
+- **Owner items:** push `gh-pages`; Console Data safety / ads / content rating re-check; TC1 copy of the pro-unlock bundle; delete merged branches.
+- **Next:** P1-M9 (verified release through Play), effort **medium**, needs the phone paired. Low items from P1-M7 are still open (roadmap).
+
+---
+
 # Handoff: PlateLog, P1-M7 emulator pass (2026-12-16)
 
 ## Current state

@@ -337,6 +337,12 @@ Must · S, low. The owner publishes the Console changes.
 - **Depends:** none. It can run at any time in P1.
 - **Accepted when:** the live policy matches the release candidate's merged manifest.
 
+- **Outcome (2026-12-16, 1.12.0+44):**
+  - **minSdk 24 → 29** (owner's call, instead of fixing the API 28 EACCES from P1-M7): Android 7–9 are dropped; `WRITE_EXTERNAL_STORAGE` is removed from the manifest and from `tool/check_release_manifest.py`'s allowlist. The release merged manifest now has 8 permissions, no INTERNET, minSdkVersion 29.
+  - **Policy:** `gh-pages:privacy.html` (local commits d12e749 + 9e52e2e, **not pushed**): no billing or Pro, the dated backups and private undo copies, the permission list matches the 8 above (storage line removed, WorkManager line added), effective 16 Dec 2026. No Italian page.
+  - `COACH.md` "Free vs Pro" and plan 6 were already marked superseded (P1-M2 session).
+  - **Owner:** push `gh-pages`; re-check the Data safety form (nothing collected or shared), ads (none) and content rating in the Console; the Console will show Android 7–9 devices as no longer supported. Screenshots unchanged.
+
 #### P1-M9 · Verified release through Play
 Must · M, low/medium: owner-driven.
 - **Work:**
@@ -942,8 +948,8 @@ Never do these:
 | P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
 | P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | code done 2026-12-15 (1.10.4+41); device pass pending |
 | P1-M6 | Build provenance + release checks | Must | S | code done 2026-12-16 (1.11.0+42); About on the phone pending |
-| P1-M7 | Device verification | Must | L | emulator pass 2026-12-16 (1.11.1+43): 7 fixes, 1 High open (API 28 storage), phone not used |
-| P1-M8 | Policy/listing consistency | Must | S | todo |
+| P1-M7 | Device verification | Must | L | emulator pass 2026-12-16 (1.11.1+43): 7 fixes; API 28 High closed by minSdk 29 (1.12.0+44); phone not used |
+| P1-M8 | Policy/listing consistency | Must | S | done in the repo 2026-12-16; publishing gh-pages and the Console re-checks are the owner's |
 | P1-M9 | Verified release through Play | Must | M | todo |
 | P2-M1 | Calculation spec | Must | S | todo |
 | P2-M2 | One calculation module | Must | M | todo |

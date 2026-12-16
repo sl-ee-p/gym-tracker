@@ -1,11 +1,4 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only used by media_store_plus's pre-scoped-storage fallback (Android
-         9 and below); ignored by the OS on Android 10+, which saves
-         exported data to Downloads via MediaStore instead. -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
-
     <!-- Rest-timer alert while the app is backgrounded. SCHEDULE_EXACT_ALARM
          rather than USE_EXACT_ALARM: the latter is auto-granted but Play
          restricts it to alarm-clock/calendar apps and would flag a gym

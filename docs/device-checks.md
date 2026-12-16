@@ -27,7 +27,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 | History and Details volume with an assisted lift | **Pass** (no kg total) |
 | Italian at 360 dp, every tab and Progress sub-tab | **Pass** after a fix (History cards overflowed 21 px). Open: the nav label "Allenamento" breaks onto two lines; the chart's date labels collide (Low) |
 | Dark theme on Coach, History, Details; lbs | **Pass.** Coach targets after a kg → lb switch are unrounded conversions ("230,46 lbs") (Low) |
-| API 28 emulator: Restore | **Fail (High).** "Could not save a copy… Permission denied" on Download/PlateLog, also with WRITE_EXTERNAL_STORAGE granted by adb; so backups, exports and restores fail on Android 7–9. Not fixed |
+| API 28 emulator: Restore | **Fail (High).** "Could not save a copy… Permission denied" on Download/PlateLog, also with WRITE_EXTERNAL_STORAGE granted by adb; so backups, exports and restores fail on Android 7–9. Closed by minSdk 29 (1.12.0+44, owner's call) |
 | API 24, API 31–33, the PDF, the home-screen widget, the coach-block and template items | Not run |
 
 ## Smoke set (about 15 minutes)
@@ -103,6 +103,5 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 
 ## Old Android (emulator)
 
-- API 28/29: a snapshot taken while the database is open includes the WAL. *(snapshots; pending, audit A9)*
-- API 24: install, a workout, a backup. *(minSdk)*
-- API 28: Restore and Export reach Download/PlateLog (failed on 16 Dec, see the run log). *(export_service, media_store_plus; pending, P1-M7)*
+- API 29: a snapshot taken while the database is open includes the WAL. *(snapshots; pending, audit A9)*
+- API 29: install, a workout, a backup. *(minSdk)*
