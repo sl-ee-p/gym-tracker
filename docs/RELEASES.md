@@ -21,4 +21,7 @@ Built by hand, with no commit recorded and no tag. The hashes are of the copies 
 | 1.1.0+16 | 2026-11-12 | `~/platelog-1.1.0-16.aab` | `268282793101d545b1eeb184cd121ad196f51406613e5d80953c69365f57955f` | built from `feature/coach` |
 | 1.2.1+18 | 2026-11-13 | `~/platelog-1.2.1-18.aab` | `4185719956cc76145444e44ee2390e461086137251b444ec6d2ee3592be11d78` | last build before this log |
 
-Which of these reached which Play track is P1-M1 (the owner's Play facts).
+### Where they are (P1-M1, closed 2026-12-16)
+
+- **The owner's phone:** the build with the first version of the coach, by the owner (16 Dec). Its 9 Dec backup is schema v10, which only the 1.2.x builds have, so it is **presumably 1.2.1+18** (the only v10 AAB; 1.2.0+17 was never built as an AAB). Its next update runs the v11 → v17 migrations.
+- **Play tracks:** unknown. 1.0.0+8 was reported on internal/closed testing (plan 6, 13 Dec); nothing later is recorded as uploaded. The owner closed the point as not mattering: the next release is checked against the phone's version, and the Console shows the tracks when it is uploaded.

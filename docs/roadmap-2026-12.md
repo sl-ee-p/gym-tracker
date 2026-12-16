@@ -925,7 +925,7 @@ Never do these:
 ## H. Priorities and status
 | ID | Title | Priority | Size | Status |
 |---|---|---|---|---|
-| P1-M1 | Record what is released | Must | S | todo |
+| P1-M1 | Record what is released | Must | S | closed 2026-12-16 by the owner: phone presumed 1.2.1+18 (coach v1, schema v10), tracks unknown (`RELEASES.md`) |
 | P1-M2 | One authoritative branch | Must | S | done 2026-12-15 |
 | P1-M3 | Quality bar + device checklist | Must | S | done 2026-12-15 |
 | P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
