@@ -89,6 +89,13 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # The offline promise: the merged RELEASE manifest must not hold INTERNET
+      # or any permission outside the allowlist in the script. No signing
+      # needed (the upload key is never in CI).
+      - name: Release manifest permissions
+        run: |
+          (cd android && ./gradlew -q :app:processReleaseManifest)
+          python3 tool/check_release_manifest.py
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
