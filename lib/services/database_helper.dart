@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/exercise_category.dart';
+import '../metrics/metrics.dart';
 import '../models/exercise.dart';
 import 'db_snapshots.dart';
 
@@ -1112,8 +1113,8 @@ class DatabaseHelper {
         c.name as categoryName,
         COUNT(es.id) as totalSets,
         COUNT(DISTINCT es.exerciseId) as exerciseCount,
-        SUM(CASE WHEN es.isWarmup = 0 AND COALESCE(e.loadType, 'external') = 'external'
-            THEN COALESCE(es.weight, 0) * COALESCE(es.reps, 0) ELSE 0 END) as totalVolume
+        SUM(CASE WHEN es.isWarmup = 0
+            THEN $volumeWeightSql * COALESCE(es.reps, 0) ELSE 0 END) as totalVolume
       FROM workout_sessions ws
       LEFT JOIN exercise_sets es ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON e.id = es.exerciseId

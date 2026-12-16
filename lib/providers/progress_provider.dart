@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../coach/body_load.dart';
+import '../metrics/metrics.dart';
 import '../models/achievement.dart';
-import '../models/analytics.dart';
 import '../models/exercise.dart';
 import '../models/progress_date_range.dart';
 import '../models/workout_session.dart';
@@ -150,12 +150,11 @@ class ProgressProvider extends ChangeNotifier {
         double? maxEstimated1RM;
 
         for (final set in sets) {
-          final isWarmup = set['isWarmup'] == 1;
           final weight = (set['weight'] as num?)?.toDouble();
           final reps = (set['reps'] as int?) ?? 0;
           final note = (set['notes'] as String?)?.trim();
 
-          if (isWarmup) continue;
+          if (!isWorkingSet(set['isWarmup'])) continue;
           if (weight == null) continue;
 
           hasWeightedSet = true;
@@ -163,7 +162,7 @@ class ProgressProvider extends ChangeNotifier {
             maxWeight = weight;
             maxWeightNote = (note != null && note.isNotEmpty) ? note : null;
           }
-          totalVolume += weight * reps;
+          totalVolume += setVolume(LoadType.external, weight, reps);
           totalReps += reps;
 
           final estimate = estimateOneRepMax(weight, reps);
@@ -400,10 +399,10 @@ class ProgressProvider extends ChangeNotifier {
     var reps = 0;
     double? best1RM;
     for (final set in sets) {
-      if (set['isWarmup'] == 1) continue;
+      if (!isWorkingSet(set['isWarmup'])) continue;
       var weight = (set['weight'] as num?)?.toDouble();
       if (weight == null) continue;
-      if (!assisted && weight < BodyLoad.placeholderKg) weight = 0;
+      weight = addedLoad(loadType, weight);
       final r = (set['reps'] as int?) ?? 0;
       if (top == null || (assisted ? weight < top : weight > top)) {
         top = weight;
@@ -412,7 +411,7 @@ class ProgressProvider extends ChangeNotifier {
       }
       reps += r;
       if (bw != null) {
-        final effective = assisted ? bw - weight : bw + weight;
+        final effective = effectiveLoad(loadType, bw, weight);
         volume += effective * r;
         final estimate = estimateOneRepMax(effective, r);
         if (estimate != null && (best1RM == null || estimate > best1RM)) {
@@ -454,17 +453,14 @@ class ProgressProvider extends ChangeNotifier {
       case LoadType.bodyweight:
         return computeRepMaxes([
           for (final s in sets)
-            (
-              weight: s.weight < BodyLoad.placeholderKg ? 0.0 : s.weight,
-              reps: s.reps,
-              date: s.date,
-            ),
+            (weight: repMaxWeight(type, s.weight), reps: s.reps, date: s.date),
         ]);
       case LoadType.assisted:
         // Least assistance = the heaviest of the negated weights.
         return [
           for (final m in computeRepMaxes([
-            for (final s in sets) (weight: -s.weight, reps: s.reps, date: s.date),
+            for (final s in sets)
+              (weight: repMaxWeight(type, s.weight), reps: s.reps, date: s.date),
           ]))
             RepMax(reps: m.reps, weightKg: -m.weightKg, date: m.date),
         ];

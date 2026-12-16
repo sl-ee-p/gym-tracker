@@ -417,6 +417,13 @@ Must · M, medium.
     - kg → lb → kg display stays stable.
 - **Accepted when:** the goldens and the guard are identical, and only call sites moved.
 
+- **Outcome (2026-12-16, branch `refactor/p2-m2-metrics`, 1.12.1+45):**
+  - `lib/metrics/metrics.dart`: `volumeWeightSql`, `volumeWeightOfStored`, `setVolume`, `isWorkingSet`, `estimateOneRepMax` (moved from `models/analytics.dart`, which re-exports it for the coach), `addedLoad`, `effectiveLoad`, `recordWeight`, `repMaxWeight`.
+  - Call sites moved: `AnalyticsService` (SQL and Dart), `ExerciseSet.volumeFor` (so History, Details and the PDF), `ProgressProvider` (both paths and the rep-max table), `WorkoutRepository.recalculatePersonalRecords`, the workouts CSV (D12 closed). `personal_records.dart` keeps the rule itself; the live check `isRepPersonalRecord` keeps its SQL `<=`/`>=` form.
+  - Goldens first: `test/services/metrics_golden_test.dart` (synthetic history with one lift each turned bodyweight with placeholders, assisted and both-sides) wrote `test/fixtures/metrics_golden.json` before the move: Analytics summaries, per-workout Dart volume, record ids, Progress points and rep maxes, both CSVs. Identical after. The PDF has no golden of its own (its totals are `volumeFor`, covered).
+  - `test/metrics/metrics_test.dart`: import check, seeded property tests, SQL/Dart parity (orphans and an unknown type included; D13 found).
+  - Checks: analyze `--fatal-infos` clean, 909/909, coach guard identical. No screen changed; no device pass (phone unavailable).
+
 #### P2-M3 · Calculation corrections (N5, N6, I3)
 Must · S–M, medium: the numbers change on purpose.
 - **Work:** one commit each, with the before and after.
@@ -954,7 +961,7 @@ Never do these:
 | P1-M8 | Policy/listing consistency | Must | S | done in the repo 2026-12-16; publishing gh-pages and the Console re-checks are the owner's |
 | P1-M9 | Verified release through Play | Must | M | todo |
 | P2-M1 | Calculation spec | Must | S | done 2026-12-16: `docs/CALCULATIONS.md`, divergences D1–D12 |
-| P2-M2 | One calculation module | Must | M | todo |
+| P2-M2 | One calculation module | Must | M | done 2026-12-16 (1.12.1+45): `lib/metrics/`, golden + parity, numbers identical |
 | P2-M3 | Calculation corrections | Must | S–M | todo |
 | P2-M4 | Consistency check | Must | M | todo |
 | P2-M5 | Backup inspector + counts | Must | M | todo |

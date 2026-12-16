@@ -1,3 +1,4 @@
+import '../metrics/metrics.dart';
 import '../models/analytics.dart';
 import '../models/exercise.dart';
 import '../utils/app_date.dart';
@@ -19,15 +20,12 @@ class AnalyticsService {
   /// bodyweight or assisted one, whose logged number is added load or
   /// assistance, not the load (plan 5): those count by sets here. Needs
   /// `exercises e` joined; a set whose exercise row is gone reads external.
-  static const _volumeWeight =
-      "(CASE WHEN COALESCE(e.loadType, 'external') = 'external' "
-      'THEN COALESCE(es.weight, 0) ELSE 0 END)';
+  static const _volumeWeight = volumeWeightSql;
 
   /// Dart-side [_volumeWeight] for a row with `loadType` and `weight`.
   static double? _rowVolumeWeight(Map<String, dynamic> row) {
-    final type = row['loadType'] as String?;
-    if (type != null && type != 'external') return 0;
-    return (row['weight'] as num?)?.toDouble();
+    return volumeWeightOfStored(
+        row['loadType'], (row['weight'] as num?)?.toDouble());
   }
 
   /// Totals for completed workouts in the half-open range [start, end).

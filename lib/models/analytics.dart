@@ -1,6 +1,10 @@
 import '../utils/app_date.dart';
 import 'exercise.dart';
 
+// estimateOneRepMax lives in lib/metrics/ (P2-M2); re-exported for the
+// coach and older imports.
+export '../metrics/metrics.dart' show estimateOneRepMax;
+
 /// Aggregated figures for one time window.
 class PeriodSummary {
   const PeriodSummary({
@@ -108,18 +112,6 @@ enum ChartStyle {
   const ChartStyle(this.label);
 
   final String label;
-}
-
-/// Epley one-rep-max estimate: `w x (1 + reps/30)`.
-///
-/// Returns null above [maxMeaningfulReps]. Every 1RM formula is fitted to low
-/// rep ranges and drifts badly beyond about ten — a 20-rep set would estimate
-/// a number the lifter has no chance of hitting, which is worse than showing
-/// no estimate at all.
-double? estimateOneRepMax(double weightKg, int reps,
-    {int maxMeaningfulReps = 12}) {
-  if (reps < 1 || reps > maxMeaningfulReps) return null;
-  return weightKg * (1 + reps / 30);
 }
 
 /// One completed workout's totals, unbucketed.

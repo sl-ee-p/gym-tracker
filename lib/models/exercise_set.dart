@@ -1,4 +1,5 @@
 import '../l10n/app_locale.dart';
+import '../metrics/metrics.dart';
 import 'exercise.dart';
 
 class ExerciseSet {
@@ -131,9 +132,8 @@ class ExerciseSet {
   /// [volume] for an external lift, 0 for a bodyweight or assisted one,
   /// whose logged weight is added load or assistance (plan 5). Warm-ups are
   /// the caller's to leave out. The same rule as
-  /// `AnalyticsService._volumeWeight`, so every total agrees.
-  double volumeFor(LoadType type) =>
-      type == LoadType.external ? (volume ?? 0) : 0;
+  /// `volumeWeightSql` (lib/metrics/), so every total agrees.
+  double volumeFor(LoadType type) => setVolume(type, weight, reps);
 
   /// True when there are partial reps worth showing.
   bool get hasPartialReps => partialReps != null && partialReps! > 0;

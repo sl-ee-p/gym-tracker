@@ -1,6 +1,7 @@
 import '../coach/coach_models.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
+import '../metrics/metrics.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_exercise_group.dart';
@@ -701,11 +702,12 @@ class WorkoutRepository {
     );
     // An assisted lift's weight is the help: less is the harder set, so the
     // rule runs on the negated number (plan 5).
-    final sign = await _isAssisted(exerciseId) ? -1.0 : 1.0;
+    final type =
+        await _isAssisted(exerciseId) ? LoadType.assisted : LoadType.external;
 
     final recordIds = findRepRecords(rows.map((row) => (
           id: (row['id'] as num).toInt(),
-          weight: sign * (row['weight'] as num).toDouble(),
+          weight: recordWeight(type, (row['weight'] as num).toDouble()),
           reps: (row['reps'] as num).toInt(),
         )));
 

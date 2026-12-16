@@ -1,8 +1,10 @@
 # PlateLog calculations
 
-Roadmap P2-M1. One definition per number the app shows, written before any code moves (P2-M2). The places where two parts of the app compute the same thing differently are numbered **D1–D12** at the end; they feed P2-M3.
+Roadmap P2-M1. One definition per number the app shows, written before any code moves (P2-M2). The places where two parts of the app compute the same thing differently are numbered **D1–D13** at the end; they feed P2-M3.
 
 Written 2026-12-16 against `main` 1.12.0+44 (schema v17). Line numbers drift, so the function names are the reference.
+
+**Since P2-M2 (1.12.1+45)** the shared rules live in `lib/metrics/metrics.dart` (pure Dart): `volumeWeightSql` / `volumeWeightOfStored` / `setVolume` (§ 1), `isWorkingSet` (§ 0.3), `estimateOneRepMax` (§ 3), `addedLoad` / `effectiveLoad` (§ 0.6), `recordWeight` / `repMaxWeight` (§ 4). The places named below call them; `test/services/metrics_golden_test.dart` pins every figure on the synthetic history. The coach keeps its own copies (D1).
 
 ## 0. Shared rules
 
@@ -100,7 +102,8 @@ Computed in:
 | D9 | lb display of coach targets isn't rounded to a loadable step (P1-M7 Low). | coach target formatting via `formatWeight` | |
 | D10 | Record list and rep-max table read completed workouts only; the live record flag sees unfinished ones. | `personalRecordHistory`, `getRepMaxSets` vs `isRepPersonalRecord` | Deliberate (a set must beat earlier sets of the same workout). P2-M3: check that discarding an unfinished workout recalculates the flags it set. |
 | D11 | Range ends: `periodSummary` is half-open `[start, end)`; `categoryVolume`, `workoutTotals`, `repRangeBreakdown` and balance use `ws.date <= end`. | `analytics_service.dart` | A workout exactly at `end` counts in one and not the other. |
-| D12 | The volume rule is written in SQL twice (`_volumeWeight` and inline in the workouts CSV) and in Dart twice (`_rowVolumeWeight`, `volumeFor`). Same result today. | `analytics_service.dart`, `database_helper.dart`, `exercise_set.dart` | P2-M2's parity test covers both SQL copies. |
+| D12 | The volume rule was written in SQL twice (`_volumeWeight` and inline in the workouts CSV) and in Dart twice (`_rowVolumeWeight`, `volumeFor`). | `analytics_service.dart`, `database_helper.dart`, `exercise_set.dart` | **Closed in P2-M2:** one `volumeWeightSql`, one Dart rule, a seeded parity test. |
+| D13 | An unknown stored `loadType` (a corrupt row): SQL and `volumeWeightOfStored` read it as 0, `LoadType.fromStored` (so `volumeFor`) as external. | `metrics.dart` | Found in P2-M2; only bad data reaches it. |
 
 ## 7. Coverage
 Every figure maps to a section: Home (§5 heatmap, weight goal; coach card → §5 Coach), History (§1, §2 D2), Details (§1, §2, §4 flags), Progress (§1 exception, §2, §3, §4), Analytics (§1, §2, §4 list, §5), the PDF (§1, §2, §5), the CSVs and JSON (§5), the coach (§3, §5, `COACH.md`).

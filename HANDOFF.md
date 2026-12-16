@@ -1,3 +1,15 @@
+# Handoff: PlateLog, P2-M2 done (2026-12-16)
+
+## Current state
+- **Branches:** `main` = 1.12.0+44. `docs/p2-m1-calculations` (P2-M1) and `refactor/p2-m2-metrics` on top of it (1.12.1+45), both pushed, not merged; fast-forwards of `main`.
+- **P2-M2:** `lib/metrics/metrics.dart` holds the shared rules; every call site in the roadmap list points at it. `test/fixtures/metrics_golden.json` (taken before the move) is identical after. Roadmap P2-M2 "Outcome".
+- **Checks:** analyze `--fatal-infos` clean, 909/909 tests, coach guard byte-identical.
+- **Not verified:** no device pass (phone unavailable; no screen changed). CI on the push: check it.
+- **Owner items:** push the local `gh-pages` policy; Console re-checks; TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P2-M3 (calculation corrections: N5, N6, I3 plus picks from D1–D13), effort **medium**; it moves numbers on purpose, so it regenerates the metrics golden and needs the owner to choose which divergences to fix.
+
+---
+
 # Handoff: PlateLog, P2-M1 done (2026-12-16)
 
 ## Current state

@@ -1,9 +1,9 @@
 /// The app's version as in pubspec.yaml (`version:` before the `+`), shown
 /// in Settings → About. test/app_version_test.dart fails when they differ.
-const String appVersion = '1.12.0';
+const String appVersion = '1.12.1';
 
 /// The build number in pubspec.yaml (after the `+`), Play's versionCode.
-const int appBuildNumber = 44;
+const int appBuildNumber = 45;
 
 /// The commit this build came from, passed by `tool/build_release.sh` as
 /// `--dart-define=GIT_SHA=<sha>`. Empty in any other build.
