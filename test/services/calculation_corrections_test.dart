@@ -7,9 +7,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/analytics.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/user_profile.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/weight_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -166,5 +168,46 @@ void main() {
         expect(cells[9], '1'); // bodyweight/assisted working sets
       },
     );
+  });
+
+  group('D8 Progress falls back to the profile body weight', () {
+    Future<void> profileWeight(double kg) async {
+      final updated = await db.rawUpdate(
+        'UPDATE user_profiles SET currentWeight = ?',
+        [kg],
+      );
+      if (updated == 0) {
+        await WeightRepository().insertUserProfile(
+          UserProfile(name: 'Me', createdDate: day0, currentWeight: kg),
+        );
+      }
+    }
+
+    test('no weigh-in: effective load from the profile', () async {
+      await profileWeight(70);
+      final id = await exercise('Assisted Dips', type: LoadType.assisted);
+      final w = await workout(0);
+      await set(w, id, 20, 8);
+      final progress = ProgressProvider();
+      await progress.loadExerciseProgress(id);
+      expect(progress.exerciseHasBodyWeight, isTrue);
+      final day = progress.exerciseProgressData.single;
+      expect(day['totalVolume'], 50 * 8);
+      expect(day['estimated1RM'], closeTo(50 * (1 + 8 / 30), 1e-9));
+    });
+
+    test('a weigh-in still wins over the profile', () async {
+      await profileWeight(70);
+      await db.insert('weight_entries', {
+        'weight': 80.0,
+        'date': day0.toIso8601String(),
+      });
+      final id = await exercise('Pull-ups', type: LoadType.bodyweight);
+      final w = await workout(0);
+      await set(w, id, 0.1, 10);
+      final progress = ProgressProvider();
+      await progress.loadExerciseProgress(id);
+      expect(progress.exerciseProgressData.single['totalVolume'], 80 * 10);
+    });
   });
 }

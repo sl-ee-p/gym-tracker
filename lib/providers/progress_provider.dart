@@ -112,6 +112,11 @@ class ProgressProvider extends ChangeNotifier {
               for (final e in await _weightRepository.getAllWeightEntries())
                 (date: e.date, kg: e.weight),
             ];
+      // With no weigh-in to go by, the profile's body weight, as the coach
+      // uses (P2-M3, D8).
+      final profileKg = loadType == LoadType.external
+          ? null
+          : (await _weightRepository.getUserProfile())?.currentWeight;
       _exerciseLoadType = loadType;
       _exerciseHasBodyWeight = false;
 
@@ -129,8 +134,8 @@ class ProgressProvider extends ChangeNotifier {
       
       groupedData.forEach((dateKey, sets) {
         if (loadType != LoadType.external) {
-          final day =
-              _bodyLoadDay(dateKey, sets, loadType, bodyWeights, bothSides);
+          final day = _bodyLoadDay(
+              dateKey, sets, loadType, bodyWeights, bothSides, profileKg);
           if (day != null) _exerciseProgressData.add(day);
           return;
         }
@@ -394,9 +399,11 @@ class ProgressProvider extends ChangeNotifier {
     LoadType loadType,
     List<BodyWeightEntry> bodyWeights,
     bool bothSides,
+    double? profileKg,
   ) {
     final date = DateTime.parse(dateKey);
-    final bw = BodyLoad.bodyWeightAt(date, bodyWeights);
+    final bw =
+        BodyLoad.bodyWeightAt(date, bodyWeights, fallbackKg: profileKg);
     final assisted = loadType == LoadType.assisted;
     double? top;
     String? topNote;
