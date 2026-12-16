@@ -9,6 +9,7 @@
 - **Open, Low:** see the roadmap P1-M7 outcome (reminder miss once, "(n)" backup copies after a reinstall, bodyweight after-break text, unrounded lb targets, exact-alarm page per launch, "Allenamento" wrap, chart date labels).
 - **Not verified:** the real phone (adb "unauthorized" at .4:5555: the Allow prompt needs accepting), API 24 and 31–33, the PDF, the home-screen widget, the coach-block and template groups.
 - **Emulator notes:** use `-gpu host` with Xvfb `:91`; swiftshader crashed the emulator twice on Workout Details. The a16 AVD now has density 480 (360 dp), app language Italiano, dark theme, lbs, the owner's data + test workouts. Reset with `adb shell wm density reset`. Disk is at 95%: an AVD needs 7.4 GB free unless its partition is shrunk.
+- **CI:** not checked on the last push (9ae516a); check it before merging.
 - **Next:** merge `fix/p1-m7-device-pass`; then the API 28 storage fix (high effort) or the owner's minSdk call; then P1-M8/M9.
 
 ---
