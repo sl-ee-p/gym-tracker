@@ -110,10 +110,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                             padding: const EdgeInsets.only(right: 8),
                             child: FilterChip(
                               label: Text(AppLocalizations.of(context).exercisesFilterAll),
-                              selected: exerciseProvider.selectedCategoryId == null,
+                              // Not selected inside Archived, so a tap
+                              // leaves it (P1-M7).
+                              selected: exerciseProvider.selectedCategoryId == null &&
+                                  !exerciseProvider.showArchived,
                               onSelected: (selected) {
                                 if (selected) {
                                   exerciseProvider.setSelectedCategory(null);
+                                  exerciseProvider.setShowArchived(false);
                                 }
                               },
                             ),

@@ -120,6 +120,12 @@ void main() {
     await tester.tap(find.text(it.exercisesUnarchive));
     await settle(tester, () => exercises.archivedExercises.isEmpty);
     expect(find.text(it.exercisesNoneArchived), findsOneWidget);
+    // P1-M7: "All" leaves the Archived view (it used to count as selected
+    // there already, so a tap only deselected it).
+    await tester.tap(find.text(it.exercisesFilterAll));
+    await tester.pumpAndSettle();
+    expect(exercises.showArchived, isFalse);
+    expect(find.text('Panca piana'), findsOneWidget);
     final row = await tester.runAsync(
         () => ExerciseRepository().getExerciseById(benchId));
     expect(row!.isArchived, isFalse);
