@@ -2684,7 +2684,7 @@ abstract class AppLocalizations {
   /// Setting subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Permanently delete all workout data'**
+  /// **'Delete all workout data (undo for 7 days)'**
   String get settingsClearAllBody;
 
   /// Dialog title.
@@ -2798,7 +2798,7 @@ abstract class AppLocalizations {
   /// Dialog body.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to delete all your workout data? This action cannot be undone.'**
+  /// **'Delete all your workout data? A copy is kept first: Settings → Backups can undo this for 7 days.'**
   String get settingsClearAllConfirm;
 
   /// Snackbar.

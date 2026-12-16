@@ -381,6 +381,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     await exerciseProvider.deleteOrArchive(exerciseId);
     messenger.showSnackBar(SnackBar(
       content: Text(l10n.exercisesArchived(name)),
+      // With an action, Flutter keeps a SnackBar up until dismissed.
+      persist: false,
       action: SnackBarAction(
         label: l10n.backupsUndo,
         onPressed: () => exerciseProvider.unarchive(exerciseId),

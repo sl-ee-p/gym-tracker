@@ -191,6 +191,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     if (workouts.hasActiveWorkout) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(l10n.historyLogPastBusy),
+        // With an action, Flutter keeps a SnackBar up until dismissed.
+        persist: false,
         action: SnackBarAction(
           label: l10n.detailGoToActive,
           onPressed: () => Navigator.of(context).push(

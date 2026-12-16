@@ -2479,7 +2479,7 @@
   "@settingsClearAll": {
     "description": "Setting, dialog title and confirm."
   },
-  "settingsClearAllBody": "Permanently delete all workout data",
+  "settingsClearAllBody": "Delete all workout data (undo for 7 days)",
   "@settingsClearAllBody": {
     "description": "Setting subtitle."
   },
@@ -2609,7 +2609,7 @@
   "@settingsRestoreFailed": {
     "description": "Dialog title."
   },
-  "settingsClearAllConfirm": "Are you sure you want to delete all your workout data? This action cannot be undone.",
+  "settingsClearAllConfirm": "Delete all your workout data? A copy is kept first: Settings → Backups can undo this for 7 days.",
   "@settingsClearAllConfirm": {
     "description": "Dialog body."
   },

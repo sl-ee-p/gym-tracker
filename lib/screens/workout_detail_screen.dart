@@ -310,6 +310,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     messenger.showSnackBar(SnackBar(
       content: Text(l10n.detailDeleted),
       duration: const Duration(seconds: 8),
+      // With an action, Flutter keeps a SnackBar up until dismissed.
+      persist: false,
       action: SnackBarAction(
         label: l10n.backupsUndo,
         onPressed: () async {

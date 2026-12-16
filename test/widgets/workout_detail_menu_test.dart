@@ -178,6 +178,22 @@ void main() {
     expect(workouts.workoutHistory.single.id, workout.id);
   });
 
+  // P1-M7: the Undo SnackBar goes after its 8 s, not when dismissed.
+  testWidgets('the delete SnackBar closes by itself', (tester) async {
+    await pump(tester);
+    await openMenu(tester, it.detailDelete);
+    await settle(tester,
+        () => find.text(it.detailDeleteTitle).evaluate().isNotEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, it.commonDelete));
+    await settle(
+      tester,
+      () => find.text(it.detailDeleted).evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.text(it.detailDeleted), findsNothing);
+  });
+
   // Audit A3: an assisted lift's logged weight is help, not load, so it
   // adds nothing to the workout's volume (as in Analytics).
   testWidgets('volume leaves the assisted lift out', (tester) async {

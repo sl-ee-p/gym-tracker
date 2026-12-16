@@ -1786,7 +1786,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsClearAll => 'Clear All Data';
 
   @override
-  String get settingsClearAllBody => 'Permanently delete all workout data';
+  String get settingsClearAllBody =>
+      'Delete all workout data (undo for 7 days)';
 
   @override
   String get settingsDataInfoTitle => 'Data Storage Info';
@@ -1882,7 +1883,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsClearAllConfirm =>
-      'Are you sure you want to delete all your workout data? This action cannot be undone.';
+      'Delete all your workout data? A copy is kept first: Settings → Backups can undo this for 7 days.';
 
   @override
   String get settingsCleared => 'All data cleared successfully';

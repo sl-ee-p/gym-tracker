@@ -104,6 +104,11 @@ void main() {
     await settle(tester, () => exercises.archivedExercises.isNotEmpty);
     expect(find.text(it.exercisesArchived('Panca piana')), findsOneWidget);
     expect(find.text(it.exercisesNoneYet), findsOneWidget);
+    // P1-M7: the Undo SnackBar closes by itself. With an action and no
+    // `persist: false`, Flutter keeps it up until it is dismissed.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(it.exercisesArchived('Panca piana')), findsNothing);
 
     await tester.tap(find.text(it.exercisesFilterArchived));
     await tester.pumpAndSettle();

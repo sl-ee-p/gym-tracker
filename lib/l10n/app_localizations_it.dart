@@ -1799,7 +1799,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsClearAll => 'Elimina tutti i dati';
 
   @override
-  String get settingsClearAllBody => 'Elimina per sempre tutti i dati';
+  String get settingsClearAllBody =>
+      'Elimina tutti i dati (annullabile per 7 giorni)';
 
   @override
   String get settingsDataInfoTitle => 'Dove sono i dati';
@@ -1896,7 +1897,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsClearAllConfirm =>
-      'Vuoi eliminare tutti i tuoi dati? L\'operazione non si può annullare.';
+      'Vuoi eliminare tutti i tuoi dati? Prima ne viene salvata una copia: da Impostazioni → Backup puoi annullare per 7 giorni.';
 
   @override
   String get settingsCleared => 'Tutti i dati sono stati eliminati';
