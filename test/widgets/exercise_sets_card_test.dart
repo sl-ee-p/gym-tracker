@@ -56,6 +56,61 @@ void main() {
     expect(find.textContaining('95'), findsWidgets);
   });
 
+  // P1-M7: an assisted or bodyweight set reads as the load, like History
+  // and Details' totals ("BW − 25 kg"), not as a plain weight.
+  testWidgets('assisted and bodyweight sets show the load', (tester) async {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final t = DateTime(2026, 12, 16, 9);
+    ExerciseSet set(int id, double kg) => ExerciseSet(
+      id: id,
+      workoutSessionId: 1,
+      exerciseId: id,
+      setNumber: 1,
+      weight: kg,
+      reps: 8,
+      timestamp: t,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => UserProvider(),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  ExerciseSetsCard(
+                    exercise: Exercise(
+                      id: 1,
+                      name: 'Dips',
+                      categoryId: 1,
+                      loadType: LoadType.assisted,
+                    ),
+                    sets: [set(1, 25)],
+                  ),
+                  ExerciseSetsCard(
+                    exercise: Exercise(
+                      id: 2,
+                      name: 'Pull-ups',
+                      categoryId: 1,
+                      loadType: LoadType.bodyweight,
+                    ),
+                    sets: [set(2, 0.1)],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(en.coachLoadAssisted('25 kg')), findsOneWidget);
+    expect(find.text(en.coachLoadBody), findsOneWidget);
+  });
+
   testWidgets('a template exercise counts working sets against the plan', (
     tester,
   ) async {

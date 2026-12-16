@@ -7,9 +7,9 @@ import '../screens/progress_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/numeric_text_styles.dart';
 import '../utils/app_spacing.dart';
-import '../utils/weight_format.dart';
 import 'app_overflow_menu.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/load_format.dart';
 import '../l10n/app_locale.dart';
 import '../l10n/data_labels.dart';
 
@@ -333,12 +333,22 @@ class ExerciseSetsCard extends StatelessWidget {
                 const SizedBox(width: 16),
                 SizedBox(
                   width: 68,
-                  child: Text(
-                    set.weight != null
-                        ? formatWeight(set.weight!, unit: weightUnit)
-                        : '-',
-                    textAlign: TextAlign.center,
-                    style: NumericTextStyles.body(color: colorScheme.onSurface),
+                  // "BW − 25 kg" for a bodyweight or assisted lift (P1-M7),
+                  // shrunk to stay on one line.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      set.weight != null
+                          ? formatLoad(
+                              set.weight!,
+                              unit: weightUnit,
+                              type: exercise.loadType,
+                              l10n: AppLocalizations.of(context),
+                            )
+                          : '-',
+                      textAlign: TextAlign.center,
+                      style: NumericTextStyles.body(color: colorScheme.onSurface),
+                    ),
                   ),
                 ),
               ],
