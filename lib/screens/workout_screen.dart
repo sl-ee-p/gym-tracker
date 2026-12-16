@@ -110,10 +110,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
+                    // No name: an unnamed workout shows a derived one
+                    // (plan 3, H2), like a start from Home.
                     onPressed: () async {
-                      await workoutProvider.startWorkout(
-                        workoutName: AppLocalizations.of(context).workoutDefaultName,
-                      );
+                      await workoutProvider.startWorkout();
                     },
                     icon: const Icon(Icons.add),
                     label: Text(AppLocalizations.of(context).commonStartWorkout),

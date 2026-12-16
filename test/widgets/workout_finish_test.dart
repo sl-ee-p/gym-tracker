@@ -81,6 +81,7 @@ void main() {
   Future<(WorkoutProvider, RestTimerController)> open(
     WidgetTester tester, {
     required bool withSet,
+    bool start = true,
   }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -97,7 +98,7 @@ void main() {
         workouts.initialize(),
         progress.initialize(savedDateRange: user.progressDateRange),
       ]);
-      await workouts.startWorkout();
+      if (start) await workouts.startWorkout();
       if (withSet) {
         await workouts.addSet(
           exerciseId: exercises.exercises.first.id!,
@@ -145,6 +146,20 @@ void main() {
     await tester.tap(find.text(item));
     await tester.pumpAndSettle();
   }
+
+  // P1-M7: the Start button stored "My Workout" (in the language of the
+  // day), which hid the derived name (plan 3, H2). It stores none now.
+  testWidgets('Start Workout stores no name', (tester) async {
+    final (workouts, _) = await open(tester, withSet: false, start: false);
+    await tester.tap(find.text(en.commonStartWorkout));
+    await settle(tester, () => workouts.hasActiveWorkout);
+    expect(workouts.activeWorkout!.name, isNull);
+    expect(find.text(en.commonWorkoutUnnamed), findsOneWidget);
+
+    await openMenu(tester, en.workoutCancel);
+    await tester.tap(find.widgetWithText(FilledButton, en.workoutCancel));
+    await settle(tester, () => !workouts.hasActiveWorkout);
+  });
 
   testWidgets('Finish stops a running rest', (tester) async {
     final (workouts, timer) = await open(tester, withSet: true);
