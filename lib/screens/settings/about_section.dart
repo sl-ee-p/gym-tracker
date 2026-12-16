@@ -5,7 +5,11 @@ import '../../app_version.dart';
 
 /// Settings: app information.
 class AboutSection extends StatefulWidget {
-  const AboutSection({super.key});
+  const AboutSection({super.key, this.version});
+
+  /// The version line; tests pass one. Defaults to [versionLabel], which
+  /// reads the commit from the build's `GIT_SHA` define.
+  final String? version;
 
   @override
   State<AboutSection> createState() => _AboutSectionState();
@@ -35,7 +39,7 @@ class _AboutSectionState extends State<AboutSection> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info),
               title: Text(AppLocalizations.of(context).settingsAppVersion),
-              subtitle: const Text(appVersion),
+              subtitle: Text(widget.version ?? versionLabel()),
             ),
             
             ListTile(
