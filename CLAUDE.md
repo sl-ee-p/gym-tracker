@@ -87,6 +87,7 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 - `docs/plans/` holds the improvement plans written after 1.6.2: `README.md` is the index, the recommended order and the rules every plan follows (schema numbering, the coach guard, where personal data lives). Each plan has its milestones, a progress log and open questions.
 - `docs/COACH.md` is the coach's rules as built; `docs/COACH_V2.md` the finished coach v2 plan (N0–N9).
 - `docs/FLUTTER_UPGRADE.md` covers the 3.50 upgrade and the Kotlin/plugin watch.
+- `docs/CALCULATIONS.md` defines every number the app shows (volume, e1RM, records, effective load) and lists the known divergences.
 - `docs/DATA_SAFETY.md` is what the app keeps, where, for how long, and how to undo.
 - `HANDOFF.md` is the state at the end of the last working session.
 

@@ -1,0 +1,106 @@
+# PlateLog calculations
+
+Roadmap P2-M1. One definition per number the app shows, written before any code moves (P2-M2). The places where two parts of the app compute the same thing differently are numbered **D1–D12** at the end; they feed P2-M3.
+
+Written 2026-12-16 against `main` 1.12.0+44 (schema v17). Line numbers drift, so the function names are the reference.
+
+## 0. Shared rules
+
+### 0.1 Storage and units
+- Weights are stored in **kg**, as the user typed them converted once (`utils/weight_format.dart: unitToKg`). The stored number is never rounded.
+- Display: `kgToUnit` multiplies by `lbsPerKg = 2.20462`; `formatDecimal` shows at most two decimals with trailing zeros dropped, using the app language's decimal separator ("92,5" in Italian). `formatWeight` adds the unit.
+- Exports (CSV, JSON) write the raw stored kg numbers, never formatted.
+- Every total below is computed in kg and converted only for display.
+
+### 0.2 Load types (`models/exercise.dart: LoadType`, schema v17)
+What the logged `weight` means:
+- `external`: the load lifted.
+- `bodyweight`: the added load (a belt, a vest). Under `BodyLoad.placeholderKg` (1 kg) it is a placeholder for "none" (the owner logged pull-ups as 0.1 kg).
+- `assisted`: the assistance (machine counterweight, band). Less is harder.
+
+Display: `l10n/load_format.dart: formatLoad`: "92.5 kg", "BW + 10 kg" / "BW" (under 1 kg), "BW − 25 kg" / "BW" (0 or less).
+
+### 0.3 Working sets
+A **working set** is one with `isWarmup = 0`. Every volume, rep, e1RM and record figure uses working sets only, except where D2/D3 say otherwise. Where a query also needs the workout to be finished it says `isCompleted = 1`.
+
+### 0.4 Partial reps
+`exercise_sets.partialReps` (schema v12) is shown next to the reps ("8 +2") and exported, but **never counted**: volume, reps, e1RM, records and the coach use full reps (`ExerciseSet.volume`).
+
+### 0.5 Both-sides exercises
+`Exercise.repsBothSides`: the logged reps are the total for both sides (16 = 8 a side). Only the coach divides by two (`ProgressionEngine._forGoal`, `sides = 2`), so its rep ranges are per side. Every other figure uses the logged total (D6).
+
+### 0.6 Body weight at a date
+`coach/body_load.dart: BodyLoad.bodyWeightAt(at, entries, fallbackKg, windowDays = 14)`: the body-weight entry nearest `at` within 14 days; otherwise the latest entry up to `at`; otherwise the nearest at all; otherwise `fallbackKg`. Entries of 0 kg or less are ignored.
+
+**Effective load** (what a bodyweight or assisted set really moved): body weight + added load, or body weight − assistance. A bodyweight placeholder under 1 kg counts as 0.
+
+## 1. Volume
+
+**Definition:** sum over working sets of `volume weight × reps` (full reps; a set with no reps adds 0).
+
+**Volume weight** (the analytics rule): the logged weight for an `external` lift (null weight = 0); **0 for bodyweight and assisted** lifts, which count only by sets. A set whose exercise row is gone counts as external.
+
+Computed in:
+- SQL: `services/analytics_service.dart: AnalyticsService._volumeWeight` (and an inline copy in `DatabaseHelper.exportWorkoutsAsCsv`, D12), used by `periodSummary`, `categoryVolume`, `workoutTotals`, `repRangeBreakdown`.
+- Dart, same rule: `AnalyticsService._rowVolumeWeight` (`muscleGroupVolume`, `muscleGroupBalance`); `models/exercise_set.dart: ExerciseSet.volumeFor(LoadType)`, used by the Workout Details header (`workout_detail_screen.dart`), the History list (`workout_history_screen.dart`) and the PDF totals (`pdf_report_service.dart`).
+
+**Exception, Progress:** the exercise chart (`providers/progress_provider.dart`) uses the logged weight for an external lift and the **effective load** for bodyweight/assisted ones (`_bodyLoadDay`), so a pull-up day has volume there and none in Analytics. Deliberate (it charts one lift's work), but see D4.
+
+**Muscle groups:** `muscleGroupVolume` and `muscleGroupBalance` give a set's full volume (and, for balance, one set) to **each** tagged group; an exercise with no group goes to "Untagged" (volume) or is skipped (balance). The group totals can sum to more than the workout total (D7).
+
+## 2. Sets and reps
+- **Sets:** the count of working sets (Analytics `periodSummary`, `workoutTotals`, `repRangeBreakdown`, balance). History, the PDF and the Progress chart count **every** set, warm-ups included (D2, D3).
+- **Reps:** the sum of full reps of working sets (`periodSummary`, `workoutTotals`, Progress `totalReps`).
+- **Average weight** (Progress, external): `totalVolume / totalReps`.
+- **Rep-range bands** (`AnalyticsService.repRangeBreakdown`, `models/analytics.dart: RepRangeBand`): 1–5 strength, 6–12 hypertrophy, 13+ endurance, by the logged reps (sets with 0 or no reps are left out); completed workouts only.
+
+## 3. Estimated one-rep max (e1RM)
+
+**Definition:** Epley, `w × (1 + reps / 30)`, for `1 ≤ reps ≤ 12`; null above 12 (the formula drifts) and for 0 reps. Per day, the best working set's estimate.
+
+Computed in:
+- `models/analytics.dart: estimateOneRepMax(weightKg, reps, {maxMeaningfulReps = 12})`: the Progress chart (external: logged weight; bodyweight/assisted: effective load, null when no body weight is known).
+- Coach engine: `coach/progression_engine.dart` calls `estimateOneRepMax` with `maxMeaningfulReps: repCap` (the coach's config).
+- Coach readiness: `coach/readiness.dart: _topE1rm`, its own copy, **uncapped** (D1).
+- Coach next set: `coach/next_set.dart` uses the inverse (reps at a new weight, the `epleySteps` weight step); deliberate, the coach keeps its formulas so the guard stays identical.
+
+## 4. Personal records and rep maxes
+
+**Record ("New best"):** `utils/personal_records.dart: findRepRecords`: a working set with weight and reps is a record when no earlier set of the exercise matched it on both weight (≥) and reps (≥). The first set ever is not a record. Live check before insert: `services/workout_repository.dart: isRepPersonalRecord`; full replay after an edit or delete: `recalculatePersonalRecords`. Both look at every workout, finished or not, so a set must beat ones minutes earlier in the same workout. Stored in `exercise_sets.isPersonalRecord`; Analytics' record list (`personalRecordHistory`) reads that flag from completed workouts.
+- **Assisted:** the rule runs on the negated weight (less help = heavier), `<=` in the SQL.
+- **Bodyweight:** the logged added load as is (D5).
+
+**Rep-max table** (Progress): `computeRepMaxes`: the heaviest weight done for **at least** N reps (N in the table's targets), ties keep the earliest date; completed workouts only (`getRepMaxSets`). Per load type in `ProgressProvider._repMaxesFor`: bodyweight placeholders count as 0; assisted uses the negated weight (least assistance).
+
+**Max weight** (Progress chart): the heaviest working set of the day (external, bodyweight: added load); for assisted, the **least** assistance.
+
+## 5. Other figures
+- **Workouts / streaks / heatmap / weekly goal:** counts of completed workouts per day or Monday-based week (`startOfWeek`, `workoutTotals`, `weeklyGoalAdherence`, `WorkoutHeatmapCard`). No weights involved.
+- **Duration:** `WorkoutSession.duration`, whole minutes summed in the PDF.
+- **Week over week** (Analytics): `periodSummary` for this and last Monday-based week, half-open `[start, end)`.
+- **Body weight goal** (Home `WeightGoalCard`): the latest body-weight entry against the goal; shown in the display unit.
+- **Plate calculator** (`utils/plate_calculator.dart`): (target − bar) / 2 per side, greedy largest plates first, scaled to integers to avoid float error; the remainder is shown.
+- **Sets CSV** (`database_helper.dart`): one row per set, raw stored values, `loadType` last; no derived numbers. **JSON:** the raw tables.
+- **Workouts CSV** (`DatabaseHelper.exportWorkoutsAsCsv`): one row per completed workout; `totalVolumeKg` is the §1 rule written out a **third** time in SQL (D12); `sets` counts warm-ups (D2); `exercises` is distinct exercise ids.
+- **PDF** (`pdf_report_service.dart`): workouts, sets (all, D2), volume (§1 rule), minutes; per-set lines use `formatLoad`.
+- **Coach:** spec in `COACH.md` / `COACH_V2.md`. Effective load from `BodyLoad`; body weight from `bodyWeightAt` at the plan date with the **profile body weight as fallback** (`coach_service.dart`), one value per plan; targets converted to lb for display without rounding to a loadable weight (D9).
+
+## 6. Divergences (input to P2-M3)
+
+| # | What differs | Where | Note |
+|---|---|---|---|
+| D1 | Epley is written three times; readiness's copy has no 12-rep cap, so a 20-rep set can be its "top e1RM". | `analytics.dart: estimateOneRepMax`, `readiness.dart: _topE1rm`, `next_set.dart` (inverse) | Roadmap N7. The coach copies stay (guard). |
+| D2 | Sets count: History, the PDF and the workouts CSV count warm-ups, Analytics doesn't. | `workout_history_screen.dart` (`sets.length`), `pdf_report_service.dart` (`totalSets += sets.length`) vs `periodSummary` | Same workout, two numbers. |
+| D3 | Progress chart's `totalSets` counts warm-ups (`sets.length`) while its volume, reps and e1RM skip them. | `progress_provider.dart` (both the external path and `_bodyLoadDay`) | |
+| D4 | Bodyweight/assisted volume: effective load × reps on Progress, 0 in Analytics, History, Details and the PDF. | `_bodyLoadDay` vs `_volumeWeight` / `volumeFor` | Deliberate today (plan 5); document it in the UI or make one rule. |
+| D5 | Bodyweight placeholder (< 1 kg) is 0 in the rep-max table and Progress, but its raw value in the record rule, so 0.1 kg × 8 beats 0 kg × 8. | `findRepRecords` / `isRepPersonalRecord` vs `_repMaxesFor`, `_bodyLoadDay` | |
+| D6 | Both-sides reps are per side only in the coach; e1RM, rep-range bands and records use the total, so 16 (8 a side) estimates a far higher 1RM and is put in "endurance". | `estimateOneRepMax` callers, `repRangeBreakdown` vs `_forGoal` | |
+| D7 | Muscle-group volume and balance give the full set to every tagged group, so group totals exceed the workout total. | `muscleGroupVolume`, `muscleGroupBalance` | Roadmap P3-M6 notes the flat group list. |
+| D8 | Body weight for a date: Progress has no fallback (no entry = no effective load, no e1RM); the coach falls back to the profile body weight. | `_bodyLoadDay` vs `coach_service.dart` | Also: one value per plan (coach) vs one per date (Progress). |
+| D9 | lb display of coach targets isn't rounded to a loadable step (P1-M7 Low). | coach target formatting via `formatWeight` | |
+| D10 | Record list and rep-max table read completed workouts only; the live record flag sees unfinished ones. | `personalRecordHistory`, `getRepMaxSets` vs `isRepPersonalRecord` | Deliberate (a set must beat earlier sets of the same workout). P2-M3: check that discarding an unfinished workout recalculates the flags it set. |
+| D11 | Range ends: `periodSummary` is half-open `[start, end)`; `categoryVolume`, `workoutTotals`, `repRangeBreakdown` and balance use `ws.date <= end`. | `analytics_service.dart` | A workout exactly at `end` counts in one and not the other. |
+| D12 | The volume rule is written in SQL twice (`_volumeWeight` and inline in the workouts CSV) and in Dart twice (`_rowVolumeWeight`, `volumeFor`). Same result today. | `analytics_service.dart`, `database_helper.dart`, `exercise_set.dart` | P2-M2's parity test covers both SQL copies. |
+
+## 7. Coverage
+Every figure maps to a section: Home (§5 heatmap, weight goal; coach card → §5 Coach), History (§1, §2 D2), Details (§1, §2, §4 flags), Progress (§1 exception, §2, §3, §4), Analytics (§1, §2, §4 list, §5), the PDF (§1, §2, §5), the CSVs and JSON (§5), the coach (§3, §5, `COACH.md`).

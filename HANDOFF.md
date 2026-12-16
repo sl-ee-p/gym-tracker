@@ -1,3 +1,14 @@
+# Handoff: PlateLog, P2-M1 done (2026-12-16)
+
+## Current state
+- **P1-M9 skipped for now** (phone unavailable). `main` = 1.12.0+44 (minSdk 29, P1-M8), CI green.
+- **P2-M1** on `docs/p2-m1-calculations` (docs only, pushed, not merged; fast-forward of `main`): `docs/CALCULATIONS.md`, one section per figure, divergences D1–D12. Roadmap P2-M1 "Outcome".
+- **Not verified:** docs only, no code changed, so no analyze/test/device run for this branch.
+- **Owner items:** push the local `gh-pages` policy; Console re-checks; TC1 copy of the pro-unlock bundle; delete merged branches.
+- **Next:** P2-M2 (one calculation module, no behaviour change), effort **medium**; add the workouts CSV (D12) to its scope. Or P2-M4 (data track).
+
+---
+
 # Handoff: PlateLog, minSdk 29 + P1-M8 (2026-12-16)
 
 ## Current state

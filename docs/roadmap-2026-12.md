@@ -384,6 +384,8 @@ Must · S, medium.
   Number every divergence; they feed P2-M3.
 - **Accepted when:** every figure on Home, History, Details, Progress, Analytics, the PDF, the CSV and the coach maps to a section.
 
+- **Outcome (2026-12-16):** `docs/CALCULATIONS.md`. Twelve divergences D1–D12 for P2-M3, among them warm-ups counted in History, PDF and workouts CSV set counts (D2, D3), the bodyweight placeholder counting in records only (D5), both-sides reps inflating e1RM and rep bands (D6), muscle-group double counting (D7), and mixed range ends (D11). A third volume copy lives in the workouts CSV (D12): P2-M2 should add `exportWorkoutsAsCsv` to its file list and parity test.
+
 #### P2-M2 · One calculation module, no behaviour change
 Must · M, medium.
 - **Objective:** screens and exports can't drift apart again (that is how A3 happened).
@@ -951,7 +953,7 @@ Never do these:
 | P1-M7 | Device verification | Must | L | emulator pass 2026-12-16 (1.11.1+43): 7 fixes; API 28 High closed by minSdk 29 (1.12.0+44); phone not used |
 | P1-M8 | Policy/listing consistency | Must | S | done in the repo 2026-12-16; publishing gh-pages and the Console re-checks are the owner's |
 | P1-M9 | Verified release through Play | Must | M | todo |
-| P2-M1 | Calculation spec | Must | S | todo |
+| P2-M1 | Calculation spec | Must | S | done 2026-12-16: `docs/CALCULATIONS.md`, divergences D1–D12 |
 | P2-M2 | One calculation module | Must | M | todo |
 | P2-M3 | Calculation corrections | Must | S–M | todo |
 | P2-M4 | Consistency check | Must | M | todo |
