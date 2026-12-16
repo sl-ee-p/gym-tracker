@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../coach/coach_models.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
@@ -670,13 +672,12 @@ class WorkoutRepository {
     );
   }
 
-  Future<bool> _isAssisted(int exerciseId) async {
+  Future<LoadType> _loadType(int exerciseId) async {
     final rows = await _dbHelper.rawQuery(
       'SELECT loadType FROM exercises WHERE id = ?',
       [exerciseId],
     );
-    return rows.isNotEmpty &&
-        rows.first['loadType'] == LoadType.assisted.storedName;
+    return LoadType.fromStored(rows.isEmpty ? null : rows.first['loadType']);
   }
 
   /// Recomputes `isPersonalRecord` for every set of [exerciseId] and returns
@@ -701,9 +702,9 @@ class WorkoutRepository {
       [exerciseId],
     );
     // An assisted lift's weight is the help: less is the harder set, so the
-    // rule runs on the negated number (plan 5).
-    final type =
-        await _isAssisted(exerciseId) ? LoadType.assisted : LoadType.external;
+    // rule runs on the negated number (plan 5); a bodyweight placeholder is
+    // no added load (P2-M4).
+    final type = await _loadType(exerciseId);
 
     final recordIds = findRepRecords(rows.map((row) => (
           id: (row['id'] as num).toInt(),
@@ -731,6 +732,16 @@ class WorkoutRepository {
       );
     }
     return recordIds;
+  }
+
+  /// Recalculates every stored record flag once when they come from an
+  /// older record rule ([recordRuleVersion]); a fresh install has nothing
+  /// to redo. Run at startup, after the database opens.
+  Future<void> ensureRecordRuleCurrent(SharedPreferences prefs) async {
+    const key = 'record_rule_version';
+    if ((prefs.getInt(key) ?? 1) >= recordRuleVersion) return;
+    await recalculateAllPersonalRecords();
+    await prefs.setInt(key, recordRuleVersion);
   }
 
   /// [recalculatePersonalRecords] for every exercise that has a set — for
@@ -969,12 +980,14 @@ class WorkoutRepository {
     required double weight,
     required int reps,
   }) async {
-    // Assisted: an earlier set matches with at most this much help.
-    final atLeast = await _isAssisted(exerciseId) ? '<=' : '>=';
+    // On recordWeight, as the replay: an assisted set matches with at most
+    // this much help, a bodyweight placeholder is no added load.
+    final type = await _loadType(exerciseId);
+    final compared = recordWeightSql(type);
     final rows = await _dbHelper.rawQuery('''
       SELECT
         COUNT(*) as total,
-        SUM(CASE WHEN es.weight $atLeast ? AND es.reps >= ? THEN 1 ELSE 0 END)
+        SUM(CASE WHEN $compared >= ? AND es.reps >= ? THEN 1 ELSE 0 END)
           as matching
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
@@ -982,7 +995,7 @@ class WorkoutRepository {
         AND es.isWarmup = 0
         AND es.weight IS NOT NULL
         AND es.reps IS NOT NULL
-    ''', [weight, reps, exerciseId]);
+    ''', [recordWeight(type, weight), reps, exerciseId]);
 
     final total = (rows.first['total'] as num?)?.toInt() ?? 0;
     final matching = (rows.first['matching'] as num?)?.toInt() ?? 0;

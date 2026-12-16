@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/coach_provider.dart';
@@ -19,6 +20,7 @@ import 'screens/safe_mode_screen.dart';
 import 'services/database_helper.dart';
 import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
+import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -211,6 +213,15 @@ class _AppInitializerState extends State<AppInitializer>
         });
         FlutterNativeSplash.remove();
         return;
+      }
+
+      // Stored record flags from an older rule, redone once before any
+      // provider reads them (P2-M4). A failure only leaves the old flags.
+      try {
+        await WorkoutRepository()
+            .ensureRecordRuleCurrent(await SharedPreferences.getInstance());
+      } catch (e) {
+        debugPrint('Record flags not recalculated: $e');
       }
 
       // UserProvider first, on its own: it holds the persisted Progress date

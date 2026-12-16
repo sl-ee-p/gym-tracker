@@ -466,14 +466,14 @@ class ProgressProvider extends ChangeNotifier {
       case LoadType.bodyweight:
         return computeRepMaxes([
           for (final s in sets)
-            (weight: repMaxWeight(type, s.weight), reps: s.reps, date: s.date),
+            (weight: recordWeight(type, s.weight), reps: s.reps, date: s.date),
         ]);
       case LoadType.assisted:
         // Least assistance = the heaviest of the negated weights.
         return [
           for (final m in computeRepMaxes([
             for (final s in sets)
-              (weight: repMaxWeight(type, s.weight), reps: s.reps, date: s.date),
+              (weight: recordWeight(type, s.weight), reps: s.reps, date: s.date),
           ]))
             RepMax(reps: m.reps, weightKg: -m.weightKg, date: m.date),
         ];

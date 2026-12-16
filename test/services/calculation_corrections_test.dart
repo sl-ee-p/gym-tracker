@@ -5,12 +5,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/metrics/metrics.dart';
 import 'package:gym_app/models/analytics.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/user_profile.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/services/weight_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -208,6 +210,91 @@ void main() {
       final progress = ProgressProvider();
       await progress.loadExerciseProgress(id);
       expect(progress.exerciseProgressData.single['totalVolume'], 80 * 10);
+    });
+  });
+
+  group('D5 (P2-M4) a bodyweight placeholder is no added load in records', () {
+    test('live check: 0.1 kg x 8 does not beat 0 kg x 8', () async {
+      final id = await exercise('Pull-ups', type: LoadType.bodyweight);
+      final w = await workout(0);
+      await set(w, id, 0, 8);
+      final repo = WorkoutRepository();
+      expect(await repo.isRepPersonalRecord(id, weight: 0.1, reps: 8), isFalse);
+      expect(await repo.isRepPersonalRecord(id, weight: 0.1, reps: 9), isTrue);
+      expect(await repo.isRepPersonalRecord(id, weight: 2.5, reps: 8), isTrue);
+    });
+
+    test('live check: placeholders before do not hide a 0 kg record', () async {
+      final id = await exercise('Pull-ups', type: LoadType.bodyweight);
+      final w = await workout(0);
+      await set(w, id, 0.1, 8);
+      // Same as 0.1: not a record (it used to be: 0 < 0.1 lost).
+      expect(
+        await WorkoutRepository().isRepPersonalRecord(id, weight: 0, reps: 8),
+        isFalse,
+      );
+    });
+
+    test('replay agrees with the live check', () async {
+      final id = await exercise('Pull-ups', type: LoadType.bodyweight);
+      final w = await workout(0);
+      await set(w, id, 0, 8);
+      final placeholder = await set(w, id, 0.1, 8);
+      final more = await set(w, id, 0.1, 9);
+      final records = await WorkoutRepository().recalculatePersonalRecords(id);
+      expect(records.contains(placeholder), isFalse);
+      expect(records, contains(more));
+    });
+
+    test('assisted and external are unchanged', () async {
+      final dips = await exercise('Assisted Dips', type: LoadType.assisted);
+      final squat = await exercise('Squat');
+      final w = await workout(0);
+      await set(w, dips, 20, 8);
+      await set(w, squat, 100, 5);
+      final repo = WorkoutRepository();
+      expect(await repo.isRepPersonalRecord(dips, weight: 15, reps: 8), isTrue);
+      expect(
+        await repo.isRepPersonalRecord(dips, weight: 25, reps: 8),
+        isFalse,
+      );
+      expect(
+        await repo.isRepPersonalRecord(squat, weight: 0.5, reps: 5),
+        isFalse,
+      );
+      expect(
+        await repo.isRepPersonalRecord(squat, weight: 100, reps: 6),
+        isTrue,
+      );
+    });
+
+    test('stored flags from the old rule are redone once at startup', () async {
+      final id = await exercise('Pull-ups', type: LoadType.bodyweight);
+      final w = await workout(0);
+      await set(w, id, 0, 8);
+      final stale = await set(w, id, 0.1, 8);
+      // The old rule flagged it.
+      await db.rawUpdate(
+        'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id = ?',
+        [stale],
+      );
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await WorkoutRepository().ensureRecordRuleCurrent(prefs);
+      Future<Object?> flag() async => (await db.rawQuery(
+        'SELECT isPersonalRecord FROM exercise_sets WHERE id = ?',
+        [stale],
+      )).single['isPersonalRecord'];
+      expect(await flag(), 0);
+      expect(prefs.getInt('record_rule_version'), recordRuleVersion);
+
+      // Done once: a later stale flag stays until the next rule change.
+      await db.rawUpdate(
+        'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id = ?',
+        [stale],
+      );
+      await WorkoutRepository().ensureRecordRuleCurrent(prefs);
+      expect(await flag(), 1);
     });
   });
 }

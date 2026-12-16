@@ -76,14 +76,23 @@ double effectiveLoad(LoadType type, double bodyWeightKg, double weight) =>
     ? bodyWeightKg - weight
     : bodyWeightKg + addedLoad(type, weight);
 
-/// The number the record rule (`findRepRecords`) compares: the negated
-/// assistance for an assisted lift (less help is the harder set), the
-/// logged weight otherwise. A bodyweight placeholder is *not* read as 0
-/// here (CALCULATIONS.md D5, for P2-M3).
+/// The number the record rule (`findRepRecords`) and the rep-max table
+/// compare: the negated assistance for an assisted lift (less help is the
+/// harder set), the added load for a bodyweight one (a placeholder is none,
+/// since P2-M4: CALCULATIONS.md D5), the logged weight otherwise.
 double recordWeight(LoadType type, double weight) =>
-    type == LoadType.assisted ? -weight : weight;
-
-/// The number the rep-max table ranks: like [recordWeight], but a
-/// bodyweight placeholder counts as no added load.
-double repMaxWeight(LoadType type, double weight) =>
     type == LoadType.assisted ? -weight : addedLoad(type, weight);
+
+/// [recordWeight] of `es.weight` in SQL, for one exercise's [type].
+String recordWeightSql(LoadType type) => switch (type) {
+      LoadType.external => 'es.weight',
+      LoadType.bodyweight =>
+        '(CASE WHEN es.weight < ${BodyLoad.placeholderKg} THEN 0 '
+            'ELSE es.weight END)',
+      LoadType.assisted => '(-es.weight)',
+    };
+
+/// The version of the record rule. Stored flags from an older one are
+/// recalculated once (`WorkoutRepository.ensureRecordRuleCurrent`).
+/// 2: bodyweight placeholders count as no added load (P2-M4).
+const int recordRuleVersion = 2;
