@@ -1,3 +1,18 @@
+# Handoff: PlateLog, P1-M7 emulator pass (2026-12-16)
+
+## Current state
+- **Branches:** `main` = a7bf289 (P1-M6 + P1-M1 closed, CI green). `fix/p1-m7-device-pass` (1.11.1+43, pushed, not merged; fast-forward of `main`) holds the P1-M7 fixes and docs.
+- **P1-M1 closed by the owner:** their phone runs the coach v1 build, presumed 1.2.1+18 (schema v10); Play tracks unknown and not needed (`docs/RELEASES.md`).
+- **P1-M7 on the a16 emulator, by the owner's choice** (results: run log in `docs/device-checks.md`; evidence `~/scratch/p1-m7/`). The real-data upgrade v10 → v17 passed with every count identical. 7 bugs fixed with failing tests first (roadmap P1-M7 "Outcome").
+- **Checks:** analyze clean, 899/899 tests (full suite at df22cbb; the last commit is version + docs only).
+- **Open, High:** on API 28 every write to Download/PlateLog fails with EACCES even with WRITE_EXTERNAL_STORAGE granted, so a restore refuses to start and backups and exports fail on Android 7–9. The app never asks for the permission. Root cause not found (media_store_plus 0.1.3 creates the folder from Dart). Needs a milestone, or a minSdk 29 decision by the owner.
+- **Open, Low:** see the roadmap P1-M7 outcome (reminder miss once, "(n)" backup copies after a reinstall, bodyweight after-break text, unrounded lb targets, exact-alarm page per launch, "Allenamento" wrap, chart date labels).
+- **Not verified:** the real phone (adb "unauthorized" at .4:5555: the Allow prompt needs accepting), API 24 and 31–33, the PDF, the home-screen widget, the coach-block and template groups.
+- **Emulator notes:** use `-gpu host` with Xvfb `:91`; swiftshader crashed the emulator twice on Workout Details. The a16 AVD now has density 480 (360 dp), app language Italiano, dark theme, lbs, the owner's data + test workouts. Reset with `adb shell wm density reset`. Disk is at 95%: an AVD needs 7.4 GB free unless its partition is shrunk.
+- **Next:** merge `fix/p1-m7-device-pass`; then the API 28 storage fix (high effort) or the owner's minSdk call; then P1-M8/M9.
+
+---
+
 # Handoff: PlateLog, P1-M6 code done (2026-12-16)
 
 ## Current state

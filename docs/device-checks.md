@@ -6,6 +6,30 @@ Setup: the owner turns on Developer options → Wireless debugging → Pair devi
 
 Each item is tagged with the code area it protects. **IT** = check in Italian too. Items marked *(pending)* have never run on the real phone; they come from plans 1–8 and must run once before the P1 release.
 
+## Run log
+
+### 16 Dec 2026: P1-M7 on the a16 emulator (Android 16), by the owner's choice
+
+The real phone was not used (adb "unauthorized"), so this pass does not replace one on the phone. Evidence: `~/scratch/p1-m7/` (`shots/`, `counts-*.txt`, `NOTES.md`). Builds: `main` a7bf289, then the fixes on `fix/p1-m7-device-pass`.
+
+| Area | Result |
+|---|---|
+| Upgrade 1.2.1+18 (c79b4b8, schema v10, built with Flutter 3.50.3) → 1.11.0+42 in place, the owner's 9 Dec backup + a workout, a rating and a rest | **Pass.** v10 → v17, every count identical (87 workouts, 1452 sets, 30 ratings), integrity ok, the open workout survived, pre-upgrade snapshot taken, About shows the commit |
+| Finish with a rest running; Cancel with a rest running | **Pass.** No "Rest done", no alarm, no ongoing notification |
+| `am kill` mid-rest, relaunch, Finish | **Pass.** Workout and its 7 template exercises back; ongoing notification cleared at start; the alarm kept while the workout is open (by design), cancelled by Finish |
+| Force-stop mid-rest, relaunch | **Pass.** Workout back (the OS drops the alarm itself) |
+| Notifications denied; exact alarms denied | **Pass.** The rest runs in the app; the alarm falls back to inexact (1 h window). Each launch's first rest re-opens the "Alarms & reminders" page while denied (Low) |
+| Weekly reminder 2–3 min ahead, screen off | **Partial.** Fired once (09:37); the first try (09:29) posted nothing and could not be reproduced. Recheck on the phone |
+| Dated backup on Finish; Restore + Undo; Clear + Undo | **Pass** (counts back exactly). The coach-block part was not checked |
+| Archive, Archived filter, Unarchive; Merge | **Pass** after two fixes (Undo SnackBar stayed up; "All" didn't leave Archived) |
+| Backfill (10 Dec, 18:00) | **Pass.** Asks the duration; workout and set dated 10 Dec |
+| Pull-ups as bodyweight; assisted Dips; Low Row both sides | **Pass** after a fix (set rows showed "25 kg"). Coach gap: after a break, a bodyweight lift says "start 5% lighter" but targets one more rep (Low) |
+| History and Details volume with an assisted lift | **Pass** (no kg total) |
+| Italian at 360 dp, every tab and Progress sub-tab | **Pass** after a fix (History cards overflowed 21 px). Open: the nav label "Allenamento" breaks onto two lines; the chart's date labels collide (Low) |
+| Dark theme on Coach, History, Details; lbs | **Pass.** Coach targets after a kg → lb switch are unrounded conversions ("230,46 lbs") (Low) |
+| API 28 emulator: Restore | **Fail (High).** "Could not save a copy… Permission denied" on Download/PlateLog, also with WRITE_EXTERNAL_STORAGE granted by adb; so backups, exports and restores fail on Android 7–9. Not fixed |
+| API 24, API 31–33, the PDF, the home-screen widget, the coach-block and template items | Not run |
+
 ## Smoke set (about 15 minutes)
 
 1. Install over the previous build without force-stopping: data, language and an open workout survive.
@@ -81,3 +105,4 @@ Each item is tagged with the code area it protects. **IT** = check in Italian to
 
 - API 28/29: a snapshot taken while the database is open includes the WAL. *(snapshots; pending, audit A9)*
 - API 24: install, a workout, a backup. *(minSdk)*
+- API 28: Restore and Export reach Download/PlateLog (failed on 16 Dec, see the run log). *(export_service, media_store_plus; pending, P1-M7)*

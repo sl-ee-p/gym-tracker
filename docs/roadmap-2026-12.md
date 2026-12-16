@@ -312,6 +312,17 @@ Must · L, medium: needs the phone paired.
 - **Risks:** the phone is unreachable. Wait and ask; never fall back to the emulator for (a) to (c).
 - **Tests:** every bug found gets a failing automated test first, where one can be written.
 - **Accepted when:** every item for this release is ticked with a screenshot or a note, and every bug is either fixed or listed as a known issue with its severity.
+- **Outcome (2026-12-16, branch `fix/p1-m7-device-pass`, 1.11.1+43), emulator only by the owner's choice** (a16 for a–c, API 28 for d; the "never fall back to the emulator" risk line was overridden by the owner). Results per item: the run log in `device-checks.md`.
+  - **Fixed, each with a failing test first:** Undo SnackBars (archive, workout delete, History) stayed up until dismissed (`persist: false`); "All" didn't leave the Archived view; set rows showed "25 kg" for an assisted lift (now `formatLoad`, wider column); the Workout tab's Start stored "My Workout" as the name (the owner's data has one such workout); History cards overflowed 21 px at 360 dp in Italian (`Wrap`); Clear All Data said it couldn't be undone; `template_edit_test` flake.
+  - **Known issues, not fixed:**
+    - **High:** on API 28 (Android 7–9 users) every write to Download/PlateLog fails with EACCES, even with WRITE_EXTERNAL_STORAGE granted, so a restore refuses to start and backups and exports fail. The app never requests the permission either. Needs its own milestone (or a minSdk 29 decision by the owner).
+    - Low: a reminder 2 min ahead didn't post once (09:29), then did (09:37); recheck on the phone.
+    - Low: after a reinstall, every workout adds a "platelog_auto_backup (n)" pair to Downloads (the old files belong to the earlier install).
+    - Low: after a break, a bodyweight lift says "start 5% lighter" and targets one more rep (`body_load.dart` turns add-weight into add-reps).
+    - Low: after a kg → lb switch, coach targets and totals show unrounded conversions ("230,46 lbs").
+    - Low: while exact alarms are denied, the first rest of each launch opens the system page again.
+    - Low (wording, owner's call): the Italian nav label "Allenamento" breaks onto two lines at 360 dp; the exercise chart's date labels collide.
+  - **Not run:** the real phone, API 24 and 31–33, the PDF, the home-screen widget, the coach-block and template groups, supersets after a restart.
 
 #### P1-M8 · Privacy policy, listing and docs match the app (N11)
 Must · S, low. The owner publishes the Console changes.
@@ -931,7 +942,7 @@ Never do these:
 | P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
 | P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | code done 2026-12-15 (1.10.4+41); device pass pending |
 | P1-M6 | Build provenance + release checks | Must | S | code done 2026-12-16 (1.11.0+42); About on the phone pending |
-| P1-M7 | Device verification | Must | L | todo |
+| P1-M7 | Device verification | Must | L | emulator pass 2026-12-16 (1.11.1+43): 7 fixes, 1 High open (API 28 storage), phone not used |
 | P1-M8 | Policy/listing consistency | Must | S | todo |
 | P1-M9 | Verified release through Play | Must | M | todo |
 | P2-M1 | Calculation spec | Must | S | todo |
