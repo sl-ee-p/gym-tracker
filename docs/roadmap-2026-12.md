@@ -268,6 +268,12 @@ Must · S, medium.
   - a widget test that About shows the define;
   - a one-off CI run on a scratch branch with INTERNET added fails (not merged).
 - **Accepted when:** CI blocks INTERNET in the release manifest, and About shows the SHA on the phone.
+- **Outcome (2026-12-16, branch `feature/build-provenance`, 1.11.0+42):**
+  - `lib/app_version.dart` holds `appBuildNumber` (checked against pubspec like `appVersion`), `gitSha`/`gitDirty` from the defines and `versionLabel()`; About shows "1.11.0+42 · 1a2b3c4" or "· dev".
+  - `tool/check_release_manifest.py`: an allowlist of the 9 permissions in today's merged release manifest (WorkManager, via home_widget, brings WAKE_LOCK, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE); INTERNET is always refused. CI runs it in `android-build` after `processReleaseManifest`. A scratch branch with INTERNET added (`scratch/p1m6-internet-check`, deleted after) failed that step.
+  - `tool/release_check.sh`: analyze, tests, the synthetic and real-data guards, the manifest, the upload key. Green on 16 Dec (896 tests, guard 5/5).
+  - `tool/build_release.sh` builds from a clean `main`, runs the check, passes the defines, splits the Dart symbols, refuses a debug-signed AAB, copies AAB + mapping + symbols + `SHA256SUMS` to `~/platelog-release/<ver>+<code>/` and records a row in `docs/RELEASES.md`. **Deviation:** it does not tag. A tag means verified (`quality-bar.md`), so `tool/build_release.sh tag` sets it later, after checking the AAB still matches its recorded hash. Only the refusal paths were exercised: no release build was asked for.
+  - `docs/RELEASES.md` also lists the hashes of the earlier hand-built AABs still on the dev box (+10, +11, +16, +18).
 
 #### P1-M7 · Device verification of the integrated build
 Must · L, medium: needs the phone paired.
@@ -924,7 +930,7 @@ Never do these:
 | P1-M3 | Quality bar + device checklist | Must | S | done 2026-12-15 |
 | P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
 | P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | code done 2026-12-15 (1.10.4+41); device pass pending |
-| P1-M6 | Build provenance + release checks | Must | S | todo |
+| P1-M6 | Build provenance + release checks | Must | S | code done 2026-12-16 (1.11.0+42); About on the phone pending |
 | P1-M7 | Device verification | Must | L | todo |
 | P1-M8 | Policy/listing consistency | Must | S | todo |
 | P1-M9 | Verified release through Play | Must | M | todo |

@@ -1,3 +1,16 @@
+# Handoff: PlateLog, P1-M6 code done (2026-12-16)
+
+## Current state
+- **P1-M6** on `feature/build-provenance` (1.11.0+42, pushed, CI green, not merged; fast-forward of `main`): About shows `<ver>+<code> · <commit>` ("dev" without the define), `tool/check_release_manifest.py` (9-permission allowlist, INTERNET always refused) in CI and in `tool/release_check.sh`, `tool/build_release.sh` (+ `tag`), `docs/RELEASES.md` with the old AAB hashes. Details: roadmap P1-M6 "Outcome".
+- **Checks:** analyze clean, 896/896 tests, `release_check.sh` green (guard 5/5, manifest OK, key present). The scratch branch with INTERNET failed the CI manifest step, as intended (deleted).
+- **Deviation:** `build_release.sh` doesn't tag; `build_release.sh tag` does, after the release gates (a tag means verified, `quality-bar.md`).
+- **Not verified:** `build_release.sh` end to end (no release build asked for; only its refusals ran). About on the phone: see below.
+- **Seen, not fixed:** `test/widgets/template_edit_test.dart` "saving updates it" failed once on CI (the scratch run; manifest-only diff), 5/5 locally: a timing flake after Save.
+- **Owner items on hold:** publish the local `gh-pages` policy (d12e749), TC1 copy of the pro-unlock bundle, deleting merged branches, P1-M1 Play facts, Console checks.
+- **Next:** merge `feature/build-provenance` into main; then P1-M7 (device passes) once the phone is paired.
+
+---
+
 # Handoff: PlateLog, P1-M5 code done (2026-12-15)
 
 ## Current state

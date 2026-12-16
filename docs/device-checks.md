@@ -75,6 +75,7 @@ Each item is tagged with the code area it protects. **IT** = check in Italian to
 
 - Notifications permission prompt on a fresh install; denying it doesn't break the rest timer screen. *(notifications)*
 - Release build only: no INTERNET in the merged manifest (`release_check.sh`, P1-M6). *(privacy)*
+- Settings → About shows `<ver>+<code> · <commit>` for a build from `tool/build_release.sh` (or one built with `--dart-define=GIT_SHA=...`) and `· dev` for any other build; it fits on one line in IT. *(about_section; pending, P1-M6)*
 
 ## Old Android (emulator)
 
