@@ -148,8 +148,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> settleIo(WidgetTester tester) async {
-      for (var i = 0; i < 3; i++) {
+    /// Lets real SQLite I/O finish until [done] holds, up to 5 s. A fixed
+    /// wait flaked on a slow CI runner.
+    Future<void> settleIo(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 50 && !done(); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
@@ -193,7 +195,12 @@ void main() {
           'Pull B',
         );
         await tester.tap(find.text(it.commonSave));
-        await settleIo(tester);
+        await settleIo(
+          tester,
+          () =>
+              find.text(it.templatesEdit).evaluate().isEmpty &&
+              find.text('Pull B').evaluate().isNotEmpty,
+        );
 
         expect(find.text(it.templatesEdit), findsNothing);
         expect(find.text('Pull B'), findsOneWidget);
@@ -258,7 +265,11 @@ void main() {
       expect(find.text(it.templatesEdit), findsOneWidget);
       expect(find.text(it.templatesDelete), findsOneWidget);
       await tester.tap(find.text(it.templatesDuplicate));
-      await settleIo(tester);
+      await settleIo(
+        tester,
+        () =>
+            find.text(it.templatesCopied('Push (copia)')).evaluate().isNotEmpty,
+      );
 
       expect(find.text('Push (copia)'), findsWidgets);
       expect(find.text(it.templatesCopied('Push (copia)')), findsOneWidget);
