@@ -560,7 +560,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     
     return {
       'exercises': exerciseIds.length,
-      'sets': _workoutSets.length,
+      // Working sets, as Analytics counts them (P2-M3, D2).
+      'sets': _workoutSets.where((s) => !s.isWarmup).length,
       'volume': totalVolume,
     };
   }

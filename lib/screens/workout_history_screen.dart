@@ -588,7 +588,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     };
     return {
       'exercises': sets.map((set) => set.exerciseId).toSet().length,
-      'sets': sets.length,
+      // Working sets, as Analytics counts them (P2-M3, D2).
+      'sets': sets.where((set) => !set.isWarmup).length,
       'volume': sets.where((set) => !set.isWarmup).fold(
             0.0,
             (total, set) => total +

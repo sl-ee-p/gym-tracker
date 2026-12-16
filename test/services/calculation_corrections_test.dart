@@ -119,4 +119,52 @@ void main() {
       expect(bands[RepRangeBand.endurance], 1);
     });
   });
+
+  group('D2/D3/N6 set counts leave out warm-ups', () {
+    test('Progress "N sets" counts working sets', () async {
+      final id = await exercise('Squat');
+      final w = await workout(0);
+      await set(w, id, 60, 5, warmup: true);
+      await set(w, id, 100, 5);
+      await set(w, id, 100, 5);
+      final progress = ProgressProvider();
+      await progress.loadExerciseProgress(id);
+      expect(progress.exerciseProgressData.single['totalSets'], 2);
+    });
+
+    test('Progress counts working sets on a bodyweight lift too', () async {
+      final id = await exercise('Pull-ups', type: LoadType.bodyweight);
+      final w = await workout(0);
+      await set(w, id, 0.1, 5, warmup: true);
+      await set(w, id, 5, 8);
+      final progress = ProgressProvider();
+      await progress.loadExerciseProgress(id);
+      expect(progress.exerciseProgressData.single['totalSets'], 1);
+    });
+
+    test(
+      'workouts CSV: working sets, then warm-ups and body-load sets',
+      () async {
+        final squat = await exercise('Squat');
+        final pullups = await exercise('Pull-ups', type: LoadType.bodyweight);
+        final w = await workout(0);
+        await set(w, squat, 60, 5, warmup: true);
+        await set(w, squat, 100, 5);
+        await set(w, pullups, 0.1, 8);
+        final lines = (await DatabaseHelper().exportWorkoutsAsCsv())
+            .trim()
+            .split('\n');
+        expect(
+          lines.first,
+          'date,name,category,durationMinutes,exercises,sets,totalVolumeKg,'
+          'notes,warmupSets,bodyLoadSets',
+        );
+        final cells = lines[1].split(',');
+        expect(cells[5], '2'); // sets: working only
+        expect(cells[6], '500.0'); // external volume
+        expect(cells[8], '1'); // warm-ups
+        expect(cells[9], '1'); // bodyweight/assisted working sets
+      },
+    );
+  });
 }

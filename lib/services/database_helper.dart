@@ -1111,7 +1111,11 @@ class DatabaseHelper {
       SELECT
         ws.date, ws.name, ws.duration as durationMinutes, ws.notes,
         c.name as categoryName,
-        COUNT(es.id) as totalSets,
+        COUNT(CASE WHEN es.isWarmup = 0 THEN es.id END) as totalSets,
+        COUNT(CASE WHEN es.isWarmup = 1 THEN es.id END) as warmupSets,
+        COUNT(CASE WHEN es.isWarmup = 0
+            AND COALESCE(e.loadType, 'external') != 'external' THEN es.id END)
+            as bodyLoadSets,
         COUNT(DISTINCT es.exerciseId) as exerciseCount,
         SUM(CASE WHEN es.isWarmup = 0
             THEN $volumeWeightSql * COALESCE(es.reps, 0) ELSE 0 END) as totalVolume
@@ -1126,7 +1130,11 @@ class DatabaseHelper {
 
     final buffer = StringBuffer();
     buffer.writeln(
-        'date,name,category,durationMinutes,exercises,sets,totalVolumeKg,notes');
+        // sets = working sets; totalVolumeKg is external lifts only, so
+        // bodyLoadSets (bodyweight/assisted working sets) and warmupSets
+        // follow, last so older column positions hold (P2-M3).
+        'date,name,category,durationMinutes,exercises,sets,totalVolumeKg,notes,'
+        'warmupSets,bodyLoadSets');
     for (final row in rows) {
       buffer.writeln([
         _csvField(row['date']),
@@ -1137,6 +1145,8 @@ class DatabaseHelper {
         _csvField(row['totalSets']),
         _csvField(row['totalVolume']),
         _csvField(row['notes']),
+        _csvField(row['warmupSets']),
+        _csvField(row['bodyLoadSets']),
       ].join(','));
     }
     return buffer.toString();

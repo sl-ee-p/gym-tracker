@@ -137,7 +137,9 @@ class ProgressProvider extends ChangeNotifier {
         double maxWeight = 0;
         double totalVolume = 0;
         int totalReps = 0;
-        int totalSets = sets.length;
+        // Working sets only (P2-M3, N6), like every other set count.
+        final totalSets =
+            sets.where((s) => isWorkingSet(s['isWarmup'])).length;
         String? maxWeightNote;
 
         // Tracks whether any non-warm-up set that day actually carried a
@@ -432,7 +434,7 @@ class ProgressProvider extends ChangeNotifier {
       'estimated1RM': best1RM,
       'totalVolume': volume,
       'totalReps': reps,
-      'totalSets': sets.length,
+      'totalSets': sets.where((s) => isWorkingSet(s['isWarmup'])).length,
       'avgWeight': reps > 0 ? volume / reps : 0,
       'note': topNote,
       'notes': [

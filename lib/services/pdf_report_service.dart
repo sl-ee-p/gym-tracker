@@ -133,7 +133,8 @@ class PdfReportService {
     var totalMinutes = 0;
     for (final workout in workouts) {
       final sets = setsByWorkout[workout.id] ?? const [];
-      totalSets += sets.length;
+      // Working sets, as Analytics counts them (P2-M3, D2).
+      totalSets += sets.where((set) => !set.isWarmup).length;
       for (final set in sets) {
         // Warm-ups are excluded from volume everywhere else in the app; the
         // report has to agree or the numbers won't reconcile.
