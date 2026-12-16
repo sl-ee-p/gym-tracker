@@ -445,6 +445,7 @@ Must · S–M, medium: the numbers change on purpose.
 #### P2-M4 · Database consistency check
 Must · M, high.
 - **Objective:** foreign keys are off on purpose. This check replaces the guarantees they would give. It is reused by P2-M5/M7/M9.
+- **Added by P2-M3:** a bodyweight placeholder (< 1 kg) counts as no added load in the record rule too (`CALCULATIONS.md` D5): change `recordWeight` and `isRepPersonalRecord`, then recalculate every exercise's stored flags once.
 - **Work:** `DatabaseConsistency.check(db)`, read-only, returning a report. It covers:
   - `quick_check` (`integrity_check` on demand);
   - sets whose workout or exercise is missing;
