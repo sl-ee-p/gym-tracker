@@ -434,6 +434,14 @@ Must · S–M, medium: the numbers change on purpose.
 - **Tests:** a test per fix; regenerated goldens, with the reason in the commit message.
 - **Accepted when:** `CALCULATIONS.md` has no open divergence, or each one left is marked deliberate.
 
+- **Outcome (2026-12-16, branch `fix/p2-m3-calculations`, 1.13.0+46), owner: "your discretion"** — one commit each, golden regenerated with the reason:
+  1. D6/N5: both-sides lifts use reps per side for e1RM (Progress) and the rep bands (`repsPerSide`, `repsPerSideSql`). Golden: only that lift's e1RM points and the bands moved.
+  2. D2/D3/N6: History, Workout Details, the PDF, Progress and the workouts CSV count working sets; the workouts CSV adds `warmupSets`, `bodyLoadSets` (last). Golden: only Progress `totalSets` and the CSV moved.
+  3. D8: Progress falls back to the profile body weight, as the coach does. Golden unchanged.
+  - D10 checked (cancel/delete recalculate records). D1, D4, D5 (→ P2-M4), D7, D10, D11, D13 marked deliberate in `CALCULATIONS.md`; D9 stays with the coach's lb display.
+  - Tests: `test/services/calculation_corrections_test.dart` (8, each failing on the old code). Checks: analyze `--fatal-infos` clean, 917/917, coach guard identical.
+  - Not verified: no device pass (phone unavailable): the History and Details set counts and the Progress "N sets" are visible changes, Italian included (no new strings).
+
 #### P2-M4 · Database consistency check
 Must · M, high.
 - **Objective:** foreign keys are off on purpose. This check replaces the guarantees they would give. It is reused by P2-M5/M7/M9.
@@ -962,7 +970,7 @@ Never do these:
 | P1-M9 | Verified release through Play | Must | M | todo |
 | P2-M1 | Calculation spec | Must | S | done 2026-12-16: `docs/CALCULATIONS.md`, divergences D1–D12 |
 | P2-M2 | One calculation module | Must | M | done 2026-12-16 (1.12.1+45): `lib/metrics/`, golden + parity, numbers identical |
-| P2-M3 | Calculation corrections | Must | S–M | todo |
+| P2-M3 | Calculation corrections | Must | S–M | done 2026-12-16 (1.13.0+46): D2, D3, D6, D8 fixed, CSV columns, the rest deliberate |
 | P2-M4 | Consistency check | Must | M | todo |
 | P2-M5 | Backup inspector + counts | Must | M | todo |
 | P2-M6 | Verify after write | Must | M | todo |

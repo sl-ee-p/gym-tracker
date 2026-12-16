@@ -1,3 +1,15 @@
+# Handoff: PlateLog, P2-M3 done (2026-12-16)
+
+## Current state
+- **Branches (stacked, all pushed, none merged, each a fast-forward of the one before):** `main` 1.12.0+44 → `docs/p2-m1-calculations` (P2-M1) → `refactor/p2-m2-metrics` (P2-M2, 1.12.1+45) → `fix/p2-m3-calculations` (P2-M3, 1.13.0+46).
+- **P2-M3:** both-sides reps per side (e1RM, bands), working-set counts everywhere + 2 workouts-CSV columns, Progress profile body-weight fallback. Every divergence in `docs/CALCULATIONS.md` is fixed or marked deliberate. Roadmap P2-M3 "Outcome".
+- **Checks:** analyze `--fatal-infos` clean, 917/917 tests, coach guard identical, metrics golden regenerated per fix.
+- **Not verified:** device pass (phone unavailable): History/Details set counts, Progress "N sets", a both-sides lift's e1RM, in Italian too. CI on the pushes: check.
+- **Owner items:** push the local `gh-pages` policy; Console re-checks; TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P2-M4 (database consistency check; now also the D5 record-flag recalculation), effort **medium–high**.
+
+---
+
 # Handoff: PlateLog, P2-M2 done (2026-12-16)
 
 ## Current state
