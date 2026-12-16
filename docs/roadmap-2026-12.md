@@ -464,6 +464,14 @@ Must · M, high.
   - 5 years of data checks in under 1 s on ffi.
 - **Accepted when:** the owner's latest backup (outside the repo) is either clean or its findings are explained.
 
+- **Outcome (2026-12-16, branch `feature/p2-m4-consistency`, 1.14.0+47):**
+  - `lib/services/database_consistency.dart`: `DatabaseConsistency.check(db, {fullIntegrityCheck, now})` → `ConsistencyReport` (findings with a count and up to 10 ids; `isClean` ignores the informational empty-workout count). Every check in the list above. Read-only; nothing calls it in the app yet (P2-M5/M7/M9 will).
+  - Tests: `test/services/database_consistency_test.dart`, 16: one broken row per check, the synthetic history clean, 900 workouts (5 years, >10,000 sets) under 1 s on ffi.
+  - **Owner's latest backup** (10 Dec, dev box only: 86 workouts, 1,450 sets, 29 ratings): **clean**, full `integrity_check` included, 12 ms.
+  - D5: `recordWeight` reads a bodyweight placeholder as no added load in the live check (`recordWeightSql`) and the replay; `ensureRecordRuleCurrent` (startup, after the database opens, failures logged only) recalculates every stored flag once, keyed by `record_rule_version` in SharedPreferences. Restores already recalculate.
+  - Checks: analyze `--fatal-infos` clean, 938/938, coach guard identical, metrics golden unchanged.
+  - Not verified: device (phone unavailable): the startup recalculation on a real upgrade.
+
 #### P2-M5 · Backup inspector and counts in every export (N8)
 Must · M, high.
 - **Work:**
@@ -972,7 +980,7 @@ Never do these:
 | P2-M1 | Calculation spec | Must | S | done 2026-12-16: `docs/CALCULATIONS.md`, divergences D1–D12 |
 | P2-M2 | One calculation module | Must | M | done 2026-12-16 (1.12.1+45): `lib/metrics/`, golden + parity, numbers identical |
 | P2-M3 | Calculation corrections | Must | S–M | done 2026-12-16 (1.13.0+46): D2, D3, D6, D8 fixed, CSV columns, the rest deliberate |
-| P2-M4 | Consistency check | Must | M | todo |
+| P2-M4 | Consistency check | Must | M | done 2026-12-16 (1.14.0+47): `DatabaseConsistency.check`, owner backup clean; D5 fixed |
 | P2-M5 | Backup inspector + counts | Must | M | todo |
 | P2-M6 | Verify after write | Must | M | todo |
 | P2-M7 | Trial restore | Must | M | todo |

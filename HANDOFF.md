@@ -1,3 +1,15 @@
+# Handoff: PlateLog, P2-M4 done (2026-12-16)
+
+## Current state
+- **main** = P2-M3 tip (1.13.0+46, CI green). Privacy policy pushed to `gh-pages` (9e52e2e); the live page still showed the old date right after the push (Pages build lag): re-check https://sl-ee-p.github.io/gym-tracker/privacy.html.
+- **P2-M4** on `feature/p2-m4-consistency` (1.14.0+47, pushed, not merged; fast-forward of `main`): `DatabaseConsistency.check` + D5 record rule with a one-time startup recalculation. Owner's 10 Dec backup is clean. Roadmap P2-M4 "Outcome".
+- **Checks:** analyze `--fatal-infos` clean, 938/938 tests, coach guard identical, metrics golden unchanged.
+- **Not verified:** device pass (phone unavailable): the startup recalculation on an upgrade, plus the P2-M3 visible changes. CI on the push: check.
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P2-M5 (backup inspector and counts in every export, N8), which reuses the consistency check.
+
+---
+
 # Handoff: PlateLog, P2-M3 done (2026-12-16)
 
 ## Current state
