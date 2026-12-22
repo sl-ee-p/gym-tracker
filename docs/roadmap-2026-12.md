@@ -721,6 +721,15 @@ Should · S, medium: an intended change in coach output.
   - Three small rules came with it (`docs/COACH.md` §§ 11–13): a group trained once a week isn't behind before its day; a workout started from a template counts for that one only; a deload week called off within 2 days doesn't hold back the next.
   - What moved is in `docs/COACH.md` § 17: only `synthetic_varied_review.md`. The owner's logs don't move, because they hold no deload week.
 
+#### Outside the milestones: what came over from `gemini/coach-overhaul` (2026-12-22, branch `fix/gemini-port`, 1.21.0+57)
+Another assistant's rewrite of the coach and a wide patch to the app were reviewed line by line. What held up was rewritten here, each part with tests:
+- **Data:** "Clear all data" left every default exercise without its category; deletes and record recalculation run in one transaction; exports and snapshots are whole; queries on many workouts stay under Android 10's 999 variables.
+- **State:** exercises without a set survive a reload during a workout; settings changed at the same time don't undo one another; the coach reloads only when something it reads changed; failed saves say so.
+- **Coach engine version 2**, with P3-M4 above: `docs/COACH.md` § 17.
+- **UI:** plates per side and a warm-up chip in the workout row, the real time span on the coach card, Italian decimals on charts.
+- **Left out on purpose** (no evidence, or they made targets worse): lowering targets for earlier same-muscle work without a measurement (that is P3-M6), scoring sessions by RPE, patience while cutting, a peaking week.
+- **Open question for the check-in (§ 14):** its calibration compares low and normal days on performance, but a low day was also prescribed one step less, so the lower result partly confirms itself. Fixing it needs the performance measured against what was prescribed, which isn't stored. No effect for a lifter who doesn't use check-ins.
+
 #### P3-M5 · Deload-aware analytics
 Should · M, medium.
 - **Work:**
@@ -1062,9 +1071,9 @@ Never do these:
 | P2-M9 | System Health | Should | M | done (device pass pending) |
 | P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
 | P3-M1 | Widen the coach guard | Must | M | done |
-| P3-M2 | Outcome evaluation | Must | M | done |
-| P3-M3 | Confidence | Should | M | todo |
-| P3-M4 | Review usual without deloads | Should | S | todo |
+| P3-M2 | Outcome evaluation | Must | M | done, merged (1.19.3+55) |
+| P3-M3 | Confidence | Should | M | done on `feature/p3-m3-confidence` (1.20.0+56), not merged; device pass pending |
+| P3-M4 | Review usual without deloads | Should | S | done on `fix/gemini-port` (1.21.0+57), not merged; device pass pending |
 | P3-M5 | Deload-aware analytics | Should | M | todo |
 | P3-M6 | Targets that know today's workout | Must | L | todo |
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |

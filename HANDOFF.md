@@ -1,3 +1,22 @@
+# Handoff: PlateLog, Gemini port and P3-M4 done, device passes paused (2026-12-22)
+
+## Current state
+- **main** = P3-M2 tip (a3381cf, 1.19.3+55), merged and pushed.
+- **Two branches from `main`, both pushed, neither merged:**
+  - `feature/p3-m3-confidence` (1.20.0+56): confidence levels.
+  - `fix/gemini-port` (1.21.0+57): the parts of `gemini/coach-overhaul` that held up, coach engine version 2, and P3-M4. Roadmap, "Outside the milestones" after P3-M4; engine changes in `docs/COACH.md` § 17.
+  - They touch the same coach files, so the second one merged will conflict: keep both the port's engine and P3-M3's `confidence.dart`, regenerate the fixture reports, and check again that confidence levels order as P3-M3 asks, since version 2 moves the targets.
+- **Real-data reports:** version 1 baselines in `~/scratch/coach-v2/` and `~/scratch/coach-feedback/` (they match `main`), version 2 in `~/scratch/coach-v2/engine-v2/`. Point `guard.sh` at the second set once the port is merged.
+- **`gemini/coach-overhaul`** in `~/projects/gym-tracker` was left as found: uncommitted changes, a stray file `x`, and its CLI still open there.
+- **Checks:** analyze `--fatal-infos` clean, 1333/1333 tests, fixture reports regenerated and matching, debug APK builds.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10, P3-M3 and this branch (`docs/device-checks.md`, items tagged 1.21.0; crafted files in `~/scratch/p2m5/files/`), and phase 2's `perf_test`.
+- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
+- **Known, not changed:** the check-in calibration partly confirms itself (roadmap, same section); a deload week is only detected Monday to Sunday.
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** merge the two branches when the owner agrees, then P3-M5 (deload-aware analytics), effort **medium**.
+
+---
+
 # Handoff: PlateLog, P3-M2 done, device passes paused (2026-12-22)
 
 ## Current state

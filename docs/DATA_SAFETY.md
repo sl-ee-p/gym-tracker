@@ -72,6 +72,10 @@ Before a schema upgrade the database is copied aside through SQLite (`VACUUM INT
 
 Earlier versions really deleted exercises, leaving their sets behind as "Deleted exercise". The v16 upgrade, and every restore, give each such exercise id an archived exercise named `Deleted exercise #<id>`, so the history has a stable name to rename, unarchive or merge.
 
+## Exercises with no category
+
+Until 1.21.0, Clear All Data brought the default exercises back pointing at category ids that no longer existed. They now get the new ids, and data already affected is repaired when the app opens and after a restore: a default exercise goes back to its category, any other to the first one.
+
 ## Android's own backup
 
 The manifest sets no `allowBackup` or `dataExtractionRules`, so Android's device backup takes the database and the preferences with the platform defaults. The privacy policy already describes this.
