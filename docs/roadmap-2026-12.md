@@ -769,6 +769,14 @@ Should · M, medium.
   - `lib/providers/progress_provider.dart`
   - `lib/coach/deload_week.dart` (read-only)
 - **Tests:** a synthetic history with a deload week; widget tests in EN and IT.
+- **Outcome (2026-12-22, branch `feature/p3-m5-deload-analytics`, 1.23.0+59):**
+  - One set of weeks, from `CoachProvider`; `progress_provider.dart` didn't need to change. With the coach off no week is known, and the screens are as before.
+  - Marks: hollow dots on the weekly trend and the strength chart, rings on the heatmap, paler bars, each with a legend that shows only when there is something to explain. The home-screen widget is left unmarked.
+  - The strength line joins the normal sessions and passes over the light ones, whose points stay and can be touched.
+  - Week over week shows last week's figure instead of a percentage when only one of the two was a deload week. Two in a row compare as usual.
+  - Balance and rep ranges leave the weeks out by day and say so. Volume by muscle and tag still counts them, because they are totals, not baselines.
+  - Fixed on the way: changing the date range or the weekly goal with Analytics open tripped a `setState` assertion in debug builds.
+  - The coach's output doesn't move: all fixture and real-data reports are identical.
 
 #### P3-M6 · Targets that know today's workout (exercise order and same-muscle work)
 Must (the owner's request, 15 Dec) · L, high: a new coach input, a calibration and UI. It is switched on only if the backtest says it helps.
@@ -1098,7 +1106,7 @@ Never do these:
 | P3-M2 | Outcome evaluation | Must | M | done, merged (1.19.3+55) |
 | P3-M3 | Confidence | Should | M | done, merged (1.22.0+58); exact weight orders on the real data only; device pass pending |
 | P3-M4 | Review usual without deloads | Should | S | done, merged (1.22.0+58); device pass pending |
-| P3-M5 | Deload-aware analytics | Should | M | todo |
+| P3-M5 | Deload-aware analytics | Should | M | done on its branch (1.23.0+59), not merged; device pass pending |
 | P3-M6 | Targets that know today's workout | Must | L | todo |
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |

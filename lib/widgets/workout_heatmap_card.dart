@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/achievement.dart';
+import '../providers/coach_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../screens/workout_heatmap_screen.dart';
@@ -49,8 +50,10 @@ class _WorkoutHeatmapCardState extends State<WorkoutHeatmapCard> {
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Consumer2<ProgressProvider, UserProvider>(
-            builder: (context, progressProvider, userProvider, child) {
+          child: Consumer3<ProgressProvider, UserProvider, CoachProvider>(
+            builder: (context, progressProvider, userProvider, coach, child) {
+              final workoutDays = progressProvider.workoutDates.toSet();
+              final deloadWeeks = coach.deloadWeeks() ?? const [];
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -62,9 +65,14 @@ class _WorkoutHeatmapCardState extends State<WorkoutHeatmapCard> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: WorkoutHeatmap(
-                      workoutDays: progressProvider.workoutDates.toSet(),
+                      workoutDays: workoutDays,
                       weeksToShow: 12,
+                      deloadWeeks: deloadWeeks,
                     ),
+                  ),
+                  HeatmapDeloadLegend(
+                    workoutDays: workoutDays,
+                    deloadWeeks: deloadWeeks,
                   ),
                   if (progressProvider.achievements.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.lg),

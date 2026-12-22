@@ -161,9 +161,17 @@ class CoachProvider extends ChangeNotifier {
     }
     _unit = unit;
     _defaultBarWeightKg = defaultBarWeightKg;
+    final switched = enabled != _enabled;
     _enabled = enabled;
     if (settingsChanged) _analyses.clear();
     if (changed || settingsChanged) _refresh();
+    // Screens that only watch the coach (the charts' deload weeks) hear of
+    // the switch; after the build this may run in.
+    if (switched) {
+      scheduleMicrotask(() {
+        if (!_disposed) notifyListeners();
+      });
+    }
   }
 
   void _evict(bool Function(String key) test) {
@@ -418,6 +426,17 @@ class CoachProvider extends ChangeNotifier {
     if (!_enabled) return null;
     _loadDeloadWeeks();
     return _deloadWeeks;
+  }
+
+  /// [deloadWeeks] for a caller that waits for them (Analytics): the same
+  /// set, none while the coach is off.
+  Future<List<DeloadWindow>> loadDeloadWeeks() async {
+    while (_enabled) {
+      final generation = _generation;
+      final weeks = await _loadDeloadWeeks();
+      if (generation == _generation) return weeks;
+    }
+    return const [];
   }
 
   /// The planned deload weeks, so the UI can tell them from detected ones

@@ -8,9 +8,16 @@ import 'analytics_common.dart';
 
 /// Sets and volume grouped into strength/hypertrophy/endurance rep ranges.
 class RepRangeBreakdownCard extends StatelessWidget {
-  const RepRangeBreakdownCard({super.key, required this.breakdown});
+  const RepRangeBreakdownCard({
+    super.key,
+    required this.breakdown,
+    this.deloadShare = DeloadShare.none,
+  });
 
   final List<RepRangeSummary> breakdown;
+
+  /// How much of the range the figures leave out as deload weeks.
+  final DeloadShare deloadShare;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +32,9 @@ class RepRangeBreakdownCard extends StatelessWidget {
     if (entries.isEmpty) {
       return AnalyticsCard(
         title: AppLocalizations.of(context).analyticsFocus,
-        child: EmptySection(message: AppLocalizations.of(context).analyticsFocusEmpty),
+        child: EmptySection(message: deloadShare == DeloadShare.all
+              ? AppLocalizations.of(context).analyticsOnlyDeload
+              : AppLocalizations.of(context).analyticsFocusEmpty),
       );
     }
 
@@ -44,7 +53,10 @@ class RepRangeBreakdownCard extends StatelessWidget {
 
     return AnalyticsCard(
       title: AppLocalizations.of(context).analyticsFocus,
-      subtitle: AppLocalizations.of(context).analyticsFocusBody,
+      subtitle: deloadShare == DeloadShare.none
+          ? AppLocalizations.of(context).analyticsFocusBody
+          : '${AppLocalizations.of(context).analyticsFocusBody}. '
+              '${AppLocalizations.of(context).analyticsDeloadLeftOut}',
       child: Row(
         children: [
           SizedBox(

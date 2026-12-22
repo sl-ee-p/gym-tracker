@@ -17,6 +17,20 @@ class DeloadWeekAdvice {
   final int mainLifts;
 }
 
+/// A calendar week was a deload week when one covers at least this many of
+/// its days: more than half, so a seven-day one takes out exactly one week.
+const int minDeloadDays = 4;
+
+/// Whether the week from Monday [weekStart] was one of [weeks]. The one rule
+/// for a whole week: the weekly review and Analytics both ask here. A single
+/// day asks [DeloadWindow.contains] instead.
+bool isDeloadWeek(DateTime weekStart, Iterable<DeloadWindow> weeks) =>
+    weeks.any((d) {
+      final from = calendarDaysBetween(weekStart, d.start);
+      final to = calendarDaysBetween(weekStart, d.end);
+      return (to < 7 ? to : 7) - (from > 0 ? from : 0) >= minDeloadDays;
+    });
+
 class DeloadWeekPlanner {
   const DeloadWeekPlanner();
 

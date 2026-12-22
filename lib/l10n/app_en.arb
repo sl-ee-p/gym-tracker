@@ -4738,6 +4738,31 @@
   "@analyticsNoDataLastWeek": {
     "description": "Delta tile, nothing to compare."
   },
+  "analyticsLastWeekValue": "last week: {value}",
+  "@analyticsLastWeekValue": {
+    "description": "Delta tile when only one of the two weeks was a deload week: last week's figure, no percentage.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsLastWeekWasDeload": "Last week was a deload week, so it isn't a fair comparison.",
+  "@analyticsLastWeekWasDeload": {
+    "description": "Week-over-week note, shown instead of percentages."
+  },
+  "analyticsThisWeekIsDeload": "This is a deload week: less than last week is the plan.",
+  "@analyticsThisWeekIsDeload": {
+    "description": "Week-over-week note, shown instead of percentages."
+  },
+  "analyticsDeloadLeftOut": "Deload weeks aren't counted.",
+  "@analyticsDeloadLeftOut": {
+    "description": "Note on the muscle-balance and rep-range cards."
+  },
+  "analyticsOnlyDeload": "This range only has deload weeks, which aren't counted here.",
+  "@analyticsOnlyDeload": {
+    "description": "Empty muscle-balance or rep-range card."
+  },
   "analyticsTrend": "Training trend",
   "@analyticsTrend": {
     "description": "Card title."

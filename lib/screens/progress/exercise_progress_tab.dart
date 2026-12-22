@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../../models/analytics.dart';
 import '../../models/exercise.dart';
+import '../../providers/coach_provider.dart';
 import '../../providers/progress_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/user_provider.dart';
@@ -18,6 +19,7 @@ import '../../l10n/l10n_format.dart';
 import '../../l10n/load_format.dart';
 import '../../l10n/enum_labels.dart';
 import '../../l10n/app_locale.dart';
+import '../analytics/analytics_common.dart' show LegendChip;
 import '../progress_screen.dart';
 import 'progress_charts.dart';
 
@@ -527,10 +529,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                   setState(() => _chartStyle = style),
                             ),
                             const SizedBox(height: 16),
-                            SizedBox(
-                              height: 220,
-                              child: _buildExerciseChart(context, progressData),
-                            ),
+                            _buildExerciseChart(context, progressData),
                           ],
                         ),
                       ),
@@ -621,6 +620,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     required List<({int index, double value})> points,
     required List<Map<String, dynamic>> progressData,
     required List<FlSpot> spots,
+    required List<bool> deload,
     required ChartAxis axis,
     required int xLabelStep,
     required String unit,
@@ -649,7 +649,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               final point = points[group.x.clamp(0, points.length - 1)];
               final session = progressData[point.index];
               return BarTooltipItem(
-                '${_formatDate(session['date'] as DateTime)}\n'
+                '${_pointHeader(session, deload[group.x])}\n'
                 '${_formatMetric(point.value, unit: unit, loadType: loadType)}',
                 TextStyle(
                   color: theme.colorScheme.onInverseSurface,
@@ -708,7 +708,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               barRods: [
                 BarChartRodData(
                   toY: spots[i].y,
-                  color: primary,
+                  color: deload[i] ? primary.withValues(alpha: 0.35) : primary,
                   width: spots.length > 20 ? 6 : 12,
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(3)),
@@ -797,6 +797,14 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   String? _noteFor(Map<String, dynamic> session) =>
       _metric == ExerciseMetric.maxWeight ? session['note'] as String? : null;
 
+  /// A tooltip's first line: the date, and that it was a deload week.
+  String _pointHeader(Map<String, dynamic> session, bool deload) {
+    final date = _formatDate(session['date'] as DateTime);
+    return deload
+        ? '$date · ${AppLocale.l10n.coachDeloadWeekTitle}'
+        : date;
+  }
+
   Widget _buildExerciseChart(
     BuildContext context,
     List<Map<String, dynamic>> progressData,
@@ -816,16 +824,29 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     }
 
     if (points.isEmpty) {
-      return Center(
-        child: Text(
-          AppLocalizations.of(context).progressNoMetricData(_metric.localizedLabel(AppLocalizations.of(context)).toLowerCase()),
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+      return SizedBox(
+        height: _chartHeight,
+        child: Center(
+          child: Text(
+            AppLocalizations.of(context).progressNoMetricData(_metric.localizedLabel(AppLocalizations.of(context)).toLowerCase()),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
         ),
       );
     }
+
+    // Sessions in a deload week stay on the chart, but apart from the trend:
+    // they were light on purpose, so no drop is drawn through them.
+    final deloadWeeks =
+        context.watch<CoachProvider>().deloadWeeks() ?? const [];
+    final deload = [
+      for (final point in points)
+        deloadWeeks.any((d) =>
+            d.contains(progressData[point.index]['date'] as DateTime)),
+    ];
 
     // Plot in the display unit, not the stored kg — otherwise a lbs user
     // reads kg numbers off an axis labelled in nothing at all. Rep counts are
@@ -846,11 +867,12 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     final primary = Theme.of(context).colorScheme.primary;
 
     if (_chartStyle == ChartStyle.bar) {
-      return _buildExerciseBarChart(
+      return _withDeloadLegend(deload, _buildExerciseBarChart(
         context,
         points: points,
         progressData: progressData,
         spots: spots,
+        deload: deload,
         // Bars are read against zero, so the axis is recomputed from zero
         // rather than reusing the line chart's padded one. Keeping that axis
         // and merely forcing minY: 0 left the interval sized for a narrow
@@ -863,10 +885,15 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
         xLabelStep: xLabelStep,
         unit: unit,
         loadType: loadType,
-      );
+      ));
     }
 
-    return LineChart(
+    final hasDeload = deload.contains(true);
+    final fill = BarAreaData(
+      show: true,
+      color: primary.withValues(alpha: 0.2),
+    );
+    return _withDeloadLegend(deload, LineChart(
       LineChartData(
         minX: xBounds.minX,
         maxX: xBounds.maxX,
@@ -887,7 +914,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
             final point = points[index.clamp(0, points.length - 1)];
             final session = progressData[point.index];
             return TooltipContent(
-              header: _formatDate(session['date'] as DateTime),
+              header: _pointHeader(
+                  session, deload[index.clamp(0, points.length - 1)]),
               value: _formatMetric(point.value, unit: unit, loadType: loadType),
               note: _noteFor(session),
             );
@@ -940,6 +968,20 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
           ),
         ),
         lineBarsData: [
+          // With deload sessions the trend is a line of its own, from normal
+          // session to normal session; the points below then carry no line.
+          if (hasDeload)
+            LineChartBarData(
+              spots: [
+                for (var i = 0; i < spots.length; i++)
+                  if (!deload[i]) spots[i],
+              ],
+              isCurved: false,
+              color: primary,
+              barWidth: 3,
+              dotData: const FlDotData(show: false),
+              belowBarData: fill,
+            ),
           LineChartBarData(
             spots: spots,
             // Straight segments, not a spline. A cubic Bezier through sparse
@@ -947,7 +989,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
             // heaviest weight actually lifted — the chart inventing a lift
             // that never happened.
             isCurved: false,
-            color: primary,
+            color: hasDeload ? Colors.transparent : primary,
             barWidth: 3,
             // Always show dots so every recorded weight is a visible,
             // tappable target.
@@ -956,18 +998,42 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               getDotPainter: (spot, percent, bar, index) =>
                   FlDotCirclePainter(
                 radius: spots.length <= 20 ? 4 : 2.5,
-                color: primary,
-                strokeWidth: 1.5,
-                strokeColor: Theme.of(context).colorScheme.surface,
+                color: deload[index]
+                    ? Theme.of(context).colorScheme.surface
+                    : primary,
+                strokeWidth: deload[index] ? 2 : 1.5,
+                strokeColor: deload[index]
+                    ? primary
+                    : Theme.of(context).colorScheme.surface,
               ),
             ),
-            belowBarData: BarAreaData(
-              show: true,
-              color: primary.withValues(alpha: 0.2),
-            ),
+            belowBarData: hasDeload ? null : fill,
           ),
         ],
       ),
+    ));
+  }
+
+  static const double _chartHeight = 220;
+
+  /// The chart, with a line on what its deload sessions look like if it has
+  /// any.
+  Widget _withDeloadLegend(List<bool> deload, Widget chart) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final bars = _chartStyle == ChartStyle.bar;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: _chartHeight, child: chart),
+        if (deload.contains(true)) ...[
+          const SizedBox(height: AppSpacing.sm),
+          LegendChip(
+            label: AppLocalizations.of(context).coachDeloadWeekTitle,
+            color: bars ? primary.withValues(alpha: 0.35) : primary,
+            hollow: !bars,
+          ),
+        ],
+      ],
     );
   }
 }

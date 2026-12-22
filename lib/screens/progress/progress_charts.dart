@@ -69,6 +69,10 @@ class TooltipContent {
 /// Builds touch behaviour shared by the progress charts: a generous tap
 /// threshold so points are easy to hit, a highlighted indicator on the touched
 /// point, and a tooltip (date, value and any note) for the touched spot.
+///
+/// A series without dots is only a line drawn under another one's points
+/// (the exercise chart's trend, which skips deload weeks): it answers no
+/// touch, or the tooltip would show a point twice.
 LineTouchData buildLineTouchData(
   BuildContext context, {
   required TooltipContent Function(int index) tooltipBuilder,
@@ -82,6 +86,7 @@ LineTouchData buildLineTouchData(
     touchSpotThreshold: 28,
     getTouchedSpotIndicator: (barData, spotIndexes) {
       return spotIndexes.map((index) {
+        if (!barData.dotData.show) return null;
         return TouchedSpotIndicatorData(
           FlLine(color: primary.withValues(alpha: 0.4), strokeWidth: 2),
           FlDotData(
@@ -104,6 +109,7 @@ LineTouchData buildLineTouchData(
       fitInsideVertically: true,
       getTooltipItems: (touchedSpots) {
         return touchedSpots.map((spot) {
+          if (!spot.bar.dotData.show) return null;
           final content = tooltipBuilder(spot.x.round());
           final onInverse = Theme.of(context).colorScheme.onInverseSurface;
           final buffer = StringBuffer()

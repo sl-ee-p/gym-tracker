@@ -3543,6 +3543,27 @@ class AppLocalizationsIt extends AppLocalizations {
   String get analyticsNoDataLastWeek => 'nessun dato la settimana scorsa';
 
   @override
+  String analyticsLastWeekValue(String value) {
+    return 'settimana scorsa: $value';
+  }
+
+  @override
+  String get analyticsLastWeekWasDeload =>
+      'La settimana scorsa era di scarico: il confronto non sarebbe equo.';
+
+  @override
+  String get analyticsThisWeekIsDeload =>
+      'È una settimana di scarico: fare meno della scorsa è previsto.';
+
+  @override
+  String get analyticsDeloadLeftOut =>
+      'Le settimane di scarico non sono contate.';
+
+  @override
+  String get analyticsOnlyDeload =>
+      'In questo periodo ci sono solo settimane di scarico, che qui non contano.';
+
+  @override
   String get analyticsTrend => 'Andamento degli allenamenti';
 
   @override

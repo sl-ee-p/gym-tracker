@@ -217,6 +217,7 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
   - *Started weeks* are stored in SharedPreferences (`CoachReviewStore`, key `coach_deload_weeks`, entries `<start>|<end>`, forgotten after 180 days). They are per-device, so they don't travel in a backup.
   - *Detected weeks* cover a restored backup: a calendar week (Monday start) where at least 3 lifts had a light session (`ProgressionEngine.lightSessionDates`) and those were at least 40% of the lifts trained that week. Light sessions compared with sessions behind a break don't count, because the ramp back after a layoff is light too. On the owner's three backups this detects no week; the July lows were the ramp back after a 26-day break.
   - `CoachProvider` merges both (a started week wins over an overlapping detected one) and passes them to every report; starting or ending a week re-plans every report.
+- **Who else uses the weeks:** Progress and the heatmap read the same merged set from `CoachProvider`, and none while the coach is off (`CALCULATIONS.md` § 5). They never detect a week themselves. `isDeloadWeek` is the one rule for a whole calendar week (at least 4 of its 7 days), for the weekly review and Analytics.
 - **Regression guard:** without windows, `analyze` is the per-lift rules exactly, and the session backtest reports stay byte-identical on all three baselines. The backtest passes no windows.
 
 ### 14. Readiness check-in and coach reset (coach v2, N6)

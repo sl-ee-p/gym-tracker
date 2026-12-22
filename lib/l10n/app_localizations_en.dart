@@ -3519,6 +3519,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analyticsNoDataLastWeek => 'no data last week';
 
   @override
+  String analyticsLastWeekValue(String value) {
+    return 'last week: $value';
+  }
+
+  @override
+  String get analyticsLastWeekWasDeload =>
+      'Last week was a deload week, so it isn\'t a fair comparison.';
+
+  @override
+  String get analyticsThisWeekIsDeload =>
+      'This is a deload week: less than last week is the plan.';
+
+  @override
+  String get analyticsDeloadLeftOut => 'Deload weeks aren\'t counted.';
+
+  @override
+  String get analyticsOnlyDeload =>
+      'This range only has deload weeks, which aren\'t counted here.';
+
+  @override
   String get analyticsTrend => 'Training trend';
 
   @override

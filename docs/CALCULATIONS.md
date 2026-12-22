@@ -54,7 +54,7 @@ Computed in:
 - **Sets:** the count of working sets everywhere: Analytics, History, Workout Details, the PDF, the Progress chart and the workouts CSV (since P2-M3; D2, D3).
 - **Reps:** the sum of full reps of working sets (`periodSummary`, `workoutTotals`, Progress `totalReps`).
 - **Average weight** (Progress, external): `totalVolume / totalReps`.
-- **Rep-range bands** (`AnalyticsService.repRangeBreakdown`, `models/analytics.dart: RepRangeBand`): 1–5 strength, 6–12 hypertrophy, 13+ endurance, by reps per side (§ 0.5; sets with 0 or no logged reps are left out); completed workouts only.
+- **Rep-range bands** (`AnalyticsService.repRangeBreakdown`, `models/analytics.dart: RepRangeBand`): 1–5 strength, 6–12 hypertrophy, 13+ endurance, by reps per side (§ 0.5; sets with 0 or no logged reps are left out); completed workouts only. Deload weeks are left out (§ 5).
 
 ## 3. Estimated one-rep max (e1RM)
 
@@ -79,7 +79,12 @@ Computed in:
 ## 5. Other figures
 - **Workouts / streaks / heatmap / weekly goal:** counts of completed workouts per day or Monday-based week (`startOfWeek`, `workoutTotals`, `weeklyGoalAdherence`, `WorkoutHeatmapCard`). No weights involved.
 - **Duration:** `WorkoutSession.duration`, whole minutes summed in the PDF.
-- **Week over week** (Analytics): `periodSummary` for this and last Monday-based week, half-open `[start, end)`.
+- **Week over week** (Analytics): `periodSummary` for this and last Monday-based week, half-open `[start, end)`. When only one of the two was a deload week, the tiles show last week's figure instead of a percentage and a note says why (since P3-M5).
+- **Deload weeks** (since P3-M5): Analytics, the strength chart and the heatmap use the coach's own set, planned and detected (`CoachProvider.deloadWeeks` / `loadDeloadWeeks`, `COACH.md` § 13); none while the coach is off.
+  - *Left out, by day* (`DeloadWindow.contains`): muscle balance and rep ranges. The cards say so.
+  - *Marked only:* the training trend by week, the strength chart (its line passes over them) and the heatmap.
+  - *Counted as any other week:* totals, volume by muscle and tag, streaks, the weekly goal, records.
+  - A whole calendar week is a deload week when at least 4 of its days are in one (`coach/deload_week.dart: isDeloadWeek`, shared with the weekly review).
 - **Body weight goal** (Home `WeightGoalCard`): the latest body-weight entry against the goal; shown in the display unit.
 - **Plate calculator** (`utils/plate_calculator.dart`): (target − bar) / 2 per side, greedy largest plates first, scaled to integers to avoid float error; the remainder is shown.
 - **Sets CSV** (`database_helper.dart`): one row per set, raw stored values, `loadType` last; no derived numbers. **JSON:** the raw tables.

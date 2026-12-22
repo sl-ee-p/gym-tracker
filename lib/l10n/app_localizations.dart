@@ -5106,6 +5106,36 @@ abstract class AppLocalizations {
   /// **'no data last week'**
   String get analyticsNoDataLastWeek;
 
+  /// Delta tile when only one of the two weeks was a deload week: last week's figure, no percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'last week: {value}'**
+  String analyticsLastWeekValue(String value);
+
+  /// Week-over-week note, shown instead of percentages.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week was a deload week, so it isn\'t a fair comparison.'**
+  String get analyticsLastWeekWasDeload;
+
+  /// Week-over-week note, shown instead of percentages.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a deload week: less than last week is the plan.'**
+  String get analyticsThisWeekIsDeload;
+
+  /// Note on the muscle-balance and rep-range cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload weeks aren\'t counted.'**
+  String get analyticsDeloadLeftOut;
+
+  /// Empty muscle-balance or rep-range card.
+  ///
+  /// In en, this message translates to:
+  /// **'This range only has deload weeks, which aren\'t counted here.'**
+  String get analyticsOnlyDeload;
+
   /// Card title.
   ///
   /// In en, this message translates to:

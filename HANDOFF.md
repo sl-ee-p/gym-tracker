@@ -1,3 +1,18 @@
+# Handoff: PlateLog, P3-M5 done, device passes paused (2026-12-22)
+
+## Current state
+- **main** = 1.22.0+58 (a621ce1), CI green: everything up to P3-M4 and the Gemini port.
+- **P3-M5** on `feature/p3-m5-deload-analytics` (1.23.0+59, pushed, not merged; a fast-forward of `main`): Progress and the heatmap know the coach's deload weeks. Roadmap P3-M5 "Outcome", `docs/CALCULATIONS.md` § 5.
+- **Checks:** analyze `--fatal-infos` clean, 1374/1374 tests, fixture and real-data coach reports identical, debug APK builds.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10, P3-M3, P3-M4 and the port, P3-M5 (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`), and phase 2's `perf_test`. Analytics' first load now waits for the coach's deload weeks: look at that on the phone with the full history.
+- **`gemini/coach-overhaul`** in `~/projects/gym-tracker`: left as found, its CLI may still be open there.
+- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
+- **Known, not changed:** the check-in calibration partly confirms itself (roadmap, "Outside the milestones"); a deload week is only detected Monday to Sunday.
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P3-M6 (targets that know today's workout), effort **high**.
+
+---
+
 # Handoff: PlateLog, P3-M2 to P3-M4 merged, P3-M5 next, device passes paused (2026-12-22)
 
 ## Current state

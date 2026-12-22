@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../coach/coach_models.dart' show DeloadWindow;
+import '../providers/coach_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/analytics_service.dart';
@@ -29,6 +32,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
   final _service = AnalyticsService();
   late final ProgressProvider _progressProvider;
   late final UserProvider _userProvider;
+  late final CoachProvider _coachProvider;
   Future<AnalyticsSnapshot>? _snapshot;
 
   /// The range the current snapshot was built for. The app-bar date filter
@@ -42,13 +46,19 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
   /// it needs the same explicit-listener treatment as the date range.
   int? _loadedGoal;
 
+  /// The deload weeks the current snapshot was built with; null while they
+  /// load.
+  List<DeloadWindow>? _loadedDeloadWeeks;
+
   @override
   void initState() {
     super.initState();
     _progressProvider = context.read<ProgressProvider>();
     _userProvider = context.read<UserProvider>();
+    _coachProvider = context.read<CoachProvider>();
     _progressProvider.addListener(_onProgressChanged);
     _userProvider.addListener(_onUserChanged);
+    _coachProvider.addListener(_onCoachChanged);
     _loadedStart = _progressProvider.startDate;
     _loadedEnd = _progressProvider.endDate;
     _loadedGoal = _userProvider.weeklyWorkoutGoal;
@@ -59,6 +69,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
   void dispose() {
     _progressProvider.removeListener(_onProgressChanged);
     _userProvider.removeListener(_onUserChanged);
+    _coachProvider.removeListener(_onCoachChanged);
     super.dispose();
   }
 
@@ -72,7 +83,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     }
     _loadedStart = _progressProvider.startDate;
     _loadedEnd = _progressProvider.endDate;
-    setState(() => _snapshot = _load());
+    _reload();
   }
 
   /// UserProvider notifies for every profile field, so reload only when the
@@ -81,23 +92,48 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     if (!mounted) return;
     if (_userProvider.weeklyWorkoutGoal == _loadedGoal) return;
     _loadedGoal = _userProvider.weeklyWorkoutGoal;
-    setState(() => _snapshot = _load());
+    _reload();
   }
 
-  Future<AnalyticsSnapshot> _load() => AnalyticsSnapshot.load(
-        _service,
-        startDate: _loadedStart,
-        endDate: _loadedEnd,
-        weeklyGoal: _loadedGoal!,
-      );
+  /// CoachProvider notifies for every report it finishes, so reload only
+  /// when the deload weeks themselves have changed.
+  void _onCoachChanged() {
+    if (!mounted) return;
+    final weeks = _coachProvider.enabled
+        ? _coachProvider.deloadWeeks()
+        : const <DeloadWindow>[];
+    final loaded = _loadedDeloadWeeks;
+    if (weeks == null || loaded == null || listEquals(weeks, loaded)) return;
+    _reload();
+  }
+
+  Future<AnalyticsSnapshot> _load() async {
+    _loadedDeloadWeeks = null;
+    final weeks = await _coachProvider.loadDeloadWeeks();
+    _loadedDeloadWeeks = weeks;
+    return AnalyticsSnapshot.load(
+      _service,
+      startDate: _loadedStart,
+      endDate: _loadedEnd,
+      weeklyGoal: _loadedGoal!,
+      deloadWeeks: weeks,
+    );
+  }
 
   Future<void> _refresh() {
     final future = _load();
-    setState(() => _snapshot = future);
+    setState(() {
+      _snapshot = future;
+    });
     return future.then((_) {}, onError: (_) {});
   }
 
-  void _reload() => setState(() => _snapshot = _load());
+  // A block, not an arrow: setState refuses a callback that returns a Future.
+  void _reload() {
+    setState(() {
+      _snapshot = _load();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +164,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
               TrainingTrendCard(
                 totals: data.workoutTotals,
                 weightUnit: weightUnit,
+                deloadWeeks: data.deloadWeeks,
               ),
               const SizedBox(height: AppSpacing.lg),
               ConsistencyCard(weeks: data.weeklyAdherence),
@@ -137,10 +174,14 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
                 weightUnit: weightUnit,
               ),
               const SizedBox(height: AppSpacing.lg),
-              MuscleGroupBalanceCard(balances: data.muscleGroupBalance),
+              MuscleGroupBalanceCard(
+                balances: data.muscleGroupBalance,
+                deloadShare: data.deloadShare,
+              ),
               const SizedBox(height: AppSpacing.lg),
               RepRangeBreakdownCard(
                 breakdown: data.repRangeBreakdown,
+                deloadShare: data.deloadShare,
               ),
               const SizedBox(height: AppSpacing.lg),
               CategoryBreakdownCard(

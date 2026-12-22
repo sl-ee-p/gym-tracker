@@ -1,3 +1,4 @@
+import '../coach/coach_models.dart' show DeloadWindow;
 import '../utils/app_date.dart';
 import 'exercise.dart';
 
@@ -28,10 +29,22 @@ class PeriodSummary {
 
 /// This week measured against last week, for the week-over-week comparison.
 class WeekComparison {
-  const WeekComparison({required this.current, required this.previous});
+  const WeekComparison({
+    required this.current,
+    required this.previous,
+    this.currentIsDeload = false,
+    this.previousIsDeload = false,
+  });
 
   final PeriodSummary current;
   final PeriodSummary previous;
+
+  final bool currentIsDeload;
+  final bool previousIsDeload;
+
+  /// Only one of the two was a deload week: a percentage between them would
+  /// read a planned light week as a loss, or the return from it as a gain.
+  bool get acrossDeload => currentIsDeload != previousIsDeload;
 
   /// Signed percentage change, or null when the previous week was zero —
   /// "up from nothing" is not a percentage, and rendering it as +100% or
@@ -138,6 +151,30 @@ class WorkoutTotal {
 
   /// Warm-up sets are excluded, matching every other rep total in the app.
   final int reps;
+}
+
+/// How much of a range's work deload weeks held, for the figures that leave
+/// them out.
+enum DeloadShare {
+  none,
+  some,
+
+  /// Every working set: leaving them out leaves nothing.
+  all;
+
+  static DeloadShare of(
+    List<WorkoutTotal> totals,
+    List<DeloadWindow> deloadWeeks,
+  ) {
+    var deload = 0;
+    var normal = 0;
+    for (final total in totals) {
+      if (total.sets == 0) continue;
+      deloadWeeks.any((d) => d.contains(total.date)) ? deload++ : normal++;
+    }
+    if (deload == 0) return none;
+    return normal == 0 ? all : some;
+  }
 }
 
 /// How [groupWorkoutTotals] buckets the raw per-workout feed.

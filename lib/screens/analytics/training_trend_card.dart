@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../coach/coach_models.dart' show DeloadWindow;
+import '../../coach/deload_week.dart' show isDeloadWeek;
 import '../../models/analytics.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
@@ -36,9 +38,18 @@ enum _TrendMetric {
 /// does no I/O), so this holds its own local UI state rather than triggering
 /// a reload for every toggle.
 class TrainingTrendCard extends StatefulWidget {
-  const TrainingTrendCard({super.key, required this.totals, required this.weightUnit});
+  const TrainingTrendCard({
+    super.key,
+    required this.totals,
+    required this.weightUnit,
+    this.deloadWeeks = const [],
+  });
 
   final List<WorkoutTotal> totals;
+
+  /// Marked on the weekly chart: a dip there was planned. A month holds
+  /// other weeks too, so its points stay plain.
+  final List<DeloadWindow> deloadWeeks;
   final String weightUnit;
 
   @override
@@ -62,6 +73,11 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
 
     final theme = Theme.of(context);
     final points = groupWorkoutTotals(widget.totals, _granularity);
+    final deload = [
+      for (final point in points)
+        _granularity == TrendGranularity.week &&
+            isDeloadWeek(point.periodStart, widget.deloadWeeks),
+    ];
     final spots = [
       for (var i = 0; i < points.length; i++)
         FlSpot(i.toDouble(), _metricValue(points[i])),
@@ -147,7 +163,8 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
                           spot.x.round().clamp(0, points.length - 1);
                       final point = points[index];
                       return LineTooltipItem(
-                        '${_bucketLabel(point.periodStart)}\n'
+                        '${_bucketLabel(point.periodStart)}'
+                        '${deload[index] ? ' · ${AppLocalizations.of(context).coachDeloadWeekTitle}' : ''}\n'
                         '${_formatMetricValue(point)}',
                         TextStyle(
                           color: theme.colorScheme.onInverseSurface,
@@ -212,9 +229,13 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
                       getDotPainter: (spot, percent, bar, index) =>
                           FlDotCirclePainter(
                         radius: spots.length <= 20 ? 4 : 2.5,
-                        color: primary,
-                        strokeWidth: 1.5,
-                        strokeColor: theme.colorScheme.surface,
+                        color: deload[index]
+                            ? theme.colorScheme.surface
+                            : primary,
+                        strokeWidth: deload[index] ? 2 : 1.5,
+                        strokeColor: deload[index]
+                            ? primary
+                            : theme.colorScheme.surface,
                       ),
                     ),
                     belowBarData: BarAreaData(
@@ -226,6 +247,14 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
               ),
             ),
           ),
+          if (deload.contains(true)) ...[
+            const SizedBox(height: AppSpacing.sm),
+            LegendChip(
+              label: AppLocalizations.of(context).coachDeloadWeekTitle,
+              color: primary,
+              hollow: true,
+            ),
+          ],
         ],
       ),
     );

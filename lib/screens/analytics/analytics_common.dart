@@ -76,10 +76,18 @@ class AnalyticsCard extends StatelessWidget {
 }
 
 class LegendChip extends StatelessWidget {
-  const LegendChip({super.key, required this.label, required this.color});
+  const LegendChip({
+    super.key,
+    required this.label,
+    required this.color,
+    this.hollow = false,
+  });
 
   final String label;
   final Color color;
+
+  /// A ring instead of a disc, for the charts' hollow deload dots.
+  final bool hollow;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +97,11 @@ class LegendChip extends StatelessWidget {
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: hollow ? null : color,
+            border: hollow ? Border.all(color: color, width: 2) : null,
+            shape: BoxShape.circle,
+          ),
         ),
         const SizedBox(width: 6),
         Text(label, style: Theme.of(context).textTheme.labelSmall),

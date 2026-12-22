@@ -1,3 +1,5 @@
+import '../coach/coach_models.dart' show DeloadWindow;
+import '../coach/deload_week.dart' show isDeloadWeek;
 import '../metrics/metrics.dart';
 import '../models/analytics.dart';
 import '../models/exercise.dart';
@@ -53,15 +55,42 @@ class AnalyticsService {
     );
   }
 
+  /// Leaves the sessions inside [deloadWeeks] out of a query on
+  /// `workout_sessions ws`: their few, light sets are planned, and would
+  /// drag a baseline. By day, as the coach does: a planned week starts on
+  /// any weekday.
+  static void _leaveOut(
+    List<DeloadWindow> deloadWeeks,
+    List<String> clauses,
+    List<dynamic> args,
+  ) {
+    for (final week in deloadWeeks) {
+      clauses.add('NOT (ws.date >= ? AND ws.date < ?)');
+      args
+        ..add(week.start.toIso8601String())
+        ..add(week.end.toIso8601String());
+    }
+  }
+
   /// This calendar week against the previous one, both Monday-based.
-  Future<WeekComparison> weekOverWeek({DateTime? now}) async {
+  /// [deloadWeeks] mark which of the two was a deload week; the figures
+  /// themselves stay whole.
+  Future<WeekComparison> weekOverWeek({
+    DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async {
     final thisWeekStart = startOfWeek(now ?? DateTime.now());
     final lastWeekStart = addDays(thisWeekStart, -7);
     final results = await Future.wait([
       periodSummary(thisWeekStart, addDays(thisWeekStart, 7)),
       periodSummary(lastWeekStart, thisWeekStart),
     ]);
-    return WeekComparison(current: results[0], previous: results[1]);
+    return WeekComparison(
+      current: results[0],
+      previous: results[1],
+      currentIsDeload: isDeloadWeek(thisWeekStart, deloadWeeks),
+      previousIsDeload: isDeloadWeek(lastWeekStart, deloadWeeks),
+    );
   }
 
   /// Weekly training volume per muscle group, oldest week first.
@@ -268,9 +297,13 @@ class AnalyticsService {
   /// happened, broken down by tag"), this is asking "is any real muscle
   /// under-served", and an "Untagged" bucket isn't a muscle — folding it in
   /// would only distort the average every other group is judged against.
+  ///
+  /// [deloadWeeks] are left out: they cut the main lifts, not every muscle
+  /// alike.
   Future<List<MuscleGroupBalance>> muscleGroupBalance({
     DateTime? startDate,
     DateTime? endDate,
+    List<DeloadWindow> deloadWeeks = const [],
     double underTrainedThreshold = 0.5,
     double overTrainedThreshold = 1.5,
   }) async {
@@ -284,6 +317,7 @@ class AnalyticsService {
       clauses.add('ws.date <= ?');
       args.add(endDate.toIso8601String());
     }
+    _leaveOut(deloadWeeks, clauses, args);
 
     final rows = await _dbHelper.rawQuery('''
       SELECT e.muscleGroups, es.weight, es.reps, e.loadType
@@ -374,9 +408,12 @@ class AnalyticsService {
   ///
   /// The 5/12 cutoffs match [estimateOneRepMax]'s `maxMeaningfulReps` of 12,
   /// so "hypertrophy" here is exactly the rep range that formula still trusts.
+  ///
+  /// [deloadWeeks] are left out: their reps aren't the usual focus.
   Future<List<RepRangeSummary>> repRangeBreakdown({
     DateTime? startDate,
     DateTime? endDate,
+    List<DeloadWindow> deloadWeeks = const [],
   }) async {
     final clauses = <String>[
       'ws.isCompleted = 1',
@@ -393,6 +430,7 @@ class AnalyticsService {
       clauses.add('ws.date <= ?');
       args.add(endDate.toIso8601String());
     }
+    _leaveOut(deloadWeeks, clauses, args);
 
     final rows = await _dbHelper.rawQuery('''
       SELECT
@@ -447,6 +485,7 @@ class AnalyticsSnapshot {
     required this.muscleGroupBalance,
     required this.weeklyAdherence,
     required this.repRangeBreakdown,
+    this.deloadWeeks = const [],
   });
 
   final WeekComparison weekComparison;
@@ -460,26 +499,36 @@ class AnalyticsSnapshot {
   final List<WeeklyAdherence> weeklyAdherence;
   final List<RepRangeSummary> repRangeBreakdown;
 
+  /// The weeks the snapshot was built with, planned and detected.
+  final List<DeloadWindow> deloadWeeks;
+
+  /// What the balance and rep-range cards left out of the range.
+  DeloadShare get deloadShare => DeloadShare.of(workoutTotals, deloadWeeks);
+
   static Future<AnalyticsSnapshot> load(
     AnalyticsService service, {
     DateTime? startDate,
     DateTime? endDate,
     required int weeklyGoal,
+    List<DeloadWindow> deloadWeeks = const [],
   }) async {
     final results = await Future.wait([
-      service.weekOverWeek(),
+      service.weekOverWeek(deloadWeeks: deloadWeeks),
       service.muscleGroupVolume(startDate: startDate, endDate: endDate),
       service.personalRecordHistory(),
       service.categoryVolume(startDate: startDate, endDate: endDate),
       service.workoutTotals(startDate: startDate, endDate: endDate),
-      service.muscleGroupBalance(startDate: startDate, endDate: endDate),
+      service.muscleGroupBalance(
+          startDate: startDate, endDate: endDate, deloadWeeks: deloadWeeks),
       // Deliberately not scoped to the tab's startDate/endDate filter: like
       // weekOverWeek and personalRecordHistory above, adherence is inherently
       // a rolling "how am I doing lately" figure (capped at maxWeeks weeks,
       // always excluding the still-open current week), not a snapshot of an
-      // arbitrary picked range.
+      // arbitrary picked range. A deload week counts as the trained week it
+      // is: showing up is what this measures.
       service.weeklyGoalAdherence(goal: weeklyGoal),
-      service.repRangeBreakdown(startDate: startDate, endDate: endDate),
+      service.repRangeBreakdown(
+          startDate: startDate, endDate: endDate, deloadWeeks: deloadWeeks),
     ]);
     return AnalyticsSnapshot(
       weekComparison: results[0] as WeekComparison,
@@ -490,6 +539,7 @@ class AnalyticsSnapshot {
       muscleGroupBalance: results[5] as List<MuscleGroupBalance>,
       weeklyAdherence: results[6] as List<WeeklyAdherence>,
       repRangeBreakdown: results[7] as List<RepRangeSummary>,
+      deloadWeeks: deloadWeeks,
     );
   }
 }

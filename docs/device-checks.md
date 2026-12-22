@@ -107,6 +107,8 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Deload: a week running today (seed `coach_deload_weeks` via `run-as`) shows the strip, the "Coach · deload" target and End deload week; a week that ended yesterday shows "Deload week done". *(coach/deload_week; pending, plan 1 / N5)*
 - Goals and blocks: a block's deload week reached (prefs edit). *(coach goals; pending, plan 1 / N9)*
 - Templates: save Push and Legs from history, set counts, rotation on, the Coach tab picks the next day, "Set 3 of 3 → Planned sets done", edit a template, the "Add … to Push" nudge, a superset saved as a template. *(templates; pending, plan 4)*
+- Deload weeks on the charts (seed `coach_deload_weeks` via `run-as` with a past week that has workouts): hollow dots on the trend and the strength chart, rings on the heatmap, the notes on week over week, balance and rep ranges; light and dark. Touch a hollow dot: one tooltip, and it says "Deload week". **IT** *(analytics, progress charts, heatmap; pending, P3-M5)*
+- Open Progress → Analytics straight after a cold start with the full history: it now waits for the coach's deload weeks, with no noticeable delay. *(analytics_tab; pending, P3-M5)*
 
 ## L10n and themes
 

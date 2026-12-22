@@ -6,6 +6,7 @@
 library;
 
 import 'coach_models.dart';
+import 'deload_week.dart';
 import 'today_plan.dart';
 
 /// A set flagged "New best" ([TrainedSession]'s companion for the review).
@@ -192,10 +193,6 @@ class WeeklyReviewer {
   /// holds, whatever the weekday.
   static const int maxWeeksBack = todayWindowDays ~/ 7 - 1;
 
-  /// A past week was a deload week when one covers at least this many of its
-  /// days: more than half, so a seven-day one takes out exactly one week.
-  static const int minDeloadDays = 4;
-
   /// Trained weeks (at least one session) needed before comparing.
   static const int minTrainedWeeks = 2;
 
@@ -278,11 +275,10 @@ class WeeklyReviewer {
       });
     }
 
-    bool wasDeload(int week) => deloadWeeks.any((d) {
-      final from = calendarDaysBetween(weekStart, d.start) + 7 * week;
-      final to = calendarDaysBetween(weekStart, d.end) + 7 * week;
-      return _minInt(to, 7) - _maxInt(from, 0) >= minDeloadDays;
-    });
+    bool wasDeload(int week) => isDeloadWeek(
+      DateTime(weekStart.year, weekStart.month, weekStart.day - 7 * week),
+      deloadWeeks,
+    );
     final trainedWeeks = <int>[];
     var counted = 0;
     var leftOut = 0;
@@ -515,5 +511,4 @@ class WeeklyReviewer {
 
   static double _max(double a, double b) => a > b ? a : b;
   static int _maxInt(int a, int b) => a > b ? a : b;
-  static int _minInt(int a, int b) => a < b ? a : b;
 }

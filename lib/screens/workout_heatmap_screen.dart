@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/coach_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
@@ -36,8 +37,10 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(title: Text(AppLocalizations.of(context).heatmapTitle)),
-      body: Consumer2<ProgressProvider, UserProvider>(
-        builder: (context, progressProvider, userProvider, child) {
+      body: Consumer3<ProgressProvider, UserProvider, CoachProvider>(
+        builder: (context, progressProvider, userProvider, coach, child) {
+          final workoutDays = progressProvider.workoutDates.toSet();
+          final deloadWeeks = coach.deloadWeeks() ?? const [];
           final achievements = progressProvider.achievements;
 
           return SingleChildScrollView(
@@ -61,9 +64,15 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
                   // rather than a year ago.
                   reverse: true,
                   child: WorkoutHeatmap(
-                    workoutDays: progressProvider.workoutDates.toSet(),
+                    workoutDays: workoutDays,
                     weeksToShow: 52,
+                    deloadWeeks: deloadWeeks,
                   ),
+                ),
+                HeatmapDeloadLegend(
+                  workoutDays: workoutDays,
+                  deloadWeeks: deloadWeeks,
+                  weeksToShow: 52,
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Text(

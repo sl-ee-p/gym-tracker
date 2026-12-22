@@ -9,9 +9,16 @@ import 'analytics_common.dart';
 /// relative to the rest, as a ranked list rather than a chart — this is a
 /// status judgement per group, not a data series.
 class MuscleGroupBalanceCard extends StatelessWidget {
-  const MuscleGroupBalanceCard({super.key, required this.balances});
+  const MuscleGroupBalanceCard({
+    super.key,
+    required this.balances,
+    this.deloadShare = DeloadShare.none,
+  });
 
   final List<MuscleGroupBalance> balances;
+
+  /// How much of the range the figures leave out as deload weeks.
+  final DeloadShare deloadShare;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +26,9 @@ class MuscleGroupBalanceCard extends StatelessWidget {
       return AnalyticsCard(
         title: AppLocalizations.of(context).analyticsBalance,
         child: EmptySection(
-          message: AppLocalizations.of(context).analyticsBalanceEmpty,
+          message: deloadShare == DeloadShare.all
+              ? AppLocalizations.of(context).analyticsOnlyDeload
+              : AppLocalizations.of(context).analyticsBalanceEmpty,
         ),
       );
     }
@@ -35,7 +44,10 @@ class MuscleGroupBalanceCard extends StatelessWidget {
 
     return AnalyticsCard(
       title: AppLocalizations.of(context).analyticsBalance,
-      subtitle: AppLocalizations.of(context).analyticsBalanceBody,
+      subtitle: deloadShare == DeloadShare.none
+          ? AppLocalizations.of(context).analyticsBalanceBody
+          : '${AppLocalizations.of(context).analyticsBalanceBody}. '
+              '${AppLocalizations.of(context).analyticsDeloadLeftOut}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
