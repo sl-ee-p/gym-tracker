@@ -123,6 +123,17 @@ class NotificationService {
 
   ReceivePort? _actionPort;
 
+  /// Which request for the rest alarm, and for the ongoing notification, is
+  /// the latest. The timer does not wait for one before making the next, so
+  /// each checks after every await that it has not been overtaken: otherwise
+  /// a rest skipped while its alarm is being set would still ring.
+  int _restAlarmRequest = 0;
+  int _restOngoingRequest = 0;
+
+  /// The last [syncReminders] call, which the next one waits for: two at once
+  /// would mix their cancels and schedules.
+  Future<void> _reminderSync = Future.value();
+
   /// In flight or completed [initialize] call.
   ///
   /// [_syncNotification] fires the alarm and the ongoing notification
@@ -275,9 +286,16 @@ class NotificationService {
   Future<void> syncReminders({
     required ReminderSchedule workout,
     required ReminderSchedule weighIn,
+  }) =>
+      _reminderSync = _reminderSync
+          .then((_) => _syncReminders(workout: workout, weighIn: weighIn));
+
+  Future<void> _syncReminders({
+    required ReminderSchedule workout,
+    required ReminderSchedule weighIn,
   }) async {
-    if (!_initialized) await initialize();
     try {
+      if (!_initialized) await initialize();
       for (var day = DateTime.monday; day <= DateTime.sunday; day++) {
         await _plugin.cancel(id: _workoutReminderBaseId + day);
         await _plugin.cancel(id: _weighInReminderBaseId + day);
@@ -420,16 +438,19 @@ class NotificationService {
   }
 
   Future<void> scheduleRestComplete(DateTime at) async {
+    final request = ++_restAlarmRequest;
     if (!_initialized) await initialize();
-
-    final delay = at.difference(DateTime.now());
-    if (delay <= Duration.zero) return;
 
     // Re-checked every time rather than trusted from initialize(): on Android
     // 12/13 requestExactAlarmsPermission opens a settings screen and returns
     // immediately with the stale value, so the grant only becomes visible
     // later. This is the last moment before it matters.
     await refreshExactAlarmCapability();
+    if (request != _restAlarmRequest) return;
+
+    // Measured here, after the awaits, which can take a moment.
+    final delay = at.difference(DateTime.now());
+    if (delay <= Duration.zero) return;
 
     try {
       await _plugin.zonedSchedule(
@@ -490,6 +511,7 @@ class NotificationService {
   /// from the shade. Both are wanted: stopping a timer should clear a stale
   /// "Rest complete" the user never tapped.
   Future<void> cancelRestComplete() async {
+    _restAlarmRequest++;
     if (!_initialized) return;
     try {
       await _plugin.cancel(id: _restTimerId);
@@ -509,7 +531,12 @@ class NotificationService {
     required DateTime? endTime,
     required Duration remaining,
   }) async {
+    final request = ++_restOngoingRequest;
     if (!_initialized) await initialize();
+    if (request != _restOngoingRequest) return;
+    // Over already: with no time left the timeout below would not take the
+    // notification down, and its chronometer would count past zero.
+    if (running && remaining <= Duration.zero) return cancelRestOngoing();
 
     try {
       await _plugin.show(
@@ -618,6 +645,7 @@ class NotificationService {
   /// live rest, "completed" included — at that point the alert is the thing
   /// with something to say.
   Future<void> cancelRestOngoing() async {
+    _restOngoingRequest++;
     if (!_initialized) return;
     try {
       await _plugin.cancel(id: _restOngoingId);

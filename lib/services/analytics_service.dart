@@ -99,6 +99,7 @@ class AnalyticsService {
       ORDER BY ws.date ASC
     ''', args);
 
+    final names = _MuscleGroupNames();
     final byWeek = <int, Map<String, double>>{};
     final weekStarts = <int, DateTime>{};
     for (final row in rows) {
@@ -109,12 +110,7 @@ class AnalyticsService {
 
       final volume = (_rowVolumeWeight(row) ?? 0) *
           ((row['reps'] as num).toDouble());
-      final groups = (row['muscleGroups'] as String?)
-              ?.split(',')
-              .map((g) => g.trim())
-              .where((g) => g.isNotEmpty)
-              .toList() ??
-          const <String>[];
+      final groups = names.of(row['muscleGroups'] as String?);
       // An exercise with no muscle groups tagged still represents work done,
       // so it is bucketed rather than dropped.
       final buckets = groups.isEmpty ? const ['Untagged'] : groups;
@@ -297,14 +293,10 @@ class AnalyticsService {
       WHERE ${clauses.join(' AND ')}
     ''', args);
 
+    final names = _MuscleGroupNames();
     final byGroup = <String, ({int sets, double volume})>{};
     for (final row in rows) {
-      final groups = (row['muscleGroups'] as String?)
-              ?.split(',')
-              .map((g) => g.trim())
-              .where((g) => g.isNotEmpty)
-              .toList() ??
-          const <String>[];
+      final groups = names.of(row['muscleGroups'] as String?);
       if (groups.isEmpty) continue;
 
       final weight = _rowVolumeWeight(row);
@@ -337,6 +329,9 @@ class AnalyticsService {
   /// streak/adherence figure has no business judging a week that hasn't
   /// finished. Trimmed to the most recent [maxWeeks] so a long history
   /// doesn't make this card (or its chart) unbounded.
+  ///
+  /// Weeks are judged whole: a range starting mid-week still counts all the
+  /// workouts of that week, and one ending mid-week leaves that week out.
   Future<List<WeeklyAdherence>> weeklyGoalAdherence({
     required int goal,
     DateTime? startDate,
@@ -344,13 +339,17 @@ class AnalyticsService {
     int maxWeeks = 26,
     DateTime? now,
   }) async {
-    final totals = await workoutTotals(startDate: startDate, endDate: endDate);
+    final totals = await workoutTotals(
+        startDate: startDate == null ? null : startOfWeek(startDate),
+        endDate: endDate);
     if (totals.isEmpty) return [];
 
     final currentWeekStart = startOfWeek(now ?? DateTime.now());
     final rangeStart = startOfWeek(startDate ?? totals.first.date);
-    var rangeEndExclusive =
-        endDate == null ? currentWeekStart : startOfWeek(endDate);
+    // The day after, so that a range ending on a Sunday keeps its last week.
+    var rangeEndExclusive = endDate == null
+        ? currentWeekStart
+        : startOfWeek(addDays(endDate, 1));
     if (rangeEndExclusive.isAfter(currentWeekStart)) {
       rangeEndExclusive = currentWeekStart;
     }
@@ -493,4 +492,19 @@ class AnalyticsSnapshot {
       repRangeBreakdown: results[7] as List<RepRangeSummary>,
     );
   }
+}
+
+/// Reads the comma-joined `muscleGroups` column for one query.
+///
+/// The groups are typed by hand, so "chest" and "Chest" are the same muscle:
+/// the first spelling met names them all.
+class _MuscleGroupNames {
+  final Map<String, String> _spelling = {};
+
+  List<String> of(String? stored) => {
+        for (final group in stored?.split(',') ?? const <String>[])
+          if (group.trim().isNotEmpty)
+            _spelling.putIfAbsent(
+                group.trim().toLowerCase(), () => group.trim()),
+      }.toList();
 }

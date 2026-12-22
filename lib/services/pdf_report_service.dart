@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -32,8 +31,9 @@ class PdfReportService {
     required String weightUnit,
     int limit = 100,
   }) async {
-    final workouts = await _workoutRepository.getAllWorkouts(limit: limit);
-    final completed = workouts.where((w) => w.isCompleted).toList();
+    // Only completed workouts count towards the limit.
+    final completed = await _workoutRepository
+        .searchWorkouts(const HistoryQuery(), limit: limit);
     final exercises = await _exerciseRepository.getAllExercises();
     final namer = workoutNamerFor(
       templates: await WorkoutTemplateRepository().getAllTemplates(),
@@ -115,7 +115,7 @@ class PdfReportService {
             style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
         pw.Text(
-          AppLocale.l10n.pdfGenerated(_date(generated), workouts.length),
+          _ascii(AppLocale.l10n.pdfGenerated(_date(generated), workouts.length)),
           style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
         ),
       ],
@@ -311,13 +311,29 @@ class PdfReportService {
   /// The PDF standard fonts are Latin-1 only. Without this, an exercise name
   /// or note containing anything outside that range throws during save, so a
   /// single emoji in a note would fail the whole export.
+  ///
+  /// The quotes and dashes a phone keyboard types on its own become their
+  /// plain forms ("l’ultima" must not print as "lultima"), and a line break
+  /// becomes a space.
+  @visibleForTesting
+  static String printable(String value) => _ascii(value);
+
   static String _ascii(String value) {
     final buffer = StringBuffer();
     for (final rune in value.runes) {
-      if (rune >= 0x20 && rune <= 0xFF) {
-        buffer.writeCharCode(rune);
-      } else if (rune == 0x2022 || rune == 0xB7 || rune == 0x2212) {
-        buffer.write('-');
+      switch (rune) {
+        case 0x0A:
+          buffer.write(' ');
+        case 0x2018 || 0x2019:
+          buffer.write("'");
+        case 0x201C || 0x201D:
+          buffer.write('"');
+        case 0x2013 || 0x2014 || 0x2022 || 0x2212:
+          buffer.write('-');
+        case 0x2026:
+          buffer.write('...');
+        case >= 0x20 && < 0x7F || >= 0xA0 && <= 0xFF:
+          buffer.writeCharCode(rune);
       }
     }
     return buffer.toString();

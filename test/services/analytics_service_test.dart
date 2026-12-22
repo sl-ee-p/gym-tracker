@@ -181,6 +181,22 @@ void main() {
       expect(byGroup['Biceps']!.sets, 1);
     });
 
+    test('spellings that differ in case or spaces are one group', () async {
+      final bench =
+          await insertExercise(name: 'Bench', muscleGroups: 'Chest,chest ');
+      final dips = await insertExercise(name: 'Dips', muscleGroups: ' chest');
+      final workoutId = await insertWorkout(date: DateTime(2026, 1, 5));
+      await insertSet(
+          workoutId: workoutId, exerciseId: bench, weight: 80, reps: 5);
+      await insertSet(workoutId: workoutId, exerciseId: dips, weight: 20,
+          reps: 10, setNumber: 2);
+
+      final balance = (await service.muscleGroupBalance()).single;
+      expect((balance.muscleGroup, balance.sets), ('Chest', 2));
+      final week = (await service.muscleGroupVolume()).single;
+      expect(week.volumeByGroup, {'Chest': 600});
+    });
+
     test('a no-muscle-group exercise is excluded entirely, not bucketed',
         () async {
       final tagged =
@@ -275,6 +291,38 @@ void main() {
 
       expect(weeks.first.weekStart, DateTime(2026, 1, 5),
           reason: "the Monday of the earliest workout's week");
+    });
+
+    test('a range ending on a Sunday keeps its last week, one ending '
+        'mid-week does not', () async {
+      await insertWorkout(date: DateTime(2026, 1, 5));
+      await insertWorkout(date: DateTime(2026, 1, 14));
+
+      Future<List<DateTime>> weeksUntil(DateTime end) async => [
+            for (final w in await service.weeklyGoalAdherence(
+                goal: 1, endDate: end, now: DateTime(2026, 2, 4)))
+              w.weekStart,
+          ];
+
+      expect(await weeksUntil(DateTime(2026, 1, 18, 23, 59, 59)),
+          [DateTime(2026, 1, 5), DateTime(2026, 1, 12)]);
+      expect(await weeksUntil(DateTime(2026, 1, 17, 23, 59, 59)),
+          [DateTime(2026, 1, 5)]);
+    });
+
+    test('a range starting mid-week judges its first week on all of it',
+        () async {
+      await insertWorkout(date: DateTime(2026, 1, 5));
+      await insertWorkout(date: DateTime(2026, 1, 9));
+
+      final weeks = await service.weeklyGoalAdherence(
+        goal: 2,
+        startDate: DateTime(2026, 1, 7),
+        now: DateTime(2026, 1, 12),
+      );
+
+      expect(weeks.single.workouts, 2);
+      expect(weeks.single.metGoal, isTrue);
     });
 
     test('returns [] with no data', () async {
