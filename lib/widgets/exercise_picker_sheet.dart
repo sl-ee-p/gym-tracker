@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -245,7 +247,12 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
             .toList();
 
         final results = ExerciseProvider.sortFavoritesFirst(
-            ExerciseSearch.search(_searchQuery, available));
+            ExerciseSearch.search(
+          _searchQuery,
+          available,
+          storedNames: storedNamesMatching(
+              AppLocalizations.of(context), _searchQuery),
+        ));
         final canCreateNamed = _searchQuery.trim().isNotEmpty;
 
         return SafeArea(
@@ -257,7 +264,16 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
               bottom: MediaQuery.of(context).viewInsets.bottom + 16,
             ),
             child: SizedBox(
-              height: MediaQuery.of(context).size.height * 0.72,
+              // Less with the keyboard up, or the sheet runs off the top.
+              height: math.max(
+                220,
+                math.min(
+                  MediaQuery.of(context).size.height * 0.72,
+                  MediaQuery.of(context).size.height -
+                      MediaQuery.of(context).viewInsets.bottom -
+                      96,
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

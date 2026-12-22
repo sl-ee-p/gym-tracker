@@ -127,25 +127,40 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final anchor = _exerciseGroupIds[exerciseId] ?? exerciseId;
       _exerciseGroupIds[exerciseId] = anchor;
       for (final exercise in selected) {
-        _exerciseGroupIds[exercise.id!] = anchor;
+        final id = exercise.id!;
+        final priorAnchor = _exerciseGroupIds[id];
+        if (priorAnchor != null && priorAnchor != anchor) {
+          _detachFromGroup(id);
+        }
+        _exerciseGroupIds[id] = anchor;
       }
       _makeGroupContiguous(anchor);
     });
   }
 
-  /// Dissolves [exerciseId]'s group membership. A group left with exactly
-  /// one remaining member is ungrouped too — a "superset of one" isn't
-  /// meaningful.
-  void _ungroup(int exerciseId) {
-    setState(() {
-      final anchor = _exerciseGroupIds.remove(exerciseId);
-      if (anchor == null) return;
-      final remaining =
-          _exerciseIds.where((id) => _exerciseGroupIds[id] == anchor).toList();
-      if (remaining.length == 1) {
-        _exerciseGroupIds.remove(remaining.single);
+  /// Removes [exerciseId] from its current group without calling setState:
+  /// dissolves a 1-member remnant or re-anchors a 2+ member remnant when
+  /// [exerciseId] was the anchor.
+  void _detachFromGroup(int exerciseId) {
+    final anchor = _exerciseGroupIds.remove(exerciseId);
+    if (anchor == null) return;
+    final remaining =
+        _exerciseIds.where((id) => _exerciseGroupIds[id] == anchor).toList();
+    if (remaining.length == 1) {
+      _exerciseGroupIds.remove(remaining.single);
+    } else if (remaining.length >= 2 && anchor == exerciseId) {
+      final newAnchor = remaining.first;
+      for (final id in remaining) {
+        _exerciseGroupIds[id] = newAnchor;
       }
-    });
+    }
+  }
+
+  /// Dissolves [exerciseId]'s group membership. A group left with one
+  /// remaining member is ungrouped too, and a 2+ member group whose anchor
+  /// was ungrouped is re-anchored to its first remaining member.
+  void _ungroup(int exerciseId) {
+    setState(() => _detachFromGroup(exerciseId));
   }
 
   /// Removes [exerciseId] from the template entirely. If it was the anchor
@@ -294,8 +309,13 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           const SizedBox(height: 16),
           Consumer<ExerciseProvider>(
             builder: (context, exerciseProvider, child) {
+              final hasCategory = _categoryId != null &&
+                  exerciseProvider.categories
+                      .any((category) => category.id == _categoryId);
+              final safeCategoryId = hasCategory ? _categoryId : null;
               return DropdownButtonFormField<int?>(
-                initialValue: _categoryId,
+                key: ValueKey('template-category-$safeCategoryId-${exerciseProvider.categories.length}'),
+                initialValue: safeCategoryId,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(context).templateCategory,
                   border: OutlineInputBorder(),

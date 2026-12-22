@@ -65,4 +65,14 @@ void main() {
     expect(progress.remainingKg, isNull);
     expect(progress.reached, isFalse);
   });
+
+  test('a rounding leftover from pounds counts as there', () {
+    // 175 lb each way, a hair apart in kg.
+    final progress = WeightGoalProgress.compute(
+        targetKg: 79.3786, startKg: 85, currentKg: 79.3795);
+
+    expect(progress.reached, isTrue);
+    expect(progress.remainingKg, 0);
+    expect(progress.fraction, 1);
+  });
 }

@@ -2255,6 +2255,12 @@ abstract class AppLocalizations {
   /// **'Current Weight'**
   String get settingsCurrentWeight;
 
+  /// Tooltip of a three-dot menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get commonMoreOptions;
+
   /// No value yet.
   ///
   /// In en, this message translates to:
@@ -5453,6 +5459,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No plates needed'**
   String get plateNone;
+
+  /// Plate calculator: the target weight is under the bar's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter than the empty bar ({bar})'**
+  String plateBelowBar(String bar);
 
   /// Plates can't make the exact weight.
   ///

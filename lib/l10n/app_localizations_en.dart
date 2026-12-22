@@ -1541,6 +1541,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCurrentWeight => 'Current Weight';
 
   @override
+  String get commonMoreOptions => 'More options';
+
+  @override
   String get commonNotSet => 'Not set';
 
   @override
@@ -3683,6 +3686,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plateNone => 'No plates needed';
+
+  @override
+  String plateBelowBar(String bar) {
+    return 'Lighter than the empty bar ($bar)';
+  }
 
   @override
   String plateClosest(String achieved, String missing) {

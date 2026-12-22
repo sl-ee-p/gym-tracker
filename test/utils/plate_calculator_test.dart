@@ -167,4 +167,10 @@ void main() {
       expect(_entries(breakdown.platesPerSide), ['25.0x1']);
     });
   });
+
+  test('a 20 kg bar is a 45 lb one in pounds, any other is converted', () {
+    expect(PlateDefaults.barWeightIn('kg', 20), 20);
+    expect(PlateDefaults.barWeightIn('lbs', 20), 45);
+    expect(PlateDefaults.barWeightIn('lbs', 15), closeTo(33.07, 0.01));
+  });
 }

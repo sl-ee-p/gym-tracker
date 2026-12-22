@@ -623,6 +623,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     required List<FlSpot> spots,
     required ChartAxis axis,
     required int xLabelStep,
+    required String unit,
+    required LoadType loadType,
   }) {
     final primary = Theme.of(context).colorScheme.primary;
     final theme = Theme.of(context);
@@ -648,7 +650,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               final session = progressData[point.index];
               return BarTooltipItem(
                 '${_formatDate(session['date'] as DateTime)}\n'
-                '${_formatMetric(point.value)}',
+                '${_formatMetric(point.value, unit: unit, loadType: loadType)}',
                 TextStyle(
                   color: theme.colorScheme.onInverseSurface,
                   fontSize: 12,
@@ -665,12 +667,14 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 42,
+              reservedSize: 44,
               interval: axis.interval,
               getTitlesWidget: (value, meta) => Text(
-                value >= 1000
-                    ? '${(value / 1000).toStringAsFixed(1)}k'
-                    : value.toStringAsFixed(0),
+                formatChartAxisValue(
+                  value,
+                  interval: axis.interval,
+                  abbreviateThousands: true,
+                ),
                 style: theme.textTheme.labelSmall,
               ),
             ),
@@ -681,11 +685,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               reservedSize: 30,
               getTitlesWidget: (value, meta) {
                 final index = value.round();
-                if (index < 0 || index >= points.length) {
-                  return const SizedBox.shrink();
-                }
-                final isBoundary = index == points.length - 1;
-                if (!isBoundary && index % xLabelStep != 0) {
+                if (!shouldShowChartXLabel(index, points.length, xLabelStep)) {
                   return const SizedBox.shrink();
                 }
                 final date =
@@ -723,11 +723,17 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   /// The selected metric's value for one session, or null when that session
   /// has nothing to contribute to it. Weights stay in kg here; conversion to
   /// the display unit happens at the plotting site.
-  double? _metricValue(Map<String, dynamic> session) {
+  double? _metricValue(Map<String, dynamic> session, LoadType loadType) {
     switch (_metric) {
       case ExerciseMetric.maxWeight:
         final value = (session['maxWeight'] as num?)?.toDouble();
-        return (value == null || value <= 0) ? null : value;
+        if (value == null) return null;
+        // For bodyweight (0 kg added) and assisted (0 kg assistance = unassisted
+        // milestone), 0 is a valid, meaningful top set — only exclude <= 0 for
+        // external lifts.
+        return loadType == LoadType.external
+            ? (value <= 0 ? null : value)
+            : (value < 0 ? null : value);
       case ExerciseMetric.estimatedOneRepMax:
         return (session['estimated1RM'] as num?)?.toDouble();
       case ExerciseMetric.volume:
@@ -740,13 +746,16 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   }
 
   /// Formats a metric value for a tooltip, with a unit only where one applies.
-  String _formatMetric(double value) => _metric == ExerciseMetric.maxWeight
-      ? formatLoad(value,
-          unit: weightUnit,
-          type: context.read<ProgressProvider>().exerciseLoadType)
-      : _metric.isWeight
-      ? formatWeight(value, unit: weightUnit)
-      : AppLocale.l10n.commonRepCount(value.round());
+  String _formatMetric(
+    double value, {
+    required String unit,
+    required LoadType loadType,
+  }) =>
+      _metric == ExerciseMetric.maxWeight
+          ? formatLoad(value, unit: unit, type: loadType)
+          : _metric.isWeight
+              ? formatWeight(value, unit: unit)
+              : AppLocale.l10n.commonRepCount(value.round());
 
   /// Opens the workout behind a Recent Sessions row.
   ///
@@ -756,8 +765,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   Future<void> _openWorkout(int workoutId) async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final workout =
-        await context.read<ProgressProvider>().getWorkoutById(workoutId);
+    final progressProvider = context.read<ProgressProvider>();
+    final workout = await progressProvider.getWorkoutById(workoutId);
     if (!mounted) return;
 
     if (workout == null) {
@@ -766,9 +775,15 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
       );
       return;
     }
-    navigator.push(
+    await navigator.push(
       MaterialPageRoute(builder: (_) => WorkoutDetailScreen(workout: workout)),
     );
+    if (!mounted) return;
+    final selectedId = _selectedExerciseId;
+    if (selectedId != null) {
+      await progressProvider.loadExerciseProgress(selectedId);
+      if (mounted) await _loadPersonalRecords(selectedId);
+    }
   }
 
   /// The note to show alongside a session's value, or null.
@@ -786,13 +801,17 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     BuildContext context,
     List<Map<String, dynamic>> progressData,
   ) {
+    // Capture once during build() so fl_chart tooltip callbacks never call
+    // context.watch() outside build().
+    final unit = weightUnit;
+    final loadType = context.read<ProgressProvider>().exerciseLoadType;
     // Only the sessions where the selected metric actually has a value. A day
     // with no qualifying set (no 1RM estimable from a 20-rep set, say) is
     // skipped rather than plotted as 0, which would draw a dip to the axis
     // that reads as a real drop in performance.
     final points = <({int index, double value})>[];
     for (var i = 0; i < progressData.length; i++) {
-      final value = _metricValue(progressData[i]);
+      final value = _metricValue(progressData[i], loadType);
       if (value != null) points.add((index: i, value: value));
     }
 
@@ -816,7 +835,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
         FlSpot(
           i.toDouble(),
           _metric.isWeight
-              ? kgToUnit(points[i].value, weightUnit)
+              ? kgToUnit(points[i].value, unit)
               : points[i].value,
         ),
     ];
@@ -842,6 +861,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
           startAtZero: true,
         ),
         xLabelStep: xLabelStep,
+        unit: unit,
+        loadType: loadType,
       );
     }
 
@@ -867,7 +888,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
             final session = progressData[point.index];
             return TooltipContent(
               header: _formatDate(session['date'] as DateTime),
-              value: _formatMetric(point.value),
+              value: _formatMetric(point.value, unit: unit, loadType: loadType),
               note: _noteFor(session),
             );
           },
@@ -882,10 +903,14 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 42,
+              reservedSize: 44,
               interval: axis.interval,
               getTitlesWidget: (value, meta) => Text(
-                value.toStringAsFixed(0),
+                formatChartAxisValue(
+                  value,
+                  interval: axis.interval,
+                  abbreviateThousands: true,
+                ),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
@@ -897,12 +922,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               interval: xLabelStep.toDouble(),
               getTitlesWidget: (value, meta) {
                 final index = value.round();
-                if (index < 0 || index >= points.length) {
-                  return const SizedBox.shrink();
-                }
-
-                final isBoundary = index == points.length - 1;
-                if (!isBoundary && index % xLabelStep != 0) {
+                if (!shouldShowChartXLabel(index, points.length, xLabelStep)) {
                   return const SizedBox.shrink();
                 }
 

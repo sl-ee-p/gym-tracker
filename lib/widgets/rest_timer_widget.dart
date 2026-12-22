@@ -107,6 +107,14 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
   void _onControllerChanged() {
     if (!mounted) return;
+    final controller = _controller;
+    // When returning to idle (e.g. tapping "Change time" after starting a
+    // rest), re-sync the setup picker with lastUsedDuration instead of
+    // keeping a stale initial selection.
+    if (controller != null && controller.phase == RestTimerPhase.idle) {
+      _selectedDuration =
+          RestTimerController.clampDuration(controller.lastUsedDuration);
+    }
     _syncToController();
     setState(() {});
   }
@@ -179,7 +187,9 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.watch<RestTimerController>();
+    // Already subscribed via _controller.addListener(_onControllerChanged) in
+    // didChangeDependencies; read() avoids a redundant second subscription.
+    final controller = _controller ?? context.read<RestTimerController>();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -239,10 +249,13 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
             const SizedBox(width: AppSpacing.xl),
             SizedBox(
               width: 140,
-              child: Text(
-                _formatDuration(_selectedDuration),
-                textAlign: TextAlign.center,
-                style: NumericTextStyles.display(color: colorScheme.onSurface),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _formatDuration(_selectedDuration),
+                  textAlign: TextAlign.center,
+                  style: NumericTextStyles.display(color: colorScheme.onSurface),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.xl),

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../l10n/app_locale.dart';
+import '../l10n/data_labels.dart';
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
 import '../services/backup_service.dart';
@@ -368,7 +370,11 @@ class ExerciseProvider extends ChangeNotifier {
             .where((exercise) => exercise.categoryId == _selectedCategoryId)
             .toList();
 
-    _filteredExercises = sortFavoritesFirst(ExerciseSearch.search(_searchQuery, categoryFiltered));
+    _filteredExercises = sortFavoritesFirst(ExerciseSearch.search(
+      _searchQuery,
+      categoryFiltered,
+      storedNames: storedNamesMatching(AppLocale.l10n, _searchQuery),
+    ));
   }
 
   // Popular exercises

@@ -136,6 +136,7 @@ class _ProfileSectionState extends State<ProfileSection> {
     if (name.isNotEmpty) {
       await context.read<UserProvider>().updateUserName(name);
     }
+    if (!mounted) return;
     setState(() {
       _isEditingName = false;
     });

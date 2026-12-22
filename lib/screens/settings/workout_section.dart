@@ -358,43 +358,92 @@ class _WorkoutSectionState extends State<WorkoutSection> {
   /// stored as kg like every other weight.
   Future<void> _editDefaultBarWeight(UserProvider userProvider) async {
     final unit = userProvider.weightUnit;
-    final controller = TextEditingController(
-      text: formatWeightValue(userProvider.defaultBarWeightKg, unit: unit),
-    );
-
     final result = await showDialog<double>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).settingsDefaultBar),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: const [DecimalWeightInputFormatter()],
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context).settingsBarWeight,
-            suffixText: unit,
-            helperText: AppLocalizations.of(context).settingsBarWeightHelp,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(AppLocalizations.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final kg = parseWeightToKg(controller.text, unit: unit);
-              Navigator.of(context).pop(kg != null && kg > 0 ? kg : null);
-            },
-            child: Text(AppLocalizations.of(context).commonSave),
-          ),
-        ],
+      builder: (context) => _DefaultBarWeightDialog(
+        unit: unit,
+        initialKg: userProvider.defaultBarWeightKg,
       ),
     );
-
-    controller.dispose();
     if (result != null) await userProvider.updateDefaultBarWeight(result);
+  }
+}
+
+class _DefaultBarWeightDialog extends StatefulWidget {
+  const _DefaultBarWeightDialog({
+    required this.unit,
+    required this.initialKg,
+  });
+
+  final String unit;
+  final double initialKg;
+
+  @override
+  State<_DefaultBarWeightDialog> createState() =>
+      _DefaultBarWeightDialogState();
+}
+
+class _DefaultBarWeightDialogState extends State<_DefaultBarWeightDialog> {
+  late final TextEditingController _controller;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: formatWeightValue(widget.initialKg, unit: widget.unit),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final kg = parseWeightToKg(_controller.text, unit: widget.unit);
+    if (kg == null || kg <= 0) {
+      setState(() {
+        _errorText = AppLocalizations.of(context).validationInvalid;
+      });
+      return;
+    }
+    Navigator.of(context).pop(kg);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.settingsDefaultBar),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: const [DecimalWeightInputFormatter()],
+        decoration: InputDecoration(
+          labelText: l10n.settingsBarWeight,
+          suffixText: widget.unit,
+          helperText: l10n.settingsBarWeightHelp,
+          errorText: _errorText,
+        ),
+        onChanged: (_) {
+          if (_errorText != null) setState(() => _errorText = null);
+        },
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: Text(l10n.commonSave),
+        ),
+      ],
+    );
   }
 }
 

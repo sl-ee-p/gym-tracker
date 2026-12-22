@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../utils/app_spacing.dart';
 
 /// One entry in an [AppOverflowMenu].
@@ -45,7 +46,7 @@ class AppOverflowMenu extends StatelessWidget {
     super.key,
     required this.items,
     this.icon = Icons.more_vert,
-    this.tooltip = 'More options',
+    this.tooltip,
     this.iconSize,
     this.child,
     this.enabled = true,
@@ -53,7 +54,7 @@ class AppOverflowMenu extends StatelessWidget {
 
   final List<AppMenuItem> items;
   final IconData icon;
-  final String tooltip;
+  final String? tooltip;
   final double? iconSize;
 
   /// Renders a text button with this label instead of the three-dot icon.
@@ -106,7 +107,7 @@ class AppOverflowMenu extends StatelessWidget {
         return IconButton(
           icon: Icon(icon),
           iconSize: iconSize,
-          tooltip: tooltip,
+          tooltip: tooltip ?? AppLocalizations.of(context).commonMoreOptions,
           onPressed: enabled ? toggle : null,
         );
       },

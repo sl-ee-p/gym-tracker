@@ -168,9 +168,11 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
                       reservedSize: 44,
                       interval: axis.interval,
                       getTitlesWidget: (value, meta) => Text(
-                        value >= 1000
-                            ? '${(value / 1000).toStringAsFixed(1)}k'
-                            : value.toStringAsFixed(0),
+                        formatChartAxisValue(
+                          value,
+                          interval: axis.interval,
+                          abbreviateThousands: true,
+                        ),
                         style: theme.textTheme.labelSmall,
                       ),
                     ),
@@ -182,11 +184,8 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
                       interval: xLabelStep.toDouble(),
                       getTitlesWidget: (value, meta) {
                         final index = value.round();
-                        if (index < 0 || index >= points.length) {
-                          return const SizedBox.shrink();
-                        }
-                        final isBoundary = index == points.length - 1;
-                        if (!isBoundary && index % xLabelStep != 0) {
+                        if (!shouldShowChartXLabel(
+                            index, points.length, xLabelStep)) {
                           return const SizedBox.shrink();
                         }
                         return Padding(

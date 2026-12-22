@@ -93,10 +93,20 @@ class _BodyweightHintCardState extends State<BodyweightHintCard> {
     );
     if (rewrite == null || !mounted) return;
     setState(() => _hidden = true);
-    final rewritten = await context.read<ExerciseProvider>().markBodyweight(
-      widget.exercise.id!,
-      rewritePlaceholders: rewrite,
-    );
+    final int rewritten;
+    try {
+      rewritten = await context.read<ExerciseProvider>().markBodyweight(
+        widget.exercise.id!,
+        rewritePlaceholders: rewrite,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _hidden = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.commonSaveFailed('$e'))),
+      );
+      return;
+    }
     if (!mounted) return;
     if (rewritten > 0) await reloadProviders(context);
     if (!mounted) return;

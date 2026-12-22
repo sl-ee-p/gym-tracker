@@ -33,7 +33,8 @@ double unitToKg(double value, String unit) =>
 /// The separator follows the app's language ([AppLocale]): "92,5" in
 /// Italian. Exports never come through here; they write raw numbers.
 String formatDecimal(double value) {
-  var text = value.toStringAsFixed(2);
+  // A rounding leftover just under zero must not print as "-0".
+  var text = (value.abs() < 0.005 ? 0.0 : value).toStringAsFixed(2);
   if (text.contains('.')) {
     text = text.replaceFirst(RegExp(r'0+$'), '');
     text = text.replaceFirst(RegExp(r'\.$'), '');

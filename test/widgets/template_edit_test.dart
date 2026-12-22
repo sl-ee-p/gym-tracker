@@ -215,6 +215,52 @@ void main() {
       },
     );
 
+    testWidgets("taking a superset's first exercise leaves the rest paired", (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await WorkoutTemplateRepository().insertTemplate(
+          WorkoutTemplate(
+            name: 'Push',
+            exerciseIds: ids,
+            exerciseGroupIds: [ids[0], ids[0], ids[0], null],
+            createdDate: DateTime(2026, 11, 1),
+          ),
+        );
+      });
+      await pumpScreen(tester);
+      final it = lookupAppLocalizations(const Locale('it'));
+      await tester.tap(find.text('Push'));
+      await tester.pumpAndSettle();
+
+      final menu = find.byTooltip(it.exercisesOptions).last;
+      await tester.ensureVisible(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(it.workoutGroupWith));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(names[0]).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(it.pickerAddCount(1)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(it.commonSave));
+      await settleIo(
+        tester,
+        () => find.text(it.templatesEdit).evaluate().isEmpty,
+      );
+
+      final groups = [
+        for (final g in workouts.templates.single.exerciseGroups) g.toSet(),
+      ];
+      expect(groups, hasLength(2));
+      expect(groups, contains(equals({ids[0], ids[3]})));
+      expect(groups, contains(equals({ids[1], ids[2]})));
+    });
+
     testWidgets('the editor header fits a 360 dp phone in Italian', (
       tester,
     ) async {

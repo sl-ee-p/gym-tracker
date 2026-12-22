@@ -37,12 +37,16 @@ class ReminderSchedule {
 
   /// The next local date-time on or after [now] that falls on [weekday] at
   /// this schedule's time. Built from calendar fields, not by adding hours,
-  /// so a DST change in between doesn't shift the time of day.
+  /// so a DST change in between doesn't shift the time of day. [now]'s own
+  /// fields are what count, whatever zone it is in: the notification plugin's
+  /// clock can be on another one than the device's.
   DateTime nextOccurrence(DateTime now, int weekday) {
+    final wallClock = DateTime(now.year, now.month, now.day, now.hour,
+        now.minute, now.second, now.millisecond, now.microsecond);
     var daysAhead = (weekday - now.weekday) % 7;
     var candidate =
         DateTime(now.year, now.month, now.day + daysAhead, hour, minute);
-    if (!candidate.isAfter(now)) {
+    if (!candidate.isAfter(wallClock)) {
       daysAhead += 7;
       candidate =
           DateTime(now.year, now.month, now.day + daysAhead, hour, minute);

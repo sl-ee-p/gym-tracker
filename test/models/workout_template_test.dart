@@ -186,4 +186,27 @@ void main() {
       expect(back.setCounts, [3, null, null]);
     });
   });
+
+  test('an unreadable entry goes with its own group and set count', () {
+    final back = WorkoutTemplate.fromMap({
+      'name': 'Pull',
+      'exerciseIds': '4,x, 5,6',
+      'exerciseGroupIds': ',9,5,5',
+      'setCounts': '3,1,4,',
+      'createdDate': DateTime(2026, 1, 1).toIso8601String(),
+    });
+    expect(back.exerciseIds, [4, 5, 6]);
+    expect(back.exerciseGroupIds, [null, 5, 5]);
+    expect(back.setCounts, [3, 4, null]);
+  });
+
+  test('a group column shorter than the exercises is filled up', () {
+    final back = WorkoutTemplate.fromMap({
+      'name': 'Pull',
+      'exerciseIds': '4,5,6',
+      'exerciseGroupIds': '4,4',
+      'createdDate': DateTime(2026, 1, 1).toIso8601String(),
+    });
+    expect(back.exerciseGroupIds, [4, 4, null]);
+  });
 }

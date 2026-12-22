@@ -860,7 +860,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onRemoveExercise: () =>
                   workoutProvider.removeExerciseFromWorkout(exerciseId),
               onGroupWith: () => _groupWithAnother(exerciseId),
-              onGenerateWarmups: () => _addWarmups(exercise),
+              // The generator works from a bar: a body or an assistance
+              // machine has no lighter version of itself.
+              onGenerateWarmups: exercise.loadType == LoadType.external
+                  ? () => _addWarmups(exercise)
+                  : null,
               onUngroup: groupSize != null
                   ? () => workoutProvider.ungroupExercise(exerciseId)
                   : null,
@@ -900,9 +904,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
                 onQuickRestRequested: workoutProvider.isBackfill
                     ? null
-                    : () => context
-                        .read<RestTimerController>()
-                        .start(RestTimerController.quickRestDuration),
+                    : () => context.read<RestTimerController>().start(
+                          RestTimerController.quickRestDuration,
+                          remember: false,
+                        ),
                 isRestTimerActive: () {
                   final timer = context.read<RestTimerController>();
                   return timer.isRunning || timer.isPaused;

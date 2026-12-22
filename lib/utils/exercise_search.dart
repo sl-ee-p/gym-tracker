@@ -29,10 +29,15 @@ class ExerciseSearch {
   /// name-based match, its [Exercise.muscleGroups] are checked as a lower
   /// priority fallback, so e.g. searching "bicep" can still surface
   /// "Hammer Curls" beneath direct name matches like "Bicep Curls".
+  ///
+  /// [storedNames] are the stored English names behind a query typed in the
+  /// app's language (see `storedNamesMatching`): exercises tagged with one
+  /// of those muscle groups match too, last.
   static List<Exercise> search(
     String query,
     List<Exercise> exercises, {
     bool includeMuscleGroups = true,
+    List<String> storedNames = const [],
   }) {
     final trimmed = query.trim();
     final queryTokens = _tokenize(trimmed);
@@ -44,6 +49,7 @@ class ExerciseSearch {
     }
 
     final normalizedQuery = trimmed.toLowerCase();
+    final storedGroups = {for (final n in storedNames) n.toLowerCase()};
     final scored = <MapEntry<Exercise, int>>[];
     for (final exercise in exercises) {
       final matchScore = _score(
@@ -54,6 +60,9 @@ class ExerciseSearch {
       );
       if (matchScore != null) {
         scored.add(MapEntry(exercise, matchScore));
+      } else if (exercise.muscleGroups.any(
+          (g) => storedGroups.contains(g.trim().toLowerCase()))) {
+        scored.add(MapEntry(exercise, _tierMuscleGroupFallback));
       }
     }
 
@@ -142,7 +151,7 @@ class ExerciseSearch {
     List<String> queryTokens,
     List<String> candidateTokens,
   ) {
-    if (candidateTokens.isEmpty) return null;
+    if (queryTokens.isEmpty || candidateTokens.isEmpty) return null;
 
     var usedFuzzy = false;
     var totalEditDistance = 0;
@@ -153,10 +162,12 @@ class ExerciseSearch {
 
       // Substring check, either direction — handles both a short query
       // token inside a longer candidate word ("bicep" in "biceps") and a
-      // longer query token containing a shorter candidate word.
+      // longer query token containing a shorter candidate word. The latter
+      // needs three letters: the "T" of "T-Bar Row" is in half the queries.
       for (final candidateToken in candidateTokens) {
         if (candidateToken.contains(queryToken) ||
-            queryToken.contains(candidateToken)) {
+            (candidateToken.length >= 3 &&
+                queryToken.contains(candidateToken))) {
           matched = true;
           bestDistance = 0;
           break;
@@ -207,7 +218,7 @@ class ExerciseSearch {
   static List<String> _tokenize(String text) {
     return text
         .toLowerCase()
-        .split(RegExp(r'[^a-z0-9]+'))
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((token) => token.isNotEmpty)
         .toList();
   }

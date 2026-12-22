@@ -52,6 +52,14 @@ class MuscleGroupVolumeCard extends StatelessWidget {
         kgToUnit(week.volumeByGroup.values.fold(0.0, (a, b) => a + b),
             weightUnit),
     ];
+    if (weekTotals.every((v) => v <= 0)) {
+      return AnalyticsCard(
+        title: AppLocalizations.of(context).analyticsVolumeByGroup,
+        child: EmptySection(
+          message: AppLocalizations.of(context).analyticsWeightedEmpty,
+        ),
+      );
+    }
     final axis = computeNiceAxis(weekTotals, startAtZero: true);
 
     return AnalyticsCard(
@@ -108,9 +116,11 @@ class MuscleGroupVolumeCard extends StatelessWidget {
                       reservedSize: 44,
                       interval: axis.interval,
                       getTitlesWidget: (value, meta) => Text(
-                        value >= 1000
-                            ? '${(value / 1000).toStringAsFixed(1)}k'
-                            : value.toStringAsFixed(0),
+                        formatChartAxisValue(
+                          value,
+                          interval: axis.interval,
+                          abbreviateThousands: true,
+                        ),
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
                     ),

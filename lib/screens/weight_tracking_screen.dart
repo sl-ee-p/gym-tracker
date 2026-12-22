@@ -318,70 +318,27 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
   Future<void> _editWeightEntry(WeightEntry entry) async {
     final userProvider = context.read<UserProvider>();
-    final editWeightController = TextEditingController(
-      text: formatWeightValue(entry.weight, unit: userProvider.weightUnit),
-    );
-    final editNotesController = TextEditingController(text: entry.notes ?? '');
-
-    final confirmed = await showDialog<bool>(
+    final edited = await showDialog<({String text, String notes})>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).weightEditTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: editWeightController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [DecimalWeightInputFormatter()],
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).setWeight,
-                suffixText: userProvider.weightUnit,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: editNotesController,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).setNotesOptional,
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 2,
-            ),
-          ],
+      builder: (context) => _EditWeightDialog(
+        initialText: formatWeightValue(
+          entry.weight,
+          unit: userProvider.weightUnit,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(AppLocalizations.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(AppLocalizations.of(context).commonSave),
-          ),
-        ],
+        initialNotes: entry.notes ?? '',
+        unit: userProvider.weightUnit,
       ),
     );
-
-    if (confirmed != true || !mounted) {
-      editWeightController.dispose();
-      editNotesController.dispose();
-      return;
-    }
+    if (edited == null || !mounted) return;
 
     final weightInKg = parseWeightToKg(
-      editWeightController.text,
+      edited.text,
       unit: userProvider.weightUnit,
     );
     if (weightInKg == null || weightInKg <= 0) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).weightInvalid)),
-        );
-      }
-      editWeightController.dispose();
-      editNotesController.dispose();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).weightInvalid)),
+      );
       return;
     }
 
@@ -389,9 +346,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
       id: entry.id,
       weight: weightInKg,
       date: entry.date,
-      notes: editNotesController.text.trim().isEmpty
-          ? null
-          : editNotesController.text.trim(),
+      notes: edited.notes.trim().isEmpty ? null : edited.notes.trim(),
     );
 
     try {
@@ -411,9 +366,6 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
           SnackBar(content: Text(AppLocalizations.of(context).measureUpdateError('$e'))),
         );
       }
-    } finally {
-      editWeightController.dispose();
-      editNotesController.dispose();
     }
   }
 
@@ -503,5 +455,82 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
   String _formatTime(DateTime date) {
     return L10nFormat.clock(date);
+  }
+}
+
+/// Owns its controllers: the fields outlive the pop by the closing
+/// animation, so the screen can't dispose them when the dialog returns.
+class _EditWeightDialog extends StatefulWidget {
+  const _EditWeightDialog({
+    required this.initialText,
+    required this.initialNotes,
+    required this.unit,
+  });
+
+  final String initialText;
+  final String initialNotes;
+  final String unit;
+
+  @override
+  State<_EditWeightDialog> createState() => _EditWeightDialogState();
+}
+
+class _EditWeightDialogState extends State<_EditWeightDialog> {
+  late final _weightController =
+      TextEditingController(text: widget.initialText);
+  late final _notesController =
+      TextEditingController(text: widget.initialNotes);
+
+  @override
+  void dispose() {
+    _weightController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l10n.weightEditTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _weightController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [DecimalWeightInputFormatter()],
+            decoration: InputDecoration(
+              labelText: l10n.setWeight,
+              suffixText: widget.unit,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _notesController,
+            decoration: InputDecoration(
+              labelText: l10n.setNotesOptional,
+              border: const OutlineInputBorder(),
+            ),
+            maxLines: 2,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop((
+            text: _weightController.text,
+            notes: _notesController.text,
+          )),
+          child: Text(l10n.commonSave),
+        ),
+      ],
+    );
   }
 }

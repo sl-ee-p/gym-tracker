@@ -232,18 +232,21 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
     BuildContext context,
     List<Map<String, dynamic>> weightData,
   ) {
+    // Capture once during build() so fl_chart's tooltip callback never calls
+    // context.watch() outside build().
+    final unit = weightUnit;
     // Body-weight entries are stored in kg like everything else; plot in the
     // display unit so this chart and WeightTrackingScreen agree.
     final spots = <FlSpot>[];
     for (var i = 0; i < weightData.length; i++) {
       final kg = (weightData[i]['weight'] as num?)?.toDouble() ?? 0;
-      spots.add(FlSpot(i.toDouble(), kgToUnit(kg, weightUnit)));
+      spots.add(FlSpot(i.toDouble(), kgToUnit(kg, unit)));
     }
 
     // The goal joins the axis range, so its line is on the chart even while
     // the target is still well below (or above) every logged weight.
     final targetKg = context.watch<UserProvider>().targetWeight;
-    final target = targetKg == null ? null : kgToUnit(targetKg, weightUnit);
+    final target = targetKg == null ? null : kgToUnit(targetKg, unit);
     final axis = computeNiceAxis([
       ...spots.map((s) => s.y),
       ?target,
@@ -291,7 +294,7 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
             final note = weightData[index]['notes'] as String?;
             return TooltipContent(
               header: L10nFormat.date(date),
-              value: formatWeight(weight, unit: weightUnit),
+              value: formatWeight(weight, unit: unit),
               note: note,
             );
           },
@@ -309,7 +312,7 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
               reservedSize: 42,
               interval: axis.interval,
               getTitlesWidget: (value, meta) => Text(
-                value.toStringAsFixed(axis.interval < 1 ? 1 : 0),
+                formatChartAxisValue(value, interval: axis.interval),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
@@ -321,12 +324,8 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
               interval: xLabelStep.toDouble(),
               getTitlesWidget: (value, meta) {
                 final index = value.round();
-                if (index < 0 || index >= weightData.length) {
-                  return const SizedBox.shrink();
-                }
-
-                final isBoundary = index == weightData.length - 1;
-                if (!isBoundary && index % xLabelStep != 0) {
+                if (!shouldShowChartXLabel(
+                    index, weightData.length, xLabelStep)) {
                   return const SizedBox.shrink();
                 }
 

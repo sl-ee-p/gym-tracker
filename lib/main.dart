@@ -23,6 +23,7 @@ import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
+import 'utils/app_date.dart';
 
 void main() {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -162,8 +163,21 @@ class _AppInitializerState extends State<AppInitializer>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _isInitialized) {
-      _refreshHomeWidget();
+      _refreshAfterResume();
     }
+  }
+
+  /// The day the heatmap was last read for. On a later one its "this week"
+  /// count may be last week's, and Home and the widget both show it.
+  int _heatmapDay = epochDay(DateTime.now());
+
+  Future<void> _refreshAfterResume() async {
+    final today = epochDay(DateTime.now());
+    if (today != _heatmapDay) {
+      _heatmapDay = today;
+      await context.read<ProgressProvider>().loadHeatmapData();
+    }
+    _refreshHomeWidget();
   }
 
   @override
@@ -210,6 +224,7 @@ class _AppInitializerState extends State<AppInitializer>
       try {
         await DatabaseHelper().database;
       } on DatabaseOpenFailure catch (failure) {
+        if (!mounted) return;
         setState(() {
           _databaseFailure = failure;
           _isInitialized = true;
@@ -245,12 +260,12 @@ class _AppInitializerState extends State<AppInitializer>
         ),
       ]);
 
-      // Not awaited: channel setup must not delay the splash coming down.
-      // NotificationService swallows its own failures too, so a device that
-      // refuses to create the channel can't land the user on the "Failed to
-      // initialize app" screen over a feature they may never use.
-      unawaited(NotificationService.instance.initialize());
-
+      // The notification channels are set up here too, not awaited: that must
+      // not delay the splash coming down. NotificationService swallows its own
+      // failures, so a device that refuses to create the channel can't land
+      // the user on the "Failed to initialize app" screen over a feature they
+      // may never use.
+      //
       // A process killed mid-rest leaves its ongoing notification and its
       // "Rest done" alarm behind, and the timer isn't persisted (roadmap
       // N4). With no workout open that rest is over: clear both. With one,
@@ -271,6 +286,7 @@ class _AppInitializerState extends State<AppInitializer>
       // otherwise it can only ever show its placeholder.
       _refreshHomeWidget();
 
+      if (!mounted) return;
       setState(() {
         _isInitialized = true;
       });
@@ -279,6 +295,7 @@ class _AppInitializerState extends State<AppInitializer>
       FlutterNativeSplash.remove();
     } catch (e) {
       debugPrint('Error initializing app: $e');
+      if (!mounted) return;
       setState(() {
         _hasError = true;
         _isInitialized = true;

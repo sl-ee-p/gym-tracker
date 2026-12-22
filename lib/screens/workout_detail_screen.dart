@@ -11,6 +11,7 @@ import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/data_reload.dart';
+import '../services/workout_repository.dart' show WorkoutRows;
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
@@ -52,18 +53,23 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   Future<void> _loadWorkoutDetails() async {
-    if (_workout.id == null) return;
-    
+    if (_workout.id == null) {
+      setState(() => _isLoading = false);
+      return;
+    }
+
     try {
       final workoutProvider = context.read<WorkoutProvider>();
       final sets = await workoutProvider.getWorkoutSets(_workout.id!);
-      
+
+      if (!mounted) return;
       setState(() {
         _workoutSets = sets;
         _isLoading = false;
       });
     } catch (e) {
       debugPrint('Error loading workout details: $e');
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -267,8 +273,16 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       return;
     }
     final reload = _reloader();
-    final moved =
-        await context.read<WorkoutProvider>().moveWorkout(_workout, date);
+    final WorkoutSession moved;
+    try {
+      moved = await context.read<WorkoutProvider>().moveWorkout(_workout, date);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() => _workout = moved);
     await _loadWorkoutDetails();
@@ -304,7 +318,15 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final reload = _reloader();
-    final deleted = await workouts.deleteFromHistory(_workout.id!);
+    final WorkoutRows deleted;
+    try {
+      deleted = await workouts.deleteFromHistory(_workout.id!);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+      );
+      return;
+    }
     if (mounted) Navigator.of(context).pop();
     await reload();
     messenger.showSnackBar(SnackBar(
@@ -315,7 +337,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       action: SnackBarAction(
         label: l10n.backupsUndo,
         onPressed: () async {
-          await workouts.restoreDeletedWorkout(deleted);
+          try {
+            await workouts.restoreDeletedWorkout(deleted);
+          } catch (e) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+            );
+          }
           await reload();
         },
       ),
@@ -470,12 +498,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   List<Widget> _buildExerciseGroups() {
-    // Group sets by exercise
+    // Group sets by exercise, in the order they were done: _workoutSets is in
+    // library order.
+    final ordered = [..._workoutSets]..sort(ExerciseSet.byTimeLogged);
     final exerciseGroups = <int, List<ExerciseSet>>{};
-    for (final set in _workoutSets) {
+    for (final set in ordered) {
       exerciseGroups.putIfAbsent(set.exerciseId, () => []).add(set);
     }
-    
+
     return exerciseGroups.entries.map((entry) {
       final exerciseId = entry.key;
       final sets = entry.value;
@@ -537,7 +567,9 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     // record badges on other sets too — reload rather than patch.
     await _loadWorkoutDetails();
     // A past set feeds every chart, total and the achievements feed.
-    await progressProvider.loadAllProgressData();
+    await progressProvider.loadAllProgressData(
+      exerciseId: progressProvider.selectedExerciseId,
+    );
   }
 
   Map<String, dynamic> _calculateWorkoutStats() {
@@ -728,10 +760,7 @@ Future<List<String>> _exerciseNamesForWorkout(
     // Same ordering duplicateWorkout uses: getWorkoutSets returns
     // "exerciseId, setNumber" order, which is not the order exercises were
     // actually performed in, and the dialog should list what will happen.
-    final ordered = [...sets]..sort((a, b) {
-        final byTime = a.timestamp.compareTo(b.timestamp);
-        return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);
-      });
+    final ordered = [...sets]..sort(ExerciseSet.byTimeLogged);
     final seen = <int>{};
     return [
       for (final set in ordered)

@@ -35,11 +35,7 @@ TemplateDraft templateDraftFromWorkout({
   required List<WorkoutExerciseGroup> groups,
   required Map<int, int> categoryOfExercise,
 }) {
-  final ordered = [...sets]
-    ..sort((a, b) {
-      final byTime = a.timestamp.compareTo(b.timestamp);
-      return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);
-    });
+  final ordered = [...sets]..sort(ExerciseSet.byTimeLogged);
   final ids = <int>[];
   for (final set in ordered) {
     if (categoryOfExercise.containsKey(set.exerciseId) &&

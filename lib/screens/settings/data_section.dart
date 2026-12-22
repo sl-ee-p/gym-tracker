@@ -252,7 +252,9 @@ class _DataSectionState extends State<DataSection> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
-      final reason = e is BackupFailure ? backupFailureText(l10n, e) : '$e';
+      final reason = e is BackupFailure
+          ? backupFailureText(l10n, e)
+          : dataErrorText(l10n, e);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.settingsExportFailed(reason))),
       );

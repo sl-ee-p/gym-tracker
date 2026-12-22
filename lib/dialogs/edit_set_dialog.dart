@@ -198,10 +198,16 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                         validator: (value) {
-                          final seconds = int.tryParse(value ?? '');
-                          return seconds != null && seconds >= 60
-                              ? AppLocalizations.of(context).validationMax59
-                              : null;
+                          final seconds = int.tryParse(value ?? '') ?? 0;
+                          if (seconds >= 60) {
+                            return AppLocalizations.of(context).validationMax59;
+                          }
+                          final minutes =
+                              int.tryParse(_minutesController.text) ?? 0;
+                          if (minutes <= 0 && seconds <= 0) {
+                            return AppLocalizations.of(context).validationRequired;
+                          }
+                          return null;
                         },
                       ),
                     ),

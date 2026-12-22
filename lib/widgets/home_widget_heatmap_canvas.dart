@@ -459,12 +459,15 @@ class _GridBlock extends StatelessWidget {
   /// that does not match the cells above it.
   int _sessionsInGrid() {
     // Same window arithmetic as WorkoutHeatmap, in epoch-day integers — see
-    // [epochDay] for why not DateTime.add.
+    // [epochDay] for why not DateTime.add. Deduplicates timestamps on the same
+    // calendar day and caps at today so future dates aren't counted.
+    final todayNumber = epochDay(now);
     final endNumber = epochDay(addDays(now, 7 - now.weekday));
     final startNumber = endNumber - (weeksToShow * 7 - 1);
     return workoutDays
         .map(epochDay)
-        .where((day) => day >= startNumber && day <= endNumber)
+        .toSet()
+        .where((day) => day >= startNumber && day <= todayNumber)
         .length;
   }
 }

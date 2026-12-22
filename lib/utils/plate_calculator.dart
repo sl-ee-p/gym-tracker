@@ -1,3 +1,5 @@
+import '../coach/coach_models.dart' show coachLbsPerKg;
+
 class PlateDefaults {
   const PlateDefaults._();
   static const double barWeightKg = 20.0;
@@ -6,6 +8,14 @@ class PlateDefaults {
   static const List<double> platesLbs = [45, 35, 25, 10, 5, 2.5];
   static double barWeightFor(String unit) => unit == 'lbs' ? barWeightLbs : barWeightKg;
   static List<double> platesFor(String unit) => unit == 'lbs' ? platesLbs : platesKg;
+
+  /// A stored bar weight in [unit]. The default 20 kg bar is a 45 lb one in
+  /// a gym with pound plates, not 44.09 lb, so every plate sum starts there.
+  static double barWeightIn(String unit, double barKg) {
+    if (unit != 'lbs') return barKg;
+    if ((barKg - barWeightKg).abs() < 0.01) return barWeightLbs;
+    return barKg * coachLbsPerKg;
+  }
 }
 
 class PlateBreakdown {

@@ -115,6 +115,8 @@ class WorkoutProvider extends ChangeNotifier {
 
   Future<void> loadActiveWorkout() async {
     try {
+      final running = _activeWorkout;
+      final runningExercises = _currentWorkoutExercises;
       _activeWorkout = await _repository.getActiveWorkout();
       _exerciseGroupIds.clear();
       _exerciseGroupOrders.clear();
@@ -127,10 +129,17 @@ class WorkoutProvider extends ChangeNotifier {
         _currentSets = await _repository.getSetsByWorkout(_activeWorkout!.id!);
         _workoutStartTime = _activeWorkout!.date;
 
-        // Rebuild exercise list from sets, in the order each exercise was
-        // first added to this workout — not getSetsByWorkout's storage order.
-        _currentWorkoutExercises = _orderedExerciseIds(_currentSets);
-        await _restoreTemplateExercises();
+        // The date too: a restored database can reuse the id.
+        if (running != null &&
+            running.id == _activeWorkout!.id &&
+            running.date == _activeWorkout!.date) {
+          await _keepExercises(runningExercises);
+        } else {
+          // Rebuild exercise list from sets, in the order each exercise was
+          // first added to this workout — not getSetsByWorkout's storage order.
+          _currentWorkoutExercises = _orderedExerciseIds(_currentSets);
+          await _restoreTemplateExercises();
+        }
 
         final groups =
             await _repository.getWorkoutExerciseGroups(_activeWorkout!.id!);
@@ -143,8 +152,8 @@ class WorkoutProvider extends ChangeNotifier {
         // _orderedExerciseIds above, so without this it would silently
         // vanish on reload — it never had a set to be rebuilt from. Splice
         // any such missing member in next to whichever sibling(s) already
-        // made it into the list; standalone zero-set exercises are
-        // deliberately left with today's existing (unfixed) behavior.
+        // made it into the list. A standalone zero-set exercise is stored
+        // nowhere, so it survives a reload but not the app closing.
         for (final groupId in _exerciseGroupIds.values.toSet()) {
           final members = _exerciseGroupIds.entries
               .where((entry) => entry.value == groupId)
@@ -166,6 +175,23 @@ class WorkoutProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error loading active workout: $e');
     }
+  }
+
+  /// The same workout is still running: its list holds, with the exercises
+  /// that have no set yet, which the database knows nothing about. Those
+  /// deleted or archived meanwhile go; one that gained sets (a merge) joins.
+  Future<void> _keepExercises(List<int> exerciseIds) async {
+    final logged = _orderedExerciseIds(_currentSets);
+    final library = {
+      for (final e in await _exerciseRepository.getAllExercises())
+        if (e.id != null && !e.isArchived) e.id!,
+    };
+    _currentWorkoutExercises = [
+      for (final id in exerciseIds)
+        if (logged.contains(id) || library.contains(id)) id,
+      for (final id in logged)
+        if (!exerciseIds.contains(id)) id,
+    ];
   }
 
   /// A workout started from a template (plan 4) gets back, on reload, the
@@ -687,10 +713,7 @@ class WorkoutProvider extends ChangeNotifier {
   /// "exerciseId, setNumber", which is not appearance order, so this needs
   /// its own sort.
   List<int> _orderedExerciseIds(List<ExerciseSet> sets) {
-    final orderedSets = [...sets]..sort((a, b) {
-        final byTime = a.timestamp.compareTo(b.timestamp);
-        return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);
-      });
+    final orderedSets = [...sets]..sort(ExerciseSet.byTimeLogged);
 
     final seen = <int>{};
     return [

@@ -263,7 +263,18 @@ class DashboardTab extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  if (workoutProvider.workoutStartTime != null)
+                  // A past workout has no clock running, as in its own screen.
+                  if (workoutProvider.backfillStart case final start?)
+                    Text(
+                      AppLocalizations.of(context).workoutBackfillHeader(
+                        L10nFormat.date(start),
+                        L10nFormat.clock(start),
+                      ),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    )
+                  else if (workoutProvider.workoutStartTime != null)
                     ElapsedTime(
                       startTime: workoutProvider.workoutStartTime,
                       builder: (context, elapsed) => Text(

@@ -178,6 +178,48 @@ void main() {
     expect(workouts.workoutHistory.single.id, workout.id);
   });
 
+  testWidgets('a failed delete says so and keeps the page', (tester) async {
+    await tester.runAsync(
+      () => db.execute(
+        'CREATE TRIGGER refuse BEFORE DELETE ON workout_sessions '
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    );
+    final workouts = await pump(tester);
+    await openMenu(tester, it.detailDelete);
+    await settle(tester,
+        () => find.text(it.detailDeleteTitle).evaluate().isNotEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, it.commonDelete));
+    await settle(
+      tester,
+      () => find.textContaining('refused').evaluate().isNotEmpty,
+    );
+    expect(find.textContaining('refused'), findsOneWidget);
+    expect(find.byTooltip(it.detailOptions), findsOneWidget);
+    expect(workouts.workoutHistory, hasLength(1));
+  });
+
+  testWidgets('exercises show in the order they were done', (tester) async {
+    final names = (await tester.runAsync(() async {
+      final rows = await db.query('exercises', orderBy: 'id', limit: 2);
+      await db.delete('exercise_sets');
+      for (final (i, row) in rows.reversed.indexed) {
+        await db.insert('exercise_sets', {
+          'workoutSessionId': workout.id,
+          'exerciseId': row['id'],
+          'setNumber': 1,
+          'weight': 40.0,
+          'reps': 8,
+          'timestamp': DateTime(2026, 12, 1, 18, i).toIso8601String(),
+        });
+      }
+      return [for (final row in rows.reversed) row['name'] as String];
+    }))!;
+    await pump(tester);
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top(names.first), lessThan(top(names.last)));
+  });
+
   // P1-M7: the Undo SnackBar goes after its 8 s, not when dismissed.
   testWidgets('the delete SnackBar closes by itself', (tester) async {
     await pump(tester);

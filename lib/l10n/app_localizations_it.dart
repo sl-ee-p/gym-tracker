@@ -1552,6 +1552,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsCurrentWeight => 'Peso attuale';
 
   @override
+  String get commonMoreOptions => 'Altre opzioni';
+
+  @override
   String get commonNotSet => 'Non impostato';
 
   @override
@@ -3707,6 +3710,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get plateNone => 'Nessun disco necessario';
+
+  @override
+  String plateBelowBar(String bar) {
+    return 'Meno del bilanciere vuoto ($bar)';
+  }
 
   @override
   String plateClosest(String achieved, String missing) {

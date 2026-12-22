@@ -19,15 +19,15 @@ class CategoryBreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (volumeByCategory.isEmpty) {
+    final total = volumeByCategory.values.fold(0.0, (a, b) => a + b);
+    if (volumeByCategory.isEmpty || total <= 0) {
       return AnalyticsCard(
         title: AppLocalizations.of(context).analyticsVolumeSplit,
         child: EmptySection(message: AppLocalizations.of(context).analyticsVolumeSplitEmpty),
       );
     }
 
-    final total = volumeByCategory.values.fold(0.0, (a, b) => a + b);
-    final entries = volumeByCategory.entries.toList();
+    final entries = volumeByCategory.entries.where((e) => e.value > 0).toList();
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final colors = [

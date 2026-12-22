@@ -2175,6 +2175,10 @@
   "@settingsCurrentWeight": {
     "description": "Profile label."
   },
+  "commonMoreOptions": "More options",
+  "@commonMoreOptions": {
+    "description": "Tooltip of a three-dot menu button."
+  },
   "commonNotSet": "Not set",
   "@commonNotSet": {
     "description": "No value yet."
@@ -4993,6 +4997,15 @@
   "plateNone": "No plates needed",
   "@plateNone": {
     "description": "Result."
+  },
+  "plateBelowBar": "Lighter than the empty bar ({bar})",
+  "@plateBelowBar": {
+    "description": "Plate calculator: the target weight is under the bar's own.",
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      }
+    }
   },
   "plateClosest": "Closest achievable: {achieved} ({missing} short)",
   "@plateClosest": {

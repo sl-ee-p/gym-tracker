@@ -91,6 +91,12 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
         weeklyGoal: _loadedGoal!,
       );
 
+  Future<void> _refresh() {
+    final future = _load();
+    setState(() => _snapshot = future);
+    return future.then((_) {}, onError: (_) {});
+  }
+
   void _reload() => setState(() => _snapshot = _load());
 
   @override
@@ -110,7 +116,7 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
         if (data == null) return const SizedBox.shrink();
 
         return RefreshIndicator(
-          onRefresh: () async => _reload(),
+          onRefresh: _refresh,
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [

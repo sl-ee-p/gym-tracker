@@ -24,6 +24,15 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   final _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Resync the visible text field if the user switched tabs away and back
+    // while an ExerciseProvider search filter was still active.
+    final query = context.read<ExerciseProvider>().searchQuery;
+    if (query.isNotEmpty) _searchController.text = query;
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -320,7 +329,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       builder: (context) => ExerciseFormDialog(exercise: exercise),
     );
     
-    if (result == true) {
+    if (result == true && mounted) {
       // Exercise was successfully updated, refresh the UI
       setState(() {});
     }
@@ -461,7 +470,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       builder: (context) => const ExerciseFormDialog(),
     );
     
-    if (result == true) {
+    if (result == true && mounted) {
       // Exercise was successfully added, refresh the UI
       setState(() {});
     }

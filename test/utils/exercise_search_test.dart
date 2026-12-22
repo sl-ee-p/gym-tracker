@@ -82,4 +82,32 @@ void main() {
       expect(result, isEmpty);
     });
   });
+
+  test('one letter of a name is not in every query', () {
+    final exercises = [
+      Exercise(id: 1, name: 'T-Bar Row', categoryId: 2),
+      Exercise(id: 2, name: 'Squat', categoryId: 3),
+      Exercise(id: 3, name: 'Développé couché', categoryId: 1),
+    ];
+    List<String> found(String query) =>
+        [for (final e in ExerciseSearch.search(query, exercises)) e.name];
+
+    expect(found('squat'), ['Squat']);
+    expect(found('développé'), ['Développé couché']);
+    expect(found('t-bar'), ['T-Bar Row']);
+  });
+
+  test('the stored name behind a localised query matches muscles, last', () {
+    final exercises = [
+      Exercise(id: 1, name: 'Bench', categoryId: 1, muscleGroups: ['Chest']),
+      Exercise(id: 2, name: 'Petto ai cavi', categoryId: 1),
+      Exercise(id: 3, name: 'Squat', categoryId: 3, muscleGroups: ['Quads']),
+    ];
+    final result = ExerciseSearch.search(
+      'petto',
+      exercises,
+      storedNames: const ['Chest'],
+    );
+    expect([for (final e in result) e.id], [2, 1]);
+  });
 }

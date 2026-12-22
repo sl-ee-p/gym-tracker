@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../models/exercise.dart';
 import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
+import '../utils/plate_calculator.dart';
 import '../utils/warmup_generator.dart';
 import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
@@ -68,7 +69,7 @@ class _WarmupSheetState extends State<_WarmupSheet> {
     final barKg = context.read<UserProvider>().barWeightFor(widget.exercise);
     return generateWarmups(
       workingWeight: kgToUnit(kg, _unit),
-      barWeight: kgToUnit(barKg, _unit),
+      barWeight: PlateDefaults.barWeightIn(_unit, barKg),
       unit: _unit,
       usesPlates: widget.exercise.usesPlateCalculator,
     );
@@ -79,7 +80,7 @@ class _WarmupSheetState extends State<_WarmupSheet> {
     final theme = Theme.of(context);
     final ramp = _ramp();
 
-    return Padding(
+    return SingleChildScrollView(
       // Lift above the keyboard (the field is the first thing focused), or
       // above the navigation bar when the keyboard is closed (edge-to-edge).
       padding: EdgeInsets.fromLTRB(

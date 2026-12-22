@@ -63,27 +63,28 @@ class WorkoutTemplate {
       };
 
   factory WorkoutTemplate.fromMap(Map<String, dynamic> map) {
-    final exerciseIds = map['exerciseIds'] != null && (map['exerciseIds'] as String).isNotEmpty
-        ? (map['exerciseIds'] as String).split(',').where((s) => s.isNotEmpty).map(int.parse).toList()
-        : <int>[];
+    List<String> column(String name) {
+      final raw = map[name] as String?;
+      return raw == null || raw.isEmpty ? const [] : raw.split(',');
+    }
 
-    // Absent (pre-v7 row) or empty both mean "no groups" — default to an
-    // all-null list rather than an empty one so every exercise still gets a
-    // (null) entry to look up by index.
-    final rawGroupIds = map['exerciseGroupIds'] as String?;
-    final exerciseGroupIds = rawGroupIds != null && rawGroupIds.isNotEmpty
-        ? rawGroupIds.split(',').map((s) => s.isEmpty ? null : int.parse(s)).toList()
-        : List<int?>.filled(exerciseIds.length, null);
+    int? at(List<String> values, int i) =>
+        i < values.length ? int.tryParse(values[i].trim()) : null;
 
-    final rawSetCounts = map['setCounts'] as String?;
-    final setCounts = rawSetCounts != null && rawSetCounts.isNotEmpty
-        ? [
-            for (var i = 0; i < exerciseIds.length; i++)
-              i < rawSetCounts.split(',').length
-                  ? int.tryParse(rawSetCounts.split(',')[i])
-                  : null,
-          ]
-        : null;
+    final ids = column('exerciseIds');
+    final groups = column('exerciseGroupIds');
+    final counts = column('setCounts');
+    // The three columns are parallel: an entry that can't be read takes its
+    // group and set count with it. Groups absent (pre-v7 row) or too short
+    // read as null, so every exercise has an entry to look up by index.
+    final valid = [
+      for (var i = 0; i < ids.length; i++)
+        if (at(ids, i) != null) i,
+    ];
+    final exerciseIds = [for (final i in valid) at(ids, i)!];
+    final exerciseGroupIds = [for (final i in valid) at(groups, i)];
+    final setCounts =
+        counts.isEmpty ? null : [for (final i in valid) at(counts, i)];
 
     return WorkoutTemplate(
       id: map['id']?.toInt(),

@@ -7,6 +7,7 @@ import '../providers/user_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/data_labels.dart';
 import '../l10n/enum_labels.dart';
 
 class ExerciseFormDialog extends StatefulWidget {
@@ -142,7 +143,10 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
 
                     // Category Selection
                     DropdownButtonFormField<int>(
-                      initialValue: _selectedCategoryId,
+                      initialValue: categories
+                              .any((c) => c.id == _selectedCategoryId)
+                          ? _selectedCategoryId
+                          : null,
                       decoration: InputDecoration(
                         labelText: AppLocalizations.of(context).exerciseFormCategory,
                         border: OutlineInputBorder(),
@@ -162,7 +166,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(category.name),
+                              Text(categoryLabel(AppLocalizations.of(context), category.name)),
                             ],
                           ),
                         );

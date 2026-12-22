@@ -4,6 +4,8 @@
 // isLastInGroup false with onQuickRestRequested wired switches to the
 // shortened "Quick Rest (20s)" action.
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -357,6 +359,62 @@ void main() {
       await fillAndSubmit(tester);
 
       expect(loggedPartials, isNull);
+    });
+  });
+
+  group('SetInputForm saving', () {
+    String weight(WidgetTester tester) => tester
+        .widget<TextFormField>(find.byType(TextFormField).at(0))
+        .controller!
+        .text;
+
+    testWidgets('a second tap while a set is saving adds nothing', (
+      tester,
+    ) async {
+      final saving = Completer<void>();
+      var calls = 0;
+      await tester.pumpWidget(
+        host(
+          SetInputForm(
+            exercise: exercise,
+            onSetAdded: (_, _, _, _, _, _, _) {
+              calls++;
+              return saving.future;
+            },
+          ),
+        ),
+      );
+
+      await fillAndSubmit(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Add Set'));
+      await tester.pump();
+      expect(calls, 1);
+      expect(find.text('Set added successfully!'), findsNothing);
+
+      saving.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Set added successfully!'), findsOneWidget);
+      expect(weight(tester), isEmpty);
+    });
+
+    testWidgets('a set that could not be saved stays in the form', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          SetInputForm(
+            exercise: exercise,
+            onSetAdded: (_, _, _, _, _, _, _) async =>
+                throw StateError('disk full'),
+          ),
+        ),
+      );
+
+      await fillAndSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('disk full'), findsOneWidget);
+      expect(find.text('Set added successfully!'), findsNothing);
+      expect(weight(tester), '100');
     });
   });
 }

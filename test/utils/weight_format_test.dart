@@ -177,4 +177,9 @@ void main() {
       expect(formatDecimal(92.5), '92.5');
     });
   });
+
+  test('a leftover just under zero is not "-0"', () {
+    expect(formatDecimal(-0.004), '0');
+    expect(formatDecimal(-0.5), '-0.5');
+  });
 }

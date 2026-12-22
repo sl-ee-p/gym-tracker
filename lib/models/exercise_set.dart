@@ -47,6 +47,13 @@ class ExerciseSet {
     this.rpe,
   });
 
+  /// The order sets were done in; id breaks ties. Queries mostly return them
+  /// by exercise and set number, which is not that.
+  static int byTimeLogged(ExerciseSet a, ExerciseSet b) {
+    final byTime = a.timestamp.compareTo(b.timestamp);
+    return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,

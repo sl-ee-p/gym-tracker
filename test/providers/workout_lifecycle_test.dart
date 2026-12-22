@@ -78,6 +78,43 @@ void main() {
     expect(provider.selectedExerciseId, isNull);
   });
 
+  test(
+    'a reload keeps the exercises added to the running workout, in order',
+    () async {
+      final ids = [
+        for (final row in (await db.query('exercises', limit: 4)))
+          row['id'] as int,
+      ];
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      for (final id in ids) {
+        await provider.addExerciseToWorkout(id);
+      }
+      // Only the third has a set: the others exist in memory alone.
+      await provider.addSet(exerciseId: ids[2], weight: 50, reps: 5);
+
+      // Deleting an old workout, a merge and an import all reload.
+      await db.delete('exercises', where: 'id = ?', whereArgs: [ids[1]]);
+      await provider.loadActiveWorkout();
+
+      expect(provider.getCurrentWorkoutExercises(), [ids[0], ids[2], ids[3]]);
+    },
+  );
+
+  test('a restored workout with the same id takes nothing over', () async {
+    final other = (await db.query('exercises')).last['id'] as int;
+    final provider = WorkoutProvider();
+    await provider.startWorkout();
+    await provider.addExerciseToWorkout(other);
+
+    await db.update('workout_sessions', {
+      'date': DateTime(2026, 1, 5, 18).toIso8601String(),
+    });
+    await provider.loadActiveWorkout();
+
+    expect(provider.getCurrentWorkoutExercises(), isEmpty);
+  });
+
   test('a workout spans to its last set, or its duration if longer', () {
     final start = DateTime(2026, 12, 10, 18);
     ExerciseSet at(int minutes) => ExerciseSet(

@@ -52,4 +52,13 @@ void main() {
     expect(formatMinutesOfDay(450), '07:30');
     expect(formatMinutesOfDay(1080), '18:00');
   });
+
+  test("the clock given is read as it is, whatever its zone", () {
+    const sixPm = ReminderSchedule(days: {3}, minutesOfDay: 18 * 60);
+    DateTime at(int hour, int minute) => sixPm.nextOccurrence(
+        DateTime.utc(2026, 9, 23, hour, minute), DateTime.wednesday);
+
+    expect(at(17, 30), DateTime(2026, 9, 23, 18));
+    expect(at(18, 30), DateTime(2026, 9, 30, 18));
+  });
 }
