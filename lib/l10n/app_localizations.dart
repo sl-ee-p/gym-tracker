@@ -6780,6 +6780,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stalled · consider deloading'**
   String get coachDebriefStalled;
+
+  /// Headline on TrainingBlockCard during the week after a training block finishes.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks}-week block complete'**
+  String coachBlockDoneTitle(int weeks);
+
+  /// Summary stats line for a completed training block.
+  ///
+  /// In en, this message translates to:
+  /// **'{workouts} workouts · {sets} working sets · {records} PRs'**
+  String coachBlockDoneSummary(int workouts, int sets, int records);
+
+  /// CTA button on the completed training block recap card.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan next block'**
+  String get coachBlockPlanNext;
+
+  /// Tooltip on the per-lift reset button in Coach insights.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset calibration'**
+  String get coachInsightsResetTooltip;
 }
 
 class _AppLocalizationsDelegate

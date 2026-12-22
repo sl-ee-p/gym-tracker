@@ -20,8 +20,10 @@ import '../../services/coach_service.dart';
 class CoachToday {
   CoachToday._({
     required this.library,
+    required this.muscleGroups,
     required this.templates,
     required this.sessions,
+    required this.records,
     required this.pick,
     required this.review,
     required this.reportsReady,
@@ -32,14 +34,21 @@ class CoachToday {
     this.trainingBlock,
   });
 
-  /// Exercise id → exercise.
+  /// Active (non-archived) exercises: id → exercise.
   final Map<int, Exercise> library;
+
+  /// All exercises (including archived): id → muscle groups, so weekly
+  /// volume and 4-week balance keep archived exercises' recent sets.
+  final Map<int, List<String>> muscleGroups;
 
   /// Templates with the exercises still in the library.
   final List<PlanTemplate> templates;
 
   /// Null while the recent workouts load.
   final List<TrainedSession>? sessions;
+
+  /// Null while the recent PR records load.
+  final List<WeekRecord>? records;
 
   /// Null with no usable template, or while loading.
   final NextWorkoutPick? pick;
@@ -171,8 +180,10 @@ class CoachToday {
       final statuses = <int, CoachStatus?>{};
       final partial = CoachToday._(
         library: library,
+        muscleGroups: muscles,
         templates: templates,
         sessions: sessions,
+        records: records,
         pick: pick,
         review: null,
         reportsReady: false,
@@ -228,8 +239,10 @@ class CoachToday {
     }
     return CoachToday._(
       library: library,
+      muscleGroups: muscles,
       templates: templates,
       sessions: sessions,
+      records: records,
       pick: pick,
       review: review,
       reportsReady: reportsReady,

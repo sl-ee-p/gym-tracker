@@ -6232,5 +6232,37 @@
   "coachDebriefStalled": "Stalled · consider deloading",
   "@coachDebriefStalled": {
     "description": "Subsection in Coach debrief for lifts that are stalled."
+  },
+  "coachBlockDoneTitle": "{weeks}-week block complete",
+  "@coachBlockDoneTitle": {
+    "description": "Headline on TrainingBlockCard during the week after a training block finishes.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachBlockDoneSummary": "{workouts} workouts · {sets} working sets · {records} PRs",
+  "@coachBlockDoneSummary": {
+    "description": "Summary stats line for a completed training block.",
+    "placeholders": {
+      "workouts": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "int"
+      },
+      "records": {
+        "type": "int"
+      }
+    }
+  },
+  "coachBlockPlanNext": "Plan next block",
+  "@coachBlockPlanNext": {
+    "description": "CTA button on the completed training block recap card."
+  },
+  "coachInsightsResetTooltip": "Reset calibration",
+  "@coachInsightsResetTooltip": {
+    "description": "Tooltip on the per-lift reset button in Coach insights."
   }
 }

@@ -4617,4 +4617,20 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachDebriefStalled => 'In stallo · valuta uno scarico';
+
+  @override
+  String coachBlockDoneTitle(int weeks) {
+    return 'Blocco di $weeks settimane completato';
+  }
+
+  @override
+  String coachBlockDoneSummary(int workouts, int sets, int records) {
+    return '$workouts allenamenti · $sets serie allenanti · $records record';
+  }
+
+  @override
+  String get coachBlockPlanNext => 'Pianifica prossimo blocco';
+
+  @override
+  String get coachInsightsResetTooltip => 'Azzera calibrazione';
 }

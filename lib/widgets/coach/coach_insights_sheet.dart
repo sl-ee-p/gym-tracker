@@ -14,6 +14,7 @@ import '../../services/coach_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
+import 'coach_reset.dart';
 import 'coach_today.dart';
 
 /// Shows what the coach has learned across lifts: readiness calibration,
@@ -70,14 +71,15 @@ class CoachInsightsSheet extends StatelessWidget {
           if (reports[id] case final r? when r.changePercent != null) (e, r),
     ];
 
-    // 4-week muscle group balance from recent sessions.
+    // 4-week muscle group balance from recent sessions (includes archived
+    // exercises' sets via today.muscleGroups, matching WeeklyReviewer).
     final now = CoachToday.now();
     final fourWeeksAgo = DateTime(now.year, now.month, now.day - 28);
     final byGroup = <String, ({int sets, double volume})>{};
     for (final s in today.sessions ?? const <TrainedSession>[]) {
       if (s.date.isBefore(fourWeeksAgo)) continue;
       s.workingSets.forEach((id, count) {
-        final groups = today.library[id]?.muscleGroups ?? const <String>[];
+        final groups = today.muscleGroups[id] ?? const <String>[];
         for (final g in groups) {
           final prev = byGroup[g];
           byGroup[g] = (sets: (prev?.sets ?? 0) + count, volume: 0);
@@ -246,16 +248,40 @@ class _TunedRow extends StatelessWidget {
       dense: true,
       title: Text(exercise.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(l10n.coachInsightsRatingsCount(report.feedbackCount)),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm + 2,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        child: Text(label, style: theme.textTheme.labelMedium?.copyWith(color: fg)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm + 2,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(color: fg),
+            ),
+          ),
+          IconButton(
+            icon: Icon(
+              Icons.restart_alt,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
+            tooltip: l10n.coachInsightsResetTooltip,
+            visualDensity: VisualDensity.compact,
+            onPressed: exercise.id == null
+                ? null
+                : () => confirmCoachReset(
+                    context,
+                    exerciseId: exercise.id,
+                    exerciseName: exercise.name,
+                  ),
+          ),
+        ],
       ),
       onTap: () {
         Navigator.of(context).pop();

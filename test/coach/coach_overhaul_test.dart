@@ -785,4 +785,211 @@ void main() {
       );
     });
   });
+
+  group('Round 3: BodyLoad/NextSet/Readiness/WeeklyReview/BlockSummary fixes', () {
+    test('BodyLoad handles preFatigued, rpeEasyProgress, and repsBothSides cleanly', () {
+      // 1) Easy RPE one rep shy of top on BW lift converts to bodyweightMoreReps
+      // and removes rpeEasyProgress (no contradictory weight-bump reason).
+      final loggedRpe = [
+        _ex(0, [(0, 10, 9.0), (0, 10, 9.5)]),
+        _ex(7, [(0, 10, 9.0), (0, 9, 9.5)]),
+        _ex(14, [(0, 9, 6.5), (0, 9, 7.0)]),
+      ];
+      final load = BodyLoad.of(
+        LoadType.bodyweight,
+        history: loggedRpe,
+        bodyWeightKg: 80,
+        unit: 'kg',
+        config: const CoachConfig(),
+      )!;
+      final engReport = engine.analyze(
+        load.historyToEngine(loggedRpe),
+        now: _d(17),
+        unit: 'kg',
+        minWeight: load.minEngineWeightUnit,
+      );
+      expect(engReport.suggestion!.action, CoachAction.addWeight);
+      expect(
+        engReport.suggestion!.reasons.map((r) => r.code),
+        contains(CoachReasonCode.rpeEasyProgress),
+      );
+      final outRpe = load.reportToLogged(engReport);
+      expect(outRpe.suggestion!.action, CoachAction.addReps);
+      expect(outRpe.suggestion!.weight, 0);
+      expect(outRpe.suggestion!.repsMin, 10);
+      expect(
+        outRpe.suggestion!.reasons.map((r) => r.code),
+        isNot(contains(CoachReasonCode.rpeEasyProgress)),
+      );
+      expect(
+        outRpe.suggestion!.reasons.map((r) => r.code),
+        contains(CoachReasonCode.bodyweightMoreReps),
+      );
+
+      // 2) Pre-fatigued BW lift must NOT turn into a rep PR.
+      final fatigued = engine.withPreFatigue(
+        engReport,
+        sameMuscleSets: 7,
+        history: load.historyToEngine(loggedRpe),
+        minWeight: load.minEngineWeightUnit,
+      );
+      final outFatigued = load.reportToLogged(fatigued);
+      expect(outFatigued.suggestion!.weight, 0);
+      expect(
+        outFatigued.suggestion!.reasons.map((r) => r.code),
+        contains(CoachReasonCode.preFatigued),
+      );
+      expect(
+        outFatigued.suggestion!.reasons.map((r) => r.code),
+        isNot(contains(CoachReasonCode.bodyweightMoreReps)),
+      );
+
+      // 3) Both-sides BW lift (e.g. pistol squats, 20 total = 10/side) steps
+      // by +2 to 22 total (not 21) and uses 30 (15/side) as repCap.
+      final uniLogged = [
+        for (var i = 0; i < 4; i++) _ex(i * 7, [(0, 20, null), (0, 20, null)]),
+      ];
+      final uniLoad = BodyLoad.of(
+        LoadType.bodyweight,
+        history: uniLogged,
+        bodyWeightKg: 80,
+        unit: 'kg',
+        config: const CoachConfig(),
+      )!;
+      final uniOut = uniLoad.reportToLogged(
+        engine.analyze(
+          uniLoad.historyToEngine(uniLogged),
+          now: _d(24),
+          unit: 'kg',
+          repsBothSides: true,
+          minWeight: uniLoad.minEngineWeightUnit,
+        ),
+      );
+      expect(uniOut.suggestion!.action, CoachAction.addReps);
+      expect(uniOut.suggestion!.repsMin, 22);
+      expect(uniOut.suggestion!.repsMin.isEven, isTrue);
+    });
+
+    test('NextSetPlanner allows stepUp after readinessLighter/preFatigued & honors setDelta on free workouts', () {
+      final history = [
+        for (var i = 0; i < 4; i++)
+          _ex(i * 7, [(80, 8, 9.0), (80, 8, 9.0), (80, 7, 9.5)]),
+      ];
+      final base = engine.analyze(history, now: _d(24), unit: 'kg');
+      final fatigued = engine.withPreFatigue(
+        base,
+        sameMuscleSets: 7,
+        history: history,
+      );
+      expect(fatigued.suggestion!.weight, 80); // 82.5 -> 80
+
+      // Set 1 hits top of range (8) easily at RPE 6.5 -> steps back up to 82.5!
+      final stepUp = engine.nextSet(
+        fatigued,
+        today: const [CoachSet(weightKg: 80, reps: 8, rpe: 6.5)],
+        history: history,
+        setDelta: 1, // Size peaking +1 set even with plannedSets == null
+      )!;
+      expect(stepUp.action, NextSetAction.stepUp);
+      expect(stepUp.weight, 82.5);
+      expect(stepUp.plannedSets, 4); // usual 3 + setDelta 1
+    });
+
+    test('NextSetPlanner keeps even totals for repsBothSides lifts', () {
+      final history = [
+        for (var i = 0; i < 4; i++)
+          _ex(i * 7, [(20, 20, null), (20, 18, null), (20, 18, null)]),
+      ];
+      final report = engine.analyze(
+        history,
+        now: _d(24),
+        unit: 'kg',
+        repsBothSides: true,
+      );
+      final advice = engine.nextSet(
+        report,
+        today: const [CoachSet(weightKg: 20, reps: 18)],
+        history: history,
+        repsBothSides: true,
+      )!;
+      expect(advice.repsMin.isEven, isTrue);
+    });
+
+    test('ReadinessModel uses exact 1RM at 1 rep and calendarDaysBetween lookback', () {
+      const model = ReadinessModel();
+      // 100 x 1 (true 1RM = 100) -> 100 x 2 (Epley = 106.67) = +6.67%,
+      // whereas old buggy Epley at 1 rep gave 103.33 -> +3.23%.
+      final perf = model.performance(2, [
+        ReadinessSession(
+          workoutId: 1,
+          exerciseId: 1,
+          date: DateTime(2026, 7, 1, 21, 0),
+          sets: const [CoachSet(weightKg: 100, reps: 1)],
+        ),
+        ReadinessSession(
+          workoutId: 2,
+          exerciseId: 1,
+          // Exactly 42 calendar days later, even though 42d + 1h earlier/later
+          date: DateTime(2026, 8, 12, 22, 30),
+          sets: const [CoachSet(weightKg: 100, reps: 2)],
+        ),
+      ]);
+      expect(perf, isNotNull);
+      expect(perf!, closeTo(2 / 30, 1e-6));
+    });
+
+    test('WeeklyReviewer prefers non-deload workout when suggesting a repeat', () {
+      const muscles = {1: ['Chest']};
+      TrainedSession s(int id, DateTime date, int sets) => TrainedSession(
+        date: date,
+        name: null,
+        workingSets: {1: sets},
+        workoutId: id,
+      );
+      final normalWorkout = s(10, DateTime(2026, 11, 23, 18), 10);
+      final deloadWorkout = s(11, DateTime(2026, 11, 30, 18), 6);
+      final review = const WeeklyReviewer().review(
+        sessions: [
+          s(8, DateTime(2026, 11, 9, 18), 10),
+          s(9, DateTime(2026, 11, 16, 18), 10),
+          normalWorkout,
+          deloadWorkout,
+        ],
+        muscleGroups: muscles,
+        now: DateTime(2026, 12, 12, 18), // Saturday, 0 sets done this week
+        deloadWeeks: [
+          DeloadWindow(DateTime(2026, 11, 30), DateTime(2026, 12, 7)),
+        ],
+      );
+      expect(review.suggestions, isNotEmpty);
+      expect(review.suggestions.first.workoutId, 10); // Not deload workout 11!
+    });
+
+    test('TrainingBlock.justFinishedAt and summarize recap the completed block', () {
+      final block = TrainingBlock.startingOn(DateTime(2026, 11, 2), 4);
+      // 4 weeks: Nov 2 .. Nov 30 (end = Nov 30 midnight).
+      expect(block.justFinishedAt(DateTime(2026, 11, 29, 23)), isFalse);
+      expect(block.justFinishedAt(DateTime(2026, 11, 30, 9)), isTrue);
+      expect(block.justFinishedAt(DateTime(2026, 12, 6, 20)), isTrue);
+      expect(block.justFinishedAt(DateTime(2026, 12, 7, 0)), isFalse);
+
+      final summary = block.summarize(
+        sessions: [
+          TrainedSession(date: DateTime(2026, 11, 1), name: null, workingSets: {1: 10}),
+          TrainedSession(date: DateTime(2026, 11, 4), name: null, workingSets: {1: 8, 2: 6}),
+          TrainedSession(date: DateTime(2026, 11, 11), name: null, workingSets: {1: 9}),
+          TrainedSession(date: DateTime(2026, 12, 1), name: null, workingSets: {1: 10}),
+        ],
+        records: [
+          WeekRecord(date: DateTime(2026, 11, 1), exerciseId: 1, weightKg: 80, reps: 8),
+          WeekRecord(date: DateTime(2026, 11, 11), exerciseId: 1, weightKg: 85, reps: 8),
+          WeekRecord(date: DateTime(2026, 12, 1), exerciseId: 1, weightKg: 90, reps: 8),
+        ],
+      );
+      expect(summary.weeks, 4);
+      expect(summary.workouts, 2);
+      expect(summary.workingSets, 23);
+      expect(summary.records, 1);
+    });
+  });
 }

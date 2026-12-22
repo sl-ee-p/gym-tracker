@@ -899,6 +899,7 @@ class ProgressionEngine {
     CoachEquipment equipment = const CoachEquipment.stack(),
     CoachRating? rating,
     int? plannedSets,
+    int setDelta = 0,
     double minWeight = 0,
     bool repsBothSides = false,
   }) {
@@ -915,6 +916,7 @@ class ProgressionEngine {
       grid: _grid(sessions, report.unit, equipment, minWeight: minWeight),
       rating: rating,
       plannedSets: plannedSets,
+      setDelta: setDelta,
       repsBothSides: repsBothSides,
     );
   }
@@ -1202,10 +1204,19 @@ class ProgressionEngine {
     if (repTopOffset != 0) {
       target = math.max(3.0, target + repTopOffset);
     }
-    if (target == side) return range;
+    RepRange unchanged() => bothSides && !range.bothSides
+        ? RepRange(
+            range.lo,
+            range.hi,
+            learned: range.learned,
+            usualHi: range.usualHi,
+            bothSides: true,
+          )
+        : range;
+    if (target == side) return unchanged();
     final hi = target.round();
     final int lo = math.max(1, hi - math.max(2, (0.2 * hi).round()));
-    if (hi * sides == range.hi) return range;
+    if (hi * sides == range.hi) return unchanged();
     return RepRange(
       lo * sides,
       hi * sides,

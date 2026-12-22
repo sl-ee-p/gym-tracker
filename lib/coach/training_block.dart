@@ -6,6 +6,22 @@ library;
 import 'coach_goal.dart';
 import 'coach_models.dart';
 import 'today_plan.dart';
+import 'weekly_review.dart' show WeekRecord;
+
+/// Summary of what the lifter accomplished across a completed [TrainingBlock].
+class BlockSummary {
+  const BlockSummary({
+    required this.weeks,
+    required this.workouts,
+    required this.workingSets,
+    required this.records,
+  });
+
+  final int weeks;
+  final int workouts;
+  final int workingSets;
+  final int records;
+}
 
 /// Which phase of a mesocycle [TrainingBlock] is currently in.
 enum BlockPhase {
@@ -87,6 +103,41 @@ class TrainingBlock {
   bool buildingAt(DateTime now) {
     final week = weekAt(now);
     return week != null && week < weeks;
+  }
+
+  /// True for [windowDays] days right after the block finishes (including its
+  /// deload week), so the Coach tab can show an end-of-block recap before
+  /// reverting to the idle "Plan a block" card.
+  bool justFinishedAt(DateTime now, {int windowDays = 7}) {
+    if (now.isBefore(end)) return false;
+    return calendarDaysBetween(end, now) < windowDays;
+  }
+
+  /// Summarizes workouts, working sets, and PRs logged during `[start, end)`.
+  BlockSummary summarize({
+    required List<TrainedSession> sessions,
+    List<WeekRecord> records = const [],
+  }) {
+    var workouts = 0;
+    var sets = 0;
+    for (final s in sessions) {
+      if (s.date.isBefore(start) || !s.date.isBefore(end)) continue;
+      workouts++;
+      for (final count in s.workingSets.values) {
+        sets += count;
+      }
+    }
+    var prs = 0;
+    for (final r in records) {
+      if (r.date.isBefore(start) || !r.date.isBefore(end)) continue;
+      prs++;
+    }
+    return BlockSummary(
+      weeks: weeks,
+      workouts: workouts,
+      workingSets: sets,
+      records: prs,
+    );
   }
 
   @override

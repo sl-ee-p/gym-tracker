@@ -4585,4 +4585,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachDebriefStalled => 'Stalled · consider deloading';
+
+  @override
+  String coachBlockDoneTitle(int weeks) {
+    return '$weeks-week block complete';
+  }
+
+  @override
+  String coachBlockDoneSummary(int workouts, int sets, int records) {
+    return '$workouts workouts · $sets working sets · $records PRs';
+  }
+
+  @override
+  String get coachBlockPlanNext => 'Plan next block';
+
+  @override
+  String get coachInsightsResetTooltip => 'Reset calibration';
 }

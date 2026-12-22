@@ -244,6 +244,7 @@ class NextSetPlanner {
     required LoadGrid grid,
     CoachRating? rating,
     int? plannedSets,
+    int setDelta = 0,
     bool repsBothSides = false,
   }) {
     final s = report.suggestion;
@@ -266,12 +267,18 @@ class NextSetPlanner {
         ? report.range.lo
         : math.max(1, hi - math.max(2, (0.2 * hi).round()));
     final learned = FatigueModel.learn(history, config);
+    final hasTemplateSets = plannedSets != null && plannedSets > 0;
+    final adjustedModel = hasTemplateSets
+        ? learned.withPlannedSets(math.max(1, plannedSets + setDelta))
+        : (setDelta != 0
+              ? learned.withPlannedSets(
+                  math.max(1, learned.usualSets + setDelta),
+                )
+              : learned);
     final session = _Session(
       config: config,
-      model: plannedSets != null && plannedSets > 0
-          ? learned.withPlannedSets(plannedSets)
-          : learned,
-      fromTemplate: plannedSets != null && plannedSets > 0,
+      model: adjustedModel,
+      fromTemplate: hasTemplateSets,
       grid: g,
       unit: unit,
       lo: lo,
@@ -282,7 +289,12 @@ class NextSetPlanner {
       cautious:
           s.action == CoachAction.stepBack ||
           s.action == CoachAction.resume ||
-          s.reasons.any((r) => r.code == CoachReasonCode.welcomeBack),
+          s.reasons.any(
+            (r) =>
+                r.code == CoachReasonCode.welcomeBack ||
+                r.code == CoachReasonCode.readinessLighter ||
+                r.code == CoachReasonCode.preFatigued,
+          ),
     );
 
     _Target target = (
@@ -345,10 +357,11 @@ class _Session {
     final a = set.reps;
     // What this set was asked for, if it was done at the advised weight.
     final planned = (w0 - target.weight).abs() < 0.01 ? target.reps : null;
-    final missed = planned != null && a < planned - 1;
+    final missed = planned != null && a < planned - sides;
     final effort = _effort(k, set, w0);
     final drop = model.dropAfter(k, a, sides: sides);
-    final p = _roundDown(a - drop - (effort == _Effort.hard ? sides : 0));
+    final rawP = a - drop - (effort == _Effort.hard ? sides : 0);
+    final p = sides > 1 ? sides * _roundDown(rawP / sides) : _roundDown(rawP);
     final reasons = <SetReason>[
       if (k + 1 >= model.usualSets)
         SetReason(SetReasonCode.plannedSetsDone, sets: model.usualSets),
@@ -376,9 +389,9 @@ class _Session {
     );
 
     // Never ask again, at the same weight, for what was just missed by
-    // more than a rep.
+    // more than a rep (per side).
     int held(int reps) =>
-        math.max(1, missed ? math.min(reps, planned - 1) : reps);
+        math.max(sides, missed ? math.min(reps, planned - sides) : reps);
 
     NextSetAdvice lighter(int steps) {
       final w = _lighter(w0, p, steps);
@@ -547,9 +560,11 @@ class _Session {
 }
 
 /// Reps the lifter can do at [w] when they could do [p] at [w0] (Epley).
+/// Keeps totals even (multiples of [sides]) for unilateral both-sides lifts.
 int _repsAt(double w0, int p, double w, {int sides = 1}) {
   final ps = p / sides;
-  return _roundDown(sides * 30 * (w0 * (1 + ps / 30) / w - 1));
+  final perSide = 30 * (w0 * (1 + ps / 30) / w - 1);
+  return sides * _roundDown(perSide);
 }
 
 /// Nearest whole rep, ties going to the lower one.

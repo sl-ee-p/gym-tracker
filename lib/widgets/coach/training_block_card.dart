@@ -26,12 +26,79 @@ class TrainingBlockCard extends StatelessWidget {
     }
     final now = CoachToday.now();
     final block = today.trainingBlock;
-    final child = block != null && block.buildingAt(now)
-        ? _Running(block: block, now: now)
-        : const _Idle();
+    final Widget child;
+    if (block != null && block.buildingAt(now)) {
+      child = _Running(block: block, now: now);
+    } else if (block != null && block.justFinishedAt(now)) {
+      final summary = block.summarize(
+        sessions: today.sessions ?? const [],
+        records: today.records ?? const [],
+      );
+      child = _Completed(summary: summary);
+    } else {
+      child = const _Idle();
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: child,
+    );
+  }
+}
+
+class _Completed extends StatelessWidget {
+  const _Completed({required this.summary});
+
+  final BlockSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.emoji_events_outlined, color: scheme.primary),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    l10n.coachBlockDoneTitle(summary.weeks),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.coachBlockDoneSummary(
+                summary.workouts,
+                summary.workingSets,
+                summary.records,
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => showTrainingBlockSheet(context),
+                child: Text(l10n.coachBlockPlanNext),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -229,7 +229,11 @@ class BodyLoad {
       exposures: report.exposures,
       suggestion: report.suggestion == null
           ? null
-          : _suggestionToLogged(report.suggestion!, top),
+          : _suggestionToLogged(
+              report.suggestion!,
+              top,
+              bothSides: report.range.bothSides,
+            ),
       deload: d == null
           ? null
           : DeloadAdvice(
@@ -254,42 +258,60 @@ class BodyLoad {
     );
   }
 
-  CoachSuggestion _suggestionToLogged(CoachSuggestion s, CoachSet? top) {
+  CoachSuggestion _suggestionToLogged(
+    CoachSuggestion s,
+    CoachSet? top, {
+    bool bothSides = false,
+  }) {
     final reasons = [for (final r in s.reasons) _reasonToLogged(r)];
     var action = s.action;
     var weight = _loggedUnit(s.weight);
     var repsMin = s.repsMin;
     var repsMax = s.repsMax;
     final raw = _loggedUnitRaw(s.weight);
+    final sides = bothSides ? 2 : 1;
+    final effectiveCap = repCap * sides;
 
     final wasReduced = s.reasons.any(
       (r) =>
           r.code == CoachReasonCode.welcomeBack ||
-          r.code == CoachReasonCode.readinessLighter,
+          r.code == CoachReasonCode.readinessLighter ||
+          r.code == CoachReasonCode.preFatigued,
     );
     if (s.action == CoachAction.addWeight && !wasReduced) {
       if (type == LoadType.bodyweight && !usedAddedLoad) {
-        final hit = s.reasons
-            .where((r) => r.code == CoachReasonCode.hitTopOfRange)
+        final trigger = s.reasons
+            .where(
+              (r) =>
+                  r.code == CoachReasonCode.hitTopOfRange ||
+                  r.code == CoachReasonCode.rpeEasyProgress,
+            )
             .firstOrNull;
-        // The reps the rule saw at the top of the range.
-        final reps = hit?.reps ?? top?.reps ?? s.repsMax;
-        if (reps < repCap) {
+        // The reps the rule saw at the top of the range (or easy RPE top).
+        final reps = trigger?.reps ?? top?.reps ?? s.repsMax;
+        if (reps < effectiveCap) {
+          final nextReps = bothSides
+              ? math.min(effectiveCap, reps.isEven ? reps + 2 : reps + 1)
+              : reps + 1;
           action = CoachAction.addReps;
-          weight = hit?.weight != null
-              ? _loggedUnit(hit!.weight!)
+          weight = trigger?.weight != null
+              ? _loggedUnit(trigger!.weight!)
               : _loggedUnit(_engineUnitOf(top));
-          repsMin = reps + 1;
-          repsMax = reps + 1;
-          // Replace the contradictory "Time to add weight" reason with the
-          // rep-ladder reason.
-          reasons.removeWhere((r) => r.code == CoachReasonCode.hitTopOfRange);
+          repsMin = nextReps;
+          repsMax = nextReps;
+          // Replace the contradictory "Time to add weight" / easy-RPE weight
+          // bump reason with the rep-ladder reason.
+          reasons.removeWhere(
+            (r) =>
+                r.code == CoachReasonCode.hitTopOfRange ||
+                r.code == CoachReasonCode.rpeEasyProgress,
+          );
           reasons.add(
             CoachReason(
               CoachReasonCode.bodyweightMoreReps,
               reps: reps,
-              target: reps + 1,
-              sessions: repCap,
+              target: nextReps,
+              sessions: effectiveCap,
             ),
           );
         } else {
@@ -297,7 +319,7 @@ class BodyLoad {
             CoachReason(
               CoachReasonCode.bodyweightAddLoad,
               reps: reps,
-              target: repCap,
+              target: effectiveCap,
             ),
           );
         }

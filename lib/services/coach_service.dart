@@ -42,16 +42,26 @@ class CoachService {
   int blockRepTopOffset = 0;
   final ReadinessModel model;
 
-  /// Cached body-weight entries for the current refresh generation so loading
-  /// N exercises on the Coach tab reads `weight_entries` once instead of N times.
+  /// Cached per-refresh queries so loading N exercises + deload detection +
+  /// readiness calibration never re-scans `weight_entries` or `exercise_sets`
+  /// multiple times within one refresh cycle.
   Future<List<BodyWeightEntry>>? _weightEntriesFuture;
+  Future<List<Map<String, dynamic>>>? _workingSetsFuture;
 
-  void clearWeightCache() => _weightEntriesFuture = null;
+  void clearCaches() {
+    _weightEntriesFuture = null;
+    _workingSetsFuture = null;
+  }
+
+  void clearWeightCache() => clearCaches();
 
   Future<List<BodyWeightEntry>> _loadWeightEntries() =>
       _weightEntriesFuture ??= _weights.getAllWeightEntries().then(
         (list) => [for (final e in list) (date: e.date, kg: e.weight)],
       );
+
+  Future<List<Map<String, dynamic>>> _loadWorkingSets() =>
+      _workingSetsFuture ??= _repository.getCoachWorkingSets();
 
   /// True for exercises the coach can steer: weight × reps, not timed.
   static bool supports(Exercise exercise) =>
@@ -196,7 +206,7 @@ class CoachService {
   Future<List<DeloadWindow>> detectedDeloadWeeks() async {
     final byExercise = <int, List<Map<String, dynamic>>>{};
     final loadTypes = <int, LoadType>{};
-    for (final row in await _repository.getCoachWorkingSets()) {
+    for (final row in await _loadWorkingSets()) {
       final id = row['exerciseId'] as int;
       byExercise.putIfAbsent(id, () => []).add(row);
       loadTypes[id] ??= LoadType.fromStored(row['loadType']);
@@ -246,7 +256,7 @@ class CoachService {
   Future<ReadinessCalibration> readinessCalibration() async {
     final history = await _repository.getReadinessHistory();
     if (history.isEmpty) return model.calibrate(const []);
-    final rows = await _repository.getCoachWorkingSets();
+    final rows = await _loadWorkingSets();
     final hasBodyLoad = rows.any(
       (r) => LoadType.fromStored(r['loadType']) != LoadType.external,
     );

@@ -345,7 +345,13 @@ class WeeklyReviewer {
       final margin = _max(volumeMarginSets, volumeMarginShare * usual);
       if (g.sets >= expected - margin) continue;
       if (g.sets == 0 && beforeUsualSingleDay(g.group)) continue;
-      final repeat = _repeatFor(g.group, sessions, muscleGroups);
+      final repeat = _repeatFor(
+        g.group,
+        sessions,
+        muscleGroups,
+        now: now,
+        deloadWeeks: deloadWeeks,
+      );
       if (repeat == null) continue;
       final template = templateIds.contains(repeat.templateId)
           ? repeat.templateId
@@ -461,12 +467,16 @@ class WeeklyReviewer {
   }
 
   /// The most recent workout that trained [group] properly: at least
-  /// [repeatShare] of the most the group got in any one workout.
+  /// [repeatShare] of the most the group got in any one workout. Prefers
+  /// normal (non-deload) workouts at or before [now] so catching up on volume
+  /// never recommends repeating a light deload session.
   static TrainedSession? _repeatFor(
     String group,
     List<TrainedSession> sessions,
-    Map<int, List<String>> muscleGroups,
-  ) {
+    Map<int, List<String>> muscleGroups, {
+    required DateTime now,
+    List<DeloadWindow> deloadWeeks = const [],
+  }) {
     int setsFor(TrainedSession s) {
       var sets = 0;
       s.workingSets.forEach((id, count) {
@@ -475,10 +485,22 @@ class WeeklyReviewer {
       return sets;
     }
 
-    final best = sessions.fold(0, (m, s) => _maxInt(m, setsFor(s)));
+    bool inDeload(DateTime d) => deloadWeeks.any((w) => w.contains(d));
+
+    final past = [
+      for (final s in sessions)
+        if (!s.date.isAfter(now)) s,
+    ];
+    final nonDeload = [
+      for (final s in past)
+        if (!inDeload(s.date)) s,
+    ];
+    final pool = nonDeload.any((s) => setsFor(s) > 0) ? nonDeload : past;
+
+    final best = pool.fold(0, (m, s) => _maxInt(m, setsFor(s)));
     if (best == 0) return null;
     TrainedSession? pick;
-    for (final s in sessions) {
+    for (final s in pool) {
       if (s.workoutId == null || setsFor(s) < repeatShare * best) continue;
       if (pick == null || s.date.isAfter(pick.date)) pick = s;
     }

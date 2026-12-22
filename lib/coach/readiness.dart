@@ -9,6 +9,7 @@ library;
 import 'dart:math' as math;
 
 import 'coach_models.dart';
+import 'today_plan.dart' show calendarDaysBetween;
 
 /// Answers are 1 (bad: slept badly, very sore, low energy) to 3 (good).
 class ReadinessCheckIn {
@@ -166,7 +167,7 @@ class ReadinessModel {
       if (i <= 0) continue;
       final today = list[i];
       final before = list[i - 1];
-      if (today.date.difference(before.date).inDays > config.lookbackDays) {
+      if (calendarDaysBetween(before.date, today.date) > config.lookbackDays) {
         continue;
       }
       final bothHaveRpe =
@@ -202,7 +203,9 @@ class ReadinessModel {
       final rir = useRpe && s.rpe != null
           ? (10.0 - s.rpe!).clamp(0.0, 5.0)
           : 0.0;
-      final e = s.weightKg * (1 + (baseReps + rir) / 30);
+      final e = (baseReps == 1 && rir == 0)
+          ? s.weightKg
+          : s.weightKg * (1 + (baseReps + rir) / 30);
       if (best == null || e > best) best = e;
     }
     return best;

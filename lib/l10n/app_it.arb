@@ -1111,5 +1111,9 @@
   "coachProgressNextTarget": "Prossimo coach: {target}",
   "coachDebriefTitle": "Riepilogo coach",
   "coachDebriefReadyUp": "Pronti ad aumentare il carico la prossima volta",
-  "coachDebriefStalled": "In stallo · valuta uno scarico"
+  "coachDebriefStalled": "In stallo · valuta uno scarico",
+  "coachBlockDoneTitle": "Blocco di {weeks} settimane completato",
+  "coachBlockDoneSummary": "{workouts} allenamenti · {sets} serie allenanti · {records} record",
+  "coachBlockPlanNext": "Pianifica prossimo blocco",
+  "coachInsightsResetTooltip": "Azzera calibrazione"
 }

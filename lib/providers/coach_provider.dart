@@ -164,7 +164,7 @@ class CoachProvider extends ChangeNotifier {
   /// current build, never during it. Stale reports stay shown meanwhile.
   void _refresh() {
     _generation++;
-    _service.clearWeightCache();
+    _service.clearCaches();
     if (!_enabled) return;
     final keys = _exercises.keys.toList();
     scheduleMicrotask(() {
@@ -357,15 +357,15 @@ class CoachProvider extends ChangeNotifier {
     int sameMuscleSets = 0,
   }) {
     if (!_enabled || today.isEmpty) return null;
-    final analysis = _analyses[_key(exercise, _asOfFor(workoutId))];
+    final asOf = _asOfFor(workoutId);
+    final analysis = _analyses[_key(exercise, asOf)];
     if (analysis == null || analysis.report.status == CoachStatus.unsupported) {
       return null;
     }
     final bodyLoad = analysis.bodyLoad;
-    final blockSetDelta = _block?.setDeltaAt(DateTime.now(), _goal) ?? 0;
-    final effectivePlanned = plannedSets != null && plannedSets > 0
-        ? plannedSets + blockSetDelta
-        : null;
+    final blockSetDelta = asOf == null
+        ? (_block?.setDeltaAt(DateTime.now(), _goal) ?? 0)
+        : 0;
     final advice = _service.engine.nextSet(
       _engineSessionReport(
             exercise,
@@ -377,7 +377,8 @@ class CoachProvider extends ChangeNotifier {
       history: analysis.history,
       equipment: analysis.equipment,
       rating: rating,
-      plannedSets: effectivePlanned,
+      plannedSets: plannedSets,
+      setDelta: blockSetDelta,
       minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
       repsBothSides: exercise.repsBothSides,
     );
