@@ -260,6 +260,7 @@ class CoachReplay {
       muscleGroups: _muscles,
       now: now,
       deloadWeek: activeWeek != null,
+      deloadWeeks: weeks,
     );
     final pick = const TodayPlanner().pick(
       templates: data.templates,
@@ -304,6 +305,7 @@ class CoachReplay {
         nextTemplateId: pick?.templateId,
         templateIds: {for (final t in data.templates) t.id},
         deloadWeek: activeWeek != null,
+        deloadWeeks: weeks,
       ),
       pick: pick,
       activeDeloadWeek: activeWeek,

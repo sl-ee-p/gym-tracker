@@ -145,6 +145,7 @@ class WeeklyReview {
     required this.suggestions,
     required this.volumeGaps,
     this.usualSessions,
+    this.deloadWeeksLeftOut = 0,
   });
 
   /// Local midnight of the week's first day.
@@ -162,6 +163,9 @@ class WeeklyReview {
   /// fewer than [WeeklyReviewer.minTrainedWeeks] trained weeks.
   final double? usualSessions;
   final int trainedWeeks;
+
+  /// Trained deload weeks the usual skipped.
+  final int deloadWeeksLeftOut;
 
   /// Groups trained this week or usually, most usual first.
   final List<GroupVolume> groups;
@@ -181,8 +185,16 @@ class WeeklyReview {
 class WeeklyReviewer {
   const WeeklyReviewer();
 
-  /// Weeks before this one that make the usual.
+  /// Weeks before this one that make the usual, deload weeks not counted.
   static const int usualWeeks = 4;
+
+  /// How far back they may be: the whole weeks [todayWindowDays] always
+  /// holds, whatever the weekday.
+  static const int maxWeeksBack = todayWindowDays ~/ 7 - 1;
+
+  /// A past week was a deload week when one covers at least this many of its
+  /// days: more than half, so a seven-day one takes out exactly one week.
+  static const int minDeloadDays = 4;
 
   /// Trained weeks (at least one session) needed before comparing.
   static const int minTrainedWeeks = 2;
@@ -215,7 +227,9 @@ class WeeklyReviewer {
   /// Today hub's pick, the action of a sessions nudge. A group nudge whose
   /// workout was started from one of [templateIds] starts that template
   /// instead of repeating the workout. During a [deloadWeek] there are no
-  /// nudges and no gaps: doing less is the point.
+  /// nudges and no gaps: doing less is the point. The past ones among
+  /// [deloadWeeks] (planned or detected) are left out of the usual, and
+  /// their workouts are only repeated when nothing else trained the group.
   WeeklyReview review({
     required List<TrainedSession> sessions,
     required Map<int, List<String>> muscleGroups,
@@ -227,6 +241,7 @@ class WeeklyReviewer {
     Set<String> dismissed = const {},
     int firstWeekday = DateTime.monday,
     bool deloadWeek = false,
+    List<DeloadWindow> deloadWeeks = const [],
   }) {
     final weekStart = DateTime(
       now.year,
@@ -242,31 +257,52 @@ class WeeklyReviewer {
       return day >= 0 ? 0 : (-day - 1) ~/ 7 + 1;
     }
 
-    final sessionsByWeek = List.filled(usualWeeks + 1, 0);
-    final setsByWeek = List.generate(usualWeeks + 1, (_) => <String, int>{});
+    final sessionsByWeek = List.filled(maxWeeksBack + 1, 0);
+    final setsByWeek = List.generate(maxWeeksBack + 1, (_) => <String, int>{});
+    // The days of the week (0 = the first) each group was trained on.
+    final daysByWeek = List.generate(
+      maxWeeksBack + 1,
+      (_) => <String, Set<int>>{},
+    );
     for (final s in sessions) {
       final week = weekOf(s.date);
-      if (week == null || week > usualWeeks) continue;
+      if (week == null || week > maxWeeksBack) continue;
+      final day = calendarDaysBetween(weekStart, s.date) + 7 * week;
       sessionsByWeek[week]++;
       final sets = setsByWeek[week];
       s.workingSets.forEach((id, count) {
         for (final g in muscleGroups[id] ?? const <String>[]) {
           sets[g] = (sets[g] ?? 0) + count;
+          daysByWeek[week].putIfAbsent(g, () => {}).add(day);
         }
       });
     }
 
-    final trainedWeeks = [
-      for (var w = 1; w <= usualWeeks; w++)
-        if (sessionsByWeek[w] > 0) w,
-    ];
+    bool wasDeload(int week) => deloadWeeks.any((d) {
+      final from = calendarDaysBetween(weekStart, d.start) + 7 * week;
+      final to = calendarDaysBetween(weekStart, d.end) + 7 * week;
+      return _minInt(to, 7) - _maxInt(from, 0) >= minDeloadDays;
+    });
+    final trainedWeeks = <int>[];
+    var counted = 0;
+    var leftOut = 0;
+    for (var w = 1; w <= maxWeeksBack && counted < usualWeeks; w++) {
+      if (wasDeload(w)) {
+        if (sessionsByWeek[w] > 0) leftOut++;
+        continue;
+      }
+      counted++;
+      if (sessionsByWeek[w] > 0) trainedWeeks.add(w);
+    }
     final hasUsual = trainedWeeks.length >= minTrainedWeeks;
     double? usualOf(int Function(int week) value) => hasUsual
         ? trainedWeeks.map(value).reduce((a, b) => a + b) / trainedWeeks.length
         : null;
 
     final usualSessions = usualOf((w) => sessionsByWeek[w]);
-    final names = {for (final week in setsByWeek) ...week.keys};
+    final names = {
+      for (final week in [0, ...trainedWeeks]) ...setsByWeek[week].keys,
+    };
     final groups =
         [
           for (final g in names)
@@ -282,6 +318,28 @@ class WeeklyReviewer {
           return byUsual != 0 ? byUsual : a.group.compareTo(b.group);
         });
 
+    /// Whether a group trained once a week still has its usual day ahead:
+    /// legs every Thursday aren't behind on Wednesday.
+    bool beforeItsDay(String group) {
+      final days = <int>[];
+      for (final w in trainedWeeks) {
+        final trained = daysByWeek[w][group] ?? const <int>{};
+        if (trained.length > 1) return false;
+        days.addAll(trained);
+      }
+      days.sort();
+      return days.isNotEmpty && elapsed - 1 < days[(days.length - 1) ~/ 2];
+    }
+
+    final past = [
+      for (final s in sessions)
+        if (!s.date.isAfter(now)) s,
+    ];
+    final normal = [
+      for (final s in past)
+        if (!deloadWeeks.any((d) => d.contains(s.date))) s,
+    ];
+
     final pace = elapsed / 7;
     final gaps = <String, double>{};
     final volume = <ReviewSuggestion>[];
@@ -292,8 +350,10 @@ class WeeklyReviewer {
       gaps[g.group] = ((expected - g.sets) / usual).clamp(0.0, 1.0);
       if (usual < minUsualSets) continue;
       final margin = _max(volumeMarginSets, volumeMarginShare * usual);
-      if (g.sets >= expected - margin) continue;
-      final repeat = _repeatFor(g.group, sessions, muscleGroups);
+      if (g.sets >= expected - margin || beforeItsDay(g.group)) continue;
+      final repeat =
+          _repeatFor(g.group, normal, muscleGroups) ??
+          _repeatFor(g.group, past, muscleGroups);
       if (repeat == null) continue;
       final template = templateIds.contains(repeat.templateId)
           ? repeat.templateId
@@ -395,6 +455,7 @@ class WeeklyReviewer {
       sessions: sessionsByWeek[0],
       usualSessions: usualSessions,
       trainedWeeks: trainedWeeks.length,
+      deloadWeeksLeftOut: leftOut,
       groups: [
         for (final g in groups)
           if (g.sets > 0 || (g.usual ?? 0) > 0) g,
@@ -454,4 +515,5 @@ class WeeklyReviewer {
 
   static double _max(double a, double b) => a > b ? a : b;
   static int _maxInt(int a, int b) => a > b ? a : b;
+  static int _minInt(int a, int b) => a < b ? a : b;
 }

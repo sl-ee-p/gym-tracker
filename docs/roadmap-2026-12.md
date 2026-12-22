@@ -657,7 +657,7 @@ Must · M, medium.
   - **CI** regenerates both fixtures and all five reports. `guard.sh` checks eight real-data reports instead of five.
   - **Proved by changing rules one at a time:** the reports moved for the usual's weeks, the volume margin, the light share, the stalled-lift count, the rest cap, the unused-template days and the assisted load. Two rules move no report, and only unit tests catch them: the gap's weight in the next-workout pick, and the 14-day body-weight window.
   - **In the data, in no report yet:** check-ins (P3-M2/M3) and both-sides reps, which only change the engine under a goal other than Balanced.
-  - **Finding, not changed:** deload-week detection reads logged weights (`docs/COACH.md` § 16), and the report shows the effect. Less assistance is progress but counts as a light session, more assistance in a real deload week doesn't, and a small drop in belted weight counts as light although the total barely moves. No week was wrongly detected in the fixture. The owner's data has no detected week and no assisted lift, so it isn't affected today. A fix belongs in P3-M4 or M7, with the reports regenerated.
+  - **Finding, not changed:** deload-week detection reads logged weights (`docs/COACH.md` § 16), and the report shows the effect. Less assistance is progress but counts as a light session, more assistance in a real deload week doesn't, and a small drop in belted weight counts as light although the total barely moves. No week was wrongly detected in the fixture. The owner's data has no detected week and no assisted lift, so it isn't affected today. A fix belongs in P3-M4 or M7, with the reports regenerated. **Fixed** in 1.21.0 (branch `fix/gemini-port`): detection reads effective load.
   - Checks: analyze `--fatal-infos` clean, 1182/1182 tests, all guard reports identical, debug APK builds.
 
 #### P3-M2 · Measure outcomes from the history (no schema)
@@ -687,7 +687,7 @@ Must · M, high.
   - Each section states that agreement isn't the same as optimal.
 - **Accepted when:** the reports run on both fixtures and on the owner's data, with a short written reading of the real report kept in `~/scratch`.
 - **Outcome (2026-12-22, branch `feature/p3-m2-outcomes`, 1.19.3+55; no change to the app itself):**
-  - **`engineVersion`** is 1, in `lib/coach/progression_engine.dart`. Every report prints it, the only line that changed in the existing ones.
+  - **`engineVersion`** is 1 (2 since 1.21.0), in `lib/coach/progression_engine.dart`. Every report prints it, the only line that changed in the existing ones.
   - **`--outcomes`** scores the target each lift started its workout with, from what was logged before it, the deload weeks known then and the day's check-in. Sections: month, position, earlier same-muscle sets, break, check-in, action, the too-hard and too-easy sessions one by one, and stability. Sessions in a baseline or a deload are left out. "By confidence level" comes with P3-M3. By check-in and by action are extra: the first covers what P3-M1 left out, the second shows which targets are missed.
   - **A rating counts only if today's engine still asks for as much** (too hard) or as little (too easy), within a rep. The rated target may come from another version.
   - **Held to the app:** `test/services/coach_replay_test.dart` starts six workouts of the varied fixture in the real `CoachProvider` and gets the same targets, deload weeks and check-in calibration. `test/services/coach_outcomes_test.dart` covers the report's own rules.
@@ -716,6 +716,10 @@ Should · S, medium: an intended change in coach output.
 - **Tests:**
   - unit tests;
   - the P3-M1 review report changes, with the diff explained and the baselines regenerated in the same commit.
+- **Outcome (2026-12-22, branch `fix/gemini-port`, 1.21.0):**
+  - The usual skips deload weeks and looks up to 7 weeks back, not 8: the 56-day window only holds 7 whole past weeks on every weekday. The card says how many were skipped.
+  - Three small rules came with it (`docs/COACH.md` §§ 11–13): a group trained once a week isn't behind before its day; a workout started from a template counts for that one only; a deload week called off within 2 days doesn't hold back the next.
+  - What moved is in `docs/COACH.md` § 17: only `synthetic_varied_review.md`. The owner's logs don't move, because they hold no deload week.
 
 #### P3-M5 · Deload-aware analytics
 Should · M, medium.

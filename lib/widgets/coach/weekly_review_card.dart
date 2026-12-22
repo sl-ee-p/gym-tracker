@@ -136,6 +136,14 @@ class _Body extends StatelessWidget {
               style: muted,
             ),
           ),
+        if (review.deloadWeeksLeftOut > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(
+              l10n.coachReviewDeloadLeftOut(review.deloadWeeksLeftOut),
+              style: muted,
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         if (!hasUsual)
           Text(l10n.coachReviewNoHistory, style: muted)

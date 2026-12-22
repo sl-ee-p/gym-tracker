@@ -273,6 +273,24 @@ void main() {
     expect(find.textContaining('is behind this week'), findsNothing);
   });
 
+  testWidgets('says when the usual skips a deload week', (tester) async {
+    final week = DeloadWindow(DateTime(2026, 11, 23), DateTime(2026, 11, 30));
+    await CoachReviewStore().saveDeloadWeek(
+      week,
+      now: DateTime(2026, 12, 11, 18),
+    );
+    await _pump(tester);
+    expect(
+      find.text("A deload week isn't counted in your usual."),
+      findsOneWidget,
+    );
+
+    await CoachReviewStore().removeDeloadWeek(week.start);
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester);
+    expect(find.textContaining('counted in your usual'), findsNothing);
+  });
+
   testWidgets('a deload due names the lift and opens it', (tester) async {
     await _pump(
       tester,

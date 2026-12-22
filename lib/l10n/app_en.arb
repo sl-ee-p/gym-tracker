@@ -1023,6 +1023,15 @@
   "@coachReviewNoHistory": {
     "description": "Weekly review without enough history."
   },
+  "coachReviewDeloadLeftOut": "{count, plural, =1{A deload week isn't counted in your usual.} other{{count} deload weeks aren't counted in your usual.}}",
+  "@coachReviewDeloadLeftOut": {
+    "description": "Weekly review, under the tiles: past deload weeks were skipped when working out the usual",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coachReviewAllGood": "Nothing to adjust this week.",
   "@coachReviewAllGood": {
     "description": "Weekly review with no suggestions."

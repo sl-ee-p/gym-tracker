@@ -4,6 +4,8 @@
 // Monday 7 Dec.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/deload_week.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
 
@@ -55,6 +57,7 @@ WeeklyReview _review(
   int? nextTemplateId,
   Set<String> dismissed = const {},
   int firstWeekday = DateTime.monday,
+  List<DeloadWindow> deloadWeeks = const [],
 }) => const WeeklyReviewer().review(
   sessions: sessions,
   muscleGroups: _muscles,
@@ -64,6 +67,7 @@ WeeklyReview _review(
   nextTemplateId: nextTemplateId,
   dismissed: dismissed,
   firstWeekday: firstWeekday,
+  deloadWeeks: deloadWeeks,
 );
 
 void main() {
@@ -271,5 +275,120 @@ void main() {
         );
     expect(pick(const {})!.templateId, push.id); // listed first
     expect(pick(const {'Back': 1, 'Biceps': 0.5})!.templateId, pull.id);
+  });
+
+  group('deload weeks', () {
+    DeloadWindow week(int month, int day) =>
+        const DeloadWeekPlanner().startingOn(DateTime(2026, month, day));
+
+    /// [_fourWeeks] with the week of 23 Nov at half the sets and half the
+    /// workouts.
+    List<TrainedSession> withLightWeek() => [
+      for (final s in _fourWeeks())
+        if (s.date.month != 11 || s.date.day < 23 || s.date.day > 29) s,
+      _s(11, 23, {1: 4, 2: 3}),
+      _s(11, 24, {3: 4, 4: 3}),
+    ];
+    double? chest(WeeklyReview r) =>
+        r.groups.firstWhere((g) => g.group == 'Chest').usual;
+
+    test('are left out of the usual', () {
+      final counted = _review(withLightWeek());
+      expect(chest(counted), 13);
+      expect(counted.usualSessions, 3.5);
+      expect(counted.deloadWeeksLeftOut, 0);
+
+      final r = _review(withLightWeek(), deloadWeeks: [week(11, 23)]);
+      expect(chest(r), 16);
+      expect(r.usualSessions, 4);
+      expect(r.trainedWeeks, 3);
+      expect(r.deloadWeeksLeftOut, 1);
+    });
+
+    test('an older week takes their place', () {
+      final r = _review(
+        [_push(11, 2), ...withLightWeek()],
+        deloadWeeks: [week(11, 23)],
+      );
+      expect(r.trainedWeeks, 4);
+      expect(chest(r), (3 * 16 + 8) / 4);
+      // Without a deload week the usual never looks that far back.
+      expect(_review([_push(11, 2), ..._fourWeeks()]).trainedWeeks, 4);
+      expect(chest(_review([_push(11, 2), ..._fourWeeks()])), 16);
+    });
+
+    test('one from the middle of a week takes out a single week', () {
+      // Thursday 26 Nov to Wednesday 2 Dec: four days of the first week,
+      // three of the second.
+      final r = _review(_fourWeeks(), deloadWeeks: [week(11, 26)]);
+      expect(r.trainedWeeks, 3);
+      expect(r.deloadWeeksLeftOut, 1);
+    });
+
+    test('without two other trained weeks there is no usual', () {
+      final r = _review(
+        [_push(11, 24), _push(12, 1)],
+        deloadWeeks: [week(11, 23)],
+      );
+      expect(r.usualSessions, isNull);
+      expect(r.deloadWeeksLeftOut, 1);
+      expect(r.suggestions, isEmpty);
+    });
+
+    test('one nobody trained in is not mentioned', () {
+      final r = _review(
+        [
+          for (final s in _fourWeeks())
+            if (s.date.month != 11 || s.date.day < 23 || s.date.day > 29) s,
+        ],
+        deloadWeeks: [week(11, 23)],
+      );
+      expect(r.deloadWeeksLeftOut, 0);
+      expect(r.usualSessions, 4);
+    });
+
+    test('their workouts are only repeated when nothing else fits', () {
+      final sessions = _fourWeeks();
+      final before = sessions.lastWhere(
+        (s) => s.workingSets.containsKey(1) && s.date.day == 26,
+      );
+      final r = _review(sessions, deloadWeeks: [week(11, 30)]);
+      final nudge = r.suggestions.firstWhere((s) => s.group == 'Chest');
+      expect(nudge.workoutId, before.workoutId);
+    });
+  });
+
+  group('a group trained on one day a week', () {
+    /// Back on Thursdays, chest on Mondays.
+    List<TrainedSession> thursdays() => [
+      for (final monday in [9, 16, 23, 30]) ...[
+        _s(11, monday, {1: 12}),
+        _s(11, monday + 3, {3: 12}),
+      ],
+      _s(12, 7, {1: 12}),
+    ];
+    Iterable<String?> behind(List<TrainedSession> sessions, int day) => _review(
+      sessions,
+      now: DateTime(2026, 12, day, 9),
+    ).suggestions.where((s) => s.group != null).map((s) => s.group);
+
+    test('is not behind before that day', () {
+      expect(behind(thursdays(), 9), isEmpty); // Wednesday
+      expect(behind(thursdays(), 10), ['Back']); // Thursday
+      expect(behind(thursdays(), 13), ['Back']);
+    });
+
+    test('its gap still counts toward the next workout', () {
+      final r = _review(thursdays(), now: DateTime(2026, 12, 9, 9));
+      expect(r.volumeGaps['Back'], closeTo(3 / 7, 1e-9));
+    });
+
+    test('trained twice in any week, the pace decides again', () {
+      final sessions = [
+        ...thursdays(),
+        _s(11, 24, {3: 4}),
+      ];
+      expect(behind(sessions, 9), ['Back']);
+    });
   });
 }

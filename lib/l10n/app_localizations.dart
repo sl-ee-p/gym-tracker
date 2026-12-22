@@ -941,6 +941,12 @@ abstract class AppLocalizations {
   /// **'The review compares this week with your usual once you\'ve trained in two of the last four weeks.'**
   String get coachReviewNoHistory;
 
+  /// Weekly review, under the tiles: past deload weeks were skipped when working out the usual
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A deload week isn\'t counted in your usual.} other{{count} deload weeks aren\'t counted in your usual.}}'**
+  String coachReviewDeloadLeftOut(int count);
+
   /// Weekly review with no suggestions.
   ///
   /// In en, this message translates to:

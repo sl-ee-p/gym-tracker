@@ -78,6 +78,19 @@ void main() {
         expect(advice != null, expected, reason: '$start');
       }
     });
+
+    test('a week called off within two days holds nothing back', () {
+      for (final (days, expected) in [(0, true), (2, true), (3, false)]) {
+        final start = DateTime(2026, 11, 24);
+        final advice = _planner.recommend(
+          mainLifts: main,
+          statuses: statuses([1, 2, 3]),
+          weeks: [DeloadWindow(start, DateTime(2026, 11, 24 + days))],
+          now: _now,
+        );
+        expect(advice != null, expected, reason: '$days days');
+      }
+    });
   });
 
   group('detecting past deload weeks', () {

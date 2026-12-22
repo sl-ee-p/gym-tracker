@@ -44,7 +44,8 @@ class CoachToday {
   /// Null with no usable template, or while loading.
   final NextWorkoutPick? pick;
 
-  /// Null while the recent workouts, records or dismissals load.
+  /// Null while the recent workouts, records, dismissals or deload weeks
+  /// load.
   final WeeklyReview? review;
 
   /// False while the report of a lift trained in the window still loads,
@@ -145,6 +146,7 @@ class CoachToday {
         muscleGroups: muscles,
         now: today,
         deloadWeek: activeWeek != null,
+        deloadWeeks: weeks ?? const [],
       );
       pick = const TodayPlanner().pick(
         templates: templates,
@@ -197,7 +199,7 @@ class CoachToday {
           blockRunning: block?.weekAt(today) != null,
         );
       }
-      if (records != null && dismissed != null) {
+      if (records != null && dismissed != null && weeks != null) {
         review = const WeeklyReviewer().review(
           sessions: sessions,
           muscleGroups: muscles,
@@ -209,6 +211,7 @@ class CoachToday {
           templateIds: {for (final t in templates) t.id},
           dismissed: dismissed,
           deloadWeek: activeWeek != null,
+          deloadWeeks: weeks,
         );
       }
     }

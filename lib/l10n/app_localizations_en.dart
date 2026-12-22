@@ -701,6 +701,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The review compares this week with your usual once you\'ve trained in two of the last four weeks.';
 
   @override
+  String coachReviewDeloadLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count deload weeks aren\'t counted in your usual.',
+      one: 'A deload week isn\'t counted in your usual.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get coachReviewAllGood => 'Nothing to adjust this week.';
 
   @override

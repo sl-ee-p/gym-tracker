@@ -96,7 +96,8 @@ class TodayPlanner {
   /// at least half of the template's exercises, and at least
   /// [minSharedExercises]: a lifter who repeats past workouts instead of
   /// starting templates leaves them unnamed. A workout started from a
-  /// template (its templateId) always counts as that one's.
+  /// template that still exists (its templateId) counts as that one's only,
+  /// so of two similar templates the other isn't done too.
   ///
   /// With [rotation] on (plan 4 T4) the pick is simply the template after
   /// the one done last, in [templates]' order, wrapping around; the first
@@ -115,8 +116,10 @@ class TodayPlanner {
     ];
     if (usable.isEmpty) return null;
 
-    bool matches(TrainedSession s, PlanTemplate t) =>
-        sessionMatchesTemplate(s, t);
+    final ids = {for (final t in templates) t.id};
+    bool matches(TrainedSession s, PlanTemplate t) => ids.contains(s.templateId)
+        ? s.templateId == t.id
+        : sessionMatchesTemplate(s, t);
 
     int? lastDone(PlanTemplate t) {
       int? best;

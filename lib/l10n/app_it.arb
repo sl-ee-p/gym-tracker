@@ -141,6 +141,7 @@
   "coachReviewNewBests": "Nuovi record",
   "coachReviewStalled": "In stallo",
   "coachReviewNoHistory": "Il riepilogo confronta questa settimana con la tua media quando avrai allenamenti in almeno due delle ultime quattro settimane.",
+  "coachReviewDeloadLeftOut": "{count, plural, =1{Una settimana di scarico non è contata nella tua media.} other{{count} settimane di scarico non sono contate nella tua media.}}",
   "coachReviewAllGood": "Niente da correggere questa settimana.",
   "coachReviewGroupsTitle": "Serie per gruppo muscolare",
   "coachReviewGroupSets": "{sets} / {usual}",

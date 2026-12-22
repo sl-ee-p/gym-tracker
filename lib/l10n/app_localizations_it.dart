@@ -702,6 +702,17 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il riepilogo confronta questa settimana con la tua media quando avrai allenamenti in almeno due delle ultime quattro settimane.';
 
   @override
+  String coachReviewDeloadLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settimane di scarico non sono contate nella tua media.',
+      one: 'Una settimana di scarico non è contata nella tua media.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get coachReviewAllGood => 'Niente da correggere questa settimana.';
 
   @override

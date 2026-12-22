@@ -38,6 +38,10 @@ class DeloadWeekPlanner {
   /// No new recommendation this soon after a deload week ended.
   static const int cooldownDays = 28;
 
+  /// A started week ended before this many days was called off, not done:
+  /// it doesn't hold back the next recommendation.
+  static const int minWeekDays = 3;
+
   /// Main lifts among [supported] exercises: most sessions in [sessions]
   /// first, then the most recently trained, then the lower id.
   List<int> mainLifts(
@@ -68,7 +72,8 @@ class DeloadWeekPlanner {
   /// [CoachConfig.deloadWeekStalled], 0 for never) of [mainLifts] are
   /// stalled ([statuses] holds each lift's report status, null while it
   /// loads). Nothing while a week or a training block runs (the block ends
-  /// in one), or within [cooldownDays] after a week.
+  /// in one), or within [cooldownDays] after a week that lasted at least
+  /// [minWeekDays].
   DeloadWeekAdvice? recommend({
     required List<int> mainLifts,
     required Map<int, CoachStatus?> statuses,
@@ -79,6 +84,10 @@ class DeloadWeekPlanner {
   }) {
     if (stalledNeeded <= 0 || blockRunning) return null;
     for (final w in weeks) {
+      if (!w.contains(now) &&
+          calendarDaysBetween(w.start, w.end) < minWeekDays) {
+        continue;
+      }
       if (!now.isBefore(w.start) &&
           calendarDaysBetween(w.end, now) < cooldownDays) {
         return null;

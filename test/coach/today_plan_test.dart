@@ -126,6 +126,24 @@ void main() {
       },
     );
 
+    test('of two similar templates only the one started counts as done', () {
+      const a = PlanTemplate(id: 1, name: 'Full A', exerciseIds: [10, 20, 30]);
+      const b = PlanTemplate(id: 2, name: 'Full B', exerciseIds: [10, 20, 11]);
+      TrainedSession from(int daysAgo, PlanTemplate t) => TrainedSession(
+        date: _daysAgo(daysAgo),
+        name: null,
+        workingSets: {for (final id in t.exerciseIds) id: 3},
+        templateId: t.id,
+      );
+      final sessions = [from(5, b), from(1, a)];
+      final pick = _pick([a, b], sessions);
+      expect(pick!.templateId, 2);
+      expect(pick.daysSinceDone, 5);
+
+      // Full A deleted: its workouts go by their exercises again.
+      expect(_pick([b], sessions)!.daysSinceDone, 1);
+    });
+
     test('templates outside the rotation only compete when none is used', () {
       // Legs was never done in the window: the rotation is Push and Pull.
       final inRotation = _pick(
