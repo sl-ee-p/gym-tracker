@@ -2,6 +2,7 @@
 // and "Back up now" writes today's copy. Real SQLite, a folder standing in
 // for Downloads/PlateLog/auto, Italian on a 360 dp phone.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +149,47 @@ void main() {
       () => find.text(it.backupsMissing).evaluate().isNotEmpty,
     );
     expect(find.text(it.backupsMissing), findsOneWidget);
+  });
+
+  /// Writes today's copy, changes it with [edit], and taps Restore on it.
+  Future<void> restoreEdited(
+    WidgetTester tester,
+    void Function(Map<String, dynamic> tables) edit,
+    Finder shown,
+  ) async {
+    await tester.runAsync(BackupService.run);
+    final file = store.dir.listSync().single as File;
+    final backup = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    edit(backup['tables'] as Map<String, dynamic>);
+    file.writeAsStringSync(jsonEncode(backup));
+    await pumpScreen(tester);
+    await tester.tap(find.text(it.settingsRestoreButton));
+    await settle(tester, () => shown.evaluate().isNotEmpty);
+    expect(shown, findsOneWidget);
+  }
+
+  testWidgets('an incomplete copy is refused, naming what is missing',
+      (tester) async {
+    await restoreEdited(
+      tester,
+      (tables) => tables
+        ..remove('exercise_sets')
+        ..['workout_sessions'] = (tables['workout_sessions'] as List).sublist(1),
+      find.text('Il backup è incompleto. Mancano: serie.\n'
+          'Il backup non contiene quello che vi era stato salvato: '
+          'allenamenti (2 su 3).'),
+    );
+    expect(find.text(it.settingsRestoreWarning), findsNothing);
+  });
+
+  testWidgets('a copy changed since shows a warning, and can be restored',
+      (tester) async {
+    await restoreEdited(
+      tester,
+      (tables) => (tables['workout_sessions'] as List).first['name'] = 'Spinta',
+      find.text(it.backupWarningChanged),
+    );
+    expect(find.text(it.settingsRestoreWarning), findsOneWidget);
   });
 
   testWidgets('Undo after Clear all data puts the workouts back',

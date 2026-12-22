@@ -495,6 +495,16 @@ Must · M, high.
 - **Tests:** truncated JSON, a missing table, a count mismatch, a dangling set, and all old-schema fixtures accepted.
 - **Accepted when:** a crafted incomplete file is refused with a clear message in EN and IT.
 
+- **Outcome (2026-12-22, branch `feature/p2-m5-backup-inspector`, 1.15.0+48):**
+  - `lib/services/backup_inspector.dart` (pure Dart): `BackupInspector.inspect(backup)` runs in `BackupService.readBackup`, so both restore paths (picked file, dated copy) go through it. `BackupService.exportAll` adds `"integrity"`: `appVersion`, `commit`, `counts` per table, `tablesSha256`. A file without it (before 1.15.0) is accepted without a warning.
+  - **Errors** (refused, naming the data in the app's language): a missing table, a count that differs, a missing/null/wrong-type value, a repeated id or unique key, a malformed `"integrity"`, a file cut short (also inside a multi-byte letter).
+  - **Warnings** (in the restore dialog): sets whose exercise is gone (the restore repairs them), other dangling references, a checksum that differs. A dangling set only warns, on purpose: versions before v16 left them in real backups.
+  - Tables count as required from the first version whose exporter is known to write them: 6 since v1; templates, supersets and measurements since v8 (the v2–v7 exporters aren't in the repo); ratings v10; readiness v12.
+  - Tests: `test/services/backup_inspector_test.dart` (the column, unique-key and table lists are held to a fresh database's `PRAGMA`s; a backup of every version v1–v17 is accepted and restored), the messages in EN and IT, both dialogs in Italian. The synthetic fixture gained its four empty tables.
+  - Checked outside the repo: the four real and demo backups on the dev box (v8, v9, v9, v10) have no errors and no warnings.
+  - Checks: analyze `--fatal-infos` clean, 981/981, coach guard identical, metrics golden unchanged.
+  - Not verified: device (phone unavailable): the refusal, the warning and a normal export → restore, in Italian (`docs/device-checks.md`).
+
 #### P2-M6 · Verify every backup after writing it
 Must · M, medium.
 - **Work:**
@@ -981,7 +991,7 @@ Never do these:
 | P2-M2 | One calculation module | Must | M | done 2026-12-16 (1.12.1+45): `lib/metrics/`, golden + parity, numbers identical |
 | P2-M3 | Calculation corrections | Must | S–M | done 2026-12-16 (1.13.0+46): D2, D3, D6, D8 fixed, CSV columns, the rest deliberate |
 | P2-M4 | Consistency check | Must | M | done 2026-12-16 (1.14.0+47): `DatabaseConsistency.check`, owner backup clean; D5 fixed |
-| P2-M5 | Backup inspector + counts | Must | M | todo |
+| P2-M5 | Backup inspector + counts | Must | M | done (device pass pending) |
 | P2-M6 | Verify after write | Must | M | todo |
 | P2-M7 | Trial restore | Must | M | todo |
 | P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | todo |

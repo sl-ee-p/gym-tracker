@@ -3980,6 +3980,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backup is damaged: some of its data is not in the expected shape.';
 
   @override
+  String get backupErrorTruncated =>
+      'The backup is cut short or damaged: it can\'t be read to the end. Try another copy.';
+
+  @override
+  String backupErrorMissing(String names) {
+    return 'The backup is incomplete. Missing: $names.';
+  }
+
+  @override
+  String backupErrorCounts(String details) {
+    return 'The backup doesn\'t hold what was saved in it: $details.';
+  }
+
+  @override
+  String backupErrorInvalidRows(String names) {
+    return 'The backup is damaged. Missing or invalid values in: $names.';
+  }
+
+  @override
+  String backupErrorDuplicates(String names) {
+    return 'The backup is damaged. Repeated entries in: $names.';
+  }
+
+  @override
+  String backupCountItem(String name, int found, int expected) {
+    return '$name ($found of $expected)';
+  }
+
+  @override
+  String backupTableName(String table) {
+    String _temp0 = intl.Intl.selectLogic(table, {
+      'user_profiles': 'profile and settings',
+      'exercise_categories': 'categories',
+      'exercises': 'exercises',
+      'workout_sessions': 'workouts',
+      'exercise_sets': 'sets',
+      'weight_entries': 'body weight',
+      'workout_templates': 'templates',
+      'workout_exercise_groups': 'supersets',
+      'body_measurements': 'measurements',
+      'coach_feedback': 'coach ratings',
+      'readiness': 'check-ins',
+      'other': 'other data',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get backupWarningChanged =>
+      'This file was changed after PlateLog wrote it.';
+
+  @override
+  String backupWarningNoExercise(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count sets belong to exercises that aren\'t in the file. They are kept under “Deleted exercise”.',
+      one: '1 set belongs to an exercise that isn\'t in the file. It is kept under “Deleted exercise”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupWarningReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries refer to data that isn\'t in the file and may not show.',
+      one: '1 entry refers to data that isn\'t in the file and may not show.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

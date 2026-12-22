@@ -1,3 +1,4 @@
+import '../services/backup_inspector.dart';
 import '../services/database_helper.dart';
 import 'app_localizations.dart';
 
@@ -7,11 +8,53 @@ String backupErrorText(AppLocalizations l, FormatException e) {
   if (e is! BackupValidationError) return e.message;
   return switch (e.code) {
     BackupErrorCode.notJson => l.backupErrorNotJson,
+    BackupErrorCode.truncated => l.backupErrorTruncated,
     BackupErrorCode.notBackup => l.backupErrorNotBackup,
     BackupErrorCode.noVersion => l.backupErrorNoVersion,
     BackupErrorCode.newerVersion =>
       l.backupErrorNewer(e.found ?? 0, e.known ?? 0),
     BackupErrorCode.noTables => l.backupErrorNoTables,
-    BackupErrorCode.damaged => l.backupErrorDamaged,
+    BackupErrorCode.damaged => _damagedText(l, e.issues),
   };
+}
+
+/// One line per kind of damage, naming the data it is in.
+String _damagedText(AppLocalizations l, List<BackupIssue> issues) {
+  String? line(BackupIssueKind kind, String Function(String details) text) {
+    final found = issues.where((issue) => issue.kind == kind);
+    if (found.isEmpty) return null;
+    return text([
+      for (final issue in found)
+        kind == BackupIssueKind.countMismatch
+            ? l.backupCountItem(
+                l.backupTableName(issue.table ?? ''),
+                issue.count,
+                issue.expected ?? 0,
+              )
+            : l.backupTableName(issue.table ?? ''),
+    ].join(', '));
+  }
+
+  final lines = [
+    ?line(BackupIssueKind.missingTable, l.backupErrorMissing),
+    ?line(BackupIssueKind.countMismatch, l.backupErrorCounts),
+    ?line(BackupIssueKind.invalidRow, l.backupErrorInvalidRows),
+    ?line(BackupIssueKind.duplicateRow, l.backupErrorDuplicates),
+  ];
+  return lines.isEmpty ? l.backupErrorDamaged : lines.join('\n');
+}
+
+/// What the restore dialog says about a file that can be restored but isn't
+/// quite right, one text per kind.
+List<String> backupWarningTexts(AppLocalizations l, List<BackupIssue> issues) {
+  int count(BackupIssueKind kind) => issues
+      .where((issue) => issue.kind == kind)
+      .fold(0, (sum, issue) => sum + issue.count);
+  final orphans = count(BackupIssueKind.setWithoutExercise);
+  final dangling = count(BackupIssueKind.danglingReference);
+  return [
+    if (count(BackupIssueKind.checksumMismatch) > 0) l.backupWarningChanged,
+    if (orphans > 0) l.backupWarningNoExercise(orphans),
+    if (dangling > 0) l.backupWarningReferences(dangling),
+  ];
 }

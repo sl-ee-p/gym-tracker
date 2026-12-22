@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/exercise_category.dart';
 import '../metrics/metrics.dart';
 import '../models/exercise.dart';
+import 'backup_inspector.dart';
 import 'db_snapshots.dart';
 
 /// The database couldn't be opened, almost always because a schema upgrade
@@ -31,16 +32,30 @@ class DatabaseOpenFailure implements Exception {
 /// only want a message still work; screens map [code] to the app's
 /// language (`backupErrorText`), since this layer has no context.
 class BackupValidationError extends FormatException {
-  const BackupValidationError(this.code, super.message, {this.found, this.known});
+  const BackupValidationError(this.code, super.message,
+      {this.found, this.known, this.issues = const []});
 
   final BackupErrorCode code;
 
   /// For [BackupErrorCode.newerVersion]: the file's schema and this build's.
   final int? found;
   final int? known;
+
+  /// For [BackupErrorCode.damaged]: what [BackupInspector] found, if it ran.
+  final List<BackupIssue> issues;
 }
 
-enum BackupErrorCode { notJson, notBackup, noVersion, newerVersion, noTables, damaged }
+enum BackupErrorCode {
+  notJson,
+
+  /// Not valid JSON either, but it starts as a PlateLog backup.
+  truncated,
+  notBackup,
+  noVersion,
+  newerVersion,
+  noTables,
+  damaged,
+}
 
 /// What a backup file holds, for the restore confirmation.
 class BackupSummary {

@@ -1,3 +1,16 @@
+# Handoff: PlateLog, P2-M5 done, device pass pending (2026-12-22)
+
+## Current state
+- **main** = P2-M4 tip (852c31f, 1.14.0+47), merged and pushed.
+- **P2-M5** on `feature/p2-m5-backup-inspector` (1.15.0+48, pushed, not merged; fast-forward of `main`): `BackupInspector` refuses incomplete or damaged backups and warns about odd ones; every export carries `"integrity"` (counts, version, checksum). Roadmap P2-M5 "Outcome".
+- **Checks:** analyze `--fatal-infos` clean, 981/981 tests, coach guard identical, metrics golden unchanged, the four backups on the dev box clean.
+- **Not verified:** device pass (phone not on adb): P2-M5's refusal, warning and export → restore in Italian; also still P2-M4's startup recalculation and P2-M3's visible changes. CI on the push: check.
+- **For the device pass:** crafted files from the synthetic history (no personal data) in `~/scratch/p2m5/files/`: `cut.json`, `no-sets.json`, `edited.json`, `good.json`. Restoring replaces the phone's data (Undo for 7 days): use the debug install.
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P2-M6 (verify every backup after writing it), which reuses `BackupInspector`.
+
+---
+
 # Handoff: PlateLog, P2-M4 done (2026-12-16)
 
 ## Current state

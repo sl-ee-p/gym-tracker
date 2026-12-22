@@ -4004,6 +4004,82 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il backup è danneggiato: alcuni dati non hanno la forma prevista.';
 
   @override
+  String get backupErrorTruncated =>
+      'Il backup è troncato o danneggiato: non si riesce a leggerlo fino in fondo. Prova con un\'altra copia.';
+
+  @override
+  String backupErrorMissing(String names) {
+    return 'Il backup è incompleto. Mancano: $names.';
+  }
+
+  @override
+  String backupErrorCounts(String details) {
+    return 'Il backup non contiene quello che vi era stato salvato: $details.';
+  }
+
+  @override
+  String backupErrorInvalidRows(String names) {
+    return 'Il backup è danneggiato. Valori mancanti o non validi in: $names.';
+  }
+
+  @override
+  String backupErrorDuplicates(String names) {
+    return 'Il backup è danneggiato. Voci ripetute in: $names.';
+  }
+
+  @override
+  String backupCountItem(String name, int found, int expected) {
+    return '$name ($found su $expected)';
+  }
+
+  @override
+  String backupTableName(String table) {
+    String _temp0 = intl.Intl.selectLogic(table, {
+      'user_profiles': 'profilo e impostazioni',
+      'exercise_categories': 'categorie',
+      'exercises': 'esercizi',
+      'workout_sessions': 'allenamenti',
+      'exercise_sets': 'serie',
+      'weight_entries': 'peso corporeo',
+      'workout_templates': 'modelli',
+      'workout_exercise_groups': 'superserie',
+      'body_measurements': 'misure',
+      'coach_feedback': 'valutazioni del coach',
+      'readiness': 'check-in',
+      'other': 'altri dati',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get backupWarningChanged =>
+      'Questo file è stato modificato dopo che PlateLog l\'ha scritto.';
+
+  @override
+  String backupWarningNoExercise(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count serie appartengono a esercizi che non sono nel file. Restano sotto “Deleted exercise”.',
+      one: '1 serie appartiene a un esercizio che non è nel file. Resta sotto “Deleted exercise”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupWarningReferences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count voci rimandano a dati che non sono nel file e potrebbero non comparire.',
+      one: '1 voce rimanda a dati che non sono nel file e potrebbe non comparire.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String coachRepRangeGoalBothSides(
     int min,
     int max,

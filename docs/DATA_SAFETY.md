@@ -15,6 +15,16 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 - The dated backups are listed in **Settings → Backups** with their counts, and each one can be restored from there. The app remembers which ones it wrote (MediaStore can't list a folder), so a copy deleted in the Files app shows "no longer there" when restored, and copies written by an earlier install aren't listed. Restore those with Settings → Restore from backup.
 - **Shrink guard.** If a new backup holds under half the workouts of the previous one (and that one had at least 10), the app keeps every dated copy, writes the new one under its own name (`platelog_<date>_<HHmm>.json`) instead of replacing today's, and says so once. The next backup compares with the shrunk one, so pruning resumes after that.
 - Every JSON export also carries the coach's per-device state under `"prefs"`: the weekly-review dismissals, the deload weeks and the training block. Only those three keys, from a whitelist. A restore sets them from the backup, and leaves the phone's own alone for a backup made before 1.8.0.
+- Every JSON export carries an `"integrity"` block (since 1.15.0): the app version and commit that wrote it, the number of rows in each table, and a SHA-256 of the tables. Older versions of the app ignore it.
+
+## What a restore checks first
+
+Before anything is replaced, `BackupInspector` reads the file:
+
+- **Refused**, with a message naming the data: a file cut short, a missing table (for the version that wrote it), a different number of rows than were saved, missing or invalid values, repeated entries.
+- **Restored after a warning** in the dialog: sets whose exercise isn't in the file (see "Sets with no exercise"), other rows that point at something missing, a file changed after PlateLog wrote it.
+
+A backup from before 1.15.0 has no counts or checksum, so only its contents are checked, and nothing is said about it.
 
 ## Undo
 

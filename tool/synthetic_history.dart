@@ -271,7 +271,12 @@ Map<String, Object?> syntheticBackup({
       'workout_sessions': sessions,
       'exercise_sets': sets,
       'weight_entries': weights,
+      // Empty, but every export of this schema has them.
+      'workout_templates': const <Map<String, Object?>>[],
+      'workout_exercise_groups': const <Map<String, Object?>>[],
+      'body_measurements': const <Map<String, Object?>>[],
       'coach_feedback': ratings,
+      'readiness': const <Map<String, Object?>>[],
     },
   };
   return backup;

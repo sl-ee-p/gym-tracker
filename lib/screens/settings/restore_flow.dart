@@ -12,7 +12,6 @@ import '../../providers/user_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/data_reload.dart';
-import '../../services/database_helper.dart';
 import '../../utils/app_date.dart';
 
 /// "Today at 18:04" / "Yesterday at 18:04" / "12/3/2026 at 18:04".
@@ -81,7 +80,7 @@ Future<void> showRestoreError(BuildContext context, String message) {
 /// whether the data was replaced.
 Future<bool> confirmAndRestore(
   BuildContext context,
-  ({Map<String, dynamic> backup, BackupSummary summary}) picked,
+  ReadableBackup picked,
 ) async {
   final reload = providerReloader(context);
   final summary = picked.summary;
@@ -89,6 +88,7 @@ Future<bool> confirmAndRestore(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true,
       title: Text(AppLocalizations.of(context).settingsRestore),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -112,6 +112,24 @@ Future<bool> confirmAndRestore(
                     .settingsBackupMeasurements(summary.measurements),
             ].join(' · '),
           ),
+          for (final warning in backupWarningTexts(
+            AppLocalizations.of(context),
+            picked.warnings,
+          )) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(warning)),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Text(AppLocalizations.of(context).settingsRestoreWarning),
         ],

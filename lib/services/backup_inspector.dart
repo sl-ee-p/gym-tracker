@@ -1,0 +1,503 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+/// What [BackupInspector.inspect] can find in a backup (roadmap P2-M5).
+enum BackupIssueKind {
+  /// A table every export of that schema version writes isn't there.
+  missingTable,
+
+  /// `"integrity"` counted another number of rows when the file was written.
+  countMismatch,
+
+  /// A row that isn't an object, or lacks a value its table needs, or holds
+  /// one of the wrong type.
+  invalidRow,
+
+  /// Two rows of one table with the same id, or the same values in one of
+  /// its [BackupInspector.uniqueKeys].
+  duplicateRow,
+
+  /// `"integrity"` itself isn't in the expected shape.
+  invalidIntegrity,
+
+  /// Sets whose exercise isn't in the file. Real in a backup from before
+  /// v16, when exercises were hard-deleted; the restore repairs them
+  /// (`ExerciseRepository.repairOrphanedSets`).
+  setWithoutExercise,
+
+  /// Any other row that points at a row the file doesn't have.
+  danglingReference,
+
+  /// The tables aren't the ones the checksum was taken on: edited by hand,
+  /// or a value corrupted without breaking the JSON.
+  checksumMismatch;
+
+  /// A warning is shown and the restore can go ahead; anything else blocks
+  /// it. References only warn: old versions of the app left dangling rows
+  /// behind, and refusing their backups would lose everything else.
+  bool get isWarning =>
+      this == setWithoutExercise ||
+      this == danglingReference ||
+      this == checksumMismatch;
+}
+
+/// One kind of problem in one table: how many rows, and for
+/// [BackupIssueKind.countMismatch] how many there should be.
+class BackupIssue {
+  const BackupIssue(this.kind, {this.table, this.count = 1, this.expected});
+
+  final BackupIssueKind kind;
+  final String? table;
+  final int count;
+  final int? expected;
+
+  @override
+  String toString() =>
+      '${kind.name}${table == null ? '' : ' in $table'}: $count'
+      '${expected == null ? '' : ' of $expected'}';
+}
+
+class BackupInspection {
+  const BackupInspection(this.issues);
+
+  final List<BackupIssue> issues;
+
+  List<BackupIssue> get errors => [
+    for (final issue in issues)
+      if (!issue.kind.isWarning) issue,
+  ];
+
+  List<BackupIssue> get warnings => [
+    for (final issue in issues)
+      if (issue.kind.isWarning) issue,
+  ];
+}
+
+/// How a column's values must look in the JSON.
+class BackupColumn {
+  const BackupColumn(this.type, {this.nullable = false, this.optional = false});
+
+  /// SQLite's name for it: INTEGER, REAL or TEXT.
+  final String type;
+
+  /// The value may be null (and so may be left out).
+  final bool nullable;
+
+  /// The column has a default, so a row may leave it out: every column
+  /// added by a migration is nullable or one of these.
+  final bool optional;
+
+  bool accepts(Object? value) => switch (value) {
+    null => nullable,
+    // A number too big for a double decodes as infinity.
+    final num n =>
+      n.isFinite &&
+          (type == 'REAL' || (type == 'INTEGER' && n == n.truncate())),
+    String() => type == 'TEXT',
+    _ => false,
+  };
+}
+
+/// Checks a decoded JSON export without a database (pure Dart), so an
+/// incomplete or damaged file is refused before anything is replaced, and
+/// writes the `"integrity"` block those checks compare with.
+///
+/// Expects what `DatabaseHelper.validateBackup` accepts: a schema version
+/// this build knows and a map of tables.
+class BackupInspector {
+  const BackupInspector._();
+
+  static const _id = BackupColumn('INTEGER');
+  static const _int = BackupColumn('INTEGER');
+  static const _intOrNull = BackupColumn('INTEGER', nullable: true);
+  static const _intDefault = BackupColumn('INTEGER', optional: true);
+  static const _real = BackupColumn('REAL');
+  static const _realOrNull = BackupColumn('REAL', nullable: true);
+  static const _realDefault = BackupColumn('REAL', optional: true);
+  static const _text = BackupColumn('TEXT');
+  static const _textOrNull = BackupColumn('TEXT', nullable: true);
+  static const _textDefault = BackupColumn('TEXT', optional: true);
+
+  /// The first schema version whose exports are known to hold each table.
+  /// Templates (v2) and groups (v7) count from v8, the oldest export code
+  /// after v1 still in the repo: a v2–v7 file may be complete without them.
+  static const Map<String, int> tableSince = {
+    'user_profiles': 1,
+    'exercise_categories': 1,
+    'exercises': 1,
+    'workout_sessions': 1,
+    'exercise_sets': 1,
+    'weight_entries': 1,
+    'workout_templates': 8,
+    'workout_exercise_groups': 8,
+    'body_measurements': 8,
+    'coach_feedback': 10,
+    'readiness': 12,
+  };
+
+  /// The current schema's columns, held to the real one by
+  /// test/services/backup_inspector_test.dart.
+  static const Map<String, Map<String, BackupColumn>> columns = {
+    'user_profiles': {
+      'id': _id,
+      'name': _text,
+      'createdDate': _text,
+      'currentWeight': _realOrNull,
+      'weightUnit': _textDefault,
+      'themeMode': _textDefault,
+      'defaultBarWeightKg': _realDefault,
+      'accentColorLight': _intOrNull,
+      'accentColorDark': _intOrNull,
+      'highlightColorLight': _intOrNull,
+      'highlightColorDark': _intOrNull,
+      'weeklyWorkoutGoal': _intDefault,
+      'homeLayout': _textOrNull,
+      'autoBackupEnabled': _intDefault,
+      'lastBackupAt': _textOrNull,
+      'progressDateRange': _textOrNull,
+      'lastProgressExerciseId': _intOrNull,
+      'restTimerSeconds': _intOrNull,
+      'partialRepsEnabled': _intDefault,
+      'rpeEnabled': _intDefault,
+      'targetWeight': _realOrNull,
+      'targetWeightStart': _realOrNull,
+      'workoutReminderDays': _textOrNull,
+      'workoutReminderMinutes': _intDefault,
+      'weighInReminderDays': _textOrNull,
+      'weighInReminderMinutes': _intDefault,
+      'notificationSoundEnabled': _intDefault,
+      'coachEnabled': _intDefault,
+      'languageCode': _textOrNull,
+      'readinessPrompt': _intDefault,
+      'coachGoal': _textDefault,
+      'templateRotation': _intDefault,
+    },
+    'exercise_categories': {
+      'id': _id,
+      'name': _text,
+      'description': _textOrNull,
+      'colorValue': _int,
+    },
+    'exercises': {
+      'id': _id,
+      'name': _text,
+      'categoryId': _int,
+      'instructions': _textOrNull,
+      'muscleGroups': _textOrNull,
+      'isWeightBased': _intDefault,
+      'isTimeBased': _intDefault,
+      'isRepsBased': _intDefault,
+      'isFavorite': _intDefault,
+      'usesPlateCalculator': _intDefault,
+      'barWeightKg': _realOrNull,
+      'repsBothSides': _intDefault,
+      'archivedAt': _textOrNull,
+      'loadType': _textDefault,
+    },
+    'workout_sessions': {
+      'id': _id,
+      'date': _text,
+      'name': _textOrNull,
+      'categoryId': _intOrNull,
+      'notes': _textOrNull,
+      'duration': _intOrNull,
+      'isCompleted': _intDefault,
+      'templateId': _intOrNull,
+    },
+    'exercise_sets': {
+      'id': _id,
+      'workoutSessionId': _int,
+      'exerciseId': _int,
+      'setNumber': _int,
+      'weight': _realOrNull,
+      'reps': _intOrNull,
+      'duration': _intOrNull,
+      'notes': _textOrNull,
+      'timestamp': _text,
+      'isWarmup': _intDefault,
+      'isPersonalRecord': _intDefault,
+      'partialReps': _intOrNull,
+      'rpe': _realOrNull,
+    },
+    'weight_entries': {
+      'id': _id,
+      'weight': _real,
+      'date': _text,
+      'notes': _textOrNull,
+    },
+    'workout_templates': {
+      'id': _id,
+      'name': _text,
+      'categoryId': _intOrNull,
+      'notes': _textOrNull,
+      'exerciseIds': _textOrNull,
+      'createdDate': _text,
+      'exerciseGroupIds': _textOrNull,
+      'setCounts': _textOrNull,
+      'sortOrder': _intOrNull,
+    },
+    'workout_exercise_groups': {
+      'id': _id,
+      'workoutSessionId': _int,
+      'exerciseId': _int,
+      'groupId': _int,
+      'groupOrder': _int,
+    },
+    'body_measurements': {
+      'id': _id,
+      'type': _text,
+      'value': _real,
+      'date': _text,
+      'notes': _textOrNull,
+    },
+    'coach_feedback': {
+      'id': _id,
+      'workoutSessionId': _int,
+      'exerciseId': _int,
+      'date': _text,
+      'action': _text,
+      'weightKg': _real,
+      'repsMin': _int,
+      'repsMax': _int,
+      'rating': _int,
+    },
+    'readiness': {
+      'id': _id,
+      'workoutSessionId': _int,
+      'date': _text,
+      'sleep': _int,
+      'soreness': _int,
+      'energy': _int,
+      'score': _int,
+    },
+  };
+
+  /// The columns the schema keeps unique besides `id`: a second row with the
+  /// same values can't be inserted.
+  static const Map<String, List<String>> uniqueKeys = {
+    'exercise_categories': ['name'],
+    'workout_exercise_groups': ['workoutSessionId', 'exerciseId'],
+    'coach_feedback': ['workoutSessionId', 'exerciseId'],
+    'readiness': ['workoutSessionId'],
+  };
+
+  /// The `"integrity"` block of an export of [tables]: what wrote it, how
+  /// many rows each table has, and a checksum. [commit] is empty in a build
+  /// that wasn't stamped with one.
+  static Map<String, dynamic> integrityOf(
+    Map<String, dynamic> tables, {
+    required String appVersion,
+    required String commit,
+  }) => {
+    'appVersion': appVersion,
+    'commit': commit.isEmpty ? 'dev' : commit,
+    'counts': {
+      for (final entry in tables.entries)
+        entry.key: (entry.value as List).length,
+    },
+    'tablesSha256': tablesSha256(tables),
+  };
+
+  /// SHA-256 of [tables] as compact JSON with sorted keys, so neither the
+  /// indentation nor the order of the columns matters. Rows keep their
+  /// order.
+  static String tablesSha256(Map<String, dynamic> tables) =>
+      sha256.convert(utf8.encode(jsonEncode(_sorted(tables)))).toString();
+
+  static Object? _sorted(Object? value) => switch (value) {
+    final Map<dynamic, dynamic> map => {
+      for (final key in map.keys.cast<String>().toList()..sort())
+        key: _sorted(map[key]),
+    },
+    final List<dynamic> list => [for (final item in list) _sorted(item)],
+    _ => value,
+  };
+
+  static BackupInspection inspect(Map<String, dynamic> backup) {
+    final version = backup['schemaVersion'] as int;
+    final tables = backup['tables'] as Map<String, dynamic>;
+    final issues = <BackupIssue>[];
+
+    for (final MapEntry(key: table, value: since) in tableSince.entries) {
+      if (tables[table] == null && version >= since) {
+        issues.add(BackupIssue(BackupIssueKind.missingTable, table: table));
+      }
+    }
+
+    _checkIntegrity(backup, tables, issues);
+
+    final ids = <String, Set<int>>{};
+    for (final table in columns.keys) {
+      if (tables[table] != null) {
+        ids[table] = _checkRows(table, tables[table], issues);
+      }
+    }
+
+    // The references are read from rows known to be well formed.
+    if (issues.every((issue) => issue.kind.isWarning)) {
+      _checkReferences(tables, ids, issues);
+    }
+    return BackupInspection(issues);
+  }
+
+  /// Files from before 1.15.0 have no `"integrity"`: nothing to compare.
+  static void _checkIntegrity(
+    Map<String, dynamic> backup,
+    Map<String, dynamic> tables,
+    List<BackupIssue> issues,
+  ) {
+    if (!backup.containsKey('integrity')) return;
+    final integrity = backup['integrity'];
+    final counts = integrity is Map ? integrity['counts'] : null;
+    if (integrity is! Map ||
+        counts is! Map ||
+        counts.values.any((count) => count is! int)) {
+      issues.add(const BackupIssue(BackupIssueKind.invalidIntegrity));
+      return;
+    }
+    var complete = true;
+    for (final MapEntry(key: table, value: expected) in counts.entries) {
+      final rows = tables[table];
+      final found = rows is List ? rows.length : 0;
+      if (rows is List && found == expected) continue;
+      complete = false;
+      // A missing table is reported once, as missing.
+      if (issues.any((issue) => issue.table == table)) continue;
+      issues.add(
+        BackupIssue(
+          BackupIssueKind.countMismatch,
+          table: table as String,
+          count: found,
+          expected: expected as int,
+        ),
+      );
+    }
+    final checksum = integrity['tablesSha256'];
+    if (complete && checksum != null && checksum != tablesSha256(tables)) {
+      issues.add(const BackupIssue(BackupIssueKind.checksumMismatch));
+    }
+  }
+
+  /// Checks one table's rows and returns their ids.
+  static Set<int> _checkRows(
+    String table,
+    Object? rows,
+    List<BackupIssue> issues,
+  ) {
+    final ids = <int>{};
+    if (rows is! List) {
+      issues.add(BackupIssue(BackupIssueKind.invalidRow, table: table));
+      return ids;
+    }
+    final spec = columns[table]!;
+    final uniqueKey = uniqueKeys[table];
+    final keys = <String>{};
+    var invalid = 0;
+    var duplicates = 0;
+    for (final row in rows) {
+      if (row is! Map || !_isValid(row, spec)) {
+        invalid++;
+        continue;
+      }
+      final newId = ids.add((row['id'] as num).toInt());
+      final newKey =
+          uniqueKey == null ||
+          keys.add(jsonEncode([for (final column in uniqueKey) row[column]]));
+      if (!newId || !newKey) duplicates++;
+    }
+    if (invalid > 0) {
+      issues.add(
+        BackupIssue(BackupIssueKind.invalidRow, table: table, count: invalid),
+      );
+    }
+    if (duplicates > 0) {
+      issues.add(
+        BackupIssue(
+          BackupIssueKind.duplicateRow,
+          table: table,
+          count: duplicates,
+        ),
+      );
+    }
+    return ids;
+  }
+
+  static bool _isValid(
+    Map<dynamic, dynamic> row,
+    Map<String, BackupColumn> spec,
+  ) {
+    for (final MapEntry(key: name, value: column) in spec.entries) {
+      if (!row.containsKey(name)) {
+        if (column.nullable || column.optional) continue;
+        return false;
+      }
+      if (!column.accepts(row[name])) return false;
+    }
+    return true;
+  }
+
+  /// The same references as `DatabaseConsistency.check`, which needs an
+  /// open database.
+  static void _checkReferences(
+    Map<String, dynamic> tables,
+    Map<String, Set<int>> ids,
+    List<BackupIssue> issues,
+  ) {
+    final workouts = ids['workout_sessions'] ?? const <int>{};
+    final exercises = ids['exercises'] ?? const <int>{};
+    List<Map<dynamic, dynamic>> rowsOf(String table) =>
+        ((tables[table] as List?) ?? const []).cast<Map<dynamic, dynamic>>();
+    bool dangling(Map<dynamic, dynamic> row, String column, Set<int> targets) =>
+        !targets.contains((row[column] as num).toInt());
+
+    void add(BackupIssueKind kind, String table, int count) {
+      if (count > 0) issues.add(BackupIssue(kind, table: table, count: count));
+    }
+
+    final sets = rowsOf('exercise_sets');
+    add(
+      BackupIssueKind.setWithoutExercise,
+      'exercise_sets',
+      sets.where((row) => dangling(row, 'exerciseId', exercises)).length,
+    );
+    add(
+      BackupIssueKind.danglingReference,
+      'exercise_sets',
+      sets.where((row) => dangling(row, 'workoutSessionId', workouts)).length,
+    );
+    for (final table in const ['workout_exercise_groups', 'coach_feedback']) {
+      add(
+        BackupIssueKind.danglingReference,
+        table,
+        rowsOf(table)
+            .where(
+              (row) =>
+                  dangling(row, 'workoutSessionId', workouts) ||
+                  dangling(row, 'exerciseId', exercises),
+            )
+            .length,
+      );
+    }
+    add(
+      BackupIssueKind.danglingReference,
+      'readiness',
+      rowsOf('readiness')
+          .where((row) => dangling(row, 'workoutSessionId', workouts))
+          .length,
+    );
+    // Templates store their exercises as comma-joined ids (WorkoutTemplate).
+    add(
+      BackupIssueKind.danglingReference,
+      'workout_templates',
+      rowsOf('workout_templates')
+          .where(
+            (row) => (row['exerciseIds'] as String? ?? '')
+                .split(',')
+                .where((id) => id.trim().isNotEmpty)
+                .any((id) => !exercises.contains(int.tryParse(id.trim()))),
+          )
+          .length,
+    );
+  }
+}

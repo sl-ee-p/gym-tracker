@@ -990,5 +990,15 @@
   "backupErrorNewer": "Questo backup è stato creato da una versione più recente dell’app (versione dello schema {found}; questa arriva alla {known}). Aggiorna l’app, poi ripristina.",
   "backupErrorNoTables": "Il backup non contiene tabelle.",
   "backupErrorDamaged": "Il backup è danneggiato: alcuni dati non hanno la forma prevista.",
+  "backupErrorTruncated": "Il backup è troncato o danneggiato: non si riesce a leggerlo fino in fondo. Prova con un'altra copia.",
+  "backupErrorMissing": "Il backup è incompleto. Mancano: {names}.",
+  "backupErrorCounts": "Il backup non contiene quello che vi era stato salvato: {details}.",
+  "backupErrorInvalidRows": "Il backup è danneggiato. Valori mancanti o non validi in: {names}.",
+  "backupErrorDuplicates": "Il backup è danneggiato. Voci ripetute in: {names}.",
+  "backupCountItem": "{name} ({found} su {expected})",
+  "backupTableName": "{table, select, user_profiles{profilo e impostazioni} exercise_categories{categorie} exercises{esercizi} workout_sessions{allenamenti} exercise_sets{serie} weight_entries{peso corporeo} workout_templates{modelli} workout_exercise_groups{superserie} body_measurements{misure} coach_feedback{valutazioni del coach} readiness{check-in} other{altri dati}}",
+  "backupWarningChanged": "Questo file è stato modificato dopo che PlateLog l'ha scritto.",
+  "backupWarningNoExercise": "{count, plural, =1{1 serie appartiene a un esercizio che non è nel file. Resta sotto “Deleted exercise”.} other{{count} serie appartengono a esercizi che non sono nel file. Restano sotto “Deleted exercise”.}}",
+  "backupWarningReferences": "{count, plural, =1{1 voce rimanda a dati che non sono nel file e potrebbe non comparire.} other{{count} voci rimandano a dati che non sono nel file e potrebbero non comparire.}}",
   "coachRepRangeGoalBothSides": "Ripetizioni {min}–{max} per il tuo obiettivo ({goal}), {sideMin}–{sideMax} per lato, di solito arrivi a {usual}"
 }

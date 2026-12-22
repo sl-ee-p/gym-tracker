@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -265,7 +264,7 @@ class _DataSectionState extends State<DataSection> {
   Future<void> _restoreFromBackup() async {
     if (_isDataActionInProgress) return;
 
-    final ({Map<String, dynamic> backup, BackupSummary summary}) picked;
+    final ReadableBackup picked;
     try {
       final file = await FilePicker.pickFile(
         dialogTitle: AppLocalizations.of(context).settingsChooseBackup,
@@ -275,7 +274,7 @@ class _DataSectionState extends State<DataSection> {
         type: FileType.any,
       );
       if (file == null) return;
-      picked = BackupService.readBackup(utf8.decode(await file.readAsBytes()));
+      picked = BackupService.readBackupBytes(await file.readAsBytes());
     } on FormatException catch (e) {
       if (!mounted) return;
       await _showRestoreError(

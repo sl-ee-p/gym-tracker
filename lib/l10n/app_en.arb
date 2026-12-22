@@ -5427,6 +5427,92 @@
   "@backupErrorDamaged": {
     "description": "Restore error."
   },
+  "backupErrorTruncated": "The backup is cut short or damaged: it can't be read to the end. Try another copy.",
+  "@backupErrorTruncated": {
+    "description": "Restore error."
+  },
+  "backupErrorMissing": "The backup is incomplete. Missing: {names}.",
+  "@backupErrorMissing": {
+    "description": "Restore error. names is a list of backupTableName.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "backupErrorCounts": "The backup doesn't hold what was saved in it: {details}.",
+  "@backupErrorCounts": {
+    "description": "Restore error. details is a list of backupCountItem.",
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "backupErrorInvalidRows": "The backup is damaged. Missing or invalid values in: {names}.",
+  "@backupErrorInvalidRows": {
+    "description": "Restore error. names is a list of backupTableName.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "backupErrorDuplicates": "The backup is damaged. Repeated entries in: {names}.",
+  "@backupErrorDuplicates": {
+    "description": "Restore error. names is a list of backupTableName.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "backupCountItem": "{name} ({found} of {expected})",
+  "@backupCountItem": {
+    "description": "How many rows a backup has out of how many were saved, e.g. \"sets (120 of 1450)\".",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "found": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "int"
+      }
+    }
+  },
+  "backupTableName": "{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} other{other data}}",
+  "@backupTableName": {
+    "description": "What a database table holds, lower case, for lists in the restore errors.",
+    "placeholders": {
+      "table": {
+        "type": "String"
+      }
+    }
+  },
+  "backupWarningChanged": "This file was changed after PlateLog wrote it.",
+  "@backupWarningChanged": {
+    "description": "Restore dialog warning: the checksum differs."
+  },
+  "backupWarningNoExercise": "{count, plural, =1{1 set belongs to an exercise that isn't in the file. It is kept under “Deleted exercise”.} other{{count} sets belong to exercises that aren't in the file. They are kept under “Deleted exercise”.}}",
+  "@backupWarningNoExercise": {
+    "description": "Restore dialog warning. \"Deleted exercise\" is the stored name, in English in every language.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupWarningReferences": "{count, plural, =1{1 entry refers to data that isn't in the file and may not show.} other{{count} entries refer to data that isn't in the file and may not show.}}",
+  "@backupWarningReferences": {
+    "description": "Restore dialog warning.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coachRepRangeGoalBothSides": "Rep range {min}–{max} for your goal ({goal}), {sideMin}–{sideMax} a side, your usual top is {usual}",
   "@coachRepRangeGoalBothSides": {
     "description": "Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.",

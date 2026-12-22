@@ -66,6 +66,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Add an exercise named like an archived one (from Exercises and from a workout's picker): the Unarchive offer brings it back, Cancel leaves the field message. **IT** *(exercise form, picker; pending, P1-M5 I5)*
 - Repeat a workout that had a superset and came from a template: the group and the planned set counts come back; the Coach tab's rotation moves on after it. *(repeat; pending, P1-M5 I1)*
 - Dated backups across two real days in the Files app; the shrink warning. *(backups; pending, plan 2)*
+- Restore a cut file and one without its sets (made from an export): both are refused, the second naming the sets. A file with one value edited: the restore dialog warns. A fresh export restores with no warning. **IT** *(backup_inspector, restore dialog; pending, P2-M5)*
 - Reinstall, then check that the dated-backup index points at the right file. *(MediaStore; pending, audit A7)*
 - Delete + Undo a workout (the N2 leftover test workout on the debug phone); a date change that moves a record; change the date close to now. *(history; pending, plan 3, audit)*
 - History search by exercise and by an Italian muscle name; derived names. **IT** *(history; pending, plan 3)*

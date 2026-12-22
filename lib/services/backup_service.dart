@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../app_version.dart';
+import 'backup_inspector.dart';
 import 'backup_rotation.dart';
 import 'coach_review_store.dart';
 import 'database_helper.dart';
@@ -10,6 +12,14 @@ import 'db_snapshots.dart';
 import 'exercise_repository.dart';
 import 'export_service.dart';
 import 'workout_repository.dart';
+
+/// A backup file that can be restored: its contents, what it holds, and
+/// what the lifter should know before restoring it.
+typedef ReadableBackup = ({
+  Map<String, dynamic> backup,
+  BackupSummary summary,
+  List<BackupIssue> warnings,
+});
 
 /// What a backup attempt did, so the caller can record it and say so.
 class BackupOutcome {
@@ -116,11 +126,17 @@ class BackupService {
     CoachReviewStore.blockKey,
   ];
 
-  /// Every table plus [backedUpPrefs]: what the JSON export, the automatic
-  /// backups and the safety copy all write.
+  /// Every table plus [backedUpPrefs] and the `"integrity"` block
+  /// [BackupInspector] checks: what the JSON export, the automatic backups
+  /// and the safety copy all write.
   static Future<Map<String, dynamic>> exportAll() async {
     final data = await DatabaseHelper().exportAllTables();
     data['prefs'] = await currentPrefs();
+    data['integrity'] = BackupInspector.integrityOf(
+      data['tables'] as Map<String, dynamic>,
+      appVersion: '$appVersion+$appBuildNumber',
+      commit: gitSha,
+    );
     return data;
   }
 
@@ -255,20 +271,48 @@ class BackupService {
     return shrank;
   }
 
-  /// Decodes a picked backup file and checks it can be restored. Throws a
-  /// [FormatException] with a user-readable message for anything that isn't
-  /// a restorable JSON export.
-  static ({Map<String, dynamic> backup, BackupSummary summary}) readBackup(
-      String contents) {
+  /// Decodes a picked backup file and checks it can be restored
+  /// ([BackupInspector]). Throws a [FormatException] with a user-readable
+  /// message for anything that isn't a complete JSON export.
+  static ReadableBackup readBackup(String contents) {
     final Object? decoded;
     try {
       decoded = jsonDecode(contents);
     } on FormatException {
+      if (contents.contains(DatabaseHelper.exportFormat)) {
+        throw const BackupValidationError(BackupErrorCode.truncated,
+            'The backup is cut short or damaged.');
+      }
       throw const BackupValidationError(
           BackupErrorCode.notJson, 'The file is not valid JSON.');
     }
     final summary = DatabaseHelper.validateBackup(decoded);
-    return (backup: decoded as Map<String, dynamic>, summary: summary);
+    final backup = decoded as Map<String, dynamic>;
+    final inspection = BackupInspector.inspect(backup);
+    if (inspection.errors.isNotEmpty) {
+      throw BackupValidationError(BackupErrorCode.damaged,
+          'The backup is damaged: ${inspection.errors.join('; ')}.',
+          issues: inspection.errors);
+    }
+    return (backup: backup, summary: summary, warnings: inspection.warnings);
+  }
+
+  /// [readBackup] for a file's bytes. A file cut in the middle of an
+  /// accented letter isn't valid UTF-8, so the rest is decoded leniently
+  /// only to tell a damaged backup from another kind of file.
+  static ReadableBackup readBackupBytes(List<int> bytes) {
+    final String contents;
+    try {
+      contents = utf8.decode(bytes);
+    } on FormatException {
+      final isBackup = utf8
+          .decode(bytes, allowMalformed: true)
+          .contains(DatabaseHelper.exportFormat);
+      throw BackupValidationError(
+          isBackup ? BackupErrorCode.truncated : BackupErrorCode.notJson,
+          'The file is not valid UTF-8.');
+    }
+    return readBackup(contents);
   }
 
   /// Writes the current data to Downloads before a restore overwrites it,

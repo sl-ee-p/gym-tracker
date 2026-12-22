@@ -6042,6 +6042,66 @@ abstract class AppLocalizations {
   /// **'The backup is damaged: some of its data is not in the expected shape.'**
   String get backupErrorDamaged;
 
+  /// Restore error.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is cut short or damaged: it can\'t be read to the end. Try another copy.'**
+  String get backupErrorTruncated;
+
+  /// Restore error. names is a list of backupTableName.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is incomplete. Missing: {names}.'**
+  String backupErrorMissing(String names);
+
+  /// Restore error. details is a list of backupCountItem.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup doesn\'t hold what was saved in it: {details}.'**
+  String backupErrorCounts(String details);
+
+  /// Restore error. names is a list of backupTableName.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is damaged. Missing or invalid values in: {names}.'**
+  String backupErrorInvalidRows(String names);
+
+  /// Restore error. names is a list of backupTableName.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is damaged. Repeated entries in: {names}.'**
+  String backupErrorDuplicates(String names);
+
+  /// How many rows a backup has out of how many were saved, e.g. "sets (120 of 1450)".
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({found} of {expected})'**
+  String backupCountItem(String name, int found, int expected);
+
+  /// What a database table holds, lower case, for lists in the restore errors.
+  ///
+  /// In en, this message translates to:
+  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} other{other data}}'**
+  String backupTableName(String table);
+
+  /// Restore dialog warning: the checksum differs.
+  ///
+  /// In en, this message translates to:
+  /// **'This file was changed after PlateLog wrote it.'**
+  String get backupWarningChanged;
+
+  /// Restore dialog warning. "Deleted exercise" is the stored name, in English in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set belongs to an exercise that isn\'t in the file. It is kept under “Deleted exercise”.} other{{count} sets belong to exercises that aren\'t in the file. They are kept under “Deleted exercise”.}}'**
+  String backupWarningNoExercise(int count);
+
+  /// Restore dialog warning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry refers to data that isn\'t in the file and may not show.} other{{count} entries refer to data that isn\'t in the file and may not show.}}'**
+  String backupWarningReferences(int count);
+
   /// Why sheet / coach card when the goal moved the range of a lift whose reps count both sides; min/max/usual are totals.
   ///
   /// In en, this message translates to:

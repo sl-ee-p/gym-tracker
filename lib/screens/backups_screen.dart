@@ -8,7 +8,6 @@ import '../l10n/backup_errors.dart';
 import '../providers/user_provider.dart';
 import '../services/backup_rotation.dart';
 import '../services/backup_service.dart';
-import '../services/database_helper.dart';
 import '../services/db_snapshots.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
@@ -84,7 +83,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
         await showRestoreError(context, l10n.backupsMissing);
         return;
       }
-      final ({Map<String, dynamic> backup, BackupSummary summary}) picked;
+      final ReadableBackup picked;
       try {
         picked = BackupService.readBackup(contents);
       } on FormatException catch (e) {
