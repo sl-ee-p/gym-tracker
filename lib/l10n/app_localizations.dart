@@ -143,23 +143,53 @@ abstract class AppLocalizations {
   /// **'Last top set'**
   String get coachLastTopSet;
 
-  /// Trend change, positive.
+  /// Trend change, positive; span is coachSpanDays or coachSpanWeeks.
   ///
   /// In en, this message translates to:
-  /// **'+{percent}% in 4 weeks'**
-  String coachChangeUp(String percent);
+  /// **'+{percent}% in {span}'**
+  String coachChangeUp(String percent, String span);
 
-  /// Trend change, negative.
+  /// Trend change, negative; span as in coachChangeUp.
   ///
   /// In en, this message translates to:
-  /// **'−{percent}% in 4 weeks'**
-  String coachChangeDown(String percent);
+  /// **'−{percent}% in {span}'**
+  String coachChangeDown(String percent, String span);
 
-  /// Trend change under 1%.
+  /// Trend change under 1%; span as in coachChangeUp.
   ///
   /// In en, this message translates to:
-  /// **'Flat over 4 weeks'**
-  String get coachChangeFlat;
+  /// **'Flat over {span}'**
+  String coachChangeFlat(String span);
+
+  /// How long the trend change covers, under three weeks
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String coachSpanDays(int count);
+
+  /// How long the trend change covers, from three weeks up
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String coachSpanWeeks(int count);
+
+  /// Workout coach row, plate-loaded lifts: the plates on each side, e.g. 25 + 10 + 1.25
+  ///
+  /// In en, this message translates to:
+  /// **'{plates} per side'**
+  String coachPlatesPerSide(String plates);
+
+  /// Workout coach row: the target is the bar without plates
+  ///
+  /// In en, this message translates to:
+  /// **'Empty bar'**
+  String get coachPlatesEmptyBar;
+
+  /// Workout coach row, before the first set: opens the warm-up sheet for the target weight
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up sets'**
+  String get coachWarmupChip;
 
   /// Heading of the suggestion block.
   ///

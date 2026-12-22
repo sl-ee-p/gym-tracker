@@ -305,7 +305,7 @@ In the `--outcomes` report (15 May–9 Dec) the exact weight goes from 53% to 54
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
   - **Header:** "Coach", with a status chip: Progressing / Holding / Stalled / Deload.
-  - **Headline number:** e1RM (or best set) with its 4-week delta.
+  - **Headline number:** e1RM (or best set) with its change and the time it really covers (`changeDays`: "+3% in 10 days", "in 9 weeks"), and the last top set as logged ("BW + 10 kg × 8").
   - **Sparkline:** `fl_chart` `LineChart`, minimal, last 12 exposures + moving average, theme colours in light and dark.
   - **"Next session" block:** weight × reps, a one-line reason, and "Rep range 6–8 · learned from your history".
   - **Empty state:** baseline progress dots (n of 3).
@@ -313,6 +313,8 @@ In the `--outcomes` report (15 May–9 Dec) the exact weight goes from 53% to 54
 - **Workout screen → suggestion row**, above each exercise's `SetInputForm`:
   - It reads, e.g., "Coach · 92.5 kg × 6–8".
   - **Use** fills the weight and reps fields, which is the user's explicit accept. The row then shows the next-set target.
+  - **Plates:** on an external lift with the plate switch on, the plates per side under the target ("25 + 10 + 1.25 per side", "Empty bar"), from the same `PlateCalculator`; nothing when the plates can't make the weight.
+  - **Warm-up chip** ("Warm-up sets"): before the first working set, on external lifts, it opens the warm-up sheet filled with the target. Not in a deload, for a past workout, once warm-ups are logged, or when there is nothing lighter to load.
   - **Not now** hides the row for this workout (in memory).
   - **Why?** opens a bottom sheet with the reasons + sparkline.
 - **Live next set (coach v2, N2):** from the 2nd working set on, the row shows `ProgressionEngine.nextSet` instead of the session plan, through `CoachProvider.nextSetFor` (pure maths on the history cached with the report, recomputed on every build, so edits and deletes re-plan too).

@@ -91,7 +91,10 @@ class _SilentAlerts implements RestTimerAlerts {
 CoachReport _report({
   DeloadAdvice? deload,
   CoachAction action = CoachAction.repeat,
+  double weight = 92.5,
+  LoadType loadType = LoadType.external,
 }) => CoachReport(
+  loadType: loadType,
   status: deload == null ? CoachStatus.progressing : CoachStatus.stalled,
   range: const RepRange(6, 8, learned: true),
   step: 2.5,
@@ -100,8 +103,8 @@ CoachReport _report({
   deload: deload,
   suggestion: CoachSuggestion(
     action: action,
-    weight: 92.5,
-    weightKg: 92.5,
+    weight: weight,
+    weightKg: weight,
     repsMin: 8,
     repsMax: 8,
     secondSetReps: 7,
@@ -138,10 +141,14 @@ Future<void> _pump(
   RestTimerController? timer,
   Locale? locale,
   bool dark = false,
+  Exercise? exercise,
+  void Function(double)? onWarmup,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
+  // A second _pump in one test starts over, providers included.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -161,14 +168,15 @@ Future<void> _pump(
         home: Scaffold(
           body: SingleChildScrollView(
             child: SetInputForm(
-              exercise: _exercise,
+              exercise: exercise ?? _exercise,
               onSetAdded: (_, _, _, _, _, _, _) {},
               suggestionBuilder: (apply) => CoachSuggestionRow(
-                exercise: _exercise,
+                exercise: exercise ?? _exercise,
                 workoutId: 1,
                 workingSets:
                     sets ?? [for (var i = 0; i < logged; i++) _set(92.5, 8)],
                 onSetRpe: onSetRpe,
+                onWarmup: onWarmup,
                 apply: apply,
               ),
             ),
@@ -496,6 +504,89 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Recupero 3:00'), findsOneWidget);
+    });
+  });
+
+  group('plates per side', () {
+    final bench = Exercise(
+      id: 7,
+      name: 'Bench Press',
+      categoryId: 1,
+      usesPlateCalculator: true,
+    );
+
+    testWidgets('under the target of a plate-loaded lift', (tester) async {
+      await _pump(tester, _report(), exercise: bench);
+      expect(find.text('25 + 10 + 1.25 per side'), findsOneWidget);
+    });
+
+    testWidgets('repeated plates are counted', (tester) async {
+      await _pump(tester, _report(weight: 140), exercise: bench);
+      expect(find.text('2 × 25 + 10 per side'), findsOneWidget);
+    });
+
+    testWidgets('just the bar, with nothing to warm up with', (tester) async {
+      await _pump(
+        tester,
+        _report(weight: 20),
+        exercise: bench,
+        onWarmup: (_) {},
+      );
+      expect(find.text('Empty bar'), findsOneWidget);
+      expect(find.text('Warm-up sets'), findsNothing);
+    });
+
+    testWidgets('not when the plates cannot make the weight', (tester) async {
+      await _pump(tester, _report(weight: 93), exercise: bench);
+      expect(find.textContaining('per side'), findsNothing);
+    });
+
+    testWidgets('not without the plate switch, nor on a bodyweight lift', (
+      tester,
+    ) async {
+      await _pump(tester, _report());
+      expect(find.textContaining('per side'), findsNothing);
+      await _pump(
+        tester,
+        _report(loadType: LoadType.bodyweight),
+        exercise: bench.copyWith(loadType: LoadType.bodyweight),
+      );
+      expect(find.textContaining('per side'), findsNothing);
+    });
+
+    testWidgets('Italian', (tester) async {
+      await _pump(
+        tester,
+        _report(),
+        exercise: bench,
+        onWarmup: (_) {},
+        locale: const Locale('it'),
+      );
+      expect(find.textContaining(' per lato'), findsOneWidget);
+      expect(find.text('Serie di riscaldamento'), findsOneWidget);
+    });
+  });
+
+  group('warm-up chip', () {
+    testWidgets('hands over the target before the first set', (tester) async {
+      double? asked;
+      await _pump(tester, _report(), onWarmup: (kg) => asked = kg);
+      await tester.tap(find.text('Warm-up sets'));
+      expect(asked, 92.5);
+    });
+
+    testWidgets('gone once a set is in, and in a deload', (tester) async {
+      await _pump(tester, _report(), logged: 1, onWarmup: (_) {});
+      expect(find.text('Warm-up sets'), findsNothing);
+      await _pump(tester, _report(deload: _deload), onWarmup: (_) {});
+      await tester.tap(find.text('Start deload'));
+      await tester.pumpAndSettle();
+      expect(find.text('Warm-up sets'), findsNothing);
+    });
+
+    testWidgets('not offered without a handler', (tester) async {
+      await _pump(tester, _report());
+      expect(find.text('Warm-up sets'), findsNothing);
     });
   });
 }

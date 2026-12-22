@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/load_format.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
 import '../../theme/app_theme.dart';
@@ -218,7 +219,7 @@ class _CoachBody extends StatelessWidget {
               onPressed: () => showCoachWhySheet(
                 context,
                 report: report,
-                plateLoaded: exercise.usesPlateCalculator,
+                plateLoaded: isPlateLoaded(exercise, report),
                 onReset: () => confirmCoachReset(
                   context,
                   exerciseId: exercise.id,
@@ -259,22 +260,28 @@ class _Headline extends StatelessWidget {
       value = top == null
           ? '–'
           : l10n.coachWeightTimesReps(
-              formatWeight(top.weightKg, unit: unit),
+              formatLoad(
+                top.weightKg,
+                unit: unit,
+                type: report.loadType,
+                l10n: l10n,
+              ),
               '${top.reps}',
             );
     }
 
     final change = report.changePercent;
     final rounded = change == null ? 0 : (change * 100).round();
+    final span = _span(l10n, report.changeDays);
     final success = context.semanticColors.success;
     final (color, icon, changeText) = change == null || rounded == 0
-        ? (scheme.onSurfaceVariant, Icons.remove, l10n.coachChangeFlat)
+        ? (scheme.onSurfaceVariant, Icons.remove, l10n.coachChangeFlat(span))
         : rounded > 0
-        ? (success, Icons.arrow_upward, l10n.coachChangeUp('$rounded'))
+        ? (success, Icons.arrow_upward, l10n.coachChangeUp('$rounded', span))
         : (
             scheme.error,
             Icons.arrow_downward,
-            l10n.coachChangeDown('${rounded.abs()}'),
+            l10n.coachChangeDown('${rounded.abs()}', span),
           );
 
     return Row(
@@ -330,6 +337,15 @@ class _Headline extends StatelessWidget {
     );
   }
 }
+
+/// What the change really covers: four weeks when the lift is trained
+/// weekly, less with a short history, more when it's trained rarely.
+String _span(AppLocalizations l10n, int? days) => switch (days) {
+  null => l10n.coachSpanWeeks(4),
+  < 1 => l10n.coachSpanDays(1),
+  < 21 => l10n.coachSpanDays(days),
+  _ => l10n.coachSpanWeeks((days / 7).round()),
+};
 
 class _BaselineProgress extends StatelessWidget {
   const _BaselineProgress({required this.count});

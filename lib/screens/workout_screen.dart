@@ -482,9 +482,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
   }
 
-  /// Logs a warm-up ramp for [exercise], worked out from its last working set
-  /// in this workout (or a weight the user types).
-  Future<void> _addWarmups(Exercise exercise) async {
+  /// Logs a warm-up ramp for [exercise], worked out from [workingWeightKg]
+  /// (the coach's target), else from its last working set in this workout (or
+  /// a weight the user types).
+  Future<void> _addWarmups(Exercise exercise, {double? workingWeightKg}) async {
     final workoutProvider = context.read<WorkoutProvider>();
     final lastWorking = workoutProvider
         .getSetsForExercise(exercise.id!)
@@ -494,7 +495,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final sets = await showWarmupSheet(
       context,
       exercise: exercise,
-      initialWorkingWeightKg: lastWorking?.weight,
+      initialWorkingWeightKg: workingWeightKg ?? lastWorking?.weight,
     );
     if (sets == null || !mounted) return;
 
@@ -932,6 +933,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       // old value, which is what is stored.
                     }
                   },
+                  // External lifts only, like the menu's warm-ups; gone once
+                  // some are logged, and no use for a workout already done.
+                  onWarmup: exercise.loadType == LoadType.external &&
+                          !workoutProvider.isBackfill &&
+                          !sets.any((set) => set.isWarmup)
+                      ? (kg) {
+                          // The set form may hold the keyboard up.
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          _addWarmups(exercise, workingWeightKg: kg);
+                        }
+                      : null,
                   plannedSets: workoutProvider.plannedSetsFor(exerciseId),
                   showRest: !workoutProvider.isBackfill,
                 ),

@@ -34,17 +34,52 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coachLastTopSet => 'Ultima serie migliore';
 
   @override
-  String coachChangeUp(String percent) {
-    return '+$percent% in 4 settimane';
+  String coachChangeUp(String percent, String span) {
+    return '+$percent% in $span';
   }
 
   @override
-  String coachChangeDown(String percent) {
-    return '−$percent% in 4 settimane';
+  String coachChangeDown(String percent, String span) {
+    return '−$percent% in $span';
   }
 
   @override
-  String get coachChangeFlat => 'Invariato in 4 settimane';
+  String coachChangeFlat(String span) {
+    return 'Invariato in $span';
+  }
+
+  @override
+  String coachSpanDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachSpanWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settimane',
+      one: '1 settimana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachPlatesPerSide(String plates) {
+    return '$plates per lato';
+  }
+
+  @override
+  String get coachPlatesEmptyBar => 'Solo bilanciere';
+
+  @override
+  String get coachWarmupChip => 'Serie di riscaldamento';
 
   @override
   String get coachNextSession => 'Prossima sessione';

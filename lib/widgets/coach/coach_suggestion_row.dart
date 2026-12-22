@@ -12,6 +12,9 @@ import '../../providers/user_provider.dart';
 import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
+import '../../utils/plate_calculator.dart';
+import '../../utils/warmup_generator.dart';
+import '../../utils/weight_format.dart';
 import '../rpe_picker_sheet.dart';
 import 'coach_reset.dart';
 import 'coach_text.dart';
@@ -26,7 +29,8 @@ import 'coach_why_sheet.dart';
 /// From the second working set on the target is live: the coach re-plans
 /// it from the sets logged so far (docs/COACH.md § 10), with a one-line
 /// reason, a suggested rest that starts the timer, and an RPE chip for the
-/// set just logged.
+/// set just logged. Before the first set a chip offers a warm-up for the
+/// target, and a plate-loaded lift shows the plates per side.
 class CoachSuggestionRow extends StatelessWidget {
   const CoachSuggestionRow({
     super.key,
@@ -35,6 +39,7 @@ class CoachSuggestionRow extends StatelessWidget {
     required this.workingSets,
     required this.apply,
     this.onSetRpe,
+    this.onWarmup,
     this.plannedSets,
     this.showRest = true,
   });
@@ -52,6 +57,10 @@ class CoachSuggestionRow extends StatelessWidget {
   /// Saves a new RPE (null clears it) on a logged set. Without it, or with
   /// RPE logging off in Settings, there is no RPE chip.
   final Future<void> Function(ExerciseSet set, double? rpe)? onSetRpe;
+
+  /// Opens the warm-up sheet for the target weight in kilograms. Without it
+  /// there is no warm-up chip.
+  final void Function(double weightKg)? onWarmup;
 
   /// The workout template's set count for this exercise (plan 4 T3).
   final int? plannedSets;
@@ -115,7 +124,14 @@ class CoachSuggestionRow extends StatelessWidget {
         ? null
         : suggestedRestSeconds(live.rest, compound: compound);
     final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
+    final barKg = context.select<UserProvider, double>(
+      (u) => u.barWeightFor(exercise),
+    );
     final lastSet = workingSets.isEmpty ? null : workingSets.last;
+    final plateLoaded = isPlateLoaded(exercise, report);
+    final targetKg =
+        live?.weightKg ??
+        (report.unit == 'lbs' ? target.weight / coachLbsPerKg : target.weight);
     // Once a set is in, ask how the top-set suggestion felt. Deloads are
     // meant to feel easy, so they are never rated.
     final rateable =
@@ -156,6 +172,14 @@ class CoachSuggestionRow extends StatelessWidget {
                         ? '${target.repsMin}'
                         : l10n.coachRepsRange(target.repsMin, target.repsMax),
                   ),
+            plates: plateLoaded
+                ? _plates(
+                    l10n,
+                    live?.weight ?? target.weight,
+                    report.unit,
+                    barKg,
+                  )
+                : null,
             reason: live != null
                 ? text.setHeadline(live)
                 : workingSetsLogged == 0 && !target.deload
@@ -170,16 +194,11 @@ class CoachSuggestionRow extends StatelessWidget {
                   ),
             onUse: () => live != null
                 ? apply(live.weightKg, live.repsMin)
-                : apply(
-                    report.unit == 'lbs'
-                        ? target.weight / coachLbsPerKg
-                        : target.weight,
-                    target.repsMin,
-                  ),
+                : apply(targetKg, target.repsMin),
             onWhy: () => showCoachWhySheet(
               context,
               report: report,
-              plateLoaded: exercise.usesPlateCalculator,
+              plateLoaded: plateLoaded,
               live: live,
               restSeconds: restSeconds,
               onReset: () => confirmCoachReset(
@@ -190,6 +209,21 @@ class CoachSuggestionRow extends StatelessWidget {
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
             extras: [
+              if (onWarmup != null &&
+                  workingSetsLogged == 0 &&
+                  !target.deload &&
+                  // Nothing to warm up with below an empty bar.
+                  generateWarmups(
+                    workingWeight: target.weight,
+                    barWeight: PlateDefaults.barWeightIn(report.unit, barKg),
+                    unit: report.unit,
+                    usesPlates: plateLoaded,
+                  ).isNotEmpty)
+                ActionChip(
+                  avatar: const Icon(Icons.whatshot_outlined, size: 18),
+                  label: Text(l10n.coachWarmupChip),
+                  onPressed: () => onWarmup!(targetKg),
+                ),
               if (showRest && restSeconds != null)
                 _RestChip(seconds: restSeconds),
               if (rpeEnabled && onSetRpe != null && lastSet != null)
@@ -218,6 +252,31 @@ class CoachSuggestionRow extends StatelessWidget {
   static String? _readinessLine(CoachText text, CoachSuggestion s) {
     final r = CoachText.readinessReason(s);
     return r == null ? null : text.reason(r);
+  }
+
+  /// "25 + 10 + 1.25 per side" for [weight] in [unit], or null when the
+  /// plates can't make it.
+  static String? _plates(
+    AppLocalizations l10n,
+    double weight,
+    String unit,
+    double barKg,
+  ) {
+    final plates = PlateCalculator.calculate(
+      targetWeight: weight,
+      barWeight: PlateDefaults.barWeightIn(unit, barKg),
+      availablePlates: PlateDefaults.platesFor(unit),
+    );
+    if (!plates.isExact) return null;
+    if (plates.platesPerSide.isEmpty) return l10n.coachPlatesEmptyBar;
+    return l10n.coachPlatesPerSide(
+      [
+        for (final MapEntry(key: plate, value: count) in plates.platesPerSide)
+          count == 1
+              ? formatDecimal(plate)
+              : '$count × ${formatDecimal(plate)}',
+      ].join(' + '),
+    );
   }
 
   ({double weight, int repsMin, int repsMax, bool deload}) _target(
@@ -251,6 +310,7 @@ class _TargetRow extends StatelessWidget {
   const _TargetRow({
     required this.label,
     required this.value,
+    this.plates,
     this.reason,
     this.extras = const [],
     required this.deload,
@@ -263,10 +323,13 @@ class _TargetRow extends StatelessWidget {
   final String label;
   final String value;
 
+  /// The plates on each side, for a plate-loaded lift.
+  final String? plates;
+
   /// The live set's one-line reason.
   final String? reason;
 
-  /// Chips under the target (suggested rest, RPE).
+  /// Chips under the target (warm-up, suggested rest, RPE).
   final List<Widget> extras;
   final bool deload;
   final String useSemantics;
@@ -333,6 +396,15 @@ class _TargetRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(value, style: NumericTextStyles.body(color: fg)),
+                      if (plates != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          plates!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ],
                       if (reason != null) ...[
                         const SizedBox(height: 2),
                         Text(

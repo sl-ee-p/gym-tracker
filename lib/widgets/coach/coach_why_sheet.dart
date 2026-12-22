@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../coach/coach_models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/exercise.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import 'coach_goal_picker.dart';
@@ -33,6 +34,11 @@ Future<void> showCoachWhySheet(
     ),
   );
 }
+
+/// Whether [report]'s weights are plates on a bar. A bodyweight or assisted
+/// lift's weight step is learned, whatever its plate switch says.
+bool isPlateLoaded(Exercise exercise, CoachReport report) =>
+    exercise.usesPlateCalculator && report.loadType == LoadType.external;
 
 class CoachWhySheet extends StatelessWidget {
   const CoachWhySheet({

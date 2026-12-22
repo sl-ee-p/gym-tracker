@@ -32,27 +32,73 @@
   "@coachLastTopSet": {
     "description": "Label above the best set of the last session (shown instead of a 1RM for high-rep exercises)."
   },
-  "coachChangeUp": "+{percent}% in 4 weeks",
+  "coachChangeUp": "+{percent}% in {span}",
   "@coachChangeUp": {
-    "description": "Trend change, positive.",
+    "description": "Trend change, positive; span is coachSpanDays or coachSpanWeeks.",
     "placeholders": {
       "percent": {
+        "type": "String"
+      },
+      "span": {
         "type": "String"
       }
     }
   },
-  "coachChangeDown": "−{percent}% in 4 weeks",
+  "coachChangeDown": "−{percent}% in {span}",
   "@coachChangeDown": {
-    "description": "Trend change, negative.",
+    "description": "Trend change, negative; span as in coachChangeUp.",
     "placeholders": {
       "percent": {
+        "type": "String"
+      },
+      "span": {
         "type": "String"
       }
     }
   },
-  "coachChangeFlat": "Flat over 4 weeks",
+  "coachChangeFlat": "Flat over {span}",
   "@coachChangeFlat": {
-    "description": "Trend change under 1%."
+    "description": "Trend change under 1%; span as in coachChangeUp.",
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "coachSpanDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@coachSpanDays": {
+    "description": "How long the trend change covers, under three weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachSpanWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@coachSpanWeeks": {
+    "description": "How long the trend change covers, from three weeks up",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachPlatesPerSide": "{plates} per side",
+  "@coachPlatesPerSide": {
+    "description": "Workout coach row, plate-loaded lifts: the plates on each side, e.g. 25 + 10 + 1.25",
+    "placeholders": {
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "coachPlatesEmptyBar": "Empty bar",
+  "@coachPlatesEmptyBar": {
+    "description": "Workout coach row: the target is the bar without plates"
+  },
+  "coachWarmupChip": "Warm-up sets",
+  "@coachWarmupChip": {
+    "description": "Workout coach row, before the first set: opens the warm-up sheet for the target weight"
   },
   "coachNextSession": "Next session",
   "@coachNextSession": {

@@ -53,6 +53,9 @@ CoachReport _report(
   int exposures = 6,
   bool learned = true,
   int feedbackCount = 0,
+  double changePercent = 0.031,
+  int? changeDays,
+  LoadType loadType = LoadType.external,
 }) => CoachReport(
   status: status,
   range: RepRange(6, 8, learned: learned),
@@ -62,7 +65,9 @@ CoachReport _report(
   suggestion: suggestion,
   deload: deload,
   trend: _trend([108, 110, 111, 112.5, 114]),
-  changePercent: 0.031,
+  changePercent: changePercent,
+  changeDays: changeDays,
+  loadType: loadType,
   lastTopSet: const CoachSet(weightKg: 90, reps: 8),
   stalledSessions: 5,
   feedbackCount: feedbackCount,
@@ -83,6 +88,7 @@ Future<void> _pump(
   WidgetTester tester,
   Future<CoachReport> result, {
   bool enabled = true,
+  Locale? locale,
 }) async {
   await tester.pumpWidget(
     ChangeNotifierProvider(
@@ -91,6 +97,7 @@ Future<void> _pump(
             ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: enabled),
       child: MaterialApp(
         theme: AppTheme.light(),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -310,5 +317,53 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Set 2: aim for 7+'), findsOneWidget);
+  });
+
+  group('the change says what it covers', () {
+    for (final (percent, days, locale, text) in [
+      (0.031, 10, 'en', '+3% in 10 days'),
+      (0.031, 1, 'en', '+3% in 1 day'),
+      (0.031, 20, 'en', '+3% in 20 days'),
+      (0.031, 21, 'en', '+3% in 3 weeks'),
+      (-0.05, 61, 'en', '−5% in 9 weeks'),
+      (0.0, 28, 'en', 'Flat over 4 weeks'),
+      (0.031, 10, 'it', '+3% in 10 giorni'),
+      (0.0, 35, 'it', 'Invariato in 5 settimane'),
+    ]) {
+      testWidgets('$text ($days days)', (tester) async {
+        await _pump(
+          tester,
+          Future.value(
+            _report(
+              CoachStatus.progressing,
+              suggestion: _addWeight,
+              changePercent: percent,
+              changeDays: days,
+            ),
+          ),
+          locale: Locale(locale),
+        );
+        expect(find.textContaining(text, findRichText: true), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('a bodyweight lift shows its last top set as added load', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      Future.value(
+        _report(
+          CoachStatus.progressing,
+          suggestion: _addWeight,
+          loadType: LoadType.bodyweight,
+        ),
+      ),
+    );
+    expect(
+      find.textContaining('BW + 90 kg × 8', findRichText: true),
+      findsOneWidget,
+    );
   });
 }
