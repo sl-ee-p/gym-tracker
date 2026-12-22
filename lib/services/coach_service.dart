@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../coach/body_load.dart';
 import '../coach/coach_models.dart';
+import '../coach/confidence.dart';
 import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
 import '../coach/readiness.dart';
@@ -94,15 +95,13 @@ class CoachService {
     // Bodyweight and assisted lifts run on effective load (docs/COACH.md
     // § 16); without a body weight there is nothing to add to.
     BodyLoad? bodyLoad;
+    BodyWeightEntry? weighed;
     if (exercise.loadType != LoadType.external) {
+      weighed = BodyLoad.bodyWeightEntryAt(at, await _bodyWeights());
       bodyLoad = BodyLoad.of(
         exercise.loadType,
         history: logged,
-        bodyWeightKg: BodyLoad.bodyWeightAt(
-          at,
-          await _bodyWeights(),
-          fallbackKg: profileBodyWeightKg,
-        ),
+        bodyWeightKg: weighed?.kg ?? profileBodyWeightKg,
         unit: unit,
         config: engine.config,
       );
@@ -117,13 +116,14 @@ class CoachService {
                 barWeightKg: exercise.barWeightKg ?? defaultBarWeightKg,
               )
             : const CoachEquipment.stack());
+    final ratings = bodyLoad?.feedbackToEngine(feedback) ?? feedback;
     final report = engine.analyze(
       history,
       now: at,
       unit: unit,
       equipment: equipment,
       repsBothSides: exercise.repsBothSides,
-      feedback: bodyLoad?.feedbackToEngine(feedback) ?? feedback,
+      feedback: ratings,
       prior: priorFrom(others, engine.config),
       deloadWeeks: deloadWeeks,
     );
@@ -133,6 +133,13 @@ class CoachService {
       history: history,
       equipment: equipment,
       bodyLoad: bodyLoad,
+      confidence: const ConfidenceModel().of(
+        report,
+        topSets: engine.topSets(history),
+        now: at,
+        ratings: ratings,
+        bodyWeight: bodyLoad == null ? null : (date: weighed?.date),
+      ),
     );
   }
 
@@ -315,6 +322,9 @@ class CoachAnalysis {
     this.history = const [],
     this.equipment = const CoachEquipment.stack(),
     this.bodyLoad,
+    this.confidence = const Confidence(ConfidenceLevel.low, [
+      ConfidenceReason(ConfidenceReasonCode.unsupported),
+    ]),
   }) : engineReport = engineReport ?? report;
 
   /// What the lifter sees: weights as logged.
@@ -332,6 +342,9 @@ class CoachAnalysis {
 
   /// Set for a bodyweight or assisted lift with a known body weight.
   final BodyLoad? bodyLoad;
+
+  /// How much history stands behind [report]. It never changes it.
+  final Confidence confidence;
 
   /// [engineReport]-space [r] as the lifter logs it.
   CoachReport toLogged(CoachReport r) => bodyLoad?.reportToLogged(r) ?? r;

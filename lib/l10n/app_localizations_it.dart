@@ -374,6 +374,90 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coachRateChange => 'Cambia';
 
   @override
+  String get coachConfidenceHigh => 'Affidabilità alta';
+
+  @override
+  String get coachConfidenceModerate => 'Affidabilità media';
+
+  @override
+  String get coachConfidenceLow => 'Affidabilità bassa';
+
+  @override
+  String coachConfidenceLine(String level, String reasons) {
+    return '$level: $reasons.';
+  }
+
+  @override
+  String get coachConfidenceUnsupported => 'ancora nessun dato su cui basarsi';
+
+  @override
+  String coachConfidenceBaseline(int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessioni registrate',
+      one: '1 sessione registrata',
+    );
+    return 'solo $_temp0 finora';
+  }
+
+  @override
+  String coachConfidenceWelcomeBack(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0 di pausa, quindi si riparte con una stima prudente';
+  }
+
+  @override
+  String get coachConfidenceLoggingChanged =>
+      'i numeri sono cambiati di colpo, come se ora registrassi questo esercizio in modo diverso';
+
+  @override
+  String coachConfidenceSessions(int sessions, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessioni',
+      one: '1 sessione',
+    );
+    return '$_temp0 nelle ultime $weeks settimane';
+  }
+
+  @override
+  String coachConfidenceLongGap(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    return 'ultimo allenamento $_temp0 fa';
+  }
+
+  @override
+  String coachConfidenceBodyWeightOld(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    return 'l\'ultima pesata è di $_temp0 fa';
+  }
+
+  @override
+  String get coachConfidenceBodyWeightUndated =>
+      'nessuna pesata registrata, quindi vale il peso del tuo profilo';
+
+  @override
+  String get coachConfidenceRatingDisagrees =>
+      'la tua ultima valutazione e le ripetizioni fatte dicono cose diverse';
+
+  @override
   String get coachLearnedTitle => 'Cosa ha imparato il coach';
 
   @override

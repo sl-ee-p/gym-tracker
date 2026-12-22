@@ -596,6 +596,94 @@
   "@coachRateChange": {
     "description": "Button that reopens the rating chips."
   },
+  "coachConfidenceHigh": "High confidence",
+  "@coachConfidenceHigh": {
+    "description": "Coach: how much history stands behind a suggestion. The marker on the lift board and the start of coachConfidenceLine."
+  },
+  "coachConfidenceModerate": "Moderate confidence",
+  "@coachConfidenceModerate": {
+    "description": "See coachConfidenceHigh."
+  },
+  "coachConfidenceLow": "Low confidence",
+  "@coachConfidenceLow": {
+    "description": "See coachConfidenceHigh."
+  },
+  "coachConfidenceLine": "{level}: {reasons}.",
+  "@coachConfidenceLine": {
+    "description": "The Why sheet's line, e.g. \"Moderate confidence: 8 sessions in the last 12 weeks.\" reasons are the coachConfidence texts below, joined with a semicolon.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "coachConfidenceUnsupported": "nothing to go on yet",
+  "@coachConfidenceUnsupported": {
+    "description": "Part of coachConfidenceLine."
+  },
+  "coachConfidenceBaseline": "only {sessions, plural, =1{1 session} other{{sessions} sessions}} logged so far",
+  "@coachConfidenceBaseline": {
+    "description": "Part of coachConfidenceLine.",
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "coachConfidenceWelcomeBack": "{days, plural, =1{1 day} other{{days} days}} off, so the start is a careful guess",
+  "@coachConfidenceWelcomeBack": {
+    "description": "Part of coachConfidenceLine.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachConfidenceLoggingChanged": "the numbers jumped, as if you now log this exercise differently",
+  "@coachConfidenceLoggingChanged": {
+    "description": "Part of coachConfidenceLine: the logged weights or reps split in two blocks that look like a change of load type or of \"reps count both sides\"."
+  },
+  "coachConfidenceSessions": "{sessions, plural, =1{1 session} other{{sessions} sessions}} in the last {weeks} weeks",
+  "@coachConfidenceSessions": {
+    "description": "Part of coachConfidenceLine.",
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachConfidenceLongGap": "last trained {days, plural, =1{1 day} other{{days} days}} ago",
+  "@coachConfidenceLongGap": {
+    "description": "Part of coachConfidenceLine.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachConfidenceBodyWeightOld": "your last weigh-in is {days, plural, =1{1 day} other{{days} days}} old",
+  "@coachConfidenceBodyWeightOld": {
+    "description": "Part of coachConfidenceLine, for a bodyweight or assisted lift.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachConfidenceBodyWeightUndated": "no weigh-in logged, so it uses the weight in your profile",
+  "@coachConfidenceBodyWeightUndated": {
+    "description": "Part of coachConfidenceLine, for a bodyweight or assisted lift."
+  },
+  "coachConfidenceRatingDisagrees": "your last rating and the reps you did point different ways",
+  "@coachConfidenceRatingDisagrees": {
+    "description": "Part of coachConfidenceLine."
+  },
   "coachLearnedTitle": "What the coach learned",
   "@coachLearnedTitle": {
     "description": "Why sheet: heading of the section about the lifter's ratings."

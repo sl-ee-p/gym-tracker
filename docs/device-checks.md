@@ -99,6 +99,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 
 ## Coach
 
+- The Why sheet's confidence line, from the Coach card and from a workout; the signal bars on the lift board, light and dark, a long press names the level. **IT** *(coach/confidence; pending, P3-M3)*
 - Workout row on a plate-loaded lift: the plates per side match the plate sheet; "Warm-up sets" opens filled with the target, and goes once warm-ups are logged. The row fits with the chips on one phone width. **IT** *(coach_suggestion_row; pending, 1.21.0)*
 - Exercise details → Coach: the change says the time it covers; a bodyweight lift's last top set reads "BW + 10 kg". **IT** *(coach_card; pending, 1.21.0)*
 - Log a few sets in a row: the Coach tab and the row stay right after an edit and a delete, with no flicker. *(coach_provider; pending, 1.21.0)*

@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/deload_week.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
@@ -85,6 +86,10 @@ String _report(CoachReport? r) {
             '${s?.action.name} ${s?.weightKg} ${s?.repsMin}-${s?.repsMax} '
             '${s?.reasons.map((x) => x.code.name)}';
 }
+
+String _confidence(Confidence? c) =>
+    '${c?.level.name} ${c?.reasons.map((r) => '${r.code.name} '
+        '${r.sessions} ${r.days} ${r.weeks}')}';
 
 String _week(DeloadWindow w) => '${w.start} ${w.end}';
 
@@ -384,6 +389,15 @@ void main() {
             replay.startReport(data.exercises[e.id]!, workoutId, start, weeks),
           ),
           _report(shown),
+          reason: e.name,
+        );
+        expect(
+          _confidence(
+            replay
+                .startAnalysis(data.exercises[e.id]!, workoutId, start, weeks)
+                ?.confidence,
+          ),
+          _confidence(coach.confidenceFor(e, workoutId: workoutId)),
           reason: e.name,
         );
         if (shown!.suggestion?.reasons.any(

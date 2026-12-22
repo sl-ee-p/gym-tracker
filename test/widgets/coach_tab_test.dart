@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
@@ -21,6 +22,14 @@ import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_tab.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _levels = {
+  1: ConfidenceLevel.high,
+  2: ConfidenceLevel.low,
+  3: ConfidenceLevel.moderate,
+  4: ConfidenceLevel.low,
+  5: ConfidenceLevel.low,
+};
 
 class _FakeService extends CoachService {
   _FakeService(this.reports, this.sessions);
@@ -36,7 +45,10 @@ class _FakeService extends CoachService {
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
     DateTime? asOf,
-  }) async => CoachAnalysis(report: reports[exercise.id]!);
+  }) async => CoachAnalysis(
+    report: reports[exercise.id]!,
+    confidence: Confidence(_levels[exercise.id]!, const []),
+  );
 
   @override
   Future<List<TrainedSession>> recentSessions({DateTime? now}) => sessions;
@@ -180,6 +192,10 @@ final _reports = {
   ),
 };
 
+// find.byTooltip only knows the legacy library's Tooltip.
+Finder _confidenceMark(String label) =>
+    find.byWidgetPredicate((w) => w is Tooltip && w.message == label);
+
 Future<_Workouts> _pump(
   WidgetTester tester, {
   bool enabled = true,
@@ -320,6 +336,17 @@ void main() {
     expect(find.text('−2%'), findsOneWidget);
     expect(find.text('Pec Fly'), findsNothing);
     expect(find.text('Plank'), findsNothing);
+    // One confidence marker per lift with a target, read out as its level.
+    double mark(String label) => tester.getTopLeft(_confidenceMark(label)).dy;
+    expect(mark('Moderate confidence'), greaterThan(top('Seated Row')));
+    expect(mark('Moderate confidence'), lessThan(mark('Low confidence')));
+    expect(mark('Low confidence'), lessThan(mark('High confidence')));
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(RegExp('Moderate confidence')),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 
   testWidgets('loading: placeholders, then the pick', (tester) async {
@@ -344,6 +371,7 @@ void main() {
     expect(find.text('Inizia allenamento'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('I tuoi esercizi'), 200);
     expect(find.text('Scarico consigliato'), findsOneWidget);
+    expect(_confidenceMark('Affidabilità media'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

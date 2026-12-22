@@ -575,6 +575,84 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get coachRateChange;
 
+  /// Coach: how much history stands behind a suggestion. The marker on the lift board and the start of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'High confidence'**
+  String get coachConfidenceHigh;
+
+  /// See coachConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate confidence'**
+  String get coachConfidenceModerate;
+
+  /// See coachConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get coachConfidenceLow;
+
+  /// The Why sheet's line, e.g. "Moderate confidence: 8 sessions in the last 12 weeks." reasons are the coachConfidence texts below, joined with a semicolon.
+  ///
+  /// In en, this message translates to:
+  /// **'{level}: {reasons}.'**
+  String coachConfidenceLine(String level, String reasons);
+
+  /// Part of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing to go on yet'**
+  String get coachConfidenceUnsupported;
+
+  /// Part of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'only {sessions, plural, =1{1 session} other{{sessions} sessions}} logged so far'**
+  String coachConfidenceBaseline(int sessions);
+
+  /// Part of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day} other{{days} days}} off, so the start is a careful guess'**
+  String coachConfidenceWelcomeBack(int days);
+
+  /// Part of coachConfidenceLine: the logged weights or reps split in two blocks that look like a change of load type or of "reps count both sides".
+  ///
+  /// In en, this message translates to:
+  /// **'the numbers jumped, as if you now log this exercise differently'**
+  String get coachConfidenceLoggingChanged;
+
+  /// Part of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions, plural, =1{1 session} other{{sessions} sessions}} in the last {weeks} weeks'**
+  String coachConfidenceSessions(int sessions, int weeks);
+
+  /// Part of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'last trained {days, plural, =1{1 day} other{{days} days}} ago'**
+  String coachConfidenceLongGap(int days);
+
+  /// Part of coachConfidenceLine, for a bodyweight or assisted lift.
+  ///
+  /// In en, this message translates to:
+  /// **'your last weigh-in is {days, plural, =1{1 day} other{{days} days}} old'**
+  String coachConfidenceBodyWeightOld(int days);
+
+  /// Part of coachConfidenceLine, for a bodyweight or assisted lift.
+  ///
+  /// In en, this message translates to:
+  /// **'no weigh-in logged, so it uses the weight in your profile'**
+  String get coachConfidenceBodyWeightUndated;
+
+  /// Part of coachConfidenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'your last rating and the reps you did point different ways'**
+  String get coachConfidenceRatingDisagrees;
+
   /// Why sheet: heading of the section about the lifter's ratings.
   ///
   /// In en, this message translates to:

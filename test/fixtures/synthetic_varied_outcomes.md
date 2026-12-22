@@ -86,6 +86,25 @@ What the target asked for. Agreement is not the same as optimal: it says what th
 | stepBack | 18 | 44% | 28% | 60% | 0 | 0 |
 | resume | 30 | 90% | 53% | 88% | 0 | 0 |
 
+## By confidence level
+
+What the app shows next to the target (docs/COACH.md § 17). The 34 baseline sessions count here and nowhere else: they are most of Low. Reps in target should fall from high to low and too hard should rise; when they stop doing so, the thresholds move. Weight exact follows the action more than the level: a baseline only repeats the last weight. A session can have more than one reason. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
+
+| Confidence | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
+|---|---|---|---|---|---|---|
+| high | 82 | 72% | 65% | 81% | 9 (11%) | 2 (2%) |
+| moderate | 326 | 62% | 57% | 72% | 53 (16%) | 2 (1%) |
+| low | 52 | 79% | 63% | 64% | 10 (19%) | 0 |
+
+| Reason | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
+|---|---|---|---|---|---|---|
+| baseline | 34 | 76% | 76% | 58% | 10 (29%) | 0 |
+| welcomeBack | 17 | 88% | 41% | 86% | 0 | 0 |
+| loggingChanged | 1 | 0% | 0% | - | 0 | 0 |
+| fewSessions | 324 | 62% | 57% | 72% | 53 (16%) | 2 (1%) |
+| ratingDisagrees | 13 | 77% | 77% | 70% | 1 (8%) | 0 |
+| steadyHistory | 82 | 72% | 65% | 81% | 9 (11%) | 2 (2%) |
+
 ## Too hard
 
 62 sessions: 52 missed by 2+ reps, 14 rated too hard (of 19 rated so). A rating counts only when today's engine asks for at least what was rated, to within a rep. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.

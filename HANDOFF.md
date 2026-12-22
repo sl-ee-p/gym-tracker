@@ -1,19 +1,16 @@
-# Handoff: PlateLog, Gemini port and P3-M4 done, device passes paused (2026-12-22)
+# Handoff: PlateLog, P3-M2 to P3-M4 merged, P3-M5 next, device passes paused (2026-12-22)
 
 ## Current state
-- **main** = P3-M2 tip (a3381cf, 1.19.3+55), merged and pushed.
-- **Two branches from `main`, both pushed, neither merged:**
-  - `feature/p3-m3-confidence` (1.20.0+56): confidence levels.
-  - `fix/gemini-port` (1.21.0+57): the parts of `gemini/coach-overhaul` that held up, coach engine version 2, and P3-M4. Roadmap, "Outside the milestones" after P3-M4; engine changes in `docs/COACH.md` § 17.
-  - They touch the same coach files, so the second one merged will conflict: keep both the port's engine and P3-M3's `confidence.dart`, regenerate the fixture reports, and check again that confidence levels order as P3-M3 asks, since version 2 moves the targets.
-- **Real-data reports:** version 1 baselines in `~/scratch/coach-v2/` and `~/scratch/coach-feedback/` (they match `main`), version 2 in `~/scratch/coach-v2/engine-v2/`. Point `guard.sh` at the second set once the port is merged.
-- **`gemini/coach-overhaul`** in `~/projects/gym-tracker` was left as found: uncommitted changes, a stray file `x`, and its CLI still open there.
-- **Checks:** analyze `--fatal-infos` clean, 1333/1333 tests, fixture reports regenerated and matching, debug APK builds.
-- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10, P3-M3 and this branch (`docs/device-checks.md`, items tagged 1.21.0; crafted files in `~/scratch/p2m5/files/`), and phase 2's `perf_test`.
+- **main** = 1.22.0+58: P3-M2, the Gemini port with coach engine version 2 and P3-M4, and P3-M3's confidence on top. Nothing else is waiting to be merged.
+- **Confidence with version 2:** rechecked on both fixtures and the real data, the levels order as before (roadmap P3-M3). `docs/COACH.md` § 17 is confidence, § 18 the engine versions.
+- **Real-data reports:** `~/scratch/plan7/guard.sh` now compares against version 2 in `~/scratch/coach-v2/engine-v2/`. The version 1 set stays in `~/scratch/coach-v2/` and `~/scratch/coach-feedback/`.
+- **`gemini/coach-overhaul`** in `~/projects/gym-tracker` was left as found: uncommitted changes, a stray file `x`, and its CLI still open there. What was worth keeping is on `main`; the rest is flagged in the roadmap, "Outside the milestones".
+- **Checks:** analyze `--fatal-infos` clean, 1354/1354 tests, fixture and real-data reports as expected, debug APK builds.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10, P3-M3, P3-M4 and the port (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`), and phase 2's `perf_test`.
 - **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
-- **Known, not changed:** the check-in calibration partly confirms itself (roadmap, same section); a deload week is only detected Monday to Sunday.
+- **Known, not changed:** the check-in calibration partly confirms itself (roadmap, "Outside the milestones"); a deload week is only detected Monday to Sunday.
 - **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
-- **Next:** merge the two branches when the owner agrees, then P3-M5 (deload-aware analytics), effort **medium**.
+- **Next:** P3-M5 (deload-aware analytics), effort **medium**, on `feature/p3-m5-deload-analytics`.
 
 ---
 

@@ -277,7 +277,23 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
 - **Replay:** `dart run tool/coach_backtest.dart --bodyweight <backup> <report> [name...]` replays the lifts stored as bodyweight or assisted, or, in an older backup, every lift logged only under 1 kg, on the backup's body-weight log. On the owner's 10 Dec backup (Pull-ups, 11 scored sessions, two body-weight entries): the plan's weight always matched, its rep target was hit 82% of the time and missed by one rep the rest. It mostly says "repeat 10, 2nd set one more", because the owner's 2nd set drops 1–2 reps; the rep ladder only starts once the 2nd set reaches 9.
 - **Guard:** the five real-data reports and both synthetic ones are byte-identical.
 
-### 17. Engine versions
+### 17. Confidence (P3-M3)
+How much history stands behind a suggestion: High, Moderate or Low, with the reasons that set it (`lib/coach/confidence.dart`, `ConfidenceModel`). No percentages. It is **output only**: neither `analyze` nor `nextSet` reads it, so it can never move a target.
+
+| Level | When |
+|---|---|
+| Low | nothing to suggest (`unsupported`), a `baseline`, a target cut after a break (`welcomeBack`), or the logging seems to have changed (`loggingChanged`) |
+| Moderate | fewer than 12 sessions in the last 12 weeks (`fewSessions`), the last one over 14 days ago (`longGap`), a body weight older than 30 days or taken from the profile (`bodyWeightOld`, `bodyWeightUndated`; bodyweight and assisted lifts only), or the last rating and the rule point different ways (`ratingDisagrees`) |
+| High | none of these (`steadyHistory`) |
+
+- **Only the level's own reasons are given:** a Low says why it is low, not what else speaks against it.
+- **`ratingDisagrees`:** the last session was rated too hard and the coach still asks for more, or too easy and it asks for less; or the engine already gave way to the rating (`lastRating`). Ratings of a deload don't count.
+- **`loggingChanged` is a guess.** No change of load type or "both sides" is dated in the database, so the model looks for its trace in the last 8 top sets: everything since some session at 1.5× the weight of everything before it (or the reverse), or 1.7× the reps on about the same weight, with at least two sessions before the split. A real jump, such as another machine under the same name, looks the same. It fires on under 1% of sessions.
+- **Same place as the target:** `CoachService.analyse` works it out next to the report (`CoachAnalysis.confidence`), on the engine's side for a bodyweight lift. A low check-in shifts the target and leaves the confidence alone.
+- **Shown** as one line in the Why sheet, after the reasons ("High confidence: 14 sessions in the last 12 weeks."), and as signal bars on the lift board, with the level as tooltip and screen-reader label.
+- **Thresholds** (`ConfidenceConfig`) are set on `--outcomes`, "By confidence level". Reps in target falls and too hard rises from High to Low on both synthetic histories and on the owner's data. High and Moderate are close (1 to 3 points on two of the three); Low is where the difference is. Weight exact orders on the owner's data only: in a baseline the coach repeats the last weight, and so do the synthetic lifters, which makes Low look exact. If reps in target or too hard stop ordering, move the thresholds, not the wording.
+
+### 18. Engine versions
 `engineVersion` goes up with every intentional change to what the coach decides.
 
 **Version 2** (2026-12-22, 1.21.0). Found while reviewing a proposed rewrite of the coach; each was checked against the code, has a test in `test/coach/engine_v2_test.dart` or `load_grid_test.dart`, and was kept only when the reports on the owner's logs held or got better. The rules above are the current ones. What moved:
@@ -403,7 +419,7 @@ Progress:
 
 ## Validation (C2)
 
-Run: `dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]`. Each scored session is predicted from earlier history only. The other modes: `--sets` (§ 10), `--bodyweight` (§ 16), `--review` (the Today hub as it stood each day) `--deload` (weeks with light sessions, detected and planned) and `--outcomes` (what came of each target: too hard, too easy, by month, workout context, break and check-in). Each report prints `engineVersion`, which goes up with every intentional change to what the coach decides. Aggregate results on the owner's own logs:
+Run: `dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]`. Each scored session is predicted from earlier history only. The other modes: `--sets` (§ 10), `--bodyweight` (§ 16), `--review` (the Today hub as it stood each day) `--deload` (weeks with light sessions, detected and planned) and `--outcomes` (what came of each target: too hard, too easy, by month, workout context, break, check-in and confidence). Each report prints `engineVersion`, which goes up with every intentional change to what the coach decides. Aggregate results on the owner's own logs:
 
 | Window | Scored sessions | Decision agrees | Weight exact | Weight within 1 step | Deload episodes |
 |---|---|---|---|---|---|

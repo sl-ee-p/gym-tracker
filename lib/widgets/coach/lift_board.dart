@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/confidence.dart';
 import '../../coach/today_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
@@ -62,7 +63,11 @@ class LiftBoard extends StatelessWidget {
       });
       rows = [
         for (final (_, _, exercise, report) in ranked)
-          _LiftRow(exercise: exercise, report: report),
+          _LiftRow(
+            exercise: exercise,
+            report: report,
+            confidence: coach.confidenceFor(exercise)?.level,
+          ),
         for (var i = 0; i < loading; i++) const _PlaceholderRow(),
       ];
     }
@@ -107,10 +112,15 @@ class LiftBoard extends StatelessWidget {
 const double _rowHeight = 72;
 
 class _LiftRow extends StatelessWidget {
-  const _LiftRow({required this.exercise, required this.report});
+  const _LiftRow({
+    required this.exercise,
+    required this.report,
+    this.confidence,
+  });
 
   final Exercise exercise;
   final CoachReport report;
+  final ConfidenceLevel? confidence;
 
   @override
   Widget build(BuildContext context) {
@@ -149,11 +159,26 @@ class _LiftRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      exercise.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            exercise.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        // Up here, because the target below is short of
+                        // room next to a long status.
+                        if (target != null && confidence != null) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          _ConfidenceMark(
+                            level: confidence!,
+                            label: text.confidenceLevel(confidence!),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Row(
@@ -221,6 +246,40 @@ class _Trend extends StatelessWidget {
           style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
         ),
       ],
+    );
+  }
+}
+
+/// How much history stands behind the target: bars like a signal's, their
+/// meaning on a long press and to a screen reader.
+class _ConfidenceMark extends StatelessWidget {
+  const _ConfidenceMark({required this.level, required this.label});
+
+  final ConfidenceLevel level;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Stack(
+        children: [
+          // The bars that are missing, or Low would be a dot.
+          Icon(
+            Icons.signal_cellular_alt,
+            size: 16,
+            color: color.withValues(alpha: 0.3),
+          ),
+          Icon(
+            confidenceIcon(level),
+            size: 16,
+            color: color,
+            semanticLabel: label,
+          ),
+        ],
+      ),
     );
   }
 }

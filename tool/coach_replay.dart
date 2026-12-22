@@ -10,6 +10,7 @@
 // blocks, and templates or exercises as they were before their last edit.
 import 'package:gym_app/coach/body_load.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/deload_week.dart';
 import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/coach/readiness.dart';
@@ -33,6 +34,9 @@ class ReplayedDay {
   final DeloadWindow? activeDeloadWeek;
   final DeloadWeekAdvice? deloadAdvice;
 }
+
+/// A lift's report and how much history stands behind it.
+typedef ReplayedReport = ({CoachReport report, Confidence confidence});
 
 class CoachReplay {
   CoachReplay(this.data, {this.engine = const ProgressionEngine()});
@@ -126,7 +130,7 @@ class CoachReplay {
     BacktestExercise e,
     DateTime now,
     List<DeloadWindow> weeks,
-  ) => _report(e, now, weeks);
+  ) => _analyse(e, now, weeks)?.report;
 
   /// CoachProvider.sessionReportFor as the workout [workoutId] starts at
   /// [start]: [report] without anything of that workout but its check-in.
@@ -136,7 +140,16 @@ class CoachReplay {
     int workoutId,
     DateTime start,
     List<DeloadWindow> weeks,
-  ) => _report(
+  ) => startAnalysis(e, workoutId, start, weeks)?.report;
+
+  /// [startReport] with the confidence the app shows next to it
+  /// (CoachAnalysis.confidence).
+  ReplayedReport? startAnalysis(
+    BacktestExercise e,
+    int workoutId,
+    DateTime start,
+    List<DeloadWindow> weeks,
+  ) => _analyse(
     e,
     start,
     weeks,
@@ -180,7 +193,7 @@ class CoachReplay {
     ]);
   }
 
-  CoachReport? _report(
+  ReplayedReport? _analyse(
     BacktestExercise e,
     DateTime now,
     List<DeloadWindow> weeks, {
@@ -189,15 +202,13 @@ class CoachReplay {
   }) {
     final logged = _until(e, now, starting: starting);
     BodyLoad? bodyLoad;
+    BodyWeightEntry? weighed;
     if (e.loadType != LoadType.external) {
+      weighed = BodyLoad.bodyWeightEntryAt(now, _bodyWeights(now));
       bodyLoad = BodyLoad.of(
         e.loadType,
         history: logged,
-        bodyWeightKg: BodyLoad.bodyWeightAt(
-          now,
-          _bodyWeights(now),
-          fallbackKg: data.profileBodyWeightKg,
-        ),
+        bodyWeightKg: weighed?.kg ?? data.profileBodyWeightKg,
         unit: 'kg',
         config: engine.config,
       );
@@ -217,17 +228,25 @@ class CoachReplay {
     ]..sort((a, b) => b.feedback.date.compareTo(a.feedback.date));
     final history = bodyLoad?.historyToEngine(logged) ?? logged;
     final equipment = bodyLoad?.equipment ?? e.equipment;
+    final ratings = bodyLoad?.feedbackToEngine(feedback) ?? feedback;
     var report = engine.analyze(
       history,
       now: now,
       unit: 'kg',
       equipment: equipment,
       repsBothSides: e.repsBothSides,
-      feedback: bodyLoad?.feedbackToEngine(feedback) ?? feedback,
+      feedback: ratings,
       prior: priorFrom([
         for (final r in others.take(20)) r.feedback.rating.value,
       ], engine.config),
       deloadWeeks: weeks,
+    );
+    final confidence = const ConfidenceModel().of(
+      report,
+      topSets: engine.topSets(history),
+      now: now,
+      ratings: ratings,
+      bodyWeight: bodyLoad == null ? null : (date: weighed?.date),
     );
     if (checkIn != null && _readiness.isLow(checkIn)) {
       report = engine.withReadiness(
@@ -240,7 +259,10 @@ class CoachReplay {
         equipment: equipment,
       );
     }
-    return bodyLoad?.reportToLogged(report) ?? report;
+    return (
+      report: bodyLoad?.reportToLogged(report) ?? report,
+      confidence: confidence,
+    );
   }
 
   /// CoachToday.of at [now].

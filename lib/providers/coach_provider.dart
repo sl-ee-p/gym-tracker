@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../coach/coach_models.dart';
+import '../coach/confidence.dart';
 import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
 import '../coach/readiness.dart';
@@ -222,6 +223,13 @@ class CoachProvider extends ChangeNotifier {
         ? report
         : analysis.toLogged(shifted);
   }
+
+  /// How much history stands behind [sessionReportFor] (docs/COACH.md § 17);
+  /// null until that has loaded. The check-in doesn't change it.
+  Confidence? confidenceFor(Exercise exercise, {int? workoutId}) =>
+      _enabled
+          ? _analyses[_key(exercise, _asOfFor(workoutId))]?.confidence
+          : null;
 
   /// [sessionReportFor] before it goes back to logged weights: on effective
   /// load for a bodyweight or assisted lift, where the readiness shift and

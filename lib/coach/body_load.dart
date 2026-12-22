@@ -80,12 +80,20 @@ class BodyLoad {
   /// `minRealWeightKg`.
   static const double placeholderKg = 1;
 
-  /// The entry nearest [at] within [windowDays]; otherwise the latest one
-  /// up to [at]; otherwise the nearest at all; otherwise [fallbackKg].
+  /// The kg of [bodyWeightEntryAt], otherwise [fallbackKg].
   static double? bodyWeightAt(
     DateTime at,
     Iterable<BodyWeightEntry> entries, {
     double? fallbackKg,
+    int windowDays = 14,
+  }) =>
+      bodyWeightEntryAt(at, entries, windowDays: windowDays)?.kg ?? fallbackKg;
+
+  /// The entry nearest [at] within [windowDays]; otherwise the latest one
+  /// up to [at]; otherwise the nearest at all; null without any.
+  static BodyWeightEntry? bodyWeightEntryAt(
+    DateTime at,
+    Iterable<BodyWeightEntry> entries, {
     int windowDays = 14,
   }) {
     BodyWeightEntry? nearest;
@@ -100,9 +108,9 @@ class BodyLoad {
       }
     }
     if (nearest != null && gap(nearest) <= Duration(days: windowDays)) {
-      return nearest.kg;
+      return nearest;
     }
-    return latestBefore?.kg ?? nearest?.kg ?? fallbackKg;
+    return latestBefore ?? nearest;
   }
 
   final LoadType type;

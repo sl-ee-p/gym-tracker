@@ -709,6 +709,30 @@ Should · M, high.
   It shows no percentages. It is output-only: `analyze` and `nextSet` never read it, so the guard stays identical. The UI shows one line in the Why sheet and a marker on the lift board, in EN and IT.
 - **Testable definition:** in P3-M2's report, the exact-weight and reps-in-target rates must order High > Moderate > Low on both fixtures and on the real data. If they don't, change the thresholds, not the wording.
 - **Accepted when:** the ordering holds, there are unit tests per rule, and the guard is identical.
+- **Outcome (2026-12-22, branch `feature/p3-m3-confidence`, 1.20.0+56):** the rules, thresholds and limits are in `docs/COACH.md` § 17.
+  - **Built:** the model, one line in the Why sheet, signal bars on the lift board (EN + IT), and "By confidence level" in `--outcomes`, with a second table by reason.
+  - **The ordering holds fully on the real data only.** Exact weight / reps in target ±1 / too hard:
+
+    | Data | High | Moderate | Low |
+    |---|---|---|---|
+    | Real data (139 / 258 / 68 sessions) | 59 / 87 / 8% | 52 / 84 / 9% | 46 / 68 / 13% |
+    | Main fixture (349 / 235 / 35) | 35 / 83 / 9% | 47 / 82 / 10% | 43 / 47 / 20% |
+    | Varied fixture (81 / 327 / 52) | 63 / 82 / 11% | 56 / 71 / 16% | 63 / 64 / 19% |
+
+    Reps in target orders on all three, and so does too hard. Exact weight doesn't on the fixtures, and none of the thresholds tried (window, sessions, days since) made every ordering hold: a baseline repeats the last weight and so do the made-up lifters. So the report's note now asks for reps and too hard to order.
+  - **Rechecked with engine version 2 when both were merged (1.22.0):** the same reading, no threshold moved.
+
+    | Data, version 2 | High | Moderate | Low |
+    |---|---|---|---|
+    | Real data (140 / 258 / 68 sessions) | 59 / 87 / 8% | 54 / 85 / 9% | 46 / 68 / 13% |
+    | Main fixture (349 / 235 / 35) | 35 / 83 / 9% | 48 / 82 / 10% | 43 / 47 / 20% |
+    | Varied fixture (82 / 326 / 52) | 65 / 81 / 11% | 57 / 72 / 16% | 63 / 64 / 19% |
+
+  - **High and Moderate are close:** 1 to 3 points of reps in target on the main fixture and the real data. Low is the level that says something.
+  - **A changed load type or "both sides" is inferred from the numbers**, because nothing dates it. It fires on 1 session in each fixture and 3 in the real data, and those look like ordinary jumps. Dating the change would need a schema column.
+  - **`longGap` and the two body-weight reasons never set a level in any of the three data sets**; only the unit tests cover them.
+  - **Guard:** `analyze` and `nextSet` don't read it. Every report is identical except `--outcomes`, which only gained the new section (fixtures updated in this commit; `engineVersion` stays 1).
+  - Checks: analyze `--fatal-infos` clean, 1222/1222 tests, debug APK builds. Device pass pending.
 
 #### P3-M4 · Deload weeks out of the review's usual (I2)
 Should · S, medium: an intended change in coach output.
@@ -719,13 +743,13 @@ Should · S, medium: an intended change in coach output.
 - **Outcome (2026-12-22, branch `fix/gemini-port`, 1.21.0):**
   - The usual skips deload weeks and looks up to 7 weeks back, not 8: the 56-day window only holds 7 whole past weeks on every weekday. The card says how many were skipped.
   - Three small rules came with it (`docs/COACH.md` §§ 11–13): a group trained once a week isn't behind before its day; a workout started from a template counts for that one only; a deload week called off within 2 days doesn't hold back the next.
-  - What moved is in `docs/COACH.md` § 17: only `synthetic_varied_review.md`. The owner's logs don't move, because they hold no deload week.
+  - What moved is in `docs/COACH.md` § 18: only `synthetic_varied_review.md`. The owner's logs don't move, because they hold no deload week.
 
 #### Outside the milestones: what came over from `gemini/coach-overhaul` (2026-12-22, branch `fix/gemini-port`, 1.21.0+57)
 Another assistant's rewrite of the coach and a wide patch to the app were reviewed line by line. What held up was rewritten here, each part with tests:
 - **Data:** "Clear all data" left every default exercise without its category; deletes and record recalculation run in one transaction; exports and snapshots are whole; queries on many workouts stay under Android 10's 999 variables.
 - **State:** exercises without a set survive a reload during a workout; settings changed at the same time don't undo one another; the coach reloads only when something it reads changed; failed saves say so.
-- **Coach engine version 2**, with P3-M4 above: `docs/COACH.md` § 17.
+- **Coach engine version 2**, with P3-M4 above: `docs/COACH.md` § 18.
 - **UI:** plates per side and a warm-up chip in the workout row, the real time span on the coach card, Italian decimals on charts.
 - **Left out on purpose** (no evidence, or they made targets worse): lowering targets for earlier same-muscle work without a measurement (that is P3-M6), scoring sessions by RPE, patience while cutting, a peaking week.
 - **Open question for the check-in (§ 14):** its calibration compares low and normal days on performance, but a low day was also prescribed one step less, so the lower result partly confirms itself. Fixing it needs the performance measured against what was prescribed, which isn't stored. No effect for a lifter who doesn't use check-ins.
@@ -1072,8 +1096,8 @@ Never do these:
 | P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
 | P3-M1 | Widen the coach guard | Must | M | done |
 | P3-M2 | Outcome evaluation | Must | M | done, merged (1.19.3+55) |
-| P3-M3 | Confidence | Should | M | done on `feature/p3-m3-confidence` (1.20.0+56), not merged; device pass pending |
-| P3-M4 | Review usual without deloads | Should | S | done on `fix/gemini-port` (1.21.0+57), not merged; device pass pending |
+| P3-M3 | Confidence | Should | M | done, merged (1.22.0+58); exact weight orders on the real data only; device pass pending |
+| P3-M4 | Review usual without deloads | Should | S | done, merged (1.22.0+58); device pass pending |
 | P3-M5 | Deload-aware analytics | Should | M | todo |
 | P3-M6 | Targets that know today's workout | Must | L | todo |
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |

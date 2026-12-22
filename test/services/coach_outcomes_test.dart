@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:path/path.dart' as p;
 
 import '../../tool/backtest_data.dart';
@@ -45,6 +46,7 @@ Outcome _outcome({
   actual: CoachSet(weightKg: lifted, reps: reps, rpe: rpe),
   place: (position: 1, sameMuscleSets: 0),
   daysSince: 7,
+  confidence: const Confidence(ConfidenceLevel.high, []),
   loadType: loadType,
   rating: rating,
 );
@@ -309,10 +311,26 @@ void main() {
     final last = outcomes.scored.last;
     expect((last.exercise, last.session), ('Exercise 1', 8));
     expect(last.daysSince, 14);
+    // The baseline sessions are kept apart, all of them Low.
+    expect(outcomes.scored.any((o) => outcomes.baseline.contains(o)), isFalse);
+    expect(outcomes.baseline, isNotEmpty);
+    for (final o in outcomes.baseline) {
+      expect(o.confidence.level, ConfidenceLevel.low);
+      expect(
+        o.confidence.reasons.map((r) => r.code),
+        contains(ConfidenceReasonCode.baseline),
+      );
+    }
+    // 14 days off is not a break yet, but 8 sessions are too few for High.
+    expect(last.confidence.level, ConfidenceLevel.moderate);
+    expect(
+      last.confidence.reasons.single.code,
+      ConfidenceReasonCode.fewSessions,
+    );
     // Every session is scored or left out for one reason.
     expect(
       outcomes.scored.length +
-          outcomes.baseline +
+          outcomes.baseline.length +
           outcomes.deload +
           outcomes.noTarget,
       10,

@@ -1,4 +1,4 @@
-// The rules that changed with engine version 2 (docs/COACH.md § 17): reps
+// The rules that changed with engine version 2 (docs/COACH.md § 18): reps
 // per side, breaks and deloads in the comparison window, the lightest
 // loadable weight, ratings by workout, and the next set after them.
 

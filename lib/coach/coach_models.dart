@@ -46,6 +46,9 @@ class CoachExposure {
   final int? workoutSessionId;
 }
 
+/// A session's top set, with its date.
+typedef DatedTopSet = ({DateTime date, CoachSet set});
+
 /// How weight goes on the exercise, which decides how suggestions round.
 class CoachEquipment {
   /// Machines, cables and dumbbells: steps are learned from the weights the

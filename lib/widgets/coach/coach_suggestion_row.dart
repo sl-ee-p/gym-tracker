@@ -199,6 +199,7 @@ class CoachSuggestionRow extends StatelessWidget {
               context,
               report: report,
               plateLoaded: plateLoaded,
+              confidence: coach.confidenceFor(exercise, workoutId: workoutId),
               live: live,
               restSeconds: restSeconds,
               onReset: () => confirmCoachReset(

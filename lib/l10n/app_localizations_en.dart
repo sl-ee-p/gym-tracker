@@ -373,6 +373,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachRateChange => 'Change';
 
   @override
+  String get coachConfidenceHigh => 'High confidence';
+
+  @override
+  String get coachConfidenceModerate => 'Moderate confidence';
+
+  @override
+  String get coachConfidenceLow => 'Low confidence';
+
+  @override
+  String coachConfidenceLine(String level, String reasons) {
+    return '$level: $reasons.';
+  }
+
+  @override
+  String get coachConfidenceUnsupported => 'nothing to go on yet';
+
+  @override
+  String coachConfidenceBaseline(int sessions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    return 'only $_temp0 logged so far';
+  }
+
+  @override
+  String coachConfidenceWelcomeBack(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0 off, so the start is a careful guess';
+  }
+
+  @override
+  String get coachConfidenceLoggingChanged =>
+      'the numbers jumped, as if you now log this exercise differently';
+
+  @override
+  String coachConfidenceSessions(int sessions, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sessions,
+      locale: localeName,
+      other: '$sessions sessions',
+      one: '1 session',
+    );
+    return '$_temp0 in the last $weeks weeks';
+  }
+
+  @override
+  String coachConfidenceLongGap(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'last trained $_temp0 ago';
+  }
+
+  @override
+  String coachConfidenceBodyWeightOld(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'your last weigh-in is $_temp0 old';
+  }
+
+  @override
+  String get coachConfidenceBodyWeightUndated =>
+      'no weigh-in logged, so it uses the weight in your profile';
+
+  @override
+  String get coachConfidenceRatingDisagrees =>
+      'your last rating and the reps you did point different ways';
+
+  @override
   String get coachLearnedTitle => 'What the coach learned';
 
   @override
