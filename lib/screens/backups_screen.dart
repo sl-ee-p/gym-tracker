@@ -8,12 +8,13 @@ import '../l10n/backup_errors.dart';
 import '../providers/user_provider.dart';
 import '../services/backup_rotation.dart';
 import '../services/backup_service.dart';
+import '../services/backup_verification.dart';
 import '../services/db_snapshots.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
 
-/// Settings → Backups (plan 2): the last automatic backup, "Back up now",
-/// and the dated copies in `Download/PlateLog/auto/`, each restorable.
+/// Settings → Backups (plan 2): the last automatic backup and whether it
+/// passed its check, "Back up now", and the dated copies in `Download/PlateLog/auto/`, each restorable.
 class BackupsScreen extends StatefulWidget {
   const BackupsScreen({super.key});
 
@@ -24,6 +25,7 @@ class BackupsScreen extends StatefulWidget {
 class _BackupsScreenState extends State<BackupsScreen> {
   List<AutoBackupEntry>? _dated;
   UndoableChange? _undo;
+  BackupVerification? _verification;
   bool _busy = false;
 
   @override
@@ -35,10 +37,12 @@ class _BackupsScreenState extends State<BackupsScreen> {
   Future<void> _load() async {
     final dated = await BackupService.datedBackups();
     final undo = await DbSnapshots.pendingUndo();
+    final verification = await BackupService.lastVerification();
     if (mounted) {
       setState(() {
         _dated = dated;
         _undo = undo;
+        _verification = verification;
       });
     }
   }
@@ -52,14 +56,15 @@ class _BackupsScreenState extends State<BackupsScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     final l10n = AppLocalizations.of(context);
+    final failure = outcome.failure;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          outcome.succeeded
-              ? (outcome.shrank ? l10n.workoutBackupShrank : l10n.backupsSaved)
-              : l10n.settingsExportFailed(
-                  outcome.error ?? l10n.commonUnknownError,
-                ),
+          failure != null
+              ? l10n.backupsFailed(backupFailureText(l10n, failure))
+              : outcome.shrank
+                  ? l10n.workoutBackupShrank
+                  : l10n.backupsSaved,
         ),
       ),
     );
@@ -153,6 +158,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
     final lastBackup = context.watch<UserProvider>().lastBackupAt;
     final dated = _dated;
     final undo = _undo;
+    final verification = _verification;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.backupsTitle)),
       bottomNavigationBar: const SystemNavBarSpacer(),
@@ -178,6 +184,10 @@ class _BackupsScreenState extends State<BackupsScreen> {
                     l10n.settingsAutoBackupBody,
                     style: theme.textTheme.bodySmall,
                   ),
+                  if (verification != null) ...[
+                    const SizedBox(height: 12),
+                    _VerificationLine(verification),
+                  ],
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: _busy ? null : _backUpNow,
@@ -237,6 +247,59 @@ class _BackupsScreenState extends State<BackupsScreen> {
               ),
         ],
       ),
+    );
+  }
+}
+
+/// What the last backup's check found: what the file holds, or in the error
+/// color why it can't be counted on.
+class _VerificationLine extends StatelessWidget {
+  const _VerificationLine(this.verification);
+
+  final BackupVerification verification;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final time = formatBackupTime(context, verification.at);
+    final failure = verification.failure;
+    final color =
+        failure == null ? theme.colorScheme.primary : theme.colorScheme.error;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          failure == null ? Icons.verified_outlined : Icons.error_outline,
+          size: 20,
+          color: color,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                failure == null
+                    ? l10n.backupsVerified(time)
+                    : l10n.backupsNotVerified(time),
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: failure == null ? null : color),
+              ),
+              Text(
+                failure == null
+                    ? l10n.settingsBackupSummary(
+                        verification.workouts,
+                        verification.sets,
+                        verification.weightEntries,
+                      )
+                    : backupFailureText(l10n, failure),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

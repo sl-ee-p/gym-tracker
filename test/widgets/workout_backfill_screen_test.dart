@@ -142,11 +142,10 @@ void main() {
     await tester.enterText(find.byType(TextField).last, '42');
     await tester.tap(find.text(it.workoutCompleteConfirmButton));
     // Until the whole finish flow is over: the history reload and the
-    // automatic backup run after the workout stops being active.
-    await settle(
-      tester,
-      () => Directory(p.join(tempDir.path, 'auto')).listSync().isNotEmpty,
-    );
+    // automatic backup, with its check, run after the workout stops being
+    // active.
+    final prefs = await SharedPreferences.getInstance();
+    await settle(tester, () => prefs.containsKey(BackupService.verifiedKey));
 
     final row = await tester.runAsync(() => db.query('workout_sessions'));
     expect(row!.single['duration'], 42);

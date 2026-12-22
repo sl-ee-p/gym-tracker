@@ -11,6 +11,7 @@ import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/screens/backups_screen.dart';
+import 'package:gym_app/screens/settings/restore_flow.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
@@ -32,7 +33,7 @@ void main() {
 
   late Directory tempDir;
   late Database db;
-  late FolderStore store;
+  late FaultyStore store;
   final it = lookupAppLocalizations(const Locale('it'));
 
   setUp(() async {
@@ -48,7 +49,7 @@ void main() {
         'isCompleted': 1,
       });
     }
-    store = FolderStore(Directory(p.join(tempDir.path, 'auto'))..createSync());
+    store = FaultyStore(Directory(p.join(tempDir.path, 'auto'))..createSync());
     BackupService.store = store;
     BackupService.writeFixedFiles = false;
   });
@@ -130,12 +131,45 @@ void main() {
 
     expect(store.names, hasLength(1));
     expect(find.text(it.backupsDatedEmpty), findsNothing);
-    expect(find.text(it.settingsBackupSummary(3, 0, 0)), findsOneWidget);
+    // The check, and today's copy in the list.
+    expect(find.text(it.settingsBackupSummary(3, 0, 0)), findsNWidgets(2));
     expect(find.text(it.backupsSaved), findsOneWidget);
     expect(
       find.textContaining(it.settingsLastBackup('').trim()),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a verified backup says when, and what it holds',
+      (tester) async {
+    await tester.runAsync(BackupService.run);
+    await pumpScreen(tester);
+    final context = tester.element(find.byType(BackupsScreen));
+    final at = (await BackupService.lastVerification())!.at;
+    expect(find.text(it.backupsVerified(formatBackupTime(context, at))),
+        findsOneWidget);
+    expect(find.byIcon(Icons.verified_outlined), findsOneWidget);
+    // The check, and today's copy in the list.
+    expect(find.text(it.settingsBackupSummary(3, 0, 0)), findsNWidgets(2));
+  });
+
+  testWidgets('a backup cut short says so, and does not count as the last one',
+      (tester) async {
+    store.fault = Fault.cut;
+    await pumpScreen(tester);
+    await tester.tap(find.text(it.backupsNow));
+    await settle(
+        tester, () => find.byType(SnackBar).evaluate().isNotEmpty);
+
+    final name = store.names.single;
+    final reason = '$name: ${it.backupFailureDamaged}';
+    expect(find.text(it.backupsFailed(reason)), findsOneWidget);
+    expect(find.text(reason), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(find.byIcon(Icons.verified_outlined), findsNothing);
+    expect(find.text(it.backupsNever), findsOneWidget);
+    expect(find.text(it.backupsDatedEmpty), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a copy deleted in the Files app says so', (tester) async {

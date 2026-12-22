@@ -516,6 +516,16 @@ Must · M, medium.
 - **Risks:** an extra ~1 MB read after each workout; MediaStore latency on old Android.
 - **Tests:** a `BackupFileStore` that truncates or drops the write makes the verification fail; the good path passes.
 - **Accepted when:** on the phone, a backup shows as verified with its counts.
+- **Outcome (2026-12-22, branch `feature/p2-m6-verify-backups`, 1.16.0+49):**
+  - The read-back must equal what was written, character for character, which is stricter than comparing counts; the export itself goes through `BackupInspector`. Covers the latest file, the dated copy, the manual JSON export and the safety copy. Not the CSVs.
+  - `lib/services/backup_verification.dart`: `BackupProblem` (not written, missing, unreadable, damaged, not restorable), `BackupFailure`, `BackupVerification` (the pref `backup_last_verified`).
+  - A dated copy that fails isn't listed and prunes nothing. A failing latest file no longer stops the dated copy from being written.
+  - The safety copy must pass before a restore starts, except for data the inspector rejects (a restore is the way out of that). It isn't recorded as the last backup.
+  - `media_store_plus` never completes a call that throws on the Android side, so the app would have waited forever: storage calls now time out after 30 s.
+  - Tests: `test/services/backup_verification_test.dart` (files dropped, cut, cut inside a letter, stale, write and read errors, no answer), the Backups screen in Italian, the message after Finish.
+  - Checks: analyze `--fatal-infos` clean, 1007/1007 tests, coach guard identical, metrics golden unchanged.
+  - Not verified: device (phone off): the MediaStore read-back itself, its speed, and the new line in Italian (`docs/device-checks.md`).
+  - **Finding, from reading the code, not reproduced: backups probably fail on Android 10 (API 29), the oldest version supported.** There the plugin uses plain file paths instead of MediaStore, and the manifest has neither `requestLegacyExternalStorage` nor a storage permission, so Download/PlateLog should be refused, as on API 28 in P1-M7. That would also block every restore (no safety copy). Needs an API 29 emulator to confirm and its own fix.
 
 #### P2-M7 · Trial restore into a temporary database
 Must · M, high.
@@ -992,7 +1002,7 @@ Never do these:
 | P2-M3 | Calculation corrections | Must | S–M | done 2026-12-16 (1.13.0+46): D2, D3, D6, D8 fixed, CSV columns, the rest deliberate |
 | P2-M4 | Consistency check | Must | M | done 2026-12-16 (1.14.0+47): `DatabaseConsistency.check`, owner backup clean; D5 fixed |
 | P2-M5 | Backup inspector + counts | Must | M | done (device pass pending) |
-| P2-M6 | Verify after write | Must | M | todo |
+| P2-M6 | Verify after write | Must | M | done (device pass pending) |
 | P2-M7 | Trial restore | Must | M | todo |
 | P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | todo |
 | P2-M9 | System Health | Should | M | todo |

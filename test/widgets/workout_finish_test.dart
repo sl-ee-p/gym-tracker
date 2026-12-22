@@ -163,15 +163,39 @@ void main() {
 
   testWidgets('Finish stops a running rest', (tester) async {
     final (workouts, timer) = await open(tester, withSet: true);
+    final prefs = await SharedPreferences.getInstance();
+    await openMenu(tester, en.workoutComplete);
+    await tester.tap(find.text(en.workoutCompleteConfirmButton));
+    // The check of the backup is the last step.
+    await settle(tester, () => prefs.containsKey(BackupService.verifiedKey));
+
+    expect(workouts.hasActiveWorkout, isFalse);
+    expect(timer.phase, RestTimerPhase.idle);
+  });
+
+  // Roadmap P2-M6: never silent, and said once.
+  testWidgets('a backup that is not there after Finish says so', (
+    tester,
+  ) async {
+    BackupService.store = FaultyStore(
+      Directory(p.join(tempDir.path, 'auto')),
+      fault: Fault.dropped,
+    );
+    await open(tester, withSet: true);
     await openMenu(tester, en.workoutComplete);
     await tester.tap(find.text(en.workoutCompleteConfirmButton));
     await settle(
       tester,
-      () => Directory(p.join(tempDir.path, 'auto')).listSync().isNotEmpty,
+      () => find.text(en.workoutBackupFailed).evaluate().isNotEmpty,
     );
+    expect(find.text(en.workoutBackupFailed), findsOneWidget);
 
-    expect(workouts.hasActiveWorkout, isFalse);
-    expect(timer.phase, RestTimerPhase.idle);
+    await tester.tap(find.text(en.commonDetails));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(en.backupFailureMissing), findsOneWidget);
+    await tester.tap(find.text(en.commonOk));
+    await tester.pumpAndSettle();
+    expect(find.text(en.workoutBackupFailed), findsNothing);
   });
 
   testWidgets('Cancel stops a running rest', (tester) async {

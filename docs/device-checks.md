@@ -67,6 +67,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Repeat a workout that had a superset and came from a template: the group and the planned set counts come back; the Coach tab's rotation moves on after it. *(repeat; pending, P1-M5 I1)*
 - Dated backups across two real days in the Files app; the shrink warning. *(backups; pending, plan 2)*
 - Restore a cut file and one without its sets (made from an export): both are refused, the second naming the sets. A file with one value edited: the restore dialog warns. A fresh export restores with no warning. **IT** *(backup_inspector, restore dialog; pending, P2-M5)*
+- Back up now, a finished workout and a JSON export: each time Settings → Backups shows "Last verified backup" with the right time and counts, with no noticeable wait. Then a restore: its safety copy passes. **IT** *(backup_verification, MediaStore read-back; pending, P2-M6)*
 - Reinstall, then check that the dated-backup index points at the right file. *(MediaStore; pending, audit A7)*
 - Delete + Undo a workout (the N2 leftover test workout on the debug phone); a date change that moves a record; change the date close to now. *(history; pending, plan 3, audit)*
 - History search by exercise and by an Italian muscle name; derived names. **IT** *(history; pending, plan 3)*
@@ -105,4 +106,4 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 ## Old Android (emulator)
 
 - API 29: a snapshot taken while the database is open includes the WAL. *(snapshots; pending, audit A9)*
-- API 29: install, a workout, a backup. *(minSdk)*
+- API 29: install, a workout, a backup, a restore. Expected to fail until fixed: see the finding under P2-M6 in the roadmap. *(minSdk; pending)*

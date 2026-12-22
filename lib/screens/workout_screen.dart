@@ -26,6 +26,7 @@ import '../widgets/workout_header_clock.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/warmup_sheet.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/backup_errors.dart';
 import '../l10n/l10n_format.dart';
 
 class WorkoutScreen extends StatefulWidget {
@@ -649,6 +650,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       return;
     }
 
+    final failure = outcome.failure;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context).workoutBackupFailed),
@@ -660,7 +662,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               context: context,
               builder: (context) => AlertDialog(
                 title: Text(AppLocalizations.of(context).workoutBackupFailedTitle),
-                content: SelectableText(outcome.error ?? AppLocalizations.of(context).commonUnknownError),
+                content: SelectableText(failure == null
+                    ? AppLocalizations.of(context).commonUnknownError
+                    : backupFailureText(AppLocalizations.of(context), failure)),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),

@@ -11,6 +11,7 @@ import '../../providers/rest_timer_controller.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/backup_service.dart';
+import '../../services/backup_verification.dart';
 import '../../services/data_reload.dart';
 import '../../utils/app_date.dart';
 
@@ -153,9 +154,12 @@ Future<bool> confirmAndRestore(
     safetyCopy = await BackupService.writeSafetyCopy();
   } catch (e) {
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await showRestoreError(
         context,
-        AppLocalizations.of(context).settingsSafetyCopyFailed('$e'),
+        l10n.settingsSafetyCopyFailed(
+          e is BackupFailure ? backupFailureText(l10n, e) : '$e',
+        ),
       );
     }
     return false;

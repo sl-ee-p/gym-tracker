@@ -1,4 +1,5 @@
 import '../services/backup_inspector.dart';
+import '../services/backup_verification.dart';
 import '../services/database_helper.dart';
 import 'app_localizations.dart';
 
@@ -57,4 +58,18 @@ List<String> backupWarningTexts(AppLocalizations l, List<BackupIssue> issues) {
     if (orphans > 0) l.backupWarningNoExercise(orphans),
     if (dangling > 0) l.backupWarningReferences(dangling),
   ];
+}
+
+/// Why a backup that was just written can't be counted on, naming the file.
+String backupFailureText(AppLocalizations l, BackupFailure failure) {
+  final file = failure.fileName;
+  final detail = failure.detail ?? l.commonUnknownError;
+  final reason = switch (failure.problem) {
+    BackupProblem.notWritten => l.backupFailureNotWritten(detail),
+    BackupProblem.missing => l.backupFailureMissing,
+    BackupProblem.unreadable => l.backupFailureUnreadable(detail),
+    BackupProblem.damaged => l.backupFailureDamaged,
+    BackupProblem.notRestorable => l.backupFailureNotRestorable(detail),
+  };
+  return file == null ? reason : '$file: $reason';
 }

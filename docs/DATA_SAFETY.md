@@ -17,6 +17,18 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 - Every JSON export also carries the coach's per-device state under `"prefs"`: the weekly-review dismissals, the deload weeks and the training block. Only those three keys, from a whitelist. A restore sets them from the backup, and leaves the phone's own alone for a backup made before 1.8.0.
 - Every JSON export carries an `"integrity"` block (since 1.15.0): the app version and commit that wrote it, the number of rows in each table, and a SHA-256 of the tables. Older versions of the app ignore it.
 
+## Checked after writing
+
+Since 1.16.0 every JSON backup is read back right after it is written (the latest file, the dated copy, a manual export, the safety copy). It passes only if the phone's storage returns exactly what was handed to it and a restore would accept it.
+
+- **Settings → Backups** shows the last check: "Last verified backup", when and what it holds, or in red why it failed. A manual JSON export counts too; the safety copy doesn't, since its data is about to be replaced.
+- **A failure is always said**: in a message after the workout, after Back up now or after the export. "Last backup" keeps the time of the last one that passed.
+- A dated copy that fails isn't listed and prunes nothing, so the older ones stay. If it had overwritten a copy from earlier the same day, that one leaves the list too.
+- A restore doesn't start unless its safety copy reads back as written. The one exception is data the app itself would refuse to restore: the copy is still faithful, and that is when a good backup is needed.
+- Storage gets 30 seconds per file; no answer by then is a failure.
+
+The CSV files aren't read back: they can't be restored.
+
 ## What a restore checks first
 
 Before anything is replaced, `BackupInspector` reads the file:

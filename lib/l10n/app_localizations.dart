@@ -2573,6 +2573,24 @@ abstract class AppLocalizations {
   /// **'Backup saved'**
   String get backupsSaved;
 
+  /// SnackBar when Back up now fails, with the reason
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed: {error}'**
+  String backupsFailed(String error);
+
+  /// Settings, Backups: the last backup file was read back and holds what was written; time is like "Today at 18:04"
+  ///
+  /// In en, this message translates to:
+  /// **'Last verified backup: {time}'**
+  String backupsVerified(String time);
+
+  /// Settings, Backups: the last backup failed its check; the reason follows on the next line
+  ///
+  /// In en, this message translates to:
+  /// **'Backup not verified: {time}'**
+  String backupsNotVerified(String time);
+
   /// Backups screen section title
   ///
   /// In en, this message translates to:
@@ -6071,6 +6089,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The backup is damaged. Repeated entries in: {names}.'**
   String backupErrorDuplicates(String names);
+
+  /// Follows the file name and a colon
+  ///
+  /// In en, this message translates to:
+  /// **'it couldn\'t be written: {error}'**
+  String backupFailureNotWritten(String error);
+
+  /// Follows the file name and a colon
+  ///
+  /// In en, this message translates to:
+  /// **'the file isn\'t there after saving it.'**
+  String get backupFailureMissing;
+
+  /// Follows the file name and a colon
+  ///
+  /// In en, this message translates to:
+  /// **'it can\'t be read back: {error}'**
+  String backupFailureUnreadable(String error);
+
+  /// Follows the file name and a colon
+  ///
+  /// In en, this message translates to:
+  /// **'the file doesn\'t hold what was saved: it is cut short or damaged.'**
+  String get backupFailureDamaged;
+
+  /// Follows the file name and a colon; the error names tables in English
+  ///
+  /// In en, this message translates to:
+  /// **'the file is as saved, but some data in the app is not valid and it could not be restored: {error}'**
+  String backupFailureNotRestorable(String error);
 
   /// How many rows a backup has out of how many were saved, e.g. "sets (120 of 1450)".
   ///

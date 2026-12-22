@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/backup_errors.dart';
 import '../../providers/user_provider.dart';
 import '../../services/backup_service.dart';
+import '../../services/backup_verification.dart';
 import '../../services/database_helper.dart';
 import '../../services/export_service.dart';
 import '../../services/pdf_report_service.dart';
@@ -211,9 +212,12 @@ class _DataSectionState extends State<DataSection> {
           fileName: fileName,
           bytes: bytes,
         );
+      } else if (format == _ExportFormat.json) {
+        // The one that can be restored, so it is checked after writing.
+        exportLocationDescription =
+            await BackupService.exportToDownloads(fileName);
       } else {
         final content = switch (format) {
-          _ExportFormat.json => await BackupService.exportAllAsJson(),
           _ExportFormat.csvSets => await databaseHelper.exportAllSetsAsCsv(),
           _ExportFormat.csvWorkouts =>
             await databaseHelper.exportWorkoutsAsCsv(),
@@ -221,7 +225,7 @@ class _DataSectionState extends State<DataSection> {
             await databaseHelper.exportWeightEntriesAsCsv(),
           _ExportFormat.csvMeasurements =>
             await databaseHelper.exportMeasurementsAsCsv(),
-          _ExportFormat.pdf => '', // unreachable, handled above
+          _ExportFormat.json || _ExportFormat.pdf => '', // unreachable, handled above
         };
         exportLocationDescription = await ExportService.exportToDownloads(
           fileName: fileName,
@@ -247,8 +251,10 @@ class _DataSectionState extends State<DataSection> {
       );
     } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final reason = e is BackupFailure ? backupFailureText(l10n, e) : '$e';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).settingsExportFailed('$e'))),
+        SnackBar(content: Text(l10n.settingsExportFailed(reason))),
       );
     } finally {
       if (mounted) {

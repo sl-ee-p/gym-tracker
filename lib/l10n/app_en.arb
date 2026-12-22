@@ -2397,6 +2397,33 @@
   "@backupsSaved": {
     "description": "Snackbar after Back up now"
   },
+  "backupsFailed": "Backup failed: {error}",
+  "@backupsFailed": {
+    "description": "SnackBar when Back up now fails, with the reason",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupsVerified": "Last verified backup: {time}",
+  "@backupsVerified": {
+    "description": "Settings, Backups: the last backup file was read back and holds what was written; time is like \"Today at 18:04\"",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "backupsNotVerified": "Backup not verified: {time}",
+  "@backupsNotVerified": {
+    "description": "Settings, Backups: the last backup failed its check; the reason follows on the next line",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "backupsDatedTitle": "Daily copies",
   "@backupsDatedTitle": {
     "description": "Backups screen section title"
@@ -5463,6 +5490,41 @@
     "description": "Restore error. names is a list of backupTableName.",
     "placeholders": {
       "names": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailureNotWritten": "it couldn't be written: {error}",
+  "@backupFailureNotWritten": {
+    "description": "Follows the file name and a colon",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailureMissing": "the file isn't there after saving it.",
+  "@backupFailureMissing": {
+    "description": "Follows the file name and a colon"
+  },
+  "backupFailureUnreadable": "it can't be read back: {error}",
+  "@backupFailureUnreadable": {
+    "description": "Follows the file name and a colon",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailureDamaged": "the file doesn't hold what was saved: it is cut short or damaged.",
+  "@backupFailureDamaged": {
+    "description": "Follows the file name and a colon"
+  },
+  "backupFailureNotRestorable": "the file is as saved, but some data in the app is not valid and it could not be restored: {error}",
+  "@backupFailureNotRestorable": {
+    "description": "Follows the file name and a colon; the error names tables in English",
+    "placeholders": {
+      "error": {
         "type": "String"
       }
     }

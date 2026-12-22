@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_version.dart';
 import 'backup_inspector.dart';
 import 'backup_rotation.dart';
+import 'backup_verification.dart';
 import 'coach_review_store.dart';
 import 'database_helper.dart';
 import 'db_snapshots.dart';
@@ -26,16 +28,17 @@ class BackupOutcome {
   const BackupOutcome({
     required this.succeeded,
     this.location,
-    this.error,
+    this.failure,
     this.shrank = false,
   });
 
+  /// Every file was written, read back and found restorable.
   final bool succeeded;
 
   /// Human-readable destination, e.g. `Downloads/PlateLog/…`.
   final String? location;
 
-  final String? error;
+  final BackupFailure? failure;
 
   /// The new backup holds under half the workouts of the previous one
   /// ([isSuspiciousShrink]): every older dated copy was kept, and the
@@ -43,12 +46,13 @@ class BackupOutcome {
   final bool shrank;
 }
 
-/// Where the dated automatic backups live. The app's own implementation is
-/// `Download/PlateLog/auto/` through [ExportService]; tests use a folder.
+/// A folder backups are written to. The app's own implementation is
+/// `Download/PlateLog/` through [ExportService]; tests use a folder.
 abstract class BackupFileStore {
   /// Writes [content] as [fileName] (replacing a file of that name) and
-  /// returns the name it was saved under. MediaStore can pick another one
-  /// ("… (1).json") when a file of that name belongs to an earlier install.
+  /// returns where, ending in the name it was saved under. MediaStore can
+  /// pick another one ("… (1).json") when a file of that name belongs to an
+  /// earlier install.
   Future<String> write(String fileName, String content);
 
   /// The file's text, or null if it is gone.
@@ -59,20 +63,21 @@ abstract class BackupFileStore {
 }
 
 class DownloadsBackupFileStore implements BackupFileStore {
-  const DownloadsBackupFileStore();
+  /// The dated copies' folder, `auto/`.
+  const DownloadsBackupFileStore() : subfolder = 'auto';
 
-  static const subfolder = 'auto';
+  /// `Download/PlateLog/` itself.
+  const DownloadsBackupFileStore.root() : subfolder = null;
+
+  final String? subfolder;
 
   @override
-  Future<String> write(String fileName, String content) async {
-    // The location ends in the name MediaStore used.
-    final location = await ExportService.exportToDownloads(
-      fileName: fileName,
-      content: content,
-      subfolder: subfolder,
-    );
-    return location.split('/').last;
-  }
+  Future<String> write(String fileName, String content) =>
+      ExportService.exportToDownloads(
+        fileName: fileName,
+        content: content,
+        subfolder: subfolder,
+      );
 
   @override
   Future<String?> read(String fileName) =>
@@ -93,6 +98,9 @@ class DownloadsBackupFileStore implements BackupFileStore {
 /// a dated JSON copy per day goes to `PlateLog/auto/` and old ones are
 /// pruned by [BackupRetention], so one bad day can't overwrite the only
 /// good copy (plan 2, S1).
+///
+/// Every JSON file is read back after writing it (roadmap P2-M6): a backup
+/// only counts once storage returns exactly what was handed to it.
 class BackupService {
   const BackupService._();
 
@@ -103,8 +111,20 @@ class BackupService {
   /// of [AutoBackupEntry]); MediaStore can't list a folder.
   static const indexKey = 'backup_auto_index';
 
+  /// SharedPreferences key of the last backup's [BackupVerification].
+  static const verifiedKey = 'backup_last_verified';
+
+  /// How long storage gets to write or read one file. The MediaStore plugin
+  /// never answers when either throws on the Android side.
+  static const storageTimeout = Duration(seconds: 30);
+
+  /// Where the dated copies go.
   @visibleForTesting
   static BackupFileStore store = const DownloadsBackupFileStore();
+
+  /// Where the fixed files, the manual exports and the safety copies go.
+  @visibleForTesting
+  static BackupFileStore rootStore = const DownloadsBackupFileStore.root();
 
   @visibleForTesting
   static DateTime Function() now = DateTime.now;
@@ -195,44 +215,166 @@ class BackupService {
 
   /// The text of a dated copy, or null if the file is gone (deleted in the
   /// Files app, or written by an earlier install).
-  static Future<String?> readDated(String fileName) => store.read(fileName);
+  static Future<String?> readDated(String fileName) =>
+      store.read(fileName).timeout(storageTimeout);
+
+  /// The last backup's check, or null before the first one.
+  static Future<BackupVerification?> lastVerification() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(verifiedKey);
+    if (raw == null) return null;
+    try {
+      return BackupVerification.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static Future<void> _recordVerification(
+    BackupSummary? summary, {
+    String? fileName,
+    BackupFailure? failure,
+  }) async {
+    final verification = BackupVerification(
+      at: now(),
+      fileName: failure?.fileName ?? fileName,
+      workouts: summary?.workouts ?? 0,
+      sets: summary?.sets ?? 0,
+      weightEntries: summary?.weightEntries ?? 0,
+      failure: failure,
+    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(verifiedKey, jsonEncode(verification.toJson()));
+    } catch (e) {
+      // The caller still reports the outcome itself.
+      debugPrint('Could not record the backup check: $e');
+    }
+  }
+
+  static BackupFailure _asFailure(Object error) => error is BackupFailure
+      ? error
+      : BackupFailure(BackupProblem.notWritten, detail: '$error');
+
+  static Future<String> _write(
+    BackupFileStore store,
+    String fileName,
+    String content,
+  ) async {
+    try {
+      return await store.write(fileName, content).timeout(storageTimeout);
+    } catch (e) {
+      throw BackupFailure(BackupProblem.notWritten,
+          fileName: fileName, detail: '$e');
+    }
+  }
+
+  /// Writes [json] and reads it back; returns where it is. Throws a
+  /// [BackupFailure] unless the file holds exactly [json].
+  @visibleForTesting
+  static Future<String> writeVerified(
+    BackupFileStore store,
+    String fileName,
+    String json,
+  ) async {
+    final location = await _write(store, fileName, json);
+    final saved = _nameIn(location);
+    final String? contents;
+    try {
+      contents = await store.read(saved).timeout(storageTimeout);
+    } on FormatException {
+      // Cut in the middle of an accented letter: not valid UTF-8.
+      throw BackupFailure(BackupProblem.damaged, fileName: saved);
+    } catch (e) {
+      throw BackupFailure(BackupProblem.unreadable,
+          fileName: saved, detail: '$e');
+    }
+    if (contents == null) {
+      throw BackupFailure(BackupProblem.missing, fileName: saved);
+    }
+    if (contents != json) {
+      throw BackupFailure(BackupProblem.damaged, fileName: saved);
+    }
+    return location;
+  }
+
+  static String _nameIn(String location) => location.split('/').last;
+
+  /// Throws a [BackupFailure] if a restore would refuse [data]. Inspecting
+  /// the export covers the files too, once they are known to equal it.
+  static void _checkRestorable(Map<String, dynamic> data, String fileName) {
+    final errors = BackupInspector.inspect(data).errors;
+    if (errors.isEmpty) return;
+    throw BackupFailure(BackupProblem.notRestorable,
+        fileName: fileName, detail: errors.join('; '));
+  }
 
   /// Never throws. A backup failing must not be able to fail the workout that
   /// triggered it — the previous implementation swallowed errors for that
   /// reason, but also swallowed the fact that anything had happened at all, so
   /// a permission or MediaStore problem was completely invisible. The outcome
-  /// is returned instead.
+  /// is returned instead, and kept for Settings → Backups
+  /// ([lastVerification]).
   static Future<BackupOutcome> run() async {
+    BackupSummary? summary;
     try {
-      final databaseHelper = DatabaseHelper();
       final data = await exportAll();
       final json = const JsonEncoder.withIndent('  ').convert(data);
+      summary = DatabaseHelper.validateBackup(data);
       String? location;
+      BackupFailure? failure;
       if (writeFixedFiles) {
-        location = await ExportService.exportToDownloads(
-          fileName: jsonFileName,
-          content: json,
-        );
-        final csv = await databaseHelper.exportAllSetsAsCsv();
-        await ExportService.exportToDownloads(
-          fileName: csvFileName,
-          content: csv,
-        );
+        // A problem here must not cost the dated copy too.
+        try {
+          location = await writeVerified(rootStore, jsonFileName, json);
+          final csv = await DatabaseHelper().exportAllSetsAsCsv();
+          await _write(rootStore, csvFileName, csv);
+        } catch (e) {
+          failure = _asFailure(e);
+        }
       }
 
-      final summary = DatabaseHelper.validateBackup(data);
-      final shrank = await _writeDatedCopy(json, summary);
-      return BackupOutcome(succeeded: true, location: location, shrank: shrank);
+      final dated = await _writeDatedCopy(data, json, summary);
+      if (failure != null) throw failure;
+      await _recordVerification(summary, fileName: dated.fileName);
+      return BackupOutcome(
+          succeeded: true, location: location, shrank: dated.shrank);
     } catch (e) {
       debugPrint('Auto-backup after workout completion failed: $e');
-      return BackupOutcome(succeeded: false, error: e.toString());
+      final failure = _asFailure(e);
+      await _recordVerification(summary, failure: failure);
+      return BackupOutcome(succeeded: false, failure: failure);
     }
   }
 
-  /// Writes today's dated copy and prunes the old ones; returns whether the
-  /// data shrank suspiciously, in which case today's earlier copy (if any)
-  /// is kept under its own name and nothing is pruned.
-  static Future<bool> _writeDatedCopy(String json, BackupSummary summary) async {
+  /// The manual JSON export: writes it to Downloads as [fileName], checks
+  /// it like [run] and returns where it is. Throws a [BackupFailure].
+  static Future<String> exportToDownloads(String fileName) async {
+    BackupSummary? summary;
+    try {
+      final data = await exportAll();
+      final json = const JsonEncoder.withIndent('  ').convert(data);
+      summary = DatabaseHelper.validateBackup(data);
+      final location = await writeVerified(rootStore, fileName, json);
+      _checkRestorable(data, _nameIn(location));
+      await _recordVerification(summary, fileName: _nameIn(location));
+      return location;
+    } catch (e) {
+      final failure = _asFailure(e);
+      await _recordVerification(summary, failure: failure);
+      throw failure;
+    }
+  }
+
+  /// Writes today's dated copy and prunes the old ones; returns its name and
+  /// whether the data shrank suspiciously, in which case today's earlier copy
+  /// (if any) is kept under its own name and nothing is pruned. A copy that
+  /// doesn't pass its check isn't put on record, and prunes nothing either.
+  static Future<({String fileName, bool shrank})> _writeDatedCopy(
+    Map<String, dynamic> data,
+    String json,
+    BackupSummary summary,
+  ) async {
     final when = now();
     final entries = await datedBackups();
     final shrank = entries.isNotEmpty &&
@@ -245,7 +387,18 @@ class BackupService {
       fileName = datedBackupFileName(when, withTime: true);
     }
     // On record under the name it got, so Restore and pruning find it.
-    final saved = await store.write(fileName, json);
+    final String saved;
+    try {
+      saved = _nameIn(await writeVerified(store, fileName, json));
+      _checkRestorable(data, saved);
+    } on BackupFailure catch (e) {
+      // It replaced today's earlier copy: that one is no longer there.
+      if (e.problem.fileIsLost) {
+        entries.removeWhere((entry) => entry.fileName == e.fileName);
+        await _saveIndex(entries);
+      }
+      rethrow;
+    }
     entries
       ..removeWhere((e) => e.fileName == fileName || e.fileName == saved)
       ..add(AutoBackupEntry(
@@ -259,7 +412,7 @@ class BackupService {
       for (final name in retention.toPrune(entries)) {
         // A file that can't be deleted stays on record, to be tried again.
         try {
-          if (await store.delete(name)) {
+          if (await store.delete(name).timeout(storageTimeout)) {
             entries.removeWhere((e) => e.fileName == name);
           }
         } catch (e) {
@@ -268,7 +421,7 @@ class BackupService {
       }
     }
     await _saveIndex(entries);
-    return shrank;
+    return (fileName: saved, shrank: shrank);
   }
 
   /// Decodes a picked backup file and checks it can be restored
@@ -316,17 +469,22 @@ class BackupService {
   }
 
   /// Writes the current data to Downloads before a restore overwrites it,
-  /// and returns where. Throws on failure — a restore must not go ahead
-  /// without its safety copy.
+  /// and returns where. Throws a [BackupFailure] unless the file reads back
+  /// as written — a restore must not go ahead without its safety copy.
+  ///
+  /// Data a restore would refuse is no reason to stop: that is when a good
+  /// backup is needed most. Nor is this copy recorded as the last backup,
+  /// since what it holds is about to be replaced.
   static Future<String> writeSafetyCopy() async {
     final timestamp = DateTime.now()
         .toIso8601String()
         .replaceAll(':', '-')
         .split('.')
         .first;
-    return ExportService.exportToDownloads(
-      fileName: 'platelog_pre_restore_$timestamp.json',
-      content: await exportAllAsJson(),
+    return writeVerified(
+      rootStore,
+      'platelog_pre_restore_$timestamp.json',
+      await exportAllAsJson(),
     );
   }
 

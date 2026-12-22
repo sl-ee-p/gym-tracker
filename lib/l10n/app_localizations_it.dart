@@ -1730,6 +1730,21 @@ class AppLocalizationsIt extends AppLocalizations {
   String get backupsSaved => 'Backup salvato';
 
   @override
+  String backupsFailed(String error) {
+    return 'Backup non riuscito: $error';
+  }
+
+  @override
+  String backupsVerified(String time) {
+    return 'Ultimo backup verificato: $time';
+  }
+
+  @override
+  String backupsNotVerified(String time) {
+    return 'Backup non verificato: $time';
+  }
+
+  @override
   String get backupsDatedTitle => 'Copie giornaliere';
 
   @override
@@ -4025,6 +4040,28 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String backupErrorDuplicates(String names) {
     return 'Il backup è danneggiato. Voci ripetute in: $names.';
+  }
+
+  @override
+  String backupFailureNotWritten(String error) {
+    return 'impossibile scriverlo: $error';
+  }
+
+  @override
+  String get backupFailureMissing => 'il file non c’è dopo il salvataggio.';
+
+  @override
+  String backupFailureUnreadable(String error) {
+    return 'impossibile rileggerlo: $error';
+  }
+
+  @override
+  String get backupFailureDamaged =>
+      'il file non contiene quello che è stato salvato: è troncato o danneggiato.';
+
+  @override
+  String backupFailureNotRestorable(String error) {
+    return 'il file è come è stato salvato, ma alcuni dati nell’app non sono validi e non si potrebbe ripristinare: $error';
   }
 
   @override
