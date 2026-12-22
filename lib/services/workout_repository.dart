@@ -256,8 +256,8 @@ class WorkoutRepository {
   }
 
   /// Puts back a workout deleted by [deleteWorkoutKeepingRows], with its
-  /// original ids, in one transaction; then recomputes the records its
-  /// sets take part in.
+  /// original ids, and recomputes the records its sets take part in, all in
+  /// one transaction.
   Future<void> restoreWorkoutRows(WorkoutRows rows) async {
     await _dbHelper.transaction<void>((txn) async {
       for (final table in _workoutTables.keys) {
@@ -265,10 +265,10 @@ class WorkoutRepository {
           await txn.insert(table, row);
         }
       }
+      for (final exerciseId in rows.exerciseIds) {
+        await recalculatePersonalRecords(exerciseId, on: txn);
+      }
     });
-    for (final exerciseId in rows.exerciseIds) {
-      await recalculatePersonalRecords(exerciseId);
-    }
   }
 
   /// Moves workout [id] to [date]. Its sets, check-in and coach ratings
@@ -295,10 +295,10 @@ class WorkoutRepository {
               where: 'id = ?', whereArgs: [row['id']]);
         }
       }
+      for (final exerciseId in rows.exerciseIds) {
+        await recalculatePersonalRecords(exerciseId, on: txn);
+      }
     });
-    for (final exerciseId in rows.exerciseIds) {
-      await recalculatePersonalRecords(exerciseId);
-    }
   }
 
   /// Deletes the workout and every set logged against it.
@@ -321,7 +321,7 @@ class WorkoutRepository {
         .map((row) => (row['exerciseId'] as num).toInt())
         .toList();
 
-    final deleted = await _dbHelper.transaction<int>((txn) async {
+    return _dbHelper.transaction<int>((txn) async {
       await txn.delete(
         'exercise_sets',
         where: 'workoutSessionId = ?',
@@ -345,19 +345,16 @@ class WorkoutRepository {
         where: 'workoutSessionId = ?',
         whereArgs: [id],
       );
-      return txn.delete('workout_sessions', where: 'id = ?', whereArgs: [id]);
+      final deleted = await txn
+          .delete('workout_sessions', where: 'id = ?', whereArgs: [id]);
+      // Same reason deleteSet recomputes: isPersonalRecord is a running
+      // maximum over history, so removing sets can promote later ones. On
+      // [txn], because the app's own connection would deadlock against it.
+      for (final exerciseId in affectedExerciseIds) {
+        await recalculatePersonalRecords(exerciseId, on: txn);
+      }
+      return deleted;
     });
-
-    // Same reason deleteSet recomputes: isPersonalRecord is a running maximum
-    // over history, so removing sets can promote later ones. Runs after the
-    // commit, not inside it — recalculatePersonalRecords goes through
-    // _dbHelper's own connection and would deadlock against the open
-    // transaction.
-    for (final exerciseId in affectedExerciseIds) {
-      await recalculatePersonalRecords(exerciseId);
-    }
-
-    return deleted;
   }
 
   /// This workout's superset/circuit groupings, ordered so members of the
@@ -631,15 +628,24 @@ class WorkoutRepository {
   /// [ExerciseSet.workoutSessionId] on the caller's side) instead of one
   /// query per workout.
   Future<List<ExerciseSet>> getSetsByWorkouts(List<int> workoutIds) async {
-    if (workoutIds.isEmpty) return [];
-    final placeholders = List.filled(workoutIds.length, '?').join(',');
-    final maps = await _dbHelper.query(
-      'exercise_sets',
-      where: 'workoutSessionId IN ($placeholders)',
-      whereArgs: workoutIds,
-      orderBy: 'workoutSessionId, exerciseId, setNumber',
-    );
-    return maps.map((map) => ExerciseSet.fromMap(map)).toList();
+    // Chunked: Android 10's SQLite takes at most 999 bound variables. In id
+    // order, so the chunks come back in the order one query would give.
+    final ids = workoutIds.toSet().toList()..sort();
+    final sets = <ExerciseSet>[];
+    const chunkSize = 500;
+    for (var i = 0; i < ids.length; i += chunkSize) {
+      final chunk =
+          ids.sublist(i, i + chunkSize > ids.length ? ids.length : i + chunkSize);
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      final maps = await _dbHelper.query(
+        'exercise_sets',
+        where: 'workoutSessionId IN ($placeholders)',
+        whereArgs: chunk,
+        orderBy: 'workoutSessionId, exerciseId, setNumber',
+      );
+      sets.addAll(maps.map(ExerciseSet.fromMap));
+    }
+    return sets;
   }
 
   Future<List<ExerciseSet>> getSetsByExercise(int exerciseId, {int? limit}) async {
@@ -676,7 +682,7 @@ class WorkoutRepository {
     );
   }
 
-  Future<LoadType> _loadType(Database db, int exerciseId) async {
+  Future<LoadType> _loadType(DatabaseExecutor db, int exerciseId) async {
     final rows = await db.rawQuery(
       'SELECT loadType FROM exercises WHERE id = ?',
       [exerciseId],
@@ -693,9 +699,10 @@ class WorkoutRepository {
   /// live — warm-ups and sets missing weight/reps never count, and an
   /// exercise's first set has nothing to beat.
   ///
-  /// [on] is a trial restore's database; left out, it is the app's own.
+  /// [on] is a trial restore's database or an open transaction; left out, it
+  /// is the app's own.
   Future<Set<int>> recalculatePersonalRecords(int exerciseId,
-      {Database? on}) async {
+      {DatabaseExecutor? on}) async {
     final db = on ?? await _dbHelper.database;
     final rows = await db.rawQuery(
       // Joined only to skip sets whose workout no longer exists; deliberately
@@ -756,12 +763,14 @@ class WorkoutRepository {
   /// after a backup restore, whose flags may come from an older rule.
   Future<void> recalculateAllPersonalRecords({Database? on}) async {
     final db = on ?? await _dbHelper.database;
-    final rows =
-        await db.rawQuery('SELECT DISTINCT exerciseId FROM exercise_sets');
-    for (final row in rows) {
-      await recalculatePersonalRecords((row['exerciseId'] as num).toInt(),
-          on: db);
-    }
+    await db.transaction<void>((txn) async {
+      final rows =
+          await txn.rawQuery('SELECT DISTINCT exerciseId FROM exercise_sets');
+      for (final row in rows) {
+        await recalculatePersonalRecords((row['exerciseId'] as num).toInt(),
+            on: txn);
+      }
+    });
   }
 
   Future<int> deleteSet(int id) async {
@@ -837,7 +846,8 @@ class WorkoutRepository {
     // LEFT JOIN so a record logged against a since-deleted exercise still
     // appears, matching how the CSV export treats the same situation.
     return await _dbHelper.rawQuery('''
-      SELECT e.name as exerciseName, es.weight, es.reps, es.timestamp
+      SELECT e.name as exerciseName, e.loadType, es.weight, es.reps,
+        es.timestamp
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id

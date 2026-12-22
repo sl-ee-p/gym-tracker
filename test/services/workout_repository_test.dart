@@ -425,6 +425,39 @@ void main() {
     });
   });
 
+  test('sets of more workouts than one query can bind', () async {
+    final ids = <int>[];
+    for (var i = 0; i < 1100; i++) {
+      ids.add(await insertWorkout(completed: true));
+    }
+    for (final id in ids) {
+      await insertSet(workoutId: id, exerciseId: 1, weight: 50, reps: 5);
+    }
+    final sets = await repository.getSetsByWorkouts(ids.reversed.toList());
+    expect(sets.map((s) => s.workoutSessionId), ids, reason: 'one order');
+  });
+
+  test('a delete or a move whose records fail changes nothing', () async {
+    final id = await insertWorkout(completed: true);
+    await insertSet(workoutId: id, exerciseId: 1, weight: 50, reps: 5);
+    final date = (await repository.getWorkoutById(id))!.date;
+    // A later workout, so the delete has flags left to recompute.
+    final later = await insertWorkout(completed: true);
+    await insertSet(workoutId: later, exerciseId: 1, weight: 60, reps: 5);
+    await db.execute(
+      'CREATE TRIGGER no_flags BEFORE UPDATE OF isPersonalRecord '
+      "ON exercise_sets BEGIN SELECT RAISE(ABORT, 'no'); END",
+    );
+
+    await expectLater(repository.deleteWorkout(id), throwsException);
+    await expectLater(
+      repository.moveWorkout(id, date.add(const Duration(days: 1))),
+      throwsException,
+    );
+    expect((await repository.getWorkoutById(id))!.date, date);
+    expect(await setCount(), 2);
+  });
+
   group('recalculatePersonalRecords', () {
     test('ignores sets whose workout no longer exists', () async {
       final workoutId = await insertWorkout(completed: true);

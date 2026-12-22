@@ -146,6 +146,7 @@ void main() {
       final a = await read(both);
       expect(a.exerciseIds, [pulldown, curl]);
       expect(a.setCounts, [3, 4]);
+      expect(a.exerciseGroupIds, [null, null], reason: 'curl is left alone');
       final b = await read(only);
       expect(b.exerciseIds, [curl, pulldown]);
       expect(b.exerciseGroupIds, [pulldown, pulldown], reason: 'superset kept');
@@ -193,7 +194,8 @@ void main() {
       );
       expect(
         [for (final g in groups) (g['exerciseId'], g['groupId'])],
-        [(pulldown, pulldown), (pulldown, pulldown), (curl, pulldown)],
+        [(pulldown, pulldown), (curl, pulldown)],
+        reason: 'the superset of the two is one exercise now: no superset',
       );
       final ratings = await db.query(
         'coach_feedback',
@@ -205,6 +207,17 @@ void main() {
       );
     },
   );
+
+  test('the exercise the Progress tab was on follows the merge', () async {
+    await db.insert('user_profiles', {
+      'name': 'Owner',
+      'createdDate': DateTime(2026, 12, 1).toIso8601String(),
+      'lastProgressExerciseId': pulley,
+    });
+    await repo.mergeExercises(pulley, pulldown);
+    final profile = (await db.query('user_profiles')).single;
+    expect(profile['lastProgressExerciseId'], pulldown);
+  });
 
   test('a failure halfway changes nothing', () async {
     final w = await workout(1);

@@ -72,11 +72,15 @@ class ExerciseRepository {
       );
     }
 
-    return await _dbHelper.delete(
-      'exercise_categories',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return _dbHelper.transaction<int>((txn) async {
+      // Templates and workouts only carry a category as a label.
+      for (final table in const ['workout_templates', 'workout_sessions']) {
+        await txn.update(table, {'categoryId': null},
+            where: 'categoryId = ?', whereArgs: [id]);
+      }
+      return txn
+          .delete('exercise_categories', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   /// How many exercises currently sit in [categoryId].
@@ -128,28 +132,88 @@ class ExerciseRepository {
   Future<int> updateExercise(Exercise exercise) async {
     final before =
         exercise.id == null ? null : await getExerciseById(exercise.id!);
-    final count = await _dbHelper.update(
-      'exercises',
-      exercise.toMap(),
-      where: 'id = ?',
-      whereArgs: [exercise.id],
-    );
-    // Assisted flips which set is the better one, so the record flags are
-    // redone when the load type moves in or out of it (plan 5).
-    final wasAssisted = before?.loadType == LoadType.assisted;
-    if (before != null &&
-        wasAssisted != (exercise.loadType == LoadType.assisted)) {
-      await WorkoutRepository().recalculatePersonalRecords(exercise.id!);
-    }
-    return count;
+    return _dbHelper.transaction<int>((txn) async {
+      final count = await txn.update(
+        'exercises',
+        exercise.toMap(),
+        where: 'id = ?',
+        whereArgs: [exercise.id],
+      );
+      // The record rule compares by load type (recordWeight): assisted flips
+      // which set is the better one, bodyweight drops placeholder weights.
+      if (before != null && before.loadType != exercise.loadType) {
+        await WorkoutRepository()
+            .recalculatePersonalRecords(exercise.id!, on: txn);
+      }
+      return count;
+    });
   }
 
+  /// Deletes [id] and everything that names it, except its sets: only
+  /// [deleteOrArchive] and callers that checked [countSets] come here.
   Future<int> deleteExercise(int id) async {
-    return await _dbHelper.delete(
-      'exercises',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return _dbHelper.transaction<int>((txn) async {
+      for (final table in const ['workout_exercise_groups', 'coach_feedback']) {
+        await txn.delete(table, where: 'exerciseId = ?', whereArgs: [id]);
+      }
+      await _dissolveGroupsOfOne(txn);
+      await _replaceInTemplates(txn, id, null);
+      await txn.update('user_profiles', {'lastProgressExerciseId': null},
+          where: 'lastProgressExerciseId = ?', whereArgs: [id]);
+      return txn.delete('exercises', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  /// Removes the superset rows left alone in their workout's group.
+  static Future<void> _dissolveGroupsOfOne(Transaction txn) => txn.rawDelete(
+        'DELETE FROM workout_exercise_groups WHERE id IN '
+        '(SELECT MIN(id) FROM workout_exercise_groups '
+        'GROUP BY workoutSessionId, groupId HAVING COUNT(*) = 1)',
+      );
+
+  /// Swaps [sourceId] for [targetId] in every template, or drops it where
+  /// that is null or already in the template; returns how many had it. A
+  /// superset left with one exercise is dissolved, one that lost its anchor
+  /// gets a new one.
+  static Future<int> _replaceInTemplates(
+      Transaction txn, int sourceId, int? targetId) async {
+    var changed = 0;
+    for (final row in await txn.query('workout_templates')) {
+      final template = WorkoutTemplate.fromMap(row);
+      final ids = [...template.exerciseIds];
+      if (!ids.contains(sourceId)) continue;
+      changed++;
+      if (targetId != null && !ids.contains(targetId)) {
+        ids[ids.indexOf(sourceId)] = targetId;
+      }
+      final kept = [
+        for (var i = 0; i < ids.length; i++)
+          if (ids[i] != sourceId) i,
+      ];
+      final groupIds = template.exerciseGroupIds;
+      final setCounts = template.setCounts;
+      final members = <int, List<int>>{};
+      for (final i in kept) {
+        final anchor = i < groupIds.length ? groupIds[i] : null;
+        if (anchor != null) members.putIfAbsent(anchor, () => []).add(ids[i]);
+      }
+      if (members.remove(sourceId) case final group?) {
+        members[group.contains(targetId) ? targetId! : group.first] = group;
+      }
+      final anchorOf = {
+        for (final MapEntry(key: anchor, value: group) in members.entries)
+          if (group.length > 1)
+            for (final id in group) id: anchor,
+      };
+      template.exerciseIds = [for (final i in kept) ids[i]];
+      template.exerciseGroupIds = [for (final i in kept) anchorOf[ids[i]]];
+      template.setCounts = [
+        for (final i in kept) i < setCounts.length ? setCounts[i] : null,
+      ];
+      await txn.update('workout_templates', template.toMap(),
+          where: 'id = ?', whereArgs: [template.id]);
+    }
+    return changed;
   }
 
   /// How many sets were logged for [exerciseId], warm-ups included.
@@ -183,32 +247,31 @@ class ExerciseRepository {
 
   /// Marks [exerciseId] as a bodyweight lift. With [rewritePlaceholders],
   /// its placeholder weights (< [placeholderWeightKg], warm-ups too) become
-  /// 0 kg added, in the same transaction, and its record flags are
-  /// recomputed. Returns how many sets were rewritten.
+  /// 0 kg added. Its record flags are recomputed, all in one transaction.
+  /// Returns how many sets were rewritten.
   Future<int> markBodyweight(
     int exerciseId, {
     required bool rewritePlaceholders,
   }) async {
     // A copy to go back to, like a restore's (kept with the newest three).
     if (rewritePlaceholders) await _dbHelper.snapshot('bodyweight');
-    final rewritten = await _dbHelper.transaction((txn) async {
+    return _dbHelper.transaction<int>((txn) async {
       await txn.update(
         'exercises',
         {'loadType': LoadType.bodyweight.storedName},
         where: 'id = ?',
         whereArgs: [exerciseId],
       );
-      if (!rewritePlaceholders) return 0;
-      return txn.rawUpdate(
-        'UPDATE exercise_sets SET weight = 0 WHERE exerciseId = ? '
-        'AND weight IS NOT NULL AND weight > 0 AND weight < ?',
-        [exerciseId, placeholderWeightKg],
-      );
+      final rewritten = !rewritePlaceholders
+          ? 0
+          : await txn.rawUpdate(
+              'UPDATE exercise_sets SET weight = 0 WHERE exerciseId = ? '
+              'AND weight IS NOT NULL AND weight > 0 AND weight < ?',
+              [exerciseId, placeholderWeightKg],
+            );
+      await WorkoutRepository().recalculatePersonalRecords(exerciseId, on: txn);
+      return rewritten;
     });
-    if (rewritten > 0) {
-      await WorkoutRepository().recalculatePersonalRecords(exerciseId);
-    }
-    return rewritten;
   }
 
   Future<void> setArchived(int exerciseId, DateTime? archivedAt) async {
@@ -325,28 +388,11 @@ class ExerciseRepository {
         );
         if (table == 'coach_feedback') ratings = moved;
       }
+      await _dissolveGroupsOfOne(txn);
 
-      var templates = 0;
-      for (final row in await txn.query('workout_templates')) {
-        final template = WorkoutTemplate.fromMap(row);
-        final index = template.exerciseIds.indexOf(sourceId);
-        if (index < 0) continue;
-        templates++;
-        if (template.exerciseIds.contains(targetId)) {
-          template.exerciseIds = [...template.exerciseIds]..removeAt(index);
-          template.exerciseGroupIds = [...template.exerciseGroupIds]
-            ..removeAt(index);
-          template.setCounts = [...template.setCounts]..removeAt(index);
-        } else {
-          template.exerciseIds = [...template.exerciseIds]..[index] = targetId;
-          template.exerciseGroupIds = [
-            for (final anchor in template.exerciseGroupIds)
-              anchor == sourceId ? targetId : anchor,
-          ];
-        }
-        await txn.update('workout_templates', template.toMap(),
-            where: 'id = ?', whereArgs: [template.id]);
-      }
+      final templates = await _replaceInTemplates(txn, sourceId, targetId);
+      await txn.update('user_profiles', {'lastProgressExerciseId': targetId},
+          where: 'lastProgressExerciseId = ?', whereArgs: [sourceId]);
 
       await mergeFaultForTesting?.call();
       await txn.delete('exercises', where: 'id = ?', whereArgs: [sourceId]);
