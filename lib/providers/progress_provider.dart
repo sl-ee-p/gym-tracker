@@ -42,6 +42,11 @@ class ProgressProvider extends ChangeNotifier {
   bool _isWeightLoading = false;
   int _statsLoadingCount = 0;
 
+  /// The latest load of each chart. A slower, older one (another exercise or
+  /// range picked meanwhile) must not overwrite it.
+  int _exerciseLoad = 0;
+  int _weightLoad = 0;
+
   // A failed query used to be indistinguishable from "no data": both loaders
   // caught, debugPrint'ed and left the list empty, so the UI showed its
   // friendly "No Progress Data" state for what was actually a broken read.
@@ -92,6 +97,7 @@ class ProgressProvider extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    final load = ++_exerciseLoad;
     _isExerciseLoading = true;
     _selectedExerciseId = exerciseId;
     _exerciseError = null;
@@ -117,6 +123,7 @@ class ProgressProvider extends ChangeNotifier {
       final profileKg = loadType == LoadType.external
           ? null
           : (await _weightRepository.getUserProfile())?.currentWeight;
+      if (load != _exerciseLoad) return;
       _exerciseLoadType = loadType;
       _exerciseHasBodyWeight = false;
 
@@ -214,11 +221,14 @@ class ProgressProvider extends ChangeNotifier {
       
     } catch (e) {
       debugPrint('Error loading exercise progress: $e');
+      if (load != _exerciseLoad) return;
       _exerciseProgressData = [];
-      _exerciseError = 'Could not load progress for this exercise.';
+      _exerciseError = AppLocale.l10n.progressExerciseLoadError;
     } finally {
-      _isExerciseLoading = false;
-      notifyListeners();
+      if (load == _exerciseLoad) {
+        _isExerciseLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -227,6 +237,7 @@ class ProgressProvider extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    final load = ++_weightLoad;
     _isWeightLoading = true;
     _weightError = null;
     notifyListeners();
@@ -240,6 +251,7 @@ class ProgressProvider extends ChangeNotifier {
         startDate ?? _startDate,
         endDate ?? _endDate,
       );
+      if (load != _weightLoad) return;
 
       _weightProgressData = entries.map((entry) => {
         'date': entry.date,
@@ -253,11 +265,14 @@ class ProgressProvider extends ChangeNotifier {
       
     } catch (e) {
       debugPrint('Error loading weight progress: $e');
+      if (load != _weightLoad) return;
       _weightProgressData = [];
-      _weightError = 'Could not load body weight history.';
+      _weightError = AppLocale.l10n.progressWeightLoadError;
     } finally {
-      _isWeightLoading = false;
-      notifyListeners();
+      if (load == _weightLoad) {
+        _isWeightLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -342,6 +357,7 @@ class ProgressProvider extends ChangeNotifier {
             title: (row['exerciseName'] as String?) ?? AppLocale.l10n.commonDeletedExercise,
             date: DateTime.parse(row['timestamp'] as String),
             weightKg: (row['weight'] as num?)?.toDouble(),
+            loadType: LoadType.fromStored(row['loadType']),
             reps: (row['reps'] as num?)?.toInt(),
           ),
       ];
@@ -580,13 +596,11 @@ class ProgressProvider extends ChangeNotifier {
 
   // Predefined date ranges
   void setLast30Days() {
-    final start = DateTime.now().subtract(const Duration(days: 30));
-    setDateRange(start, null);
+    setDateRange(addDays(DateTime.now(), -30), null);
   }
 
   void setLast90Days() {
-    final start = DateTime.now().subtract(const Duration(days: 90));
-    setDateRange(start, null);
+    setDateRange(addDays(DateTime.now(), -90), null);
   }
 
   void setLast6Months() {
@@ -637,6 +651,11 @@ class ProgressProvider extends ChangeNotifier {
   /// null on a first run. Applied before anything loads so the first paint
   /// already shows the right window.
   Future<void> initialize({String? savedDateRange}) async {
+    // After a restore the id may name another exercise; the tab picks again.
+    _exerciseLoad++;
+    _isExerciseLoading = false;
+    _selectedExerciseId = null;
+    _exerciseProgressData = [];
     final range = ProgressDateRange.fromName(savedDateRange);
     range.applyTo(this);
     await loadAllProgressData();

@@ -14,7 +14,7 @@ class ExerciseProvider extends ChangeNotifier {
   
   int? _selectedCategoryId;
   String _searchQuery = '';
-  bool _isLoading = false;
+  int _loadsRunning = 0;
   bool _showArchived = false;
   
   // Getters
@@ -36,11 +36,11 @@ class ExerciseProvider extends ChangeNotifier {
   List<Exercise> get filteredExercises => _filteredExercises;
   int? get selectedCategoryId => _selectedCategoryId;
   String get searchQuery => _searchQuery;
-  bool get isLoading => _isLoading;
+  bool get isLoading => _loadsRunning > 0;
 
   // Load data
   Future<void> loadCategories() async {
-    _isLoading = true;
+    _loadsRunning++;
     notifyListeners();
     
     try {
@@ -48,13 +48,13 @@ class ExerciseProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error loading categories: $e');
     } finally {
-      _isLoading = false;
+      _loadsRunning--;
       notifyListeners();
     }
   }
 
   Future<void> loadExercises({int? categoryId}) async {
-    _isLoading = true;
+    _loadsRunning++;
     notifyListeners();
     
     try {
@@ -63,7 +63,7 @@ class ExerciseProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error loading exercises: $e');
     } finally {
-      _isLoading = false;
+      _loadsRunning--;
       notifyListeners();
     }
   }
@@ -232,14 +232,10 @@ class ExerciseProvider extends ChangeNotifier {
   }
 
   Future<void> deleteExercise(int id) async {
-    try {
-      await _repository.deleteExercise(id);
-      _exercises.removeWhere((exercise) => exercise.id == id);
-      _applyFilters();
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error deleting exercise: $e');
-    }
+    await _repository.deleteExercise(id);
+    _exercises.removeWhere((exercise) => exercise.id == id);
+    _applyFilters();
+    notifyListeners();
   }
 
   /// How many sets were logged for [exerciseId], for the delete dialog.

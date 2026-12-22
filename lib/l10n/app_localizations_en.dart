@@ -2243,6 +2243,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Are you sure you want to delete this exercise? This action cannot be undone.';
 
   @override
+  String exercisesDeleteFailed(String error) {
+    return 'Could not delete the exercise: $error';
+  }
+
+  @override
+  String get progressExerciseLoadError =>
+      'Could not load progress for this exercise.';
+
+  @override
+  String get progressWeightLoadError => 'Could not load body weight history.';
+
+  @override
   String exercisesArchiveTitle(String name) {
     return 'Archive $name?';
   }

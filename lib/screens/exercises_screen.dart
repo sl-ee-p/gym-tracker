@@ -354,7 +354,15 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await context.read<ExerciseProvider>().deleteExercise(exerciseId);
+      try {
+        await exerciseProvider.deleteExercise(exerciseId);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:
+              Text(AppLocalizations.of(context).exercisesDeleteFailed('$e')),
+        ));
+      }
     }
   }
 

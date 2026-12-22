@@ -3281,6 +3281,24 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to delete this exercise? This action cannot be undone.'**
   String get exercisesDeleteBody;
 
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the exercise: {error}'**
+  String exercisesDeleteFailed(String error);
+
+  /// Progress tab: shown instead of the charts when reading the sets failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load progress for this exercise.'**
+  String get progressExerciseLoadError;
+
+  /// Progress tab: shown instead of the chart when reading the weigh-ins failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load body weight history.'**
+  String get progressWeightLoadError;
+
   /// Dialog title when deleting an exercise that has sets
   ///
   /// In en, this message translates to:

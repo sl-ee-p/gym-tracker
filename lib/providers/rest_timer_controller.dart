@@ -269,6 +269,12 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void resume() {
     if (_phase != RestTimerPhase.paused) return;
+    // −15 s can use up a paused rest. Running it again would arm an alarm
+    // for this very moment when resumed from the notification.
+    if (_pausedRemaining <= Duration.zero) {
+      _complete();
+      return;
+    }
     _endTime = _now().add(_pausedRemaining);
     _phase = RestTimerPhase.running;
     _startTicking();
@@ -335,6 +341,10 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     _resetToIdle();
     _afterMutation();
   }
+
+  /// Forgets the duration last started, after a restore or a clear replaced
+  /// the profile it was saved in.
+  void forgetLastUsed() => _lastUsed = null;
 
   void _resetToIdle() {
     _stopTicking();

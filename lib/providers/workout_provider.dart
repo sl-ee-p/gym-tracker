@@ -34,9 +34,12 @@ class WorkoutProvider extends ChangeNotifier {
   // Workout tab on every nav-bar switch — see selectExercise().
   int? _selectedExerciseId;
   
-  // Workout history
+  // Workout history: the newest few, for the home screen. The History screen
+  // pages through all of it with [searchHistory].
+  static const _historyLimit = 20;
   List<WorkoutSession> _workoutHistory = [];
   final Map<int, List<ExerciseSet>> _workoutSets = {};
+  int _historyVersion = 0;
 
   // Workout templates
   List<WorkoutTemplate> _templates = [];
@@ -59,6 +62,11 @@ class WorkoutProvider extends ChangeNotifier {
   List<ExerciseSet> get currentSets => _currentSets;
   DateTime? get workoutStartTime => _workoutStartTime;
   List<WorkoutSession> get workoutHistory => _workoutHistory;
+
+  /// Goes up with every change to a finished workout, including one older
+  /// than [workoutHistory] reaches. Logging into the active workout leaves
+  /// it alone, so listeners can tell the two apart.
+  int get historyVersion => _historyVersion;
   List<WorkoutTemplate> get templates => _templates;
   bool get isLoading => _isLoading;
   bool get hasActiveWorkout => _activeWorkout != null;
@@ -66,16 +74,23 @@ class WorkoutProvider extends ChangeNotifier {
   
   Duration? get currentWorkoutDuration {
     if (_workoutStartTime == null) return null;
-    return DateTime.now().difference(_workoutStartTime!);
+    return _sinceStart();
+  }
+
+  /// Time since the active workout began; zero, never negative, when the
+  /// phone's clock has been set back meanwhile.
+  Duration _sinceStart() {
+    final elapsed = DateTime.now().difference(_workoutStartTime!);
+    return elapsed.isNegative ? Duration.zero : elapsed;
   }
 
   // Load data
-  Future<void> loadWorkoutHistory({int? limit}) async {
+  Future<void> loadWorkoutHistory() async {
     _isLoading = true;
     notifyListeners();
     
     try {
-      _workoutHistory = await _repository.getAllWorkouts(limit: limit);
+      _workoutHistory = await _repository.getAllWorkouts(limit: _historyLimit);
 
       // Load sets for all workouts in one query instead of one per workout.
       final workoutIds =
@@ -85,12 +100,14 @@ class WorkoutProvider extends ChangeNotifier {
       for (final set in sets) {
         setsByWorkout.putIfAbsent(set.workoutSessionId, () => []).add(set);
       }
+      _workoutSets.clear();
       for (final workoutId in workoutIds) {
         _workoutSets[workoutId] = setsByWorkout[workoutId] ?? [];
       }
     } catch (e) {
       debugPrint('Error loading workout history: $e');
     } finally {
+      _historyVersion++;
       _isLoading = false;
       notifyListeners();
     }
@@ -194,12 +211,8 @@ class WorkoutProvider extends ChangeNotifier {
   }
 
   /// Starts logging a workout that happened at [start] (plan 3, H3).
-  Future<void> startBackfill(DateTime start) async {
-    await startWorkout(at: start);
-    _backfillStart = start;
-    await _storeBackfillId(_activeWorkout!.id);
-    notifyListeners();
-  }
+  Future<void> startBackfill(DateTime start) =>
+      _startWorkout(at: start, backfill: true);
 
   /// When a set logged now is stamped: now, or in a backfill two minutes
   /// after the latest set so far (one minute after the start for the
@@ -224,7 +237,20 @@ class WorkoutProvider extends ChangeNotifier {
     String? workoutName,
     int? categoryId,
     int? templateId,
-    DateTime? at,
+  }) =>
+      _startWorkout(
+        workoutName: workoutName,
+        categoryId: categoryId,
+        templateId: templateId,
+        at: DateTime.now(),
+      );
+
+  Future<void> _startWorkout({
+    String? workoutName,
+    int? categoryId,
+    int? templateId,
+    required DateTime at,
+    bool backfill = false,
   }) async {
     try {
       if (_activeWorkout != null) {
@@ -232,7 +258,7 @@ class WorkoutProvider extends ChangeNotifier {
       }
 
       final workout = WorkoutSession(
-        date: at ?? DateTime.now(),
+        date: at,
         name: workoutName,
         categoryId: categoryId,
         isCompleted: false,
@@ -240,8 +266,19 @@ class WorkoutProvider extends ChangeNotifier {
       );
 
       final id = await _repository.insertWorkout(workout);
+      // Marked before anything sees the workout: without the marker it would
+      // run a live clock from the day it is dated.
+      if (backfill) {
+        try {
+          await _storeBackfillId(id);
+        } catch (_) {
+          await _repository.deleteWorkout(id);
+          rethrow;
+        }
+      }
+      _backfillStart = backfill ? at : null;
       _activeWorkout = workout.copyWith(id: id);
-      _workoutStartTime = at ?? DateTime.now();
+      _workoutStartTime = at;
       _currentSets = [];
       _currentWorkoutExercises = [];
       _exerciseGroupIds.clear();
@@ -331,12 +368,8 @@ class WorkoutProvider extends ChangeNotifier {
       if (_activeWorkout == null) return;
 
       duration ??= _workoutStartTime != null && _backfillStart == null
-          ? DateTime.now().difference(_workoutStartTime!)
+          ? _sinceStart()
           : null;
-      if (_backfillStart != null) {
-        _backfillStart = null;
-        await _storeBackfillId(null);
-      }
 
       // Update workout with completion status
       final completedWorkout = _activeWorkout!.copyWith(
@@ -353,14 +386,7 @@ class WorkoutProvider extends ChangeNotifier {
       // where the user's autoBackupEnabled setting can be honoured and the
       // result recorded — see BackupService.
 
-      // Reset active workout state
-      _activeWorkout = null;
-      _workoutStartTime = null;
-      _currentSets = [];
-      _currentWorkoutExercises = [];
-      _exerciseGroupIds.clear();
-      _exerciseGroupOrders.clear();
-      _selectedExerciseId = null;
+      await _forgetActiveWorkout();
 
       // Reload workout history to include the completed workout
       await loadWorkoutHistory();
@@ -378,23 +404,36 @@ class WorkoutProvider extends ChangeNotifier {
 
       // Delete the workout and all its sets
       await _repository.deleteWorkout(_activeWorkout!.id!);
-      if (_backfillStart != null) {
-        _backfillStart = null;
-        await _storeBackfillId(null);
-      }
-      
-      // Reset state
-      _activeWorkout = null;
-      _workoutStartTime = null;
-      _currentSets = [];
-      _currentWorkoutExercises = [];
-      _exerciseGroupIds.clear();
-      _exerciseGroupOrders.clear();
-      _selectedExerciseId = null;
+      final wasBackfill = isBackfill;
+      await _forgetActiveWorkout();
+      // Its sets sat before later workouts and could have taken their
+      // records; those are theirs again now.
+      if (wasBackfill) await loadWorkoutHistory();
 
       notifyListeners();
     } catch (e) {
       debugPrint('Error canceling workout: $e');
+    }
+  }
+
+  /// Clears the active workout once the database has let go of it, and only
+  /// then: if that write fails, a backfill must still be a backfill.
+  Future<void> _forgetActiveWorkout() async {
+    final wasBackfill = isBackfill;
+    _activeWorkout = null;
+    _backfillStart = null;
+    _workoutStartTime = null;
+    _currentSets = [];
+    _currentWorkoutExercises = [];
+    _exerciseGroupIds.clear();
+    _exerciseGroupOrders.clear();
+    _selectedExerciseId = null;
+    if (!wasBackfill) return;
+    try {
+      await _storeBackfillId(null);
+    } catch (e) {
+      // Left behind it names a workout that is no longer active.
+      debugPrint('Error clearing the backfill marker: $e');
     }
   }
 
@@ -404,6 +443,8 @@ class WorkoutProvider extends ChangeNotifier {
       
       if (_activeWorkout?.id == workout.id) {
         _activeWorkout = workout;
+      } else {
+        _historyVersion++;
       }
       
       // Update in history as well
@@ -423,7 +464,6 @@ class WorkoutProvider extends ChangeNotifier {
   /// caller can offer Undo with [restoreDeletedWorkout] (plan 3, H1).
   Future<WorkoutRows> deleteFromHistory(int workoutId) async {
     final rows = await _repository.deleteWorkoutKeepingRows(workoutId);
-    _workoutSets.remove(workoutId);
     await loadWorkoutHistory();
     return rows;
   }
@@ -514,12 +554,7 @@ class WorkoutProvider extends ChangeNotifier {
       if (_backfillStart != null) {
         final records = await _repository.recalculatePersonalRecords(exerciseId);
         newSet = newSet.copyWith(isPersonalRecord: records.contains(id));
-        _currentSets = [
-          for (final s in _currentSets)
-            s.exerciseId == exerciseId
-                ? s.copyWith(isPersonalRecord: records.contains(s.id))
-                : s,
-        ];
+        _applyRecordFlags(exerciseId, records);
       }
       _currentSets.add(newSet);
 
@@ -562,6 +597,7 @@ class WorkoutProvider extends ChangeNotifier {
         final cachedIndex = cached.indexWhere((s) => s.id == set.id);
         if (cachedIndex != -1) cached[cachedIndex] = updated;
       }
+      if (set.workoutSessionId != _activeWorkout?.id) _historyVersion++;
 
       notifyListeners();
       return updated;
@@ -610,16 +646,13 @@ class WorkoutProvider extends ChangeNotifier {
         _applyRecordFlags(deleted.exerciseId, recordIds);
       }
       
-      // Renumber remaining sets for each exercise
-      final groupedSets = <int, List<ExerciseSet>>{};
-      for (final set in _currentSets) {
-        groupedSets.putIfAbsent(set.exerciseId, () => []).add(set);
-      }
+      // Renumber the exercise's remaining sets
+      if (deleted != null) {
+        final sets = _currentSets
+            .where((set) => set.exerciseId == deleted.exerciseId)
+            .toList()
+          ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
-      for (final exerciseId in groupedSets.keys) {
-        final sets = groupedSets[exerciseId]!;
-        sets.sort((a, b) => a.timestamp.compareTo(b.timestamp));
-        
         for (int i = 0; i < sets.length; i++) {
           if (sets[i].setNumber != i + 1) {
             final updatedSet = sets[i].copyWith(setNumber: i + 1);
@@ -732,15 +765,20 @@ class WorkoutProvider extends ChangeNotifier {
   ///
   /// Re-splices [_currentWorkoutExercises] so the group's members become
   /// contiguous, so grouping doesn't visually jump a card to the end of the
-  /// list — see [_makeGroupContiguous].
+  /// list — see [_makeGroupContiguous]. A member of another group leaves it
+  /// first, so what remains there is still a proper group.
   Future<void> groupExercises(List<int> exerciseIds) async {
-    if (exerciseIds.length < 2) {
+    final members = exerciseIds.toSet().toList();
+    if (members.length < 2) {
       throw ArgumentError('A group needs at least 2 exercises');
     }
 
-    final anchor = exerciseIds.first;
-    for (var i = 0; i < exerciseIds.length; i++) {
-      await addExerciseToWorkout(exerciseIds[i], groupId: anchor, groupOrder: i);
+    final anchor = members.first;
+    for (final id in members) {
+      if (_exerciseGroupIds[id] != anchor) await ungroupExercise(id);
+    }
+    for (var i = 0; i < members.length; i++) {
+      await addExerciseToWorkout(members[i], groupId: anchor, groupOrder: i);
     }
 
     _makeGroupContiguous(anchor);
@@ -749,7 +787,9 @@ class WorkoutProvider extends ChangeNotifier {
 
   /// Removes [exerciseId] from its superset/circuit group, if it is in one.
   /// A group left with exactly one remaining member is not meaningful as a
-  /// group, so that last member is recursively ungrouped too.
+  /// group, so that last member is recursively ungrouped too. A group whose
+  /// anchor leaves is named after its next member: the anchor may start a
+  /// new group, which would otherwise carry the same id.
   Future<void> ungroupExercise(int exerciseId) async {
     final groupId = _exerciseGroupIds[exerciseId];
     if (groupId == null) return;
@@ -762,12 +802,17 @@ class WorkoutProvider extends ChangeNotifier {
       await _repository.deleteWorkoutExerciseGroup(workoutId, exerciseId);
     }
 
-    final remainingMembers = _exerciseGroupIds.entries
-        .where((entry) => entry.value == groupId)
-        .map((entry) => entry.key)
-        .toList();
+    final remainingMembers = _membersOfGroup(groupId);
     if (remainingMembers.length == 1) {
       await ungroupExercise(remainingMembers.single);
+    } else if (exerciseId == groupId) {
+      for (var i = 0; i < remainingMembers.length; i++) {
+        await addExerciseToWorkout(
+          remainingMembers[i],
+          groupId: remainingMembers.first,
+          groupOrder: i,
+        );
+      }
     }
 
     notifyListeners();
@@ -778,14 +823,15 @@ class WorkoutProvider extends ChangeNotifier {
   List<int>? groupMembersFor(int exerciseId) {
     final groupId = _exerciseGroupIds[exerciseId];
     if (groupId == null) return null;
-
-    return _exerciseGroupIds.entries
-        .where((entry) => entry.value == groupId)
-        .map((entry) => entry.key)
-        .toList()
-      ..sort((a, b) =>
-          (_exerciseGroupOrders[a] ?? 0).compareTo(_exerciseGroupOrders[b] ?? 0));
+    return _membersOfGroup(groupId);
   }
+
+  List<int> _membersOfGroup(int groupId) => _exerciseGroupIds.entries
+      .where((entry) => entry.value == groupId)
+      .map((entry) => entry.key)
+      .toList()
+    ..sort((a, b) =>
+        (_exerciseGroupOrders[a] ?? 0).compareTo(_exerciseGroupOrders[b] ?? 0));
 
   /// `true` for a standalone exercise, or for the last member (by
   /// groupOrder) of its group. This is the static rule the rest-timer
@@ -826,13 +872,7 @@ class WorkoutProvider extends ChangeNotifier {
   /// too — this is what lets a zero-set grouped exercise be recovered on
   /// [loadActiveWorkout] instead of vanishing.
   void _makeGroupContiguous(int groupId) {
-    final members = _exerciseGroupIds.entries
-        .where((entry) => entry.value == groupId)
-        .map((entry) => entry.key)
-        .toList()
-      ..sort((a, b) =>
-          (_exerciseGroupOrders[a] ?? 0).compareTo(_exerciseGroupOrders[b] ?? 0));
-
+    final members = _membersOfGroup(groupId);
     if (members.length < 2) return;
 
     final placedIndexes = members
@@ -897,7 +937,7 @@ class WorkoutProvider extends ChangeNotifier {
   Future<void> initialize() async {
     await Future.wait([
       loadActiveWorkout(),
-      loadWorkoutHistory(limit: 20),
+      loadWorkoutHistory(),
       loadTemplates(),
     ]);
   }

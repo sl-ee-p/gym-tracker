@@ -21,6 +21,7 @@ Future<void> reloadAllData({
   RestTimerController? restTimer,
 }) async {
   restTimer?.stop();
+  restTimer?.forgetLastUsed();
   coachProvider?.reset();
   await userProvider.initialize();
   await Future.wait([

@@ -3062,6 +3062,23 @@
   "@exercisesDeleteBody": {
     "description": "Delete dialog."
   },
+  "exercisesDeleteFailed": "Could not delete the exercise: {error}",
+  "@exercisesDeleteFailed": {
+    "description": "Snackbar.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "progressExerciseLoadError": "Could not load progress for this exercise.",
+  "@progressExerciseLoadError": {
+    "description": "Progress tab: shown instead of the charts when reading the sets failed."
+  },
+  "progressWeightLoadError": "Could not load body weight history.",
+  "@progressWeightLoadError": {
+    "description": "Progress tab: shown instead of the chart when reading the weigh-ins failed."
+  },
   "exercisesArchiveTitle": "Archive {name}?",
   "@exercisesArchiveTitle": {
     "description": "Dialog title when deleting an exercise that has sets",

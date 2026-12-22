@@ -2262,6 +2262,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Vuoi davvero eliminare questo esercizio? L\'operazione non si può annullare.';
 
   @override
+  String exercisesDeleteFailed(String error) {
+    return 'Impossibile eliminare l\'esercizio: $error';
+  }
+
+  @override
+  String get progressExerciseLoadError =>
+      'Impossibile caricare i progressi di questo esercizio.';
+
+  @override
+  String get progressWeightLoadError =>
+      'Impossibile caricare lo storico del peso corporeo.';
+
+  @override
   String exercisesArchiveTitle(String name) {
     return 'Archiviare $name?';
   }

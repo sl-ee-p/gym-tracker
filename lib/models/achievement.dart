@@ -1,3 +1,5 @@
+import 'exercise.dart';
+
 /// Something worth telling the user about, shown under the heatmap.
 ///
 /// This replaces the streak counter. A streak rewards not missing a day, which
@@ -12,6 +14,7 @@ class Achievement {
     this.detail = '',
     required this.date,
     this.weightKg,
+    this.loadType = LoadType.external,
     this.reps,
     this.workouts,
   });
@@ -33,6 +36,10 @@ class Achievement {
 
   /// The record set's weight, always kg. Only set for personal records.
   final double? weightKg;
+
+  /// What [weightKg] means: a bodyweight record is weight added, an assisted
+  /// one help taken away.
+  final LoadType loadType;
 
   /// The record set's reps. Only set for personal records.
   final int? reps;

@@ -85,7 +85,7 @@ void main() {
 
   bool shows(String text) => find.text(text).evaluate().isNotEmpty;
 
-  testWidgets('months, search and the records filter', (tester) async {
+  Future<WorkoutProvider> pump(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -125,6 +125,11 @@ void main() {
         home: const WorkoutHistoryScreen(),
       ),
     ));
+    return workouts;
+  }
+
+  testWidgets('months, search and the records filter', (tester) async {
+    await pump(tester);
     await settle(tester, () => shows('Spinta'));
 
     expect(find.text(it.historyMonthHeader('dicembre 2026', 2)), findsOneWidget);
@@ -150,6 +155,41 @@ void main() {
     await tester.tap(find.text(it.exercisesClearFilters));
     await settle(tester, () => find.text('Tirata').evaluate().length == 2);
     expect(find.text('Spinta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a change deep in the list shows without losing the place',
+      (tester) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 40; i++) {
+        await db.insert('workout_sessions', {
+          'date': DateTime(2026, 9, 1 + i, 18).toIso8601String(),
+          'name': 'Vecchia $i',
+          'duration': 30,
+          'isCompleted': 1,
+        });
+      }
+    });
+    final workouts = await pump(tester);
+    await settle(tester, () => shows('Spinta'));
+    for (var i = 0; i < 30 && !shows('Vecchia 5'); i++) {
+      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      // A page loading at the bottom takes real time.
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Vecchia 5'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await db.update('workout_sessions', {'name': 'Rinominata'},
+          where: 'name = ?', whereArgs: ['Vecchia 5']);
+      await workouts.loadWorkoutHistory();
+    });
+    await settle(tester, () => shows('Rinominata'));
+    expect(find.text('Rinominata'), findsOneWidget);
+    expect(find.text('Vecchia 5'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

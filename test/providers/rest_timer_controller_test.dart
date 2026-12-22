@@ -208,7 +208,20 @@ void main() {
       expect(controller.phase, RestTimerPhase.paused);
       expect(controller.remaining, Duration.zero);
       expect(alerts.chimes, 0);
+
+      controller.resume();
+      expect(controller.phase, RestTimerPhase.completed,
+          reason: 'there is nothing left to run');
+      expect(alerts.chimes, 1);
     });
+  });
+
+  test('a restored profile brings its own last duration', () {
+    controller.start(const Duration(seconds: 30));
+    controller.stop();
+    settings.stored = const Duration(minutes: 3);
+    controller.forgetLastUsed();
+    expect(controller.lastUsedDuration, const Duration(minutes: 3));
   });
 
   group('completion', () {

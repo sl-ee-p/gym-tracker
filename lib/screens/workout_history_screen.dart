@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -57,7 +58,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   int _generation = 0;
 
   WorkoutProvider? _provider;
-  int? _historySignature;
+  int? _historyVersion;
 
   @override
   void initState() {
@@ -66,7 +67,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _provider = context.read<WorkoutProvider>()..addListener(_onHistoryChanged);
-      _historySignature = _signature(_provider!);
+      _historyVersion = _provider!.historyVersion;
       _reload();
     });
   }
@@ -80,19 +81,44 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     super.dispose();
   }
 
-  /// Changes when a workout is finished, deleted, renamed or moved: the
+  /// Reloads when a workout is finished, edited, deleted or moved: the
   /// provider also notifies on every set of a running workout, which must
   /// not reload the list.
-  static int _signature(WorkoutProvider provider) => Object.hashAll([
-        for (final w in provider.workoutHistory)
-          if (w.isCompleted) Object.hash(w.id, w.name, w.date, w.notes),
-      ]);
-
   void _onHistoryChanged() {
-    final signature = _signature(_provider!);
-    if (signature == _historySignature) return;
-    _historySignature = signature;
-    _reload();
+    final version = _provider!.historyVersion;
+    if (version == _historyVersion) return;
+    _historyVersion = version;
+    _refresh();
+  }
+
+  /// Rereads the pages already loaded in place, so an edit made from deep in
+  /// the list comes back to the same spot.
+  Future<void> _refresh() async {
+    final loaded = _workouts.length;
+    if (loaded == 0) return _reload();
+    final generation = ++_generation;
+    final provider = context.read<WorkoutProvider>();
+    final counts = await provider.historyMonthCounts(_query());
+    if (!mounted || generation != _generation) return;
+    final limit = math.max(loaded, _pageSize);
+    final page = await provider.searchHistory(_query(), limit: limit);
+    final sets = await provider.setsForWorkouts([for (final w in page) w.id!]);
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _monthCounts = counts;
+      _workouts.clear();
+      _sets.clear();
+      _addPage(page, sets);
+      _hasMore = page.length == limit;
+      _loading = false;
+    });
+  }
+
+  void _addPage(List<WorkoutSession> page, List<ExerciseSet> sets) {
+    _workouts.addAll(page);
+    for (final set in sets) {
+      _sets.putIfAbsent(set.workoutSessionId, () => []).add(set);
+    }
   }
 
   void _onScroll() {
@@ -118,8 +144,8 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   static DateTime? _rangeStart(ProgressDateRange range, DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
     return switch (range) {
-      ProgressDateRange.last30 => today.subtract(const Duration(days: 30)),
-      ProgressDateRange.last90 => today.subtract(const Duration(days: 90)),
+      ProgressDateRange.last30 => addDays(today, -30),
+      ProgressDateRange.last90 => addDays(today, -90),
       ProgressDateRange.last6months => DateTime(now.year, now.month - 6, now.day),
       ProgressDateRange.lastyear => DateTime(now.year - 1, now.month, now.day),
       ProgressDateRange.all => null,
@@ -153,10 +179,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final sets = await provider.setsForWorkouts([for (final w in page) w.id!]);
     if (!mounted || current != _generation) return;
     setState(() {
-      _workouts.addAll(page);
-      for (final set in sets) {
-        _sets.putIfAbsent(set.workoutSessionId, () => []).add(set);
-      }
+      _addPage(page, sets);
       _hasMore = page.length == _pageSize;
       _loading = false;
     });

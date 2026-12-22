@@ -12,13 +12,17 @@ import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
 import '../services/coach_review_store.dart';
 import '../services/coach_service.dart';
+import '../utils/app_date.dart';
 
 /// Caches one [CoachReport] (with its history) per exercise and holds the coach's in-memory
 /// choices for the workout in progress ("Not now", "Start deload").
 ///
-/// Reports go stale whenever [WorkoutProvider] notifies (wired with a proxy
-/// provider in main.dart). A stale report keeps being shown while the fresh
-/// one loads, so the card never flashes back to its loading state.
+/// Reports go stale when what they are built from changed: the finished
+/// workouts, the weigh-ins, the settings, the day ([update], wired with a
+/// proxy provider in main.dart). A set logged in the running workout is not
+/// among them: the engine reads finished workouts only. A stale report keeps
+/// being shown while the fresh one loads, so the card never flashes back to
+/// its loading state.
 class CoachProvider extends ChangeNotifier {
   CoachProvider({CoachService? service, CoachReviewStore? reviewStore})
     : _service = service ?? CoachService(),
@@ -50,6 +54,10 @@ class CoachProvider extends ChangeNotifier {
   final Map<String, DateTime?> _asOfs = {};
   int? _backfillWorkoutId;
   DateTime? _backfillStart;
+  double? _bodyWeightKg;
+  int? _historyVersion;
+  int? _weighInVersion;
+  DateTime? _day;
 
   /// The cut-off for [workoutId]'s plan: the date of a workout logged after
   /// the fact (plan 3, H3), so it plans from what came before it only.
@@ -101,7 +109,11 @@ class CoachProvider extends ChangeNotifier {
   int? _calibrationGeneration;
   bool _calibrationLoading = false;
 
-  /// Called by the proxy provider when workouts or profile settings change.
+  /// Called by the proxy provider whenever the workouts or the profile
+  /// notify, which includes every set logged. The reports are marked stale
+  /// only when something they use changed; [historyVersion] and
+  /// [weighInVersion] say so for the workouts and the weigh-ins. Without a
+  /// [historyVersion] every call counts as a change.
   void update({
     required String unit,
     required double defaultBarWeightKg,
@@ -110,7 +122,32 @@ class CoachProvider extends ChangeNotifier {
     int? backfillWorkoutId,
     DateTime? backfillStart,
     double? bodyWeightKg,
+    int? historyVersion,
+    int? weighInVersion,
   }) {
+    // Layoffs and deload weeks are counted to today, so a report made
+    // yesterday is stale too.
+    final today = startOfDay(DateTime.now());
+    final changed =
+        historyVersion == null ||
+        historyVersion != _historyVersion ||
+        weighInVersion != _weighInVersion ||
+        bodyWeightKg != _bodyWeightKg ||
+        backfillWorkoutId != _backfillWorkoutId ||
+        backfillStart != _backfillStart ||
+        enabled != _enabled ||
+        today != _day;
+    _historyVersion = historyVersion;
+    _weighInVersion = weighInVersion;
+    _bodyWeightKg = bodyWeightKg;
+    _day = today;
+
+    // The plans of a backfill that ended are not asked for again.
+    final endedBackfill = _backfillStart;
+    if (endedBackfill != null && endedBackfill != backfillStart) {
+      _evict((key) => _asOfs[key] == endedBackfill);
+    }
+
     _service.profileBodyWeightKg = bodyWeightKg;
     _backfillWorkoutId = backfillWorkoutId;
     _backfillStart = backfillStart;
@@ -125,7 +162,17 @@ class CoachProvider extends ChangeNotifier {
     _defaultBarWeightKg = defaultBarWeightKg;
     _enabled = enabled;
     if (settingsChanged) _analyses.clear();
-    _refresh();
+    if (changed || settingsChanged) _refresh();
+  }
+
+  void _evict(bool Function(String key) test) {
+    final keys = _exercises.keys.where(test).toList();
+    for (final key in keys) {
+      _exercises.remove(key);
+      _asOfs.remove(key);
+      _analyses.remove(key);
+      _loadedGeneration.remove(key);
+    }
   }
 
   /// Marks every report stale and reloads the ones on screen after the
@@ -148,6 +195,11 @@ class CoachProvider extends ChangeNotifier {
   CoachReport? reportFor(Exercise exercise, {DateTime? asOf}) {
     if (!_enabled) return null;
     final key = _key(exercise, asOf);
+    if (!_exercises.containsKey(key)) {
+      // An edited exercise has a new key; its old report would otherwise be
+      // reloaded on every refresh from here on.
+      _evict((k) => _exercises[k]!.id == exercise.id && _asOfs[k] == asOf);
+    }
     _exercises[key] = exercise;
     _asOfs[key] = asOf;
     if (_loadedGeneration[key] != _generation && !_loading.contains(key)) {
@@ -203,8 +255,12 @@ class CoachProvider extends ChangeNotifier {
         try {
           final calibration = await _service.readinessCalibration();
           if (_disposed) return;
-          _calibration = calibration;
-          _calibrationGeneration = generation;
+          // Stale already: notifying gets it asked for again.
+          if (generation == _generation) {
+            _calibration = calibration;
+            _calibrationGeneration = generation;
+          }
+          _calibrationLoading = false;
           notifyListeners();
         } catch (e) {
           debugPrint('Coach: could not read past check-ins: $e');
@@ -330,9 +386,13 @@ class CoachProvider extends ChangeNotifier {
             _service.recentRecords(),
           ).wait;
           if (_disposed) return;
-          _sessions = sessions;
-          _records = records;
-          _sessionsGeneration = generation;
+          // Stale already: notifying gets them asked for again.
+          if (generation == _generation) {
+            _sessions = sessions;
+            _records = records;
+            _sessionsGeneration = generation;
+          }
+          _sessionsLoading = false;
           notifyListeners();
         } catch (e) {
           debugPrint('Coach: could not read recent workouts: $e');
@@ -360,7 +420,8 @@ class CoachProvider extends ChangeNotifier {
     if (_deloadWeeksFuture != null && _deloadWeeksGeneration == _generation) {
       return _deloadWeeksFuture!;
     }
-    _deloadWeeksGeneration = _generation;
+    final generation = _generation;
+    _deloadWeeksGeneration = generation;
     return _deloadWeeksFuture = () async {
       var planned = const <DeloadWindow>[];
       var detected = const <DeloadWindow>[];
@@ -386,12 +447,17 @@ class CoachProvider extends ChangeNotifier {
         debugPrint('Coach: could not detect deload weeks: $e');
       }
       final merged = const DeloadWeekPlanner().merge(planned, detected);
-      if (!_disposed) {
-        final changed = !listEquals(merged, _deloadWeeks) || block != _block;
+      final stale = generation != _generation;
+      final changed = !listEquals(merged, _deloadWeeks) || block != _block;
+      if (!stale) {
         _block = block;
         _plannedWeeks = planned;
         _deloadWeeks = merged;
-        if (changed) scheduleMicrotask(notifyListeners);
+      }
+      if (changed || stale) {
+        scheduleMicrotask(() {
+          if (!_disposed) notifyListeners();
+        });
       }
       return merged;
     }();
@@ -530,13 +596,21 @@ class CoachProvider extends ChangeNotifier {
         asOf: _asOfs[key],
       );
       if (_disposed) return;
-      _analyses[key] = analysis;
-      _loadedGeneration[key] = generation;
-      notifyListeners();
+      // Something changed while this loaded: it may be in the old unit, or
+      // from a database since replaced. The report shown before stays.
+      if (generation == _generation) {
+        _analyses[key] = analysis;
+        _loadedGeneration[key] = generation;
+        notifyListeners();
+      }
     } catch (e) {
       debugPrint('Coach: could not analyse ${exercise.name}: $e');
     } finally {
       _loading.remove(key);
+    }
+    final current = _exercises[key];
+    if (generation != _generation && _enabled && current != null) {
+      await _load(key, current);
     }
   }
 
@@ -640,8 +714,17 @@ class CoachProvider extends ChangeNotifier {
   /// (a restore, a clear, an Undo): a workout id may now name another
   /// workout, and the review dismissals may have come back from a backup.
   void reset() {
-    _analyses.clear();
-    _loadedGeneration.clear();
+    _evict((_) => true);
+    _sessions = null;
+    _records = null;
+    _sessionsGeneration = null;
+    _calibration = null;
+    _calibrationGeneration = null;
+    _deloadWeeks = null;
+    _deloadWeeksFuture = null;
+    _deloadWeeksGeneration = null;
+    _plannedWeeks = const [];
+    _block = null;
     _ratings.clear();
     _changingRating.clear();
     _checkIns.clear();
