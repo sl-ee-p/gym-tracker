@@ -130,15 +130,24 @@ class CoachText {
         target,
       ),
       CoachReasonCode.assistanceDone => l10n.coachReasonAssistanceDone,
+      CoachReasonCode.rpeEasyProgress => l10n.coachReasonRpeEasyProgress(
+        w,
+        reps,
+        formatDecimal(r.percent ?? 7),
+      ),
+      CoachReasonCode.preFatigued => l10n.coachReasonPreFatigued(
+        r.sessions ?? 0,
+      ),
     };
   }
 
-  /// Today's check-in reason, if it touched the session plan.
+  /// Today's check-in or pre-fatigue reason, if it touched the session plan.
   static CoachReason? readinessReason(CoachSuggestion s) => s.reasons
       .where(
         (r) =>
             r.code == CoachReasonCode.readinessLighter ||
-            r.code == CoachReasonCode.readinessIgnored,
+            r.code == CoachReasonCode.readinessIgnored ||
+            r.code == CoachReasonCode.preFatigued,
       )
       .firstOrNull;
 

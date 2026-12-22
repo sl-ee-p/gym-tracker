@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
 import '../../coach/deload_week.dart';
+import '../../coach/today_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/data_labels.dart';
+import '../../models/analytics.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
 import '../../screens/exercise_details_screen.dart';
@@ -66,6 +69,24 @@ class CoachInsightsSheet extends StatelessWidget {
         if (today.library[id] case final e?)
           if (reports[id] case final r? when r.changePercent != null) (e, r),
     ];
+
+    // 4-week muscle group balance from recent sessions.
+    final now = CoachToday.now();
+    final fourWeeksAgo = DateTime(now.year, now.month, now.day - 28);
+    final byGroup = <String, ({int sets, double volume})>{};
+    for (final s in today.sessions ?? const <TrainedSession>[]) {
+      if (s.date.isBefore(fourWeeksAgo)) continue;
+      s.workingSets.forEach((id, count) {
+        final groups = today.library[id]?.muscleGroups ?? const <String>[];
+        for (final g in groups) {
+          final prev = byGroup[g];
+          byGroup[g] = (sets: (prev?.sets ?? 0) + count, volume: 0);
+        }
+      });
+    }
+    final balanceFlags = classifyMuscleGroupBalance(byGroup)
+        .where((b) => b.status != BalanceStatus.balanced)
+        .toList();
 
     final readinessText = calibration == null || calibration.lowDays == 0
         ? l10n.coachInsightsReadinessDefault
@@ -142,6 +163,43 @@ class CoachInsightsSheet extends StatelessWidget {
             else
               for (final (exercise, report) in velocity)
                 _VelocityRow(exercise: exercise, report: report),
+
+            if (byGroup.length >= 2) ...[
+              const Divider(height: AppSpacing.xl),
+              Text(
+                l10n.coachInsightsBalanceTitle,
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              if (balanceFlags.isEmpty)
+                Text(
+                  l10n.coachInsightsBalanceBalanced,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                for (final b in balanceFlags)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(
+                      b.status == BalanceStatus.underTrained
+                          ? Icons.arrow_downward
+                          : Icons.arrow_upward,
+                      size: 18,
+                      color: b.status == BalanceStatus.underTrained
+                          ? scheme.tertiary
+                          : scheme.primary,
+                    ),
+                    title: Text(muscleGroupLabel(l10n, b.muscleGroup)),
+                    subtitle: Text(
+                      b.status == BalanceStatus.underTrained
+                          ? l10n.coachInsightsBalanceUnder(b.sets)
+                          : l10n.coachInsightsBalanceOver(b.sets),
+                    ),
+                  ),
+            ],
           ],
         ),
       ),

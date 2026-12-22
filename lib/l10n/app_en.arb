@@ -6066,5 +6066,171 @@
   "coachInsightsVelocityEmpty": "Log at least 3 sessions per lift to see 4-week strength trends.",
   "@coachInsightsVelocityEmpty": {
     "description": "Empty state when no main lift has a 4-week trend yet."
+  },
+  "coachReasonRpeEasyProgress": "Last time you did {weight} × {reps} at an easy RPE {rpe}, so add weight now.",
+  "@coachReasonRpeEasyProgress": {
+    "description": "Reason when an easy RPE just shy of the top of the range earns an early weight bump.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      },
+      "rpe": {
+        "type": "String"
+      }
+    }
+  },
+  "coachReasonPreFatigued": "Already logged {sets} sets for shared muscles today, so start one step lighter.",
+  "@coachReasonPreFatigued": {
+    "description": "Reason when earlier sets in today's workout pre-fatigued shared muscle groups.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "coachWhyCuttingContext": "Body weight is trending down (−{rate}%/week), so stall checks are more patient.",
+  "@coachWhyCuttingContext": {
+    "description": "Fact line in the Why sheet when the lifter is in a weight-loss trend.",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "coachChangeUpDays": "+{percent}% in {days} days",
+  "@coachChangeUpDays": {
+    "description": "Positive strength trend over a custom number of days.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachChangeDownDays": "−{percent}% in {days} days",
+  "@coachChangeDownDays": {
+    "description": "Negative strength trend over a custom number of days.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachChangeFlatDays": "Flat over {days} days",
+  "@coachChangeFlatDays": {
+    "description": "Flat strength trend over a custom number of days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "coachChangeUpWeeks": "+{percent}% in {weeks} weeks",
+  "@coachChangeUpWeeks": {
+    "description": "Positive strength trend over a custom number of weeks.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachChangeDownWeeks": "−{percent}% in {weeks} weeks",
+  "@coachChangeDownWeeks": {
+    "description": "Negative strength trend over a custom number of weeks.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachChangeFlatWeeks": "Flat over {weeks} weeks",
+  "@coachChangeFlatWeeks": {
+    "description": "Flat strength trend over a custom number of weeks.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachPlateauTitle": "Break this plateau",
+  "@coachPlateauTitle": {
+    "description": "Section title in the Why sheet when an exercise is stalled."
+  },
+  "coachPlateauPivot": "Try a {min}–{max} rep range for 3–4 weeks for a fresh stimulus.",
+  "@coachPlateauPivot": {
+    "description": "Rep-range pivot suggestion for a stalled lift.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "coachPlateauSwaps": "Or rotate to a similar lift in your library:",
+  "@coachPlateauSwaps": {
+    "description": "Intro line above suggested swap exercises for a stalled lift."
+  },
+  "coachInsightsBalanceTitle": "Muscle balance · last 4 weeks",
+  "@coachInsightsBalanceTitle": {
+    "description": "Section title in Coach insights showing under/over-trained muscle groups."
+  },
+  "coachInsightsBalanceBalanced": "Your trained muscle groups look well balanced over the last 4 weeks.",
+  "@coachInsightsBalanceBalanced": {
+    "description": "Message when no muscle group is flagged under- or over-trained."
+  },
+  "coachInsightsBalanceUnder": "Low share · {sets} sets",
+  "@coachInsightsBalanceUnder": {
+    "description": "Subtitle for an under-trained muscle group.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "coachInsightsBalanceOver": "High share · {sets} sets",
+  "@coachInsightsBalanceOver": {
+    "description": "Subtitle for an over-trained muscle group.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "coachProgressNextTarget": "Coach next: {target}",
+  "@coachProgressNextTarget": {
+    "description": "Compact coach target pill on the Exercise Progress tab.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "coachDebriefTitle": "Coach debrief",
+  "@coachDebriefTitle": {
+    "description": "Card title on Workout Detail summarizing next-session takeaways."
+  },
+  "coachDebriefReadyUp": "Ready to add weight next time",
+  "@coachDebriefReadyUp": {
+    "description": "Subsection in Coach debrief for lifts that earned addWeight."
+  },
+  "coachDebriefStalled": "Stalled · consider deloading",
+  "@coachDebriefStalled": {
+    "description": "Subsection in Coach debrief for lifts that are stalled."
   }
 }

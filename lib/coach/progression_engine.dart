@@ -186,9 +186,16 @@ class _Calibration {
 
 /// One exposure reduced to what the rules need.
 class _Session {
-  _Session(this.date, this.top, this.second, this.working);
+  _Session(
+    this.date,
+    this.top,
+    this.second,
+    this.working, {
+    this.workoutSessionId,
+  });
 
   final DateTime date;
+  final int? workoutSessionId;
 
   /// First set at the heaviest non-fragment weight.
   final CoachSet top;
@@ -246,6 +253,7 @@ class ProgressionEngine {
     double minWeight = 0,
     int repTopOffset = 0,
     double? bodyWeightKg,
+    double? bodyWeightWeeklyRate,
   }) {
     final c = config;
     double toUnit(double kg) =>
@@ -343,14 +351,19 @@ class ProgressionEngine {
         if (useRpeScoring) {
           if (effReps >= 1 && effReps <= repCap) {
             final rir = (10.0 - (set.rpe ?? medianRpe)).clamp(0.0, 5.0);
-            v = set.weightKg * (1 + (effReps + rir) / 30);
+            // A true 1RM at RPE 10 is the lifted weight itself (not 1.033×).
+            v = effReps == 1 && rir == 0
+                ? set.weightKg
+                : set.weightKg * (1 + (effReps + rir) / 30);
           }
         } else {
-          v = estimateOneRepMax(
-            set.weightKg,
-            effReps,
-            maxMeaningfulReps: repCap,
-          );
+          v = effReps == 1
+              ? set.weightKg
+              : estimateOneRepMax(
+                  set.weightKg,
+                  effReps,
+                  maxMeaningfulReps: repCap,
+                );
         }
         if (v != null && (best == null || v > best)) best = v;
         if (v != null) values.add(v);
@@ -364,7 +377,24 @@ class ProgressionEngine {
           : (values[0] + values[1]) / 2;
     }
 
-    final replayResult = _replay(sessions, range, deloadWeeks);
+    // During a caloric deficit (losing >= 0.5% BW/week), extend both the
+    // stall time window and exposure count by 50% so maintaining strength on
+    // a cut isn't misread as a stall at any training frequency.
+    final cutting =
+        bodyWeightWeeklyRate != null && bodyWeightWeeklyRate <= -0.005;
+    final effectiveStallDays = cutting
+        ? (c.stallDays * 1.5).round()
+        : c.stallDays;
+    final effectiveStallExposures = cutting
+        ? (c.stallExposures * 1.5).round()
+        : c.stallExposures;
+    final replayResult = _replay(
+      sessions,
+      range,
+      deloadWeeks,
+      stallDays: effectiveStallDays,
+      stallExposures: effectiveStallExposures,
+    );
     final deloadLength = replayResult.deloadLength;
     final windowStart = replayResult.windowStart;
     final activeWeek = _windowOf(deloadWeeks, now);
@@ -406,6 +436,7 @@ class ProgressionEngine {
       );
     }
     double? change;
+    int? changeDays;
     if (trend.length >= 2) {
       final cutoff = trend.last.date.subtract(
         Duration(days: c.changeLookbackDays),
@@ -416,6 +447,7 @@ class ProgressionEngine {
       );
       if (!identical(earlier, trend.last) && earlier.averageKg > 0) {
         change = trend.last.averageKg / earlier.averageKg - 1;
+        changeDays = calendarDaysBetween(earlier.date, trend.last.date);
       }
     }
     final shownTrend = trend.length > c.trendLength
@@ -581,17 +613,35 @@ class ProgressionEngine {
           ? doubleStepExtraReps
           : doubleStepExtraReps * sides;
       // Pushing: one rep (per side) short of the top is close enough to add
-      // weight.
+      // weight. Similarly, an easy RPE (<= 7 and well under usual) one rep shy
+      // of the top earns an early weight bump.
       final topReached = push ? r >= hi - sides : r >= hi;
+      final rpeThreshold = useRpeScoring
+          ? math.min(7.0, medianRpe - 1.5)
+          : 7.0;
+      final easyRpeTop =
+          !topReached &&
+          !easeOff &&
+          base.top.rpe != null &&
+          base.top.rpe! <= rpeThreshold &&
+          r >= hi - sides;
 
-      if (topReached && (r2 == null || r2 >= hi - effectiveSlack)) {
+      if ((topReached || easyRpeTop) &&
+          (r2 == null || r2 >= hi - effectiveSlack)) {
         reasons.add(
-          CoachReason(
-            CoachReasonCode.hitTopOfRange,
-            weight: w,
-            reps: r,
-            target: hi,
-          ),
+          easyRpeTop
+              ? CoachReason(
+                  CoachReasonCode.rpeEasyProgress,
+                  weight: w,
+                  reps: r,
+                  percent: base.top.rpe,
+                )
+              : CoachReason(
+                  CoachReasonCode.hitTopOfRange,
+                  weight: w,
+                  reps: r,
+                  target: hi,
+                ),
         );
         final steps = r >= hi + effectiveDouble ? 2 : 1;
         suggestion = make(
@@ -830,12 +880,14 @@ class ProgressionEngine {
       trend: shownTrend,
       showsOneRepMax: showsOneRepMax,
       changePercent: change,
+      changeDays: changeDays,
       lastTopSet: last.top,
       stalledSessions: last.light ? 0 : last.stallCount,
       calibration: calibration.value,
       feedbackCount: calibration.counted,
       rpeAdjusted: useRpeScoring,
       relativeStrength: relativeStrength,
+      bodyWeightWeeklyRate: bodyWeightWeeklyRate,
     );
   }
 
@@ -932,6 +984,65 @@ class ProgressionEngine {
     );
   }
 
+  /// Adjusts [report]'s session plan down by one grid step when the lifter
+  /// has already logged [sameMuscleSets] working sets (>= [threshold]) for
+  /// shared muscle groups earlier in today's workout. Never stacks on top of
+  /// a deload, welcome-back cut or readiness cut, and respects [minWeight].
+  CoachReport withPreFatigue(
+    CoachReport report, {
+    required int sameMuscleSets,
+    required List<CoachExposure> history,
+    CoachEquipment equipment = const CoachEquipment.stack(),
+    double minWeight = 0,
+    int threshold = 6,
+  }) {
+    final s = report.suggestion;
+    if (s == null ||
+        sameMuscleSets < threshold ||
+        s.action == CoachAction.deload ||
+        report.status == CoachStatus.unsupported ||
+        s.reasons.any(
+          (r) =>
+              r.code == CoachReasonCode.readinessLighter ||
+              r.code == CoachReasonCode.welcomeBack,
+        )) {
+      return report;
+    }
+    final sessions = <_Session>[];
+    for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date))) {
+      final x = _summarise(e);
+      if (x != null) sessions.add(x);
+    }
+    if (sessions.isEmpty) return report;
+    final grid = _grid(
+      sessions,
+      report.unit,
+      equipment,
+      minWeight: minWeight,
+    ).including([s.weight]);
+    final lighter = grid.down(s.weight, s.weight - grid.step);
+    if (lighter <= 0 || lighter >= s.weight - 0.001) return report;
+    final unit = report.unit;
+    return report.withSuggestion(
+      CoachSuggestion(
+        action: s.action,
+        weight: lighter,
+        weightKg: unit == 'lbs' ? lighter / coachLbsPerKg : lighter,
+        repsMin: s.repsMin,
+        repsMax: s.repsMax,
+        secondSetReps: s.secondSetReps,
+        reasons: [
+          ...s.reasons,
+          CoachReason(
+            CoachReasonCode.preFatigued,
+            sessions: sameMuscleSets,
+            weight: s.weight,
+          ),
+        ],
+      ),
+    );
+  }
+
   static CoachSuggestion _withReasons(
     CoachSuggestion s,
     List<CoachReason> extra,
@@ -970,12 +1081,20 @@ class ProgressionEngine {
     );
   }
 
+  /// True when [f] belongs to [session]: exact workoutSessionId when both
+  /// carry one (handles two-a-day workouts), else same calendar day.
+  static bool _matchesSession(CoachFeedback f, _Session session) {
+    if (f.workoutSessionId != null && session.workoutSessionId != null) {
+      return f.workoutSessionId == session.workoutSessionId;
+    }
+    return calendarDaysBetween(f.date, session.date) == 0;
+  }
+
   /// The rating given to [session]'s workout, if any. Deloads are never
   /// rated: an easy deload is the point of it.
   CoachRating? _ratingOf(List<CoachFeedback> feedback, _Session session) {
     for (final f in feedback.reversed) {
-      if (f.action != CoachAction.deload &&
-          calendarDaysBetween(f.date, session.date) == 0) {
+      if (f.action != CoachAction.deload && _matchesSession(f, session)) {
         return f.rating;
       }
     }
@@ -1006,7 +1125,7 @@ class ProgressionEngine {
     for (final f in recent) {
       var signal = f.rating.value.toDouble();
       for (final s in sessions) {
-        if (calendarDaysBetween(f.date, s.date) != 0) continue;
+        if (!_matchesSession(f, s)) continue;
         final atWeight =
             (s.top.weightKg - f.weightKg).abs() <=
             math.max(0.3, math.min(1.0, f.weightKg * 0.005));
@@ -1053,7 +1172,13 @@ class ProgressionEngine {
         break;
       }
     }
-    return _Session(e.date, working[topIndex], second, working);
+    return _Session(
+      e.date,
+      working[topIndex],
+      second,
+      working,
+      workoutSessionId: e.workoutSessionId,
+    );
   }
 
   /// [range] with the goal's bias (and optional peaking block [repTopOffset])
@@ -1112,9 +1237,13 @@ class ProgressionEngine {
   ({int deloadLength, int windowStart}) _replay(
     List<_Session> sessions,
     RepRange range,
-    List<DeloadWindow> deloadWeeks,
-  ) {
+    List<DeloadWindow> deloadWeeks, {
+    int? stallDays,
+    int? stallExposures,
+  }) {
     final c = config;
+    final effectiveStallDays = stallDays ?? c.stallDays;
+    final effectiveStallExposures = stallExposures ?? c.stallExposures;
     var start = 0; // first index of the current comparison window
     var deloadDone = 0;
     var deloadLength = 1;
@@ -1200,9 +1329,9 @@ class ProgressionEngine {
       // Stall: the recent block is no better than the block before it, and
       // this session isn't itself a new best (prevents "Stalled 0 sessions").
       final counted = [...window, if (s.score != null) s];
-      final recentFrom = s.date.subtract(Duration(days: c.stallDays));
+      final recentFrom = s.date.subtract(Duration(days: effectiveStallDays));
       final block = math.max(
-        c.stallExposures,
+        effectiveStallExposures,
         counted.where((p) => p.date.isAfter(recentFrom)).length,
       );
       if (!s.newBest &&

@@ -133,6 +133,18 @@ class CoachProvider extends ChangeNotifier {
         historyVersion == null || historyVersion != _lastHistoryVersion;
     _backfillWorkoutId = backfillWorkoutId;
     _backfillStart = backfillStart;
+    if (backfillWorkoutId == null && _asOfs.values.any((d) => d != null)) {
+      final stale = [
+        for (final entry in _asOfs.entries)
+          if (entry.value != null) entry.key,
+      ];
+      for (final key in stale) {
+        _asOfs.remove(key);
+        _exercises.remove(key);
+        _analyses.remove(key);
+        _loadedGeneration.remove(key);
+      }
+    }
     _lastBodyWeightKg = bodyWeightKg;
     _lastHistoryVersion = historyVersion;
     _unit = unit;
@@ -152,6 +164,7 @@ class CoachProvider extends ChangeNotifier {
   /// current build, never during it. Stale reports stay shown meanwhile.
   void _refresh() {
     _generation++;
+    _service.clearWeightCache();
     if (!_enabled) return;
     final keys = _exercises.keys.toList();
     scheduleMicrotask(() {
@@ -178,13 +191,21 @@ class CoachProvider extends ChangeNotifier {
 
   /// [reportFor] as the workout [workoutId] should start it: one step
   /// lighter after a low check-in when the lifter's low days call for it
-  /// (docs/COACH.md § 14). The plain report without a check-in, or until
-  /// the calibration has loaded.
-  CoachReport? sessionReportFor(Exercise exercise, int? workoutId) {
+  /// (docs/COACH.md § 14), or when [sameMuscleSets] working sets for shared
+  /// muscles were already logged earlier in this workout (pre-fatigue).
+  CoachReport? sessionReportFor(
+    Exercise exercise,
+    int? workoutId, {
+    int sameMuscleSets = 0,
+  }) {
     final report = reportFor(exercise, asOf: _asOfFor(workoutId));
     if (report == null) return null;
     final analysis = _analyses[_key(exercise, _asOfFor(workoutId))];
-    final shifted = _engineSessionReport(exercise, workoutId);
+    final shifted = _engineSessionReport(
+      exercise,
+      workoutId,
+      sameMuscleSets: sameMuscleSets,
+    );
     if (analysis == null || shifted == null) return report;
     return identical(shifted, analysis.engineReport)
         ? report
@@ -192,25 +213,42 @@ class CoachProvider extends ChangeNotifier {
   }
 
   /// [sessionReportFor] before it goes back to logged weights: on effective
-  /// load for a bodyweight or assisted lift, where the readiness shift and
-  /// the next set must work (a lighter assisted set is MORE assistance).
-  CoachReport? _engineSessionReport(Exercise exercise, int? workoutId) {
+  /// load for a bodyweight or assisted lift, where the readiness shift,
+  /// pre-fatigue shift and next set must work.
+  CoachReport? _engineSessionReport(
+    Exercise exercise,
+    int? workoutId, {
+    int sameMuscleSets = 0,
+  }) {
     final asOf = _asOfFor(workoutId);
     final analysis = _analyses[_key(exercise, asOf)];
     if (!_enabled || analysis == null) return null;
-    final report = analysis.engineReport;
-    if (workoutId == null || asOf != null) return report;
-    final checkIn = readinessFor(workoutId);
-    final calibration = readinessCalibration();
-    if (checkIn == null || calibration == null) return report;
-    return _service.engine.withReadiness(
-      report,
-      ReadinessAdjustment(checkIn: checkIn, calibration: calibration),
-      history: analysis.history,
-      equipment: analysis.equipment,
-      readinessConfig: _service.model.config,
-      minWeight: analysis.bodyLoad?.minEngineWeightUnit ?? 0,
-    );
+    var report = analysis.engineReport;
+    final minW = analysis.bodyLoad?.minEngineWeightUnit ?? 0;
+    if (workoutId != null && asOf == null) {
+      final checkIn = readinessFor(workoutId);
+      final calibration = readinessCalibration();
+      if (checkIn != null && calibration != null) {
+        report = _service.engine.withReadiness(
+          report,
+          ReadinessAdjustment(checkIn: checkIn, calibration: calibration),
+          history: analysis.history,
+          equipment: analysis.equipment,
+          readinessConfig: _service.model.config,
+          minWeight: minW,
+        );
+      }
+    }
+    if (sameMuscleSets > 0 && asOf == null) {
+      report = _service.engine.withPreFatigue(
+        report,
+        sameMuscleSets: sameMuscleSets,
+        history: analysis.history,
+        equipment: analysis.equipment,
+        minWeight: minW,
+      );
+    }
+    return report;
   }
 
   /// What the lifter's past check-ins say about low days; null until the
@@ -316,6 +354,7 @@ class CoachProvider extends ChangeNotifier {
     CoachRating? rating,
     int? workoutId,
     int? plannedSets,
+    int sameMuscleSets = 0,
   }) {
     if (!_enabled || today.isEmpty) return null;
     final analysis = _analyses[_key(exercise, _asOfFor(workoutId))];
@@ -328,7 +367,12 @@ class CoachProvider extends ChangeNotifier {
         ? plannedSets + blockSetDelta
         : null;
     final advice = _service.engine.nextSet(
-      _engineSessionReport(exercise, workoutId) ?? analysis.engineReport,
+      _engineSessionReport(
+            exercise,
+            workoutId,
+            sameMuscleSets: sameMuscleSets,
+          ) ??
+          analysis.engineReport,
       today: bodyLoad?.setsToEngine(today) ?? today,
       history: analysis.history,
       equipment: analysis.equipment,

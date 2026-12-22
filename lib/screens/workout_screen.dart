@@ -908,37 +908,97 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   final timer = context.read<RestTimerController>();
                   return timer.isRunning || timer.isPaused;
                 },
-                suggestionBuilder: (apply) => CoachSuggestionRow(
-                  exercise: exercise,
-                  workoutId: workoutProvider.activeWorkout?.id,
-                  workingSets: [
+                suggestionBuilder: (apply) {
+                  final workingSets = [
                     for (final set in sets)
                       if (!set.isWarmup) set,
-                  ],
-                  apply: apply,
-                  onSetRpe: (set, rpe) async {
-                    try {
-                      await workoutProvider.updateSet(
-                        rpe == null
-                            ? set.copyWith(clearRpe: true)
-                            : set.copyWith(rpe: rpe),
-                      );
-                    } catch (_) {
-                      // updateSet already logged it; the chip keeps the
-                      // old value, which is what is stored.
+                  ];
+                  final sameMuscleSets = _priorSameMuscleSets(
+                    exercise: exercise,
+                    ownWorkingSets: workingSets,
+                    allSets: workoutProvider.currentSets,
+                    exerciseProvider: exerciseProvider,
+                  );
+                  List<String>? nextSupersetPartnerMuscles;
+                  if (!workoutProvider.isLastInGroup(exerciseId)) {
+                    final members = workoutProvider.groupMembersFor(exerciseId);
+                    if (members != null) {
+                      final idx = members.indexOf(exerciseId);
+                      if (idx >= 0 && idx + 1 < members.length) {
+                        nextSupersetPartnerMuscles = exerciseProvider
+                            .getExerciseById(members[idx + 1])
+                            ?.muscleGroups;
+                      }
                     }
-                  },
-                  onWarmup: (targetKg) =>
-                      _addWarmups(exercise, workingWeightKg: targetKg),
-                  plannedSets: workoutProvider.plannedSetsFor(exerciseId),
-                  showRest: !workoutProvider.isBackfill,
-                ),
+                  }
+                  return CoachSuggestionRow(
+                    exercise: exercise,
+                    workoutId: workoutProvider.activeWorkout?.id,
+                    workingSets: workingSets,
+                    apply: apply,
+                    onSetRpe: (set, rpe) async {
+                      try {
+                        await workoutProvider.updateSet(
+                          rpe == null
+                              ? set.copyWith(clearRpe: true)
+                              : set.copyWith(rpe: rpe),
+                        );
+                      } catch (_) {
+                        // updateSet already logged it; the chip keeps the
+                        // old value, which is what is stored.
+                      }
+                    },
+                    onWarmup: (targetKg) =>
+                        _addWarmups(exercise, workingWeightKg: targetKg),
+                    plannedSets: workoutProvider.plannedSetsFor(exerciseId),
+                    sameMuscleSets: sameMuscleSets,
+                    nextSupersetPartnerMuscles: nextSupersetPartnerMuscles,
+                    showRest: !workoutProvider.isBackfill,
+                  );
+                },
               ),
             ],
           ],
         );
       },
     );
+  }
+
+  /// Counts non-warm-up sets logged earlier in this workout for OTHER
+  /// exercises sharing at least one muscle group with [exercise].
+  ///
+  /// Anchors to the earliest working set of [exercise] once started so sets
+  /// logged after [exercise] do not retroactively trigger pre-fatigue on it.
+  int _priorSameMuscleSets({
+    required Exercise exercise,
+    required List<ExerciseSet> ownWorkingSets,
+    required List<ExerciseSet> allSets,
+    required ExerciseProvider exerciseProvider,
+  }) {
+    if (exercise.muscleGroups.isEmpty) return 0;
+    final targetMuscles = {
+      for (final m in exercise.muscleGroups) m.trim().toLowerCase(),
+    };
+    DateTime? firstOwnTimestamp;
+    for (final s in ownWorkingSets) {
+      if (firstOwnTimestamp == null || s.timestamp.isBefore(firstOwnTimestamp)) {
+        firstOwnTimestamp = s.timestamp;
+      }
+    }
+    var count = 0;
+    for (final s in allSets) {
+      if (s.isWarmup || s.exerciseId == exercise.id) continue;
+      if (firstOwnTimestamp != null && !s.timestamp.isBefore(firstOwnTimestamp)) {
+        continue;
+      }
+      final other = exerciseProvider.getExerciseById(s.exerciseId);
+      if (other == null) continue;
+      if (other.muscleGroups
+          .any((m) => targetMuscles.contains(m.trim().toLowerCase()))) {
+        count++;
+      }
+    }
+    return count;
   }
 }
 

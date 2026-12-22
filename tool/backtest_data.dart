@@ -115,6 +115,7 @@ class BacktestData {
         if (date.isAfter(last)) last = date;
         final exposure = CoachExposure(
           date: date,
+          workoutSessionId: ws,
           sets: [
             for (final s in list)
               CoachSet(
@@ -141,6 +142,7 @@ class BacktestData {
             r['workoutSessionId'] as int,
             CoachFeedback(
               date: sessions[r['workoutSessionId']]!,
+              workoutSessionId: r['workoutSessionId'] as int,
               action: CoachAction.values.firstWhere(
                 (a) => a.name == r['action'],
                 orElse: () => CoachAction.repeat,

@@ -4497,4 +4497,92 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coachInsightsVelocityEmpty =>
       'Log at least 3 sessions per lift to see 4-week strength trends.';
+
+  @override
+  String coachReasonRpeEasyProgress(String weight, int reps, String rpe) {
+    return 'Last time you did $weight × $reps at an easy RPE $rpe, so add weight now.';
+  }
+
+  @override
+  String coachReasonPreFatigued(int sets) {
+    return 'Already logged $sets sets for shared muscles today, so start one step lighter.';
+  }
+
+  @override
+  String coachWhyCuttingContext(String rate) {
+    return 'Body weight is trending down (−$rate%/week), so stall checks are more patient.';
+  }
+
+  @override
+  String coachChangeUpDays(String percent, int days) {
+    return '+$percent% in $days days';
+  }
+
+  @override
+  String coachChangeDownDays(String percent, int days) {
+    return '−$percent% in $days days';
+  }
+
+  @override
+  String coachChangeFlatDays(int days) {
+    return 'Flat over $days days';
+  }
+
+  @override
+  String coachChangeUpWeeks(String percent, int weeks) {
+    return '+$percent% in $weeks weeks';
+  }
+
+  @override
+  String coachChangeDownWeeks(String percent, int weeks) {
+    return '−$percent% in $weeks weeks';
+  }
+
+  @override
+  String coachChangeFlatWeeks(int weeks) {
+    return 'Flat over $weeks weeks';
+  }
+
+  @override
+  String get coachPlateauTitle => 'Break this plateau';
+
+  @override
+  String coachPlateauPivot(int min, int max) {
+    return 'Try a $min–$max rep range for 3–4 weeks for a fresh stimulus.';
+  }
+
+  @override
+  String get coachPlateauSwaps =>
+      'Or rotate to a similar lift in your library:';
+
+  @override
+  String get coachInsightsBalanceTitle => 'Muscle balance · last 4 weeks';
+
+  @override
+  String get coachInsightsBalanceBalanced =>
+      'Your trained muscle groups look well balanced over the last 4 weeks.';
+
+  @override
+  String coachInsightsBalanceUnder(int sets) {
+    return 'Low share · $sets sets';
+  }
+
+  @override
+  String coachInsightsBalanceOver(int sets) {
+    return 'High share · $sets sets';
+  }
+
+  @override
+  String coachProgressNextTarget(String target) {
+    return 'Coach next: $target';
+  }
+
+  @override
+  String get coachDebriefTitle => 'Coach debrief';
+
+  @override
+  String get coachDebriefReadyUp => 'Ready to add weight next time';
+
+  @override
+  String get coachDebriefStalled => 'Stalled · consider deloading';
 }

@@ -1,9 +1,18 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/plateau_advisor.dart';
+import '../../coach/today_plan.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/exercise.dart';
+import '../../providers/coach_provider.dart';
+import '../../providers/exercise_provider.dart';
+import '../../screens/exercise_details_screen.dart';
+import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
+import '../../utils/weight_format.dart';
 import 'coach_goal_picker.dart';
 import 'coach_sparkline.dart';
 import 'coach_text.dart';
@@ -16,6 +25,7 @@ Future<void> showCoachWhySheet(
   BuildContext context, {
   required CoachReport report,
   required bool plateLoaded,
+  Exercise? exercise,
   NextSetAdvice? live,
   int? restSeconds,
   VoidCallback? onReset,
@@ -27,6 +37,7 @@ Future<void> showCoachWhySheet(
     builder: (context) => CoachWhySheet(
       report: report,
       plateLoaded: plateLoaded,
+      exercise: exercise,
       live: live,
       restSeconds: restSeconds,
       onReset: onReset,
@@ -39,6 +50,7 @@ class CoachWhySheet extends StatelessWidget {
     super.key,
     required this.report,
     required this.plateLoaded,
+    this.exercise,
     this.live,
     this.restSeconds,
     this.onReset,
@@ -46,6 +58,7 @@ class CoachWhySheet extends StatelessWidget {
 
   final CoachReport report;
   final bool plateLoaded;
+  final Exercise? exercise;
   final NextSetAdvice? live;
   final int? restSeconds;
 
@@ -210,6 +223,20 @@ class CoachWhySheet extends StatelessWidget {
                 text: l10n.coachWhyRpeAdjusted,
               ),
             ],
+            if (report.bodyWeightWeeklyRate != null &&
+                report.bodyWeightWeeklyRate! <= -0.005) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _FactLine(
+                icon: Icons.monitor_weight_outlined,
+                text: l10n.coachWhyCuttingContext(
+                  formatDecimal(
+                    (report.bodyWeightWeeklyRate!.abs() * 1000).round() / 10,
+                  ),
+                ),
+              ),
+            ],
+            if (report.status == CoachStatus.stalled && exercise != null)
+              _PlateauSection(exercise: exercise!, report: report),
           ],
         ),
       ),
@@ -217,7 +244,8 @@ class CoachWhySheet extends StatelessWidget {
   }
 
   static IconData _iconFor(CoachReasonCode code) => switch (code) {
-    CoachReasonCode.hitTopOfRange => Icons.trending_up,
+    CoachReasonCode.hitTopOfRange ||
+    CoachReasonCode.rpeEasyProgress => Icons.trending_up,
     CoachReasonCode.climbingReps ||
     CoachReasonCode.secondSetShort ||
     CoachReasonCode.bigStepRepsFirst => Icons.add_circle_outline,
@@ -237,10 +265,101 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.lastRating => Icons.tune,
     CoachReasonCode.readinessLighter ||
     CoachReasonCode.readinessIgnored => Icons.bedtime_outlined,
+    CoachReasonCode.preFatigued => Icons.battery_alert_outlined,
     CoachReasonCode.bodyweightMoreReps => Icons.add_circle_outline,
     CoachReasonCode.bodyweightAddLoad => Icons.trending_up,
     CoachReasonCode.assistanceDone => Icons.emoji_events_outlined,
   };
+}
+
+class _PlateauSection extends StatelessWidget {
+  const _PlateauSection({required this.exercise, required this.report});
+
+  final Exercise exercise;
+  final CoachReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final exId = exercise.id;
+    if (exId == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final exercises =
+        Provider.of<ExerciseProvider?>(context)?.activeExercises ?? const [];
+    final sessions =
+        Provider.of<CoachProvider?>(context)?.recentSessions() ?? const [];
+    final now = DateTime.now();
+    final lastDate = <int, DateTime>{};
+    for (final s in sessions) {
+      for (final id in s.exerciseIds) {
+        final prev = lastDate[id];
+        if (prev == null || s.date.isAfter(prev)) lastDate[id] = s.date;
+      }
+    }
+    final advice = const PlateauAdvisor().advise(
+      exerciseId: exId,
+      muscleGroups: exercise.muscleGroups,
+      currentRange: report.range,
+      repsBothSides: exercise.repsBothSides,
+      library: [
+        for (final e in exercises)
+          if (e.id != null && CoachService.supports(e))
+            PlateauCandidate(
+              id: e.id!,
+              name: e.name,
+              muscleGroups: e.muscleGroups,
+              daysSinceTrained: lastDate[e.id!] == null
+                  ? null
+                  : calendarDaysBetween(lastDate[e.id!]!, now),
+            ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: AppSpacing.xl),
+        Text(l10n.coachPlateauTitle, style: theme.textTheme.titleSmall),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          l10n.coachPlateauPivot(advice.pivotLo, advice.pivotHi),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        if (advice.swaps.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.coachPlateauSwaps,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final swap in advice.swaps)
+                ActionChip(
+                  avatar: const Icon(Icons.swap_horiz, size: 16),
+                  label: Text(swap.name),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ExerciseDetailsScreen(exerciseId: swap.id),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _ReasonLine extends StatelessWidget {

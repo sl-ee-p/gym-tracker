@@ -1,19 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../coach/coach_models.dart';
 import '../dialogs/edit_set_dialog.dart';
 import '../dialogs/save_as_template_dialog.dart';
 import '../dialogs/text_input_dialog.dart';
 import '../models/exercise.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
+import '../providers/coach_provider.dart';
 import '../providers/workout_provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
+import '../services/coach_service.dart';
 import '../services/data_reload.dart';
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
+import 'exercise_details_screen.dart';
 import 'workout_screen.dart';
 import '../utils/app_date.dart';
 import '../utils/workout_span.dart';
@@ -137,7 +141,10 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 children: [
                   // Workout Header Card
                   _buildWorkoutHeaderCard(),
-                  
+
+                  if (_workout.isCompleted && _workoutSets.isNotEmpty)
+                    _buildCoachDebriefCard(context),
+
                   const SizedBox(height: 16),
                   
                   // Exercises
@@ -173,6 +180,115 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 ],
               ),
             ),
+    );
+  }
+
+  /// Post-workout coach summary: lists lifts from this workout that are ready
+  /// to move up next session or are currently stalled. Null-safe on
+  /// [CoachProvider] so standalone tests without a coach keep working.
+  Widget _buildCoachDebriefCard(BuildContext context) {
+    final coach = Provider.of<CoachProvider?>(context);
+    if (coach == null || !coach.enabled) return const SizedBox.shrink();
+    final exerciseProvider = context.read<ExerciseProvider>();
+    final seen = <int>{};
+    final readyUp = <Exercise>[];
+    final stalled = <Exercise>[];
+    for (final set in _workoutSets) {
+      if (set.isWarmup || !seen.add(set.exerciseId)) continue;
+      final exercise = exerciseProvider.getExerciseById(set.exerciseId);
+      if (exercise == null || !CoachService.supports(exercise)) continue;
+      final report = coach.reportFor(exercise);
+      if (report == null) continue;
+      if (report.suggestion?.action == CoachAction.addWeight) {
+        readyUp.add(exercise);
+      } else if (report.status == CoachStatus.stalled) {
+        stalled.add(exercise);
+      }
+    }
+    if (readyUp.isEmpty && stalled.isEmpty) return const SizedBox.shrink();
+
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    Widget chipGroup(String label, List<Exercise> exercises, Color chipBg,
+        Color chipFg) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final ex in exercises)
+                ActionChip(
+                  backgroundColor: chipBg,
+                  labelStyle:
+                      theme.textTheme.labelMedium?.copyWith(color: chipFg),
+                  label: Text(ex.name),
+                  onPressed: ex.id == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ExerciseDetailsScreen(exerciseId: ex.id!),
+                            ),
+                          ),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome, size: 18, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.coachDebriefTitle,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ],
+              ),
+              if (readyUp.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                chipGroup(
+                  l10n.coachDebriefReadyUp,
+                  readyUp,
+                  cs.primaryContainer,
+                  cs.onPrimaryContainer,
+                ),
+              ],
+              if (stalled.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                chipGroup(
+                  l10n.coachDebriefStalled,
+                  stalled,
+                  cs.tertiaryContainer,
+                  cs.onTertiaryContainer,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 

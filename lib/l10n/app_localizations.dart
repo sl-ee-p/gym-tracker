@@ -6660,6 +6660,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log at least 3 sessions per lift to see 4-week strength trends.'**
   String get coachInsightsVelocityEmpty;
+
+  /// Reason when an easy RPE just shy of the top of the range earns an early weight bump.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time you did {weight} × {reps} at an easy RPE {rpe}, so add weight now.'**
+  String coachReasonRpeEasyProgress(String weight, int reps, String rpe);
+
+  /// Reason when earlier sets in today's workout pre-fatigued shared muscle groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Already logged {sets} sets for shared muscles today, so start one step lighter.'**
+  String coachReasonPreFatigued(int sets);
+
+  /// Fact line in the Why sheet when the lifter is in a weight-loss trend.
+  ///
+  /// In en, this message translates to:
+  /// **'Body weight is trending down (−{rate}%/week), so stall checks are more patient.'**
+  String coachWhyCuttingContext(String rate);
+
+  /// Positive strength trend over a custom number of days.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% in {days} days'**
+  String coachChangeUpDays(String percent, int days);
+
+  /// Negative strength trend over a custom number of days.
+  ///
+  /// In en, this message translates to:
+  /// **'−{percent}% in {days} days'**
+  String coachChangeDownDays(String percent, int days);
+
+  /// Flat strength trend over a custom number of days.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat over {days} days'**
+  String coachChangeFlatDays(int days);
+
+  /// Positive strength trend over a custom number of weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% in {weeks} weeks'**
+  String coachChangeUpWeeks(String percent, int weeks);
+
+  /// Negative strength trend over a custom number of weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'−{percent}% in {weeks} weeks'**
+  String coachChangeDownWeeks(String percent, int weeks);
+
+  /// Flat strength trend over a custom number of weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat over {weeks} weeks'**
+  String coachChangeFlatWeeks(int weeks);
+
+  /// Section title in the Why sheet when an exercise is stalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Break this plateau'**
+  String get coachPlateauTitle;
+
+  /// Rep-range pivot suggestion for a stalled lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a {min}–{max} rep range for 3–4 weeks for a fresh stimulus.'**
+  String coachPlateauPivot(int min, int max);
+
+  /// Intro line above suggested swap exercises for a stalled lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Or rotate to a similar lift in your library:'**
+  String get coachPlateauSwaps;
+
+  /// Section title in Coach insights showing under/over-trained muscle groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle balance · last 4 weeks'**
+  String get coachInsightsBalanceTitle;
+
+  /// Message when no muscle group is flagged under- or over-trained.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trained muscle groups look well balanced over the last 4 weeks.'**
+  String get coachInsightsBalanceBalanced;
+
+  /// Subtitle for an under-trained muscle group.
+  ///
+  /// In en, this message translates to:
+  /// **'Low share · {sets} sets'**
+  String coachInsightsBalanceUnder(int sets);
+
+  /// Subtitle for an over-trained muscle group.
+  ///
+  /// In en, this message translates to:
+  /// **'High share · {sets} sets'**
+  String coachInsightsBalanceOver(int sets);
+
+  /// Compact coach target pill on the Exercise Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach next: {target}'**
+  String coachProgressNextTarget(String target);
+
+  /// Card title on Workout Detail summarizing next-session takeaways.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach debrief'**
+  String get coachDebriefTitle;
+
+  /// Subsection in Coach debrief for lifts that earned addWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to add weight next time'**
+  String get coachDebriefReadyUp;
+
+  /// Subsection in Coach debrief for lifts that are stalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Stalled · consider deloading'**
+  String get coachDebriefStalled;
 }
 
 class _AppLocalizationsDelegate

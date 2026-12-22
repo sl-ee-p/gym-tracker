@@ -39,6 +39,8 @@ class CoachSuggestionRow extends StatelessWidget {
     this.onSetRpe,
     this.onWarmup,
     this.plannedSets,
+    this.sameMuscleSets = 0,
+    this.nextSupersetPartnerMuscles,
     this.showRest = true,
   });
 
@@ -62,6 +64,13 @@ class CoachSuggestionRow extends StatelessWidget {
   /// The workout template's set count for this exercise (plan 4 T3).
   final int? plannedSets;
 
+  /// Working sets logged earlier today for exercises sharing a muscle group.
+  final int sameMuscleSets;
+
+  /// Muscle groups of the next exercise in the superset round, when this
+  /// exercise is NOT the last member of its superset.
+  final List<String>? nextSupersetPartnerMuscles;
+
   /// Off for a workout logged after the fact: no rest to time.
   final bool showRest;
 
@@ -75,8 +84,13 @@ class CoachSuggestionRow extends StatelessWidget {
     final coach = context.watch<CoachProvider>();
     if (!coach.enabled) return const SizedBox.shrink();
     final id = exercise.id!;
-    // Today's readiness check-in may start the session a step lighter.
-    final report = coach.sessionReportFor(exercise, workoutId);
+    // Today's readiness check-in or earlier same-muscle pre-fatigue may start
+    // the session a step lighter.
+    final report = coach.sessionReportFor(
+      exercise,
+      workoutId,
+      sameMuscleSets: sameMuscleSets,
+    );
     final s = report?.suggestion;
     if (report == null ||
         s == null ||
@@ -111,6 +125,7 @@ class CoachSuggestionRow extends StatelessWidget {
                 : null,
             workoutId: workoutId,
             plannedSets: plannedSets,
+            sameMuscleSets: sameMuscleSets,
           );
     final compound = isCompoundLift(
       name: exercise.name,
@@ -119,6 +134,13 @@ class CoachSuggestionRow extends StatelessWidget {
     );
     final restSeconds = live == null
         ? null
+        : nextSupersetPartnerMuscles != null
+        ? supersetRestSeconds(
+            live.rest,
+            compound: compound,
+            exerciseMuscles: exercise.muscleGroups,
+            nextPartnerMuscles: nextSupersetPartnerMuscles!,
+          )
         : suggestedRestSeconds(live.rest, compound: compound);
     final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
     final defaultBarKg = context.select<UserProvider, double>(
@@ -210,6 +232,7 @@ class CoachSuggestionRow extends StatelessWidget {
             onWhy: () => showCoachWhySheet(
               context,
               report: report,
+              exercise: exercise,
               plateLoaded: plateLoaded,
               live: live,
               restSeconds: restSeconds,

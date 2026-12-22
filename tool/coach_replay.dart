@@ -202,10 +202,16 @@ class CoachReplay {
     ReadinessCheckIn? checkIn,
   }) {
     final logged = _until(e, now, starting: starting);
-    final bw = BodyLoad.bodyWeightAt(now, [
+    final bwEntries = [
       for (final w in data.bodyWeights)
         if (!w.date.isAfter(now)) w,
-    ], fallbackKg: data.profileBodyWeightKg);
+    ];
+    final bw = BodyLoad.bodyWeightAt(
+      now,
+      bwEntries,
+      fallbackKg: data.profileBodyWeightKg,
+    );
+    final bwRate = BodyLoad.weeklyWeightChangeFraction(now, bwEntries);
     BodyLoad? bodyLoad;
     if (e.loadType != LoadType.external) {
       bodyLoad = BodyLoad.of(
@@ -246,6 +252,7 @@ class CoachReplay {
       deloadWeeks: weeks,
       minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
       bodyWeightKg: bw,
+      bodyWeightWeeklyRate: bwRate,
     );
     if (checkIn != null && _readiness.isLow(checkIn)) {
       report = engine.withReadiness(

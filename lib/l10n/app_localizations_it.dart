@@ -4527,4 +4527,94 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get coachInsightsVelocityEmpty =>
       'Registra almeno 3 sessioni per esercizio per vedere l\'andamento delle ultime 4 settimane.';
+
+  @override
+  String coachReasonRpeEasyProgress(String weight, int reps, String rpe) {
+    return 'L\'ultima volta hai fatto $weight × $reps con un RPE $rpe facile: aumenta già il carico.';
+  }
+
+  @override
+  String coachReasonPreFatigued(int sets) {
+    return 'Hai già fatto $sets serie per questi muscoli oggi: parti uno scatto più leggero.';
+  }
+
+  @override
+  String coachWhyCuttingContext(String rate) {
+    return 'Il peso corporeo sta scendendo (−$rate%/sett.), quindi gli stalli sono valutati con più tolleranza.';
+  }
+
+  @override
+  String coachChangeUpDays(String percent, int days) {
+    return '+$percent% in $days giorni';
+  }
+
+  @override
+  String coachChangeDownDays(String percent, int days) {
+    return '−$percent% in $days giorni';
+  }
+
+  @override
+  String coachChangeFlatDays(int days) {
+    return 'Stabile in $days giorni';
+  }
+
+  @override
+  String coachChangeUpWeeks(String percent, int weeks) {
+    return '+$percent% in $weeks settimane';
+  }
+
+  @override
+  String coachChangeDownWeeks(String percent, int weeks) {
+    return '−$percent% in $weeks settimane';
+  }
+
+  @override
+  String coachChangeFlatWeeks(int weeks) {
+    return 'Stabile in $weeks settimane';
+  }
+
+  @override
+  String get coachPlateauTitle => 'Sblocca questo stallo';
+
+  @override
+  String coachPlateauPivot(int min, int max) {
+    return 'Prova la fascia $min–$max ripetizioni per 3–4 settimane per dare uno stimolo nuovo.';
+  }
+
+  @override
+  String get coachPlateauSwaps =>
+      'Oppure ruota su un esercizio simile nella tua libreria:';
+
+  @override
+  String get coachInsightsBalanceTitle =>
+      'Equilibrio muscolare · ultime 4 sett.';
+
+  @override
+  String get coachInsightsBalanceBalanced =>
+      'I gruppi muscolari allenati risultano ben equilibrati nelle ultime 4 settimane.';
+
+  @override
+  String coachInsightsBalanceUnder(int sets) {
+    return 'Quota bassa · $sets serie';
+  }
+
+  @override
+  String coachInsightsBalanceOver(int sets) {
+    return 'Quota alta · $sets serie';
+  }
+
+  @override
+  String coachProgressNextTarget(String target) {
+    return 'Prossimo coach: $target';
+  }
+
+  @override
+  String get coachDebriefTitle => 'Riepilogo coach';
+
+  @override
+  String get coachDebriefReadyUp =>
+      'Pronti ad aumentare il carico la prossima volta';
+
+  @override
+  String get coachDebriefStalled => 'In stallo · valuta uno scarico';
 }

@@ -6,8 +6,10 @@ import 'package:gym_app/coach/body_load.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/deload_week.dart';
 import 'package:gym_app/coach/load_grid.dart';
+import 'package:gym_app/coach/plateau_advisor.dart';
 import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/coach/readiness.dart';
+import 'package:gym_app/coach/rest.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/training_block.dart';
 import 'package:gym_app/coach/weekly_review.dart';
@@ -526,6 +528,261 @@ void main() {
       expect(LoadGrid.learnStep([20, 27.5, 35, 42.5], 'kg'), 7.5);
       expect(LoadGrid.learnStep([40, 50, 60, 70], 'kg'), 10);
       expect(LoadGrid.learnStep([30, 45, 60, 75], 'lbs'), 15);
+    });
+  });
+
+  group('Round 2: Pre-fatigue, RPE-gated progression, cutting patience, exact 1RM', () {
+    test('withPreFatigue drops 1 step at >= 6 same-muscle sets and never stacks', () {
+      final history = [
+        for (var i = 0; i < 4; i++) _ex(i * 7, [(80, 8, null), (80, 6, null)]),
+      ];
+      final base = engine.analyze(history, now: _d(24), unit: 'kg');
+      expect(base.suggestion!.weight, 80);
+
+      // Below threshold (5 sets): unchanged.
+      final below = engine.withPreFatigue(
+        base,
+        sameMuscleSets: 5,
+        history: history,
+      );
+      expect(below.suggestion!.weight, 80);
+
+      // At threshold (6 sets): 1 grid step lighter with preFatigued reason.
+      final fatigued = engine.withPreFatigue(
+        base,
+        sameMuscleSets: 6,
+        history: history,
+      );
+      expect(fatigued.suggestion!.weight, 77.5);
+      expect(
+        fatigued.suggestion!.reasons.map((r) => r.code),
+        contains(CoachReasonCode.preFatigued),
+      );
+
+      // Does not stack on readinessLighter.
+      final alreadyLighter = engine.withReadiness(
+        base,
+        ReadinessAdjustment(
+          checkIn: ReadinessCheckIn(
+            date: _d(24),
+            sleep: 1,
+            soreness: 2,
+            energy: 2,
+          ),
+          calibration: const ReadinessCalibration(belief: 1, lowDays: 0),
+        ),
+        history: history,
+      );
+      expect(alreadyLighter.suggestion!.weight, 77.5);
+      final noDoubleCut = engine.withPreFatigue(
+        alreadyLighter,
+        sameMuscleSets: 9,
+        history: history,
+      );
+      expect(noDoubleCut.suggestion!.weight, 77.5);
+      expect(
+        noDoubleCut.suggestion!.reasons.map((r) => r.code),
+        isNot(contains(CoachReasonCode.preFatigued)),
+      );
+
+      // Respects minWeight floor (e.g. BW at 80 kg).
+      final floored = engine.withPreFatigue(
+        base,
+        sameMuscleSets: 8,
+        history: history,
+        minWeight: 80,
+      );
+      expect(floored.suggestion!.weight, 80);
+    });
+
+    test('RPE <= 7 one rep shy of range top earns early addWeight (rpeEasyProgress)', () {
+      final history = [
+        _ex(0, [(80, 8, 9.0), (80, 8, 9.5)]),
+        _ex(7, [(80, 8, 9.0), (80, 7, 9.5)]),
+        _ex(14, [(82.5, 7, 6.5), (82.5, 7, 7.0)]),
+      ];
+      final r = engine.analyze(history, now: _d(17), unit: 'kg');
+      expect(r.suggestion!.action, CoachAction.addWeight);
+      expect(r.suggestion!.weight, 85);
+      expect(
+        r.suggestion!.reasons.map((x) => x.code),
+        contains(CoachReasonCode.rpeEasyProgress),
+      );
+    });
+
+    test('cutting (>= 0.5% BW/wk loss) extends stall patience by 50%', () {
+      // Weight drops from 85 kg to 82 kg over 35 days (~ -0.7% / wk).
+      final rate = BodyLoad.weeklyWeightChangeFraction(_d(35), [
+        (date: _d(0), kg: 85.0),
+        (date: _d(7), kg: 84.4),
+        (date: _d(14), kg: 83.8),
+        (date: _d(28), kg: 82.6),
+        (date: _d(35), kg: 82.0),
+      ]);
+      expect(rate, isNotNull);
+      expect(rate!, lessThan(-0.005));
+
+      // Flat performance for 45 days (10 sessions every 5 days): with normal
+      // stallExposures = 5 & stallDays = 21, two full 5-session blocks are
+      // flat -> stalled. Cutting extends both by 50% (8 exposures / 32 days)
+      // so maintaining strength during a deficit stays holding.
+      final flat = [
+        for (var i = 0; i < 10; i++) _ex(i * 5, [(100, 8, null), (100, 6, null)]),
+      ];
+      final normal = engine.analyze(flat, now: _d(47), unit: 'kg');
+      final cutting = engine.analyze(
+        flat,
+        now: _d(47),
+        unit: 'kg',
+        bodyWeightWeeklyRate: rate,
+      );
+      expect(normal.status, CoachStatus.stalled);
+      expect(cutting.status, CoachStatus.holding);
+      expect(cutting.bodyWeightWeeklyRate, rate);
+    });
+
+    test('exact 1RM for true 1-rep max (no Epley +3.3% inflation) and honest changeDays', () {
+      final history = [
+        _ex(0, [(100, 1, null)]),
+        _ex(7, [(102.5, 1, null)]),
+        _ex(14, [(105, 1, null)]),
+      ];
+      final r = engine.analyze(history, now: _d(16), unit: 'kg');
+      expect(r.trend.first.valueKg, closeTo(100.0, 1e-6));
+      expect(r.trend.last.valueKg, closeTo(105.0, 1e-6));
+      expect(r.changeDays, 14);
+    });
+
+    test('two workouts on the same day match feedback by workoutSessionId', () {
+      final morning = CoachExposure(
+        date: DateTime(2026, 7, 22, 8, 0),
+        workoutSessionId: 101,
+        sets: const [CoachSet(weightKg: 80, reps: 8), CoachSet(weightKg: 80, reps: 7)],
+      );
+      final evening = CoachExposure(
+        date: DateTime(2026, 7, 22, 18, 0),
+        workoutSessionId: 102,
+        sets: const [CoachSet(weightKg: 80, reps: 8), CoachSet(weightKg: 80, reps: 8)],
+      );
+      final history = [
+        _ex(0, [(80, 8, null), (80, 7, null)]),
+        _ex(7, [(80, 8, null), (80, 7, null)]),
+        _ex(14, [(80, 8, null), (80, 7, null)]),
+        morning,
+        evening,
+      ];
+      // Feedback is ONLY on morning session 101 ("tooHard"). Evening session
+      // 102 must NOT inherit morning's tooHard rating as lastRating!
+      final r = engine.analyze(
+        history,
+        now: DateTime(2026, 7, 25, 10, 0),
+        unit: 'kg',
+        feedback: [
+          CoachFeedback(
+            date: DateTime(2026, 7, 22, 8, 30),
+            workoutSessionId: 101,
+            action: CoachAction.repeat,
+            weightKg: 80,
+            repsMin: 6,
+            repsMax: 8,
+            rating: CoachRating.tooHard,
+          ),
+        ],
+      );
+      // Evening hit 8,8 cleanly with no tooHard rating -> should addWeight.
+      expect(r.suggestion!.action, CoachAction.addWeight);
+    });
+  });
+
+  group('Round 2: PlateauAdvisor & Superset Rest', () {
+    test('PlateauAdvisor pivots rep range and ranks fresh same-primary swaps first', () {
+      const advisor = PlateauAdvisor();
+      final library = const [
+        PlateauCandidate(id: 1, name: 'Bench Press', muscleGroups: ['Chest', 'Triceps']),
+        PlateauCandidate(
+          id: 2,
+          name: 'Incline Dumbbell Press',
+          muscleGroups: ['Chest', 'Shoulders', 'Triceps'],
+          daysSinceTrained: 3,
+        ),
+        PlateauCandidate(
+          id: 3,
+          name: 'Weighted Dips',
+          muscleGroups: ['Chest', 'Triceps'],
+          daysSinceTrained: null, // fresh
+        ),
+        PlateauCandidate(
+          id: 4,
+          name: 'Barbell Row',
+          muscleGroups: ['Back', 'Biceps'],
+          daysSinceTrained: null,
+        ),
+      ];
+      final advice = advisor.advise(
+        exerciseId: 1,
+        muscleGroups: const ['Chest', 'Triceps'],
+        currentRange: const RepRange(6, 8, learned: true),
+        library: library,
+      );
+      expect(advice.pivotLo, 10);
+      expect(advice.pivotHi, 12);
+      expect(advice.swaps.map((s) => s.id), [3, 2]); // Weighted Dips first, Row excluded
+
+      // High-rep unilateral lift pivots to 6-8 per side => 12-16 total.
+      final uni = advisor.advise(
+        exerciseId: 10,
+        muscleGroups: const ['Quadriceps'],
+        currentRange: const RepRange(24, 30, learned: true),
+        library: const [],
+        repsBothSides: true,
+      );
+      expect(uni.pivotLo, 12);
+      expect(uni.pivotHi, 16);
+    });
+
+    test('supersetRestSeconds halves rest for antagonist pairs and trims 15s for agonist', () {
+      expect(isAntagonistPair(['Chest', 'Triceps'], ['Back', 'Biceps']), isTrue);
+      expect(isAntagonistPair(['Chest', 'Triceps'], ['Chest', 'Shoulders']), isFalse);
+
+      // Compound normal = 150s -> antagonist halves to 75s.
+      expect(
+        supersetRestSeconds(
+          NextSetRest.normal,
+          compound: true,
+          exerciseMuscles: const ['Chest'],
+          nextPartnerMuscles: const ['Back'],
+        ),
+        75,
+      );
+      // Compound normal = 150s -> agonist trims 15s to 135s.
+      expect(
+        supersetRestSeconds(
+          NextSetRest.normal,
+          compound: true,
+          exerciseMuscles: const ['Chest', 'Triceps'],
+          nextPartnerMuscles: const ['Chest', 'Shoulders'],
+        ),
+        135,
+      );
+      // Isolation short = 60s -> antagonist halves to 30s; agonist clamps at 60s.
+      expect(
+        supersetRestSeconds(
+          NextSetRest.short,
+          compound: false,
+          exerciseMuscles: const ['Biceps'],
+          nextPartnerMuscles: const ['Triceps'],
+        ),
+        30,
+      );
+      expect(
+        supersetRestSeconds(
+          NextSetRest.short,
+          compound: false,
+          exerciseMuscles: const ['Biceps'],
+          nextPartnerMuscles: const ['Biceps', 'Forearms'],
+        ),
+        60,
+      );
     });
   });
 }

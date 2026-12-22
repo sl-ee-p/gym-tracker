@@ -218,6 +218,7 @@ class _CoachBody extends StatelessWidget {
               onPressed: () => showCoachWhySheet(
                 context,
                 report: report,
+                exercise: exercise,
                 plateLoaded:
                     exercise.usesPlateCalculator &&
                     report.loadType == LoadType.external,
@@ -268,16 +269,37 @@ class _Headline extends StatelessWidget {
 
     final change = report.changePercent;
     final rounded = change == null ? 0 : (change * 100).round();
+    final spanDays = report.changeDays;
+    String spanLabel({required int delta}) {
+      if (spanDays == null || (spanDays >= 21 && spanDays <= 35)) {
+        return delta == 0
+            ? l10n.coachChangeFlat
+            : delta > 0
+            ? l10n.coachChangeUp('$delta')
+            : l10n.coachChangeDown('${delta.abs()}');
+      }
+      if (spanDays < 21) {
+        final d = spanDays < 1 ? 1 : spanDays;
+        return delta == 0
+            ? l10n.coachChangeFlatDays(d)
+            : delta > 0
+            ? l10n.coachChangeUpDays('$delta', d)
+            : l10n.coachChangeDownDays('${delta.abs()}', d);
+      }
+      final weeks = (spanDays / 7).round();
+      return delta == 0
+          ? l10n.coachChangeFlatWeeks(weeks)
+          : delta > 0
+          ? l10n.coachChangeUpWeeks('$delta', weeks)
+          : l10n.coachChangeDownWeeks('${delta.abs()}', weeks);
+    }
+
     final success = context.semanticColors.success;
     final (color, icon, changeText) = change == null || rounded == 0
-        ? (scheme.onSurfaceVariant, Icons.remove, l10n.coachChangeFlat)
+        ? (scheme.onSurfaceVariant, Icons.remove, spanLabel(delta: 0))
         : rounded > 0
-        ? (success, Icons.arrow_upward, l10n.coachChangeUp('$rounded'))
-        : (
-            scheme.error,
-            Icons.arrow_downward,
-            l10n.coachChangeDown('${rounded.abs()}'),
-          );
+        ? (success, Icons.arrow_upward, spanLabel(delta: rounded))
+        : (scheme.error, Icons.arrow_downward, spanLabel(delta: rounded));
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,

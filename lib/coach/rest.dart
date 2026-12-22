@@ -61,3 +61,37 @@ int suggestedRestSeconds(NextSetRest rest, {required bool compound}) =>
       (NextSetRest.normal, true) => 150,
       (NextSetRest.long, true) => 180,
     };
+
+/// Whether two exercises paired in a superset work non-overlapping primary
+/// muscle groups (antagonist pair, e.g. Chest + Back or Biceps + Triceps).
+bool isAntagonistPair(
+  List<String> firstMuscles,
+  List<String> secondMuscles,
+) {
+  Set<String> major(List<String> gs) => {
+    for (final g in gs)
+      if (!_minorGroups.contains(g.trim().toLowerCase()) && g.trim().isNotEmpty)
+        g.trim().toLowerCase(),
+  };
+  final a = major(firstMuscles);
+  final b = major(secondMuscles);
+  if (a.isEmpty || b.isEmpty) return false;
+  return a.intersection(b).isEmpty;
+}
+
+/// Rest between consecutive exercises of a superset (when [exerciseMuscles]
+/// is NOT the last exercise in the round): antagonist pairs halve the normal
+/// rest (rounded to 15 s, clamped 30–90 s); agonist pairs trim 15 s (min 60 s).
+int supersetRestSeconds(
+  NextSetRest rest, {
+  required bool compound,
+  required List<String> exerciseMuscles,
+  required List<String> nextPartnerMuscles,
+}) {
+  final base = suggestedRestSeconds(rest, compound: compound);
+  if (isAntagonistPair(exerciseMuscles, nextPartnerMuscles)) {
+    final half = ((base / 2) / 15).round() * 15;
+    return half.clamp(30, 90);
+  }
+  return (base - 15).clamp(60, base);
+}

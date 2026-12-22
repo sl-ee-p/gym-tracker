@@ -42,6 +42,17 @@ class CoachService {
   int blockRepTopOffset = 0;
   final ReadinessModel model;
 
+  /// Cached body-weight entries for the current refresh generation so loading
+  /// N exercises on the Coach tab reads `weight_entries` once instead of N times.
+  Future<List<BodyWeightEntry>>? _weightEntriesFuture;
+
+  void clearWeightCache() => _weightEntriesFuture = null;
+
+  Future<List<BodyWeightEntry>> _loadWeightEntries() =>
+      _weightEntriesFuture ??= _weights.getAllWeightEntries().then(
+        (list) => [for (final e in list) (date: e.date, kg: e.weight)],
+      );
+
   /// True for exercises the coach can steer: weight × reps, not timed.
   static bool supports(Exercise exercise) =>
       exercise.isWeightBased && exercise.isRepsBased && !exercise.isTimeBased;
@@ -97,16 +108,17 @@ class CoachService {
 
     // Body weight at [at]: never peek at future weigh-ins during a backfill
     // ([asOf] != null), matching CoachReplay.
-    final allEntries = await _weights.getAllWeightEntries();
+    final allEntries = await _loadWeightEntries();
     final bwEntries = [
       for (final e in allEntries)
-        if (asOf == null || !e.date.isAfter(at)) (date: e.date, kg: e.weight),
+        if (asOf == null || !e.date.isAfter(at)) e,
     ];
     final bodyWeightKg = BodyLoad.bodyWeightAt(
       at,
       bwEntries,
       fallbackKg: profileBodyWeightKg,
     );
+    final bwWeeklyRate = BodyLoad.weeklyWeightChangeFraction(at, bwEntries);
 
     // Bodyweight and assisted lifts run on effective load (docs/COACH.md
     // § 16); without a body weight there is nothing to add to.
@@ -142,6 +154,7 @@ class CoachService {
       minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
       repTopOffset: asOf == null ? blockRepTopOffset : 0,
       bodyWeightKg: bodyWeightKg,
+      bodyWeightWeeklyRate: bwWeeklyRate,
     );
     return CoachAnalysis(
       report: bodyLoad?.reportToLogged(report) ?? report,
@@ -190,10 +203,7 @@ class CoachService {
     }
     final hasBodyLoad = loadTypes.values.any((t) => t != LoadType.external);
     final bwEntries = hasBodyLoad
-        ? [
-            for (final e in await _weights.getAllWeightEntries())
-              (date: e.date, kg: e.weight),
-          ]
+        ? await _loadWeightEntries()
         : const <BodyWeightEntry>[];
     final light = <int, List<DateTime>>{};
     final sessions = <int, List<DateTime>>{};
@@ -241,10 +251,7 @@ class CoachService {
       (r) => LoadType.fromStored(r['loadType']) != LoadType.external,
     );
     final bwEntries = hasBodyLoad
-        ? [
-            for (final e in await _weights.getAllWeightEntries())
-              (date: e.date, kg: e.weight),
-          ]
+        ? await _loadWeightEntries()
         : const <BodyWeightEntry>[];
     final sets = <(int, int), List<CoachSet>>{};
     final dates = <int, DateTime>{};
@@ -380,7 +387,11 @@ class CoachService {
     }
     return [
       for (final entry in byWorkout.entries)
-        CoachExposure(date: dates[entry.key]!, sets: entry.value),
+        CoachExposure(
+          date: dates[entry.key]!,
+          sets: entry.value,
+          workoutSessionId: entry.key,
+        ),
     ];
   }
 }

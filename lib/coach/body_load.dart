@@ -83,6 +83,50 @@ class BodyLoad {
     return latestBefore?.kg ?? nearest?.kg ?? fallbackKg;
   }
 
+  /// Weekly fractional body-weight change around [at] (e.g. -0.006 = losing
+  /// 0.6% BW/week), comparing weigh-ins in the last 10 days against those
+  /// 14–42 days earlier. Null without entries spanning at least 14 days.
+  static double? weeklyWeightChangeFraction(
+    DateTime at,
+    Iterable<BodyWeightEntry> entries,
+  ) {
+    final valid = [
+      for (final e in entries)
+        if (e.kg > 0 && !e.date.isAfter(at)) e,
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    if (valid.length < 2) return null;
+
+    final recentCut = at.subtract(const Duration(days: 10));
+    final recent = [
+      for (final e in valid)
+        if (!e.date.isBefore(recentCut)) e,
+    ];
+    if (recent.isEmpty) return null;
+
+    final oldFrom = at.subtract(const Duration(days: 42));
+    final oldTo = at.subtract(const Duration(days: 14));
+    final older = [
+      for (final e in valid)
+        if (!e.date.isBefore(oldFrom) && !e.date.isAfter(oldTo)) e,
+    ];
+    if (older.isEmpty) return null;
+
+    double meanKg(List<BodyWeightEntry> xs) =>
+        xs.map((e) => e.kg).reduce((a, b) => a + b) / xs.length;
+    double meanMs(List<BodyWeightEntry> xs) =>
+        xs
+            .map((e) => e.date.millisecondsSinceEpoch.toDouble())
+            .reduce((a, b) => a + b) /
+        xs.length;
+
+    final days = (meanMs(recent) - meanMs(older)) / Duration.millisecondsPerDay;
+    if (days < 14) return null;
+    final oldAvg = meanKg(older);
+    if (oldAvg <= 0) return null;
+    final totalFraction = (meanKg(recent) - oldAvg) / oldAvg;
+    return totalFraction / (days / 7.0);
+  }
+
   final LoadType type;
   final double bodyWeightKg;
   final String unit;
@@ -135,7 +179,11 @@ class BodyLoad {
 
   List<CoachExposure> historyToEngine(List<CoachExposure> history) => [
     for (final e in history)
-      CoachExposure(date: e.date, sets: setsToEngine(e.sets)),
+      CoachExposure(
+        date: e.date,
+        sets: setsToEngine(e.sets),
+        workoutSessionId: e.workoutSessionId,
+      ),
   ];
 
   /// Ratings store the suggestion as shown, i.e. logged.
@@ -148,6 +196,7 @@ class BodyLoad {
         repsMin: f.repsMin,
         repsMax: f.repsMax,
         rating: f.rating,
+        workoutSessionId: f.workoutSessionId,
       ),
   ];
 
@@ -193,11 +242,15 @@ class BodyLoad {
       trend: report.trend,
       showsOneRepMax: report.showsOneRepMax,
       changePercent: report.changePercent,
+      changeDays: report.changeDays,
       lastTopSet: top == null ? null : _setToLogged(top),
       stalledSessions: report.stalledSessions,
       calibration: report.calibration,
       feedbackCount: report.feedbackCount,
       loadType: type,
+      rpeAdjusted: report.rpeAdjusted,
+      relativeStrength: report.relativeStrength,
+      bodyWeightWeeklyRate: report.bodyWeightWeeklyRate,
     );
   }
 

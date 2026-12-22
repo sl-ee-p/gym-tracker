@@ -32,10 +32,18 @@ class CoachSet {
 /// One completed workout's working sets for a single exercise, in the order
 /// they were logged.
 class CoachExposure {
-  const CoachExposure({required this.date, required this.sets});
+  const CoachExposure({
+    required this.date,
+    required this.sets,
+    this.workoutSessionId,
+  });
 
   final DateTime date;
   final List<CoachSet> sets;
+
+  /// Optional database workout id; when set on both exposure and feedback,
+  /// ratings match the exact workout even when two workouts fall on one day.
+  final int? workoutSessionId;
 }
 
 /// How weight goes on the exercise, which decides how suggestions round.
@@ -171,6 +179,15 @@ enum CoachReasonCode {
   /// An assisted lift needs no more assistance: the next step is the lift
   /// itself, as a bodyweight lift. weight = the last assistance used.
   assistanceDone,
+
+  /// Last session landed one rep shy of the top at an easy RPE (<= 7),
+  /// earning an early weight bump. weight, reps, percent = logged RPE.
+  rpeEasyProgress,
+
+  /// Several working sets for shared muscles were already logged earlier in
+  /// this workout, so the session starts one step lighter. sessions = prior
+  /// same-muscle working sets, weight = planned weight before the shift.
+  preFatigued,
 }
 
 /// The three questions of the readiness check-in.
@@ -247,7 +264,8 @@ enum CoachRating {
 }
 
 /// One rating, with the suggestion it was about. [date] is the rated
-/// workout's date, which is how the engine finds what was actually lifted.
+/// workout's date, which is how the engine finds what was actually lifted
+/// when [workoutSessionId] is absent.
 class CoachFeedback {
   const CoachFeedback({
     required this.date,
@@ -256,6 +274,7 @@ class CoachFeedback {
     required this.repsMin,
     required this.repsMax,
     required this.rating,
+    this.workoutSessionId,
   });
 
   final DateTime date;
@@ -264,6 +283,7 @@ class CoachFeedback {
   final int repsMin;
   final int repsMax;
   final CoachRating rating;
+  final int? workoutSessionId;
 }
 
 class CoachSuggestion {
@@ -370,6 +390,7 @@ class CoachReport {
     this.trend = const [],
     this.showsOneRepMax = true,
     this.changePercent,
+    this.changeDays,
     this.lastTopSet,
     this.stalledSessions = 0,
     this.calibration = 0,
@@ -377,6 +398,7 @@ class CoachReport {
     this.loadType = LoadType.external,
     this.rpeAdjusted = false,
     this.relativeStrength,
+    this.bodyWeightWeeklyRate,
   });
 
   final CoachStatus status;
@@ -399,6 +421,10 @@ class CoachReport {
   /// Change of the moving average versus about four weeks earlier, as a
   /// fraction (0.03 = +3%).
   final double? changePercent;
+
+  /// Actual calendar days spanned by [changePercent], so short or sparse
+  /// histories don't claim "in 4 weeks" when spanning 10 days or 12 weeks.
+  final int? changeDays;
   final CoachSet? lastTopSet;
   final int stalledSessions;
 
@@ -421,6 +447,10 @@ class CoachReport {
   /// when both are known and [showsOneRepMax] is true.
   final double? relativeStrength;
 
+  /// Estimated weekly fractional body-weight change (e.g. -0.006 = losing
+  /// 0.6% BW/week), when enough weigh-ins exist.
+  final double? bodyWeightWeeklyRate;
+
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
 
   /// This report with [suggestion] in place of its own (the readiness
@@ -436,6 +466,7 @@ class CoachReport {
     trend: trend,
     showsOneRepMax: showsOneRepMax,
     changePercent: changePercent,
+    changeDays: changeDays,
     lastTopSet: lastTopSet,
     stalledSessions: stalledSessions,
     calibration: calibration,
@@ -443,6 +474,7 @@ class CoachReport {
     loadType: loadType,
     rpeAdjusted: rpeAdjusted,
     relativeStrength: relativeStrength,
+    bodyWeightWeeklyRate: bodyWeightWeeklyRate,
   );
 }
 

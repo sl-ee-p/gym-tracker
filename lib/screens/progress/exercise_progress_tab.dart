@@ -2,16 +2,21 @@ import '../../l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
+import '../../coach/coach_models.dart';
 import '../../models/analytics.dart';
 import '../../models/exercise.dart';
+import '../../providers/coach_provider.dart';
 import '../../providers/progress_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/user_provider.dart';
+import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/personal_records.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/chart_axis.dart';
+import '../../widgets/coach/coach_text.dart';
+import '../../widgets/coach/coach_why_sheet.dart';
 import '../../widgets/exercise_picker_sheet.dart';
 import '../workout_detail_screen.dart';
 import '../../l10n/l10n_format.dart';
@@ -214,6 +219,82 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     await _loadPersonalRecords(id);
   }
 
+  /// Compact Coach next-target pill above the progress stats when the coach
+  /// has an active suggestion for [exercise]. Null-safe on [CoachProvider] so
+  /// standalone Progress tests keep working without a coach provider.
+  Widget _buildCoachTargetBanner(BuildContext context, Exercise? exercise) {
+    final coach = Provider.of<CoachProvider?>(context);
+    if (exercise == null ||
+        coach == null ||
+        !coach.enabled ||
+        !CoachService.supports(exercise)) {
+      return const SizedBox.shrink();
+    }
+    final report = coach.reportFor(exercise);
+    final suggestion = report?.suggestion;
+    if (report == null ||
+        suggestion == null ||
+        report.status == CoachStatus.noData ||
+        report.status == CoachStatus.unsupported) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    final text = CoachText.forReport(l10n, report);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showCoachWhySheet(
+            context,
+            report: report,
+            plateLoaded: exercise.usesPlateCalculator &&
+                report.loadType == LoadType.external,
+            exercise: exercise,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.auto_awesome, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.coachProgressNextTarget(text.suggestion(suggestion)),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: cs.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    text.status(report.status),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: cs.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// A bodyweight lift's top set is mostly "nothing added", a flat line at
   /// zero: it opens on reps instead (plan 5). An assisted lift keeps the top
   /// set, which plots its assistance.
@@ -357,11 +438,16 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                 );
               }
 
+              final selectedExercise = context
+                  .read<ExerciseProvider>()
+                  .getExerciseById(_selectedExerciseId!);
+
               return SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildCoachTargetBanner(context, selectedExercise),
                     // Statistics Cards
                     Row(
                       children: [
