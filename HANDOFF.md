@@ -1,3 +1,17 @@
+# Handoff: PlateLog, P2-M7 done, device passes paused (2026-12-22)
+
+## Current state
+- **main** = P2-M4 tip (852c31f, 1.14.0+47).
+- **Branches (stacked, pushed, not merged, each a fast-forward of the one before):** `feature/p2-m5-backup-inspector` (1.15.0+48, CI green) → `feature/p2-m6-verify-backups` (1.16.0+49, CI green) → `feature/p2-m7-trial-restore` (1.17.0+50).
+- **P2-M7:** a restore first loads the backup into a temporary database and stops if that fails; Settings → Backups → Test restore does it on demand. Roadmap P2-M7 "Outcome".
+- **Checks:** analyze `--fatal-infos` clean, 1019/1019 tests, coach guard identical, debug APK builds.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M7 (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`). CI on the push: check.
+- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P2-M8 (restore, Undo and merge that survive interruption), effort **high**.
+
+---
+
 # Handoff: PlateLog, P2-M6 done, device passes paused (2026-12-22)
 
 ## Current state

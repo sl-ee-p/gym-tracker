@@ -135,6 +135,9 @@ class DatabaseHelper {
   /// for tests only.
   Future<Database> openWithSafetyNet(String path, {int? version}) async {
     final target = version ?? _databaseVersion;
+    // Left behind if the app was killed during a trial restore.
+    final trial = '$path$_trialSuffix';
+    if (await File(trial).exists()) await _deleteTrial(trial);
     String? snapshot;
     try {
       final leftover = File('$path$_swapSuffix');
@@ -203,6 +206,35 @@ class DatabaseHelper {
   ];
 
   static const _swapSuffix = '.replacing';
+  static const _trialSuffix = '.trial';
+
+  /// Runs [action] on a new database at the current schema, in a file of its
+  /// own that is deleted afterwards (roadmap P2-M7). The app's database is
+  /// only asked for its path, so [action] must pass the one it is given to
+  /// everything it calls.
+  Future<T> withTrialDatabase<T>(Future<T> Function(Database trial) action) async {
+    final path = '${(await database).path}$_trialSuffix';
+    await deleteDatabase(path);
+    try {
+      final trial = await openDatabaseAt(path);
+      try {
+        return await action(trial);
+      } finally {
+        await trial.close();
+      }
+    } finally {
+      await _deleteTrial(path);
+    }
+  }
+
+  /// Best effort: the next trial, or the next start, tries again.
+  static Future<void> _deleteTrial(String path) async {
+    try {
+      await deleteDatabase(path);
+    } catch (e) {
+      debugPrint('Could not delete the trial database: $e');
+    }
+  }
 
   /// Replaces the closed database at [path] with a copy of [source], so
   /// that a kill at any point leaves either the old file or the new one,
@@ -1042,10 +1074,14 @@ class DatabaseHelper {
   ///
   /// Personal-record flags are imported as-is; the caller should recompute
   /// them, since an older file's flags follow an older rule.
-  Future<void> importAllTables(Map<String, dynamic> backup) async {
+  ///
+  /// [into] is another database at the current schema ([withTrialDatabase]);
+  /// left out, it is the app's own.
+  Future<void> importAllTables(Map<String, dynamic> backup,
+      {Database? into}) async {
     validateBackup(backup);
     final tables = backup['tables'] as Map<String, dynamic>;
-    final db = await database;
+    final db = into ?? await database;
 
     await db.transaction((txn) async {
       for (final table in dataTables) {

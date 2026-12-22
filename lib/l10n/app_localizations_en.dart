@@ -1747,6 +1747,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'This copy is no longer in Downloads/PlateLog/auto.';
 
   @override
+  String get backupsTest => 'Test restore';
+
+  @override
+  String get backupsTestBody =>
+      'Loads the newest copy into a separate database and checks it. Your data isn\'t touched.';
+
+  @override
+  String get backupsTestButton => 'Test';
+
+  @override
+  String backupsTestLast(String time) {
+    return 'Last passed: $time';
+  }
+
+  @override
+  String get backupsTestPassed => 'Test passed: this copy can be restored.';
+
+  @override
+  String get backupsTestFailed => 'Test restore failed';
+
+  @override
   String get backupsUndo => 'Undo';
 
   @override
@@ -1880,6 +1901,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String settingsSafetyCopyFailed(String error) {
     return 'Could not save a copy of your current data, so nothing was restored: $error';
+  }
+
+  @override
+  String settingsTrialFailed(String error) {
+    return 'The backup didn\'t pass a test restore, so nothing was restored and your data is as it was. $error';
   }
 
   @override
@@ -4038,6 +4064,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String backupFailureNotRestorable(String error) {
     return 'the file is as saved, but some data in the app is not valid and it could not be restored: $error';
+  }
+
+  @override
+  String backupTrialFailed(String error) {
+    return 'The backup couldn\'t be loaded: $error';
+  }
+
+  @override
+  String backupTrialIncomplete(String details) {
+    return 'Not all of the backup could be loaded: $details.';
+  }
+
+  @override
+  String backupTrialUnsound(String error) {
+    return 'The backup loads, but the data in it is damaged: $error';
   }
 
   @override

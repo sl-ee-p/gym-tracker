@@ -3,12 +3,14 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../app_version.dart';
 import 'backup_inspector.dart';
 import 'backup_rotation.dart';
 import 'backup_verification.dart';
 import 'coach_review_store.dart';
+import 'database_consistency.dart';
 import 'database_helper.dart';
 import 'db_snapshots.dart';
 import 'exercise_repository.dart';
@@ -113,6 +115,10 @@ class BackupService {
 
   /// SharedPreferences key of the last backup's [BackupVerification].
   static const verifiedKey = 'backup_last_verified';
+
+  /// SharedPreferences key of the last test restore that passed, a
+  /// [BackupVerification] too.
+  static const trialKey = 'backup_last_trial';
 
   /// How long storage gets to write or read one file. The MediaStore plugin
   /// never answers when either throws on the Android side.
@@ -219,9 +225,15 @@ class BackupService {
       store.read(fileName).timeout(storageTimeout);
 
   /// The last backup's check, or null before the first one.
-  static Future<BackupVerification?> lastVerification() async {
+  static Future<BackupVerification?> lastVerification() =>
+      _readRecord(verifiedKey);
+
+  /// The last [testRestore] that passed, or null before the first one.
+  static Future<BackupVerification?> lastTrial() => _readRecord(trialKey);
+
+  static Future<BackupVerification?> _readRecord(String key) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(verifiedKey);
+    final raw = prefs.getString(key);
     if (raw == null) return null;
     try {
       return BackupVerification.fromJson(jsonDecode(raw));
@@ -468,6 +480,77 @@ class BackupService {
     return readBackup(contents);
   }
 
+  /// Tries [backup] out in a database of its own (roadmap P2-M7): the same
+  /// import, repair and record rule as [restore], then a check that every
+  /// row arrived and the file is sound. The app's data and prefs aren't
+  /// touched. Throws a [TrialFailure], or a [FormatException] for a backup
+  /// [readBackup] would have refused.
+  ///
+  /// Rows that point at nothing don't fail it: old backups have them, and
+  /// the restore dialog has already warned (`BackupIssueKind.isWarning`).
+  static Future<void> trialRestore(Map<String, dynamic> backup) async {
+    try {
+      await DatabaseHelper().withTrialDatabase((trial) async {
+        final repaired = await _load(backup, into: trial);
+        await trialFaultForTesting?.call(trial);
+
+        final tables = backup['tables'] as Map<String, dynamic>;
+        final incomplete = <BackupIssue>[];
+        for (final table in DatabaseHelper.dataTables) {
+          final expected = ((tables[table] as List?)?.length ?? 0) +
+              (table == 'exercises' ? repaired : 0);
+          final rows = await trial.rawQuery('SELECT COUNT(*) AS n FROM $table');
+          final found = (rows.first['n'] as num).toInt();
+          if (found == expected) continue;
+          incomplete.add(BackupIssue(BackupIssueKind.countMismatch,
+              table: table, count: found, expected: expected));
+        }
+        if (incomplete.isNotEmpty) {
+          throw TrialFailure(TrialProblem.incomplete, issues: incomplete);
+        }
+
+        final report = await DatabaseConsistency.check(trial);
+        final unsound = [
+          ?report[ConsistencyCheck.integrity],
+          // The repair is there to leave none.
+          ?report[ConsistencyCheck.setWithoutExercise],
+        ];
+        if (unsound.isNotEmpty) {
+          throw TrialFailure(TrialProblem.unsound, detail: unsound.join('; '));
+        }
+      });
+    } on TrialFailure {
+      rethrow;
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      throw TrialFailure(TrialProblem.failed, detail: '$e');
+    }
+  }
+
+  /// Runs in the trial database once the backup is in, before the checks, so
+  /// a test can spoil it.
+  @visibleForTesting
+  static Future<void> Function(Database trial)? trialFaultForTesting;
+
+  /// Settings → Backups → Test restore: [trialRestore], remembered when it
+  /// passes ([lastTrial]).
+  static Future<void> testRestore(
+    ReadableBackup picked, {
+    required String fileName,
+  }) async {
+    await trialRestore(picked.backup);
+    final passed = BackupVerification(
+      at: now(),
+      fileName: fileName,
+      workouts: picked.summary.workouts,
+      sets: picked.summary.sets,
+      weightEntries: picked.summary.weightEntries,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(trialKey, jsonEncode(passed.toJson()));
+  }
+
   /// Writes the current data to Downloads before a restore overwrites it,
   /// and returns where. Throws a [BackupFailure] unless the file reads back
   /// as written — a restore must not go ahead without its safety copy.
@@ -489,7 +572,8 @@ class BackupService {
   }
 
   /// [restore] for the app: the current database is copied aside first,
-  /// so Settings → Backups can undo it for [DbSnapshots.undoWindow].
+  /// so Settings → Backups can undo it for [DbSnapshots.undoWindow]. Run
+  /// [trialRestore] and [writeSafetyCopy] before it (`confirmAndRestore`).
   static Future<void> restoreUndoable(Map<String, dynamic> backup) async {
     final snapshot =
         await DatabaseHelper().snapshot(DbSnapshots.restoreReason);
@@ -558,11 +642,20 @@ class BackupService {
   /// flag: a backup from before v8 carries flags from the old
   /// heaviest-weight rule, and the badges must match what this build logs.
   static Future<void> restore(Map<String, dynamic> backup) async {
-    await DatabaseHelper().importAllTables(backup);
-    await ExerciseRepository().repairOrphanedSets();
-    await WorkoutRepository().recalculateAllPersonalRecords();
+    await _load(backup);
     // A backup from before S5 has no prefs: this device's stay as they are.
     final prefs = backup['prefs'];
     if (prefs is Map<String, dynamic>) await applyPrefs(prefs);
+  }
+
+  /// The part of a restore that a trial does as well, in the trial's
+  /// database [into] or in the app's own. Returns how many exercises
+  /// `repairOrphanedSets` added.
+  static Future<int> _load(Map<String, dynamic> backup,
+      {Database? into}) async {
+    await DatabaseHelper().importAllTables(backup, into: into);
+    final repaired = await ExerciseRepository().repairOrphanedSets(on: into);
+    await WorkoutRepository().recalculateAllPersonalRecords(on: into);
+    return repaired;
   }
 }

@@ -59,11 +59,15 @@ Future<void> Function() providerReloader(BuildContext context) {
   );
 }
 
-Future<void> showRestoreError(BuildContext context, String message) {
+Future<void> showRestoreError(
+  BuildContext context,
+  String message, {
+  String? title,
+}) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(AppLocalizations.of(context).settingsRestoreFailed),
+      title: Text(title ?? AppLocalizations.of(context).settingsRestoreFailed),
       content: Text(message),
       actions: [
         TextButton(
@@ -75,8 +79,9 @@ Future<void> showRestoreError(BuildContext context, String message) {
   );
 }
 
-/// Shows what [picked] holds, and on confirmation writes a safety copy of
-/// the current data, restores, and reloads the app. Shared by Restore from
+/// Shows what [picked] holds, and on confirmation tries it out in a separate
+/// database, writes a safety copy of the current data, restores, and reloads
+/// the app. Shared by Restore from
 /// a picked file and by the dated copies on the Backups screen. Returns
 /// whether the data was replaced.
 Future<bool> confirmAndRestore(
@@ -148,6 +153,19 @@ Future<bool> confirmAndRestore(
     ),
   );
   if (confirmed != true || !context.mounted) return false;
+
+  try {
+    await BackupService.trialRestore(picked.backup);
+  } catch (e) {
+    if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
+      await showRestoreError(
+        context,
+        l10n.settingsTrialFailed(trialErrorText(l10n, e)),
+      );
+    }
+    return false;
+  }
 
   final String safetyCopy;
   try {

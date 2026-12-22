@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../coach/coach_models.dart';
 import '../coach/readiness.dart';
@@ -672,8 +673,8 @@ class WorkoutRepository {
     );
   }
 
-  Future<LoadType> _loadType(int exerciseId) async {
-    final rows = await _dbHelper.rawQuery(
+  Future<LoadType> _loadType(Database db, int exerciseId) async {
+    final rows = await db.rawQuery(
       'SELECT loadType FROM exercises WHERE id = ?',
       [exerciseId],
     );
@@ -688,8 +689,12 @@ class WorkoutRepository {
   /// set's answer. Replays [findRepRecords], the same rule addSet applies
   /// live — warm-ups and sets missing weight/reps never count, and an
   /// exercise's first set has nothing to beat.
-  Future<Set<int>> recalculatePersonalRecords(int exerciseId) async {
-    final rows = await _dbHelper.rawQuery(
+  ///
+  /// [on] is a trial restore's database; left out, it is the app's own.
+  Future<Set<int>> recalculatePersonalRecords(int exerciseId,
+      {Database? on}) async {
+    final db = on ?? await _dbHelper.database;
+    final rows = await db.rawQuery(
       // Joined only to skip sets whose workout no longer exists; deliberately
       // no isCompleted filter, since this runs mid-workout from deleteSet and
       // must see the same history isRepPersonalRecord does.
@@ -704,7 +709,7 @@ class WorkoutRepository {
     // An assisted lift's weight is the help: less is the harder set, so the
     // rule runs on the negated number (plan 5); a bodyweight placeholder is
     // no added load (P2-M4).
-    final type = await _loadType(exerciseId);
+    final type = await _loadType(db, exerciseId);
 
     final recordIds = findRepRecords(rows.map((row) => (
           id: (row['id'] as num).toInt(),
@@ -716,7 +721,7 @@ class WorkoutRepository {
     // logged sets would otherwise mean hundreds of round trips. Chunked,
     // because rep records are common enough that a long history can pass
     // SQLite's bound-variable limit.
-    await _dbHelper.rawUpdate(
+    await db.rawUpdate(
       'UPDATE exercise_sets SET isPersonalRecord = 0 WHERE exerciseId = ?',
       [exerciseId],
     );
@@ -726,7 +731,7 @@ class WorkoutRepository {
       final chunk =
           ids.sublist(i, i + chunkSize > ids.length ? ids.length : i + chunkSize);
       final placeholders = List.filled(chunk.length, '?').join(',');
-      await _dbHelper.rawUpdate(
+      await db.rawUpdate(
         'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id IN ($placeholders)',
         chunk,
       );
@@ -746,11 +751,13 @@ class WorkoutRepository {
 
   /// [recalculatePersonalRecords] for every exercise that has a set — for
   /// after a backup restore, whose flags may come from an older rule.
-  Future<void> recalculateAllPersonalRecords() async {
-    final rows = await _dbHelper
-        .rawQuery('SELECT DISTINCT exerciseId FROM exercise_sets');
+  Future<void> recalculateAllPersonalRecords({Database? on}) async {
+    final db = on ?? await _dbHelper.database;
+    final rows =
+        await db.rawQuery('SELECT DISTINCT exerciseId FROM exercise_sets');
     for (final row in rows) {
-      await recalculatePersonalRecords((row['exerciseId'] as num).toInt());
+      await recalculatePersonalRecords((row['exerciseId'] as num).toInt(),
+          on: db);
     }
   }
 
@@ -982,7 +989,7 @@ class WorkoutRepository {
   }) async {
     // On recordWeight, as the replay: an assisted set matches with at most
     // this much help, a bodyweight placeholder is no added load.
-    final type = await _loadType(exerciseId);
+    final type = await _loadType(await _dbHelper.database, exerciseId);
     final compared = recordWeightSql(type);
     final rows = await _dbHelper.rawQuery('''
       SELECT

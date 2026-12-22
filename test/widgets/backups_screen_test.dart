@@ -226,6 +226,101 @@ void main() {
     expect(find.text(it.settingsRestoreWarning), findsOneWidget);
   });
 
+  testWidgets('a test restore says it passed, and when', (tester) async {
+    await tester.runAsync(BackupService.run);
+    await pumpScreen(tester);
+    expect(find.text(it.backupsTestBody), findsOneWidget);
+    await tester.tap(find.text(it.backupsTestButton));
+    await settle(
+        tester, () => find.text(it.backupsTestPassed).evaluate().isNotEmpty);
+
+    expect(find.text(it.backupsTestPassed), findsOneWidget);
+    final last = (await tester.runAsync(BackupService.lastTrial))!;
+    expect(last.fileName, store.names.single);
+    final context = tester.element(find.byType(BackupsScreen));
+    expect(
+      find.textContaining(
+          it.backupsTestLast(formatBackupTime(context, last.at))),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a test restore that fails says why', (tester) async {
+    BackupService.trialFaultForTesting =
+        (trial) => trial.delete('workout_sessions', where: 'id = 1');
+    addTearDown(() => BackupService.trialFaultForTesting = null);
+    await tester.runAsync(BackupService.run);
+    await pumpScreen(tester);
+    await tester.tap(find.text(it.backupsTestButton));
+    await settle(
+        tester, () => find.text(it.backupsTestFailed).evaluate().isNotEmpty);
+
+    expect(
+      find.text('Non è stato possibile caricare tutto il backup: '
+          'allenamenti (2 su 3).'),
+      findsOneWidget,
+    );
+    expect(await tester.runAsync(BackupService.lastTrial), isNull);
+  });
+
+  /// Restores a copy whose first workout was renamed to Spinta, and waits
+  /// for [shown].
+  Future<List<Object?>> restoreRenamed(
+    WidgetTester tester,
+    Finder shown,
+  ) async {
+    BackupService.rootStore = FolderStore(
+        Directory(p.join(tempDir.path, 'root'))..createSync());
+    addTearDown(() =>
+        BackupService.rootStore = const DownloadsBackupFileStore.root());
+    await restoreEdited(
+      tester,
+      (tables) => (tables['workout_sessions'] as List).first['name'] = 'Spinta',
+      find.text(it.settingsRestoreWarning),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, it.settingsRestoreButton));
+    await settle(tester, () => shown.evaluate().isNotEmpty);
+    expect(shown, findsOneWidget);
+    final rows = await tester.runAsync(() =>
+        DatabaseHelper().rawQuery('SELECT name FROM workout_sessions ORDER BY id'));
+    return [for (final row in rows!) row['name']];
+  }
+
+  List<String> safetyCopies() => [
+        for (final file in Directory(p.join(tempDir.path, 'root')).listSync())
+          p.basename(file.path),
+      ];
+
+  testWidgets('a restore tries the copy out, then replaces the data',
+      (tester) async {
+    var trials = 0;
+    BackupService.trialFaultForTesting = (trial) async {
+      trials++;
+      // Neither the safety copy nor the restore has started.
+      expect(safetyCopies(), isEmpty);
+    };
+    addTearDown(() => BackupService.trialFaultForTesting = null);
+    final names = await restoreRenamed(tester, find.byType(SnackBar));
+    expect(trials, 1);
+    expect(names, ['Spinta', null, null]);
+    expect(safetyCopies(), hasLength(1));
+  });
+
+  testWidgets('a copy that fails its trial is never restored',
+      (tester) async {
+    BackupService.trialFaultForTesting =
+        (trial) async => throw const FileSystemException('No space left');
+    addTearDown(() => BackupService.trialFaultForTesting = null);
+    final names = await restoreRenamed(
+      tester,
+      find.textContaining('Il backup non ha superato una prova di ripristino'),
+    );
+    expect(names, [null, null, null]);
+    expect(safetyCopies(), isEmpty);
+    expect(await tester.runAsync(DbSnapshots.pendingUndo), isNull);
+  });
+
   testWidgets('Undo after Clear all data puts the workouts back',
       (tester) async {
     await tester.runAsync(BackupService.clearUndoable);

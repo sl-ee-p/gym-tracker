@@ -73,3 +73,22 @@ String backupFailureText(AppLocalizations l, BackupFailure failure) {
   };
   return file == null ? reason : '$file: $reason';
 }
+
+/// Why a backup didn't pass its trial restore.
+String trialErrorText(AppLocalizations l, Object error) => switch (error) {
+      TrialFailure(problem: TrialProblem.incomplete, :final issues) =>
+        l.backupTrialIncomplete([
+          for (final issue in issues)
+            l.backupCountItem(
+              l.backupTableName(issue.table ?? ''),
+              issue.count,
+              issue.expected ?? 0,
+            ),
+        ].join(', ')),
+      TrialFailure(problem: TrialProblem.unsound, :final detail) =>
+        l.backupTrialUnsound(detail ?? l.commonUnknownError),
+      TrialFailure(:final detail) =>
+        l.backupTrialFailed(detail ?? l.commonUnknownError),
+      final FormatException e => backupErrorText(l, e),
+      _ => l.backupTrialFailed('$error'),
+    };

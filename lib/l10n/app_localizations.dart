@@ -2615,6 +2615,42 @@ abstract class AppLocalizations {
   /// **'This copy is no longer in Downloads/PlateLog/auto.'**
   String get backupsMissing;
 
+  /// Settings > Backups: card that tries a restore without touching the data; also the title of its error dialog context
+  ///
+  /// In en, this message translates to:
+  /// **'Test restore'**
+  String get backupsTest;
+
+  /// What the test restore does
+  ///
+  /// In en, this message translates to:
+  /// **'Loads the newest copy into a separate database and checks it. Your data isn\'t touched.'**
+  String get backupsTestBody;
+
+  /// Button that starts the test restore
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get backupsTestButton;
+
+  /// When a test restore last passed. time is e.g. "Today at 18:04"
+  ///
+  /// In en, this message translates to:
+  /// **'Last passed: {time}'**
+  String backupsTestLast(String time);
+
+  /// SnackBar after a test restore that passed
+  ///
+  /// In en, this message translates to:
+  /// **'Test passed: this copy can be restored.'**
+  String get backupsTestPassed;
+
+  /// Title of the dialog after a test restore that failed
+  ///
+  /// In en, this message translates to:
+  /// **'Test restore failed'**
+  String get backupsTestFailed;
+
   /// Backups screen: button that reverts the last restore or clear
   ///
   /// In en, this message translates to:
@@ -2794,6 +2830,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save a copy of your current data, so nothing was restored: {error}'**
   String settingsSafetyCopyFailed(String error);
+
+  /// Restore refused because the trial restore failed. error is a full sentence
+  ///
+  /// In en, this message translates to:
+  /// **'The backup didn\'t pass a test restore, so nothing was restored and your data is as it was. {error}'**
+  String settingsTrialFailed(String error);
 
   /// Snackbar.
   ///
@@ -6119,6 +6161,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the file is as saved, but some data in the app is not valid and it could not be restored: {error}'**
   String backupFailureNotRestorable(String error);
+
+  /// Trial restore: loading the backup into a separate database failed
+  ///
+  /// In en, this message translates to:
+  /// **'The backup couldn\'t be loaded: {error}'**
+  String backupTrialFailed(String error);
+
+  /// Trial restore: rows are missing after loading. details is a list of backupCountItem
+  ///
+  /// In en, this message translates to:
+  /// **'Not all of the backup could be loaded: {details}.'**
+  String backupTrialIncomplete(String details);
+
+  /// Trial restore: the database check after loading failed
+  ///
+  /// In en, this message translates to:
+  /// **'The backup loads, but the data in it is damaged: {error}'**
+  String backupTrialUnsound(String error);
 
   /// How many rows a backup has out of how many were saved, e.g. "sets (120 of 1450)".
   ///

@@ -2,6 +2,8 @@
 /// kept free of Flutter and storage so it can be tested as plain Dart.
 library;
 
+import 'backup_inspector.dart';
+
 /// Why a backup can't be counted on.
 enum BackupProblem {
   /// Making the export or handing it to storage failed.
@@ -42,8 +44,40 @@ class BackupFailure implements Exception {
       '${detail == null ? '' : ': $detail'}';
 }
 
+/// What a trial restore ran into (roadmap P2-M7).
+enum TrialProblem {
+  /// Loading the backup threw: a row the schema refuses, or no room.
+  failed,
+
+  /// It loaded, but not every row arrived.
+  incomplete,
+
+  /// Every row arrived, but the database isn't sound.
+  unsound,
+}
+
+/// Thrown when a backup can't be restored into a separate database, so it
+/// must not go near the real one. `trialErrorText` puts it in the app's
+/// language.
+class TrialFailure implements Exception {
+  const TrialFailure(this.problem, {this.detail, this.issues = const []});
+
+  final TrialProblem problem;
+
+  /// The underlying error, for the problems that have one.
+  final String? detail;
+
+  /// For [TrialProblem.incomplete]: the tables, with their counts.
+  final List<BackupIssue> issues;
+
+  @override
+  String toString() =>
+      'Trial restore ${problem.name}: ${detail ?? issues.join('; ')}';
+}
+
 /// The last backup's check, as remembered in SharedPreferences: when, which
-/// file, and either what it holds or why it failed.
+/// file, and either what it holds or why it failed. Also the last test
+/// restore that passed.
 class BackupVerification {
   const BackupVerification({
     required this.at,

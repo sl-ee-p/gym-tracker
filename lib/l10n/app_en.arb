@@ -2440,6 +2440,35 @@
   "@backupsMissing": {
     "description": "Restore error when a dated copy was deleted"
   },
+  "backupsTest": "Test restore",
+  "@backupsTest": {
+    "description": "Settings > Backups: card that tries a restore without touching the data; also the title of its error dialog context"
+  },
+  "backupsTestBody": "Loads the newest copy into a separate database and checks it. Your data isn't touched.",
+  "@backupsTestBody": {
+    "description": "What the test restore does"
+  },
+  "backupsTestButton": "Test",
+  "@backupsTestButton": {
+    "description": "Button that starts the test restore"
+  },
+  "backupsTestLast": "Last passed: {time}",
+  "@backupsTestLast": {
+    "description": "When a test restore last passed. time is e.g. \"Today at 18:04\"",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "backupsTestPassed": "Test passed: this copy can be restored.",
+  "@backupsTestPassed": {
+    "description": "SnackBar after a test restore that passed"
+  },
+  "backupsTestFailed": "Test restore failed",
+  "@backupsTestFailed": {
+    "description": "Title of the dialog after a test restore that failed"
+  },
   "backupsUndo": "Undo",
   "@backupsUndo": {
     "description": "Backups screen: button that reverts the last restore or clear"
@@ -2608,6 +2637,15 @@
   "settingsSafetyCopyFailed": "Could not save a copy of your current data, so nothing was restored: {error}",
   "@settingsSafetyCopyFailed": {
     "description": "Restore error.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTrialFailed": "The backup didn't pass a test restore, so nothing was restored and your data is as it was. {error}",
+  "@settingsTrialFailed": {
+    "description": "Restore refused because the trial restore failed. error is a full sentence",
     "placeholders": {
       "error": {
         "type": "String"
@@ -5523,6 +5561,33 @@
   "backupFailureNotRestorable": "the file is as saved, but some data in the app is not valid and it could not be restored: {error}",
   "@backupFailureNotRestorable": {
     "description": "Follows the file name and a colon; the error names tables in English",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupTrialFailed": "The backup couldn't be loaded: {error}",
+  "@backupTrialFailed": {
+    "description": "Trial restore: loading the backup into a separate database failed",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupTrialIncomplete": "Not all of the backup could be loaded: {details}.",
+  "@backupTrialIncomplete": {
+    "description": "Trial restore: rows are missing after loading. details is a list of backupCountItem",
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "backupTrialUnsound": "The backup loads, but the data in it is damaged: {error}",
+  "@backupTrialUnsound": {
+    "description": "Trial restore: the database check after loading failed",
     "placeholders": {
       "error": {
         "type": "String"

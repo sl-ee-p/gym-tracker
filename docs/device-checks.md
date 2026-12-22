@@ -68,6 +68,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Dated backups across two real days in the Files app; the shrink warning. *(backups; pending, plan 2)*
 - Restore a cut file and one without its sets (made from an export): both are refused, the second naming the sets. A file with one value edited: the restore dialog warns. A fresh export restores with no warning. **IT** *(backup_inspector, restore dialog; pending, P2-M5)*
 - Back up now, a finished workout and a JSON export: each time Settings → Backups shows "Last verified backup" with the right time and counts, with no noticeable wait. Then a restore: its safety copy passes. **IT** *(backup_verification, MediaStore read-back; pending, P2-M6)*
+- Settings → Backups → Test restore: it says the copy can be restored and shows the time, and the workouts are as before. Then a real restore with the full history: note how long it takes, since it now loads the data twice. **IT** *(trial_restore; pending, P2-M7)*
 - Reinstall, then check that the dated-backup index points at the right file. *(MediaStore; pending, audit A7)*
 - Delete + Undo a workout (the N2 leftover test workout on the debug phone); a date change that moves a record; change the date close to now. *(history; pending, plan 3, audit)*
 - History search by exercise and by an Italian muscle name; derived names. **IT** *(history; pending, plan 3)*

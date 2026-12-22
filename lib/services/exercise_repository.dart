@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
@@ -357,9 +358,11 @@ class ExerciseRepository {
   /// Gives every set whose exercise row is missing an archived exercise
   /// named `Deleted exercise #<id>`, and returns how many it created. Runs
   /// after a restore, since a backup from before v16 may hold such sets.
-  /// The v16 migration has its own frozen copy.
-  Future<int> repairOrphanedSets({DateTime? now}) async {
-    return _dbHelper.transaction((txn) async {
+  /// The v16 migration has its own frozen copy. [on] is a trial restore's
+  /// database; left out, it is the app's own.
+  Future<int> repairOrphanedSets({DateTime? now, Database? on}) async {
+    final db = on ?? await _dbHelper.database;
+    return db.transaction((txn) async {
       final orphans = await txn.rawQuery(
         'SELECT DISTINCT exerciseId FROM exercise_sets '
         'WHERE exerciseId IS NOT NULL AND NOT EXISTS '

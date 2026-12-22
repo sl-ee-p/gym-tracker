@@ -542,6 +542,14 @@ Must · M, high.
   - after a trial, the live DB is byte-identical;
   - a bad backup fails the trial, and the real restore never starts.
 - **Accepted when:** the restore flow runs the trial first.
+- **Outcome (2026-12-22, branch `feature/p2-m7-trial-restore`, 1.17.0+50):**
+  - `BackupService.trialRestore` runs in `confirmAndRestore` after the confirmation and before the safety copy, so both restore paths go through it. It shares its import, repair and record steps with the real restore (`_load`), in a database that `DatabaseHelper.withTrialDatabase` opens in `gym_tracker.db.trial` and always deletes (also at the next start, if the app was killed).
+  - **Refuses on:** any error while loading, a table with a different number of rows than the file (exercises added by the repair are expected), a failed integrity check, a set still without its exercise. What the inspector only warns about doesn't refuse.
+  - **Settings → Backups → Test restore** reads the newest daily copy from storage and tries it. The last one that passed is the pref `backup_last_trial`; a failure is said in a dialog and not recorded.
+  - Repositories take the database as an optional argument (`importAllTables(into:)`, `repairOrphanedSets(on:)`, `recalculatePersonalRecords(on:)`).
+  - Tests: `test/services/trial_restore_test.dart` (the live file byte-identical after a pass and after each kind of failure), and the Backups screen in Italian, including the first test that confirms a real restore through the dialogs.
+  - Checks: analyze `--fatal-infos` clean, 1019/1019 tests, coach guard identical, debug APK builds.
+  - Not verified: device (phone off): how much longer a restore takes (it now loads the data twice), and the new card in Italian (`docs/device-checks.md`).
 
 #### P2-M8 · Restore, Undo and merge that survive interruption (N9, N10)
 Must · M–L, high.
@@ -1003,7 +1011,7 @@ Never do these:
 | P2-M4 | Consistency check | Must | M | done 2026-12-16 (1.14.0+47): `DatabaseConsistency.check`, owner backup clean; D5 fixed |
 | P2-M5 | Backup inspector + counts | Must | M | done (device pass pending) |
 | P2-M6 | Verify after write | Must | M | done (device pass pending) |
-| P2-M7 | Trial restore | Must | M | todo |
+| P2-M7 | Trial restore | Must | M | done (device pass pending) |
 | P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | todo |
 | P2-M9 | System Health | Should | M | todo |
 | P2-M10 | Long-history + chain tests | Should | M | todo |

@@ -9,6 +9,7 @@ import '../providers/user_provider.dart';
 import '../services/backup_rotation.dart';
 import '../services/backup_service.dart';
 import '../services/backup_verification.dart';
+import '../services/database_helper.dart';
 import '../services/db_snapshots.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
@@ -26,6 +27,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
   List<AutoBackupEntry>? _dated;
   UndoableChange? _undo;
   BackupVerification? _verification;
+  BackupVerification? _trial;
   bool _busy = false;
 
   @override
@@ -38,11 +40,13 @@ class _BackupsScreenState extends State<BackupsScreen> {
     final dated = await BackupService.datedBackups();
     final undo = await DbSnapshots.pendingUndo();
     final verification = await BackupService.lastVerification();
+    final trial = await BackupService.lastTrial();
     if (mounted) {
       setState(() {
         _dated = dated;
         _undo = undo;
         _verification = verification;
+        _trial = trial;
       });
     }
   }
@@ -70,33 +74,54 @@ class _BackupsScreenState extends State<BackupsScreen> {
     );
   }
 
+  /// The copy's contents, or null once a dialog (titled [errorTitle]) has
+  /// said why they can't be restored.
+  Future<ReadableBackup?> _read(
+    AutoBackupEntry entry, {
+    String? errorTitle,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    String error;
+    try {
+      final contents = await BackupService.readDated(entry.fileName);
+      if (contents != null) return BackupService.readBackup(contents);
+      error = l10n.backupsMissing;
+    } on BackupValidationError catch (e) {
+      error = backupErrorText(l10n, e);
+    } catch (e) {
+      error = l10n.settingsReadFailed('$e');
+    }
+    if (mounted) await showRestoreError(context, error, title: errorTitle);
+    return null;
+  }
+
   Future<void> _restore(AutoBackupEntry entry) async {
+    setState(() => _busy = true);
+    try {
+      final picked = await _read(entry);
+      if (picked == null || !mounted) return;
+      await confirmAndRestore(context, picked);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _testRestore(AutoBackupEntry entry) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
-      final String? contents;
-      try {
-        contents = await BackupService.readDated(entry.fileName);
-      } catch (e) {
-        if (mounted) {
-          await showRestoreError(context, l10n.settingsReadFailed('$e'));
-        }
-        return;
-      }
+      final picked = await _read(entry, errorTitle: l10n.backupsTestFailed);
+      if (picked == null) return;
+      await BackupService.testRestore(picked, fileName: entry.fileName);
+      await _load();
       if (!mounted) return;
-      if (contents == null) {
-        await showRestoreError(context, l10n.backupsMissing);
-        return;
-      }
-      final ReadableBackup picked;
-      try {
-        picked = BackupService.readBackup(contents);
-      } on FormatException catch (e) {
-        await showRestoreError(context, backupErrorText(l10n, e));
-        return;
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.backupsTestPassed)),
+      );
+    } catch (e) {
       if (!mounted) return;
-      await confirmAndRestore(context, picked);
+      await showRestoreError(context, trialErrorText(l10n, e),
+          title: l10n.backupsTestFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -159,6 +184,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
     final dated = _dated;
     final undo = _undo;
     final verification = _verification;
+    final trial = _trial;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.backupsTitle)),
       bottomNavigationBar: const SystemNavBarSpacer(),
@@ -226,7 +252,22 @@ class _BackupsScreenState extends State<BackupsScreen> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(l10n.backupsDatedEmpty),
             )
-          else
+          else ...[
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text(l10n.backupsTest),
+                subtitle: Text([
+                  l10n.backupsTestBody,
+                  if (trial != null)
+                    l10n.backupsTestLast(formatBackupTime(context, trial.at)),
+                ].join('\n')),
+                trailing: TextButton(
+                  onPressed: _busy ? null : () => _testRestore(dated.first),
+                  child: Text(l10n.backupsTestButton),
+                ),
+              ),
+            ),
             for (final entry in dated)
               Card(
                 child: ListTile(
@@ -245,6 +286,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
                   ),
                 ),
               ),
+          ],
         ],
       ),
     );

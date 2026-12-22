@@ -1760,6 +1760,28 @@ class AppLocalizationsIt extends AppLocalizations {
       'Questa copia non è più in Download/PlateLog/auto.';
 
   @override
+  String get backupsTest => 'Prova di ripristino';
+
+  @override
+  String get backupsTestBody =>
+      'Carica la copia più recente in un database separato e la controlla. I tuoi dati non vengono toccati.';
+
+  @override
+  String get backupsTestButton => 'Prova';
+
+  @override
+  String backupsTestLast(String time) {
+    return 'Ultima prova riuscita: $time';
+  }
+
+  @override
+  String get backupsTestPassed =>
+      'Prova riuscita: questa copia si può ripristinare.';
+
+  @override
+  String get backupsTestFailed => 'Prova di ripristino non riuscita';
+
+  @override
   String get backupsUndo => 'Annulla';
 
   @override
@@ -1895,6 +1917,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String settingsSafetyCopyFailed(String error) {
     return 'Impossibile salvare una copia dei dati attuali, quindi non è stato ripristinato nulla: $error';
+  }
+
+  @override
+  String settingsTrialFailed(String error) {
+    return 'Il backup non ha superato una prova di ripristino, quindi non è stato ripristinato nulla e i dati sono rimasti com’erano. $error';
   }
 
   @override
@@ -4062,6 +4089,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String backupFailureNotRestorable(String error) {
     return 'il file è come è stato salvato, ma alcuni dati nell’app non sono validi e non si potrebbe ripristinare: $error';
+  }
+
+  @override
+  String backupTrialFailed(String error) {
+    return 'Non è stato possibile caricare il backup: $error';
+  }
+
+  @override
+  String backupTrialIncomplete(String details) {
+    return 'Non è stato possibile caricare tutto il backup: $details.';
+  }
+
+  @override
+  String backupTrialUnsound(String error) {
+    return 'Il backup si carica, ma i dati che contiene sono danneggiati: $error';
   }
 
   @override

@@ -38,6 +38,12 @@ Before anything is replaced, `BackupInspector` reads the file:
 
 A backup from before 1.15.0 has no counts or checksum, so only its contents are checked, and nothing is said about it.
 
+## Trial restore
+
+Since 1.17.0 a restore first loads the backup into a separate, temporary database, with the same steps as the real one, and checks that every row arrived and the database is sound. If anything goes wrong there, the restore stops: no safety copy is written and the data stays as it was. The temporary database is deleted either way.
+
+**Settings → Backups → Test restore** does the same with the newest daily copy, without restoring anything, and shows when a test last passed.
+
 ## Undo
 
 - **Undo the last restore** and **Undo "Clear All Data"** are offered in Settings → Backups for 7 days. Undo swaps the snapshot taken just before back in, with the coach keys from before. What was there is snapshotted first (in the private snapshots folder, for a developer; the app has no way back to it). The confirmation says how many finished workouts logged since then will go.
