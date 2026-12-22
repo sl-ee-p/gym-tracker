@@ -14,13 +14,17 @@ class LoadGrid {
     required this.step,
     required this.ladder,
     required this.equipment,
+    this.minWeight = 0,
   });
 
   /// [usedWeights] are the display-unit weights of recent working sets.
+  /// [minWeight] is the lowest weight the grid may step down to (e.g. body
+  /// weight for a bodyweight lift with no added load).
   factory LoadGrid.learn({
     required Iterable<double> usedWeights,
     required String unit,
     required CoachEquipment equipment,
+    double minWeight = 0,
   }) {
     final ladder = usedWeights.map(_round2).toSet().toList()..sort();
     final double step;
@@ -35,6 +39,7 @@ class LoadGrid {
       step: step,
       ladder: ladder,
       equipment: equipment,
+      minWeight: minWeight < 0 ? 0 : _round2(minWeight),
     );
   }
 
@@ -42,9 +47,10 @@ class LoadGrid {
   final double step;
   final List<double> ladder;
   final CoachEquipment equipment;
+  final double minWeight;
 
-  static const List<double> _kgSteps = [1, 1.25, 2, 2.5, 5];
-  static const List<double> _lbsSteps = [2.5, 5, 10];
+  static const List<double> _kgSteps = [1, 1.25, 2, 2.5, 5, 7.5, 10];
+  static const List<double> _lbsSteps = [2.5, 5, 7.5, 10, 12.5, 15];
 
   static double defaultStep(String unit) => unit == 'lbs' ? 5 : 2.5;
 
@@ -76,6 +82,7 @@ class LoadGrid {
     step: step,
     ladder: {...ladder, ...weights.map(_round2)}.toList()..sort(),
     equipment: equipment,
+    minWeight: minWeight,
   );
 
   /// [steps] increments above [from].
@@ -86,27 +93,50 @@ class LoadGrid {
       for (final w in ladder) {
         if (w > from + 0.001 && w <= target + 0.001) return w;
       }
+    } else if (steps >= 2) {
+      double? best;
+      for (final w in ladder) {
+        if (w > from + step + 0.001 &&
+            w >= target - step * 0.5 - 0.001 &&
+            w <= target + 0.001) {
+          best = w;
+        }
+      }
+      if (best != null) return best;
     }
     return _round2(target);
   }
 
   /// The heaviest loadable weight at or below [target], measured from the
-  /// working weight [from]. Never returns more than [target].
+  /// working weight [from]. Never returns below [minWeight].
   double down(double from, double target) {
-    if (equipment.plateLoaded) return _plateFloor(target + 0.001);
+    final floor = minWeight;
+    final clampedTarget = target < floor ? floor : target;
+    if (equipment.plateLoaded) {
+      final v = _plateFloor(clampedTarget + 0.001);
+      return v < floor ? floor : v;
+    }
     double? best;
     for (final w in ladder) {
-      if (w <= target + 0.001 && w >= target - step - 0.001) best = w;
+      if (w >= floor - 0.001 &&
+          w <= clampedTarget + 0.001 &&
+          w >= clampedTarget - step - 0.001) {
+        best = w;
+      }
     }
     if (best != null) return best;
-    final stepsDown = ((from - target) / step - 1e-9).ceil();
+    final stepsDown = ((from - clampedTarget) / step - 1e-9).ceil();
     final v = from - stepsDown * step;
-    return _round2(v < 0 ? 0 : v);
+    return _round2(v < floor ? floor : v);
   }
 
   double _plateFloor(double target) {
+    // A default 20 kg Olympic bar corresponds to a 45 lb bar in imperial gyms
+    // rather than an un-loadable 44.09 lb bar.
     final bar = unit == 'lbs'
-        ? equipment.barWeightKg * coachLbsPerKg
+        ? ((equipment.barWeightKg - PlateDefaults.barWeightKg).abs() < 0.01
+              ? PlateDefaults.barWeightLbs
+              : equipment.barWeightKg * coachLbsPerKg)
         : equipment.barWeightKg;
     return _round2(
       PlateCalculator.calculate(

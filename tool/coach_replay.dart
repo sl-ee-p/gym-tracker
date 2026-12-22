@@ -62,12 +62,34 @@ class CoachReplay {
       if (_known(x.date, now, starting)) x,
   ];
 
+  List<CoachExposure>? _effectiveHistory(
+    BacktestExercise e,
+    DateTime now, {
+    bool starting = false,
+  }) {
+    final logged = _until(e, now, starting: starting);
+    if (logged.isEmpty) return null;
+    if (e.loadType == LoadType.external) return logged;
+    final bw = BodyLoad.bodyWeightAt(logged.last.date, [
+      for (final w in data.bodyWeights)
+        if (!w.date.isAfter(now)) w,
+    ], fallbackKg: data.profileBodyWeightKg);
+    final load = BodyLoad.of(
+      e.loadType,
+      history: logged,
+      bodyWeightKg: bw,
+      unit: 'kg',
+      config: engine.config,
+    );
+    return load?.historyToEngine(logged);
+  }
+
   /// Each lift's light sessions up to [now], by exercise id.
   Map<int, List<DateTime>> lightDates(DateTime now, {bool starting = false}) =>
       {
         for (final e in data.exercises.values)
-          if (_until(e, now, starting: starting) case final history
-              when history.isNotEmpty)
+          if (_effectiveHistory(e, now, starting: starting)
+              case final history?)
             e.id: engine.lightSessionDates(history),
       };
 
@@ -77,8 +99,7 @@ class CoachReplay {
     bool starting = false,
   }) => {
     for (final e in data.exercises.values)
-      if (_until(e, now, starting: starting) case final history
-          when history.isNotEmpty)
+      if (_effectiveHistory(e, now, starting: starting) case final history?)
         e.id: [for (final x in history) x.date],
   };
 
@@ -128,16 +149,37 @@ class CoachReplay {
       for (final MapEntry(key: id, value: c) in data.checkIns.entries)
         if (c.date.isBefore(start)) (id, c),
     ];
-    final sessions = [
-      for (final e in data.exercises.values)
-        for (final x in _until(e, start, starting: true))
+    if (past.isEmpty) return _readiness.calibrate(const []);
+    final bwEntries = [
+      for (final w in data.bodyWeights)
+        if (!w.date.isAfter(start)) w,
+    ];
+    final sessions = <ReadinessSession>[];
+    for (final e in data.exercises.values) {
+      final logged = _until(e, start, starting: true);
+      if (logged.isEmpty) continue;
+      BodyLoad? load;
+      if (e.loadType != LoadType.external) {
+        final bw = BodyLoad.bodyWeightAt(
+          logged.last.date,
+          bwEntries,
+          fallbackKg: data.profileBodyWeightKg,
+        );
+        if (bw == null) continue;
+        load = BodyLoad(type: e.loadType, bodyWeightKg: bw, unit: 'kg');
+      }
+      for (final x in logged) {
+        sessions.add(
           ReadinessSession(
             workoutId: data.workoutOf[x]!,
             exerciseId: e.id,
             date: x.date,
-            sets: x.sets,
+            sets: load?.setsToEngine(x.sets) ?? x.sets,
+            repsBothSides: e.repsBothSides,
           ),
-    ];
+        );
+      }
+    }
     return _readiness.calibrate([
       for (final (id, checkIn) in past)
         ReadinessOutcome(
@@ -160,15 +202,16 @@ class CoachReplay {
     ReadinessCheckIn? checkIn,
   }) {
     final logged = _until(e, now, starting: starting);
+    final bw = BodyLoad.bodyWeightAt(now, [
+      for (final w in data.bodyWeights)
+        if (!w.date.isAfter(now)) w,
+    ], fallbackKg: data.profileBodyWeightKg);
     BodyLoad? bodyLoad;
     if (e.loadType != LoadType.external) {
       bodyLoad = BodyLoad.of(
         e.loadType,
         history: logged,
-        bodyWeightKg: BodyLoad.bodyWeightAt(now, [
-          for (final w in data.bodyWeights)
-            if (!w.date.isAfter(now)) w,
-        ], fallbackKg: data.profileBodyWeightKg),
+        bodyWeightKg: bw,
         unit: 'kg',
         config: engine.config,
       );
@@ -201,6 +244,8 @@ class CoachReplay {
         for (final r in others.take(20)) r.feedback.rating.value,
       ], engine.config),
       deloadWeeks: weeks,
+      minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
+      bodyWeightKg: bw,
     );
     if (checkIn != null && _readiness.isLow(checkIn)) {
       report = engine.withReadiness(
@@ -211,6 +256,7 @@ class CoachReplay {
         ),
         history: history,
         equipment: equipment,
+        minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
       );
     }
     return bodyLoad?.reportToLogged(report) ?? report;
@@ -233,6 +279,7 @@ class CoachReplay {
       muscleGroups: _muscles,
       now: now,
       deloadWeek: activeWeek != null,
+      deloadWeeks: weeks,
     );
     final pick = const TodayPlanner().pick(
       templates: data.templates,
@@ -277,6 +324,7 @@ class CoachReplay {
         nextTemplateId: pick?.templateId,
         templateIds: {for (final t in data.templates) t.id},
         deloadWeek: activeWeek != null,
+        deloadWeeks: weeks,
       ),
       pick: pick,
       activeDeloadWeek: activeWeek,

@@ -1,6 +1,6 @@
 # Coach backtest
 
-Engine version: 1.
+Engine version: 2.
 
 Backup: `test/fixtures/synthetic_history.json` (exported 2026-06-30T21:00:00.000).
 Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.
@@ -9,16 +9,16 @@ Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.
 
 | Variant | Sessions | Decision agrees | Weight exact | Weight ±1 step | Reps in target ±1 | Stall/deload calls (sessions) |
 |---|---|---|---|---|---|---|
-| default | 196 | 38% | 31% | 70% | 83% | 25 (16 episodes) |
-| 2nd set slack 2 | 196 | 37% | 30% | 70% | 83% | 22 (14 episodes) |
-| 2nd set slack 0 | 196 | 39% | 32% | 71% | 82% | 28 (18 episodes) |
-| range p50 | 196 | 37% | 27% | 68% | 83% | 12 (11 episodes) |
-| range p90 | 196 | 37% | 29% | 68% | 49% | 33 (18 episodes) |
-| stall after 5 | 196 | 38% | 31% | 70% | 83% | 25 (16 episodes) |
-| stall blocks 28 days | 196 | 38% | 31% | 70% | 83% | 25 (16 episodes) |
-| stall blocks 28 days, min 4 | 196 | 38% | 31% | 70% | 83% | 33 (19 episodes) |
-| big step 10% | 196 | 37% | 30% | 70% | 83% | 25 (16 episodes) |
-| big step off | 196 | 38% | 31% | 70% | 83% | 25 (16 episodes) |
+| default | 196 | 38% | 31% | 70% | 83% | 28 (15 episodes) |
+| 2nd set slack 2 | 196 | 37% | 30% | 70% | 83% | 24 (14 episodes) |
+| 2nd set slack 0 | 196 | 39% | 32% | 71% | 82% | 31 (17 episodes) |
+| range p50 | 196 | 37% | 27% | 68% | 83% | 14 (11 episodes) |
+| range p90 | 196 | 37% | 29% | 68% | 47% | 38 (18 episodes) |
+| stall after 5 | 196 | 38% | 31% | 70% | 83% | 28 (15 episodes) |
+| stall blocks 28 days | 196 | 38% | 31% | 70% | 83% | 28 (15 episodes) |
+| stall blocks 28 days, min 4 | 196 | 38% | 31% | 70% | 83% | 38 (18 episodes) |
+| big step 10% | 196 | 37% | 30% | 70% | 83% | 28 (15 episodes) |
+| big step off | 196 | 38% | 31% | 70% | 83% | 28 (15 episodes) |
 
 ## Default rules: suggested vs actual decision
 
@@ -64,15 +64,17 @@ Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.
 
 - 2026-04-04 **Bench Press**: stalled (7 sessions) → deload 67.5×7 for 2. Last top 77.5×8. Actually: 2026-04-04 75×8; 2026-04-09 80×8
 - 2026-04-09 **Bench Press**: stalled (8 sessions) → deload 67.5×7 for 2. Last top 75×8. Actually: 2026-04-09 80×8; 2026-04-15 82.5×8
-- 2026-04-09 **Dumbbell Press**: regressed (5.4%) → deload 25×7 for 2. Last top 30×8. Actually: 2026-04-09 32.5×7; 2026-04-15 30×7
+- 2026-04-09 **Dumbbell Press**: regressed (6.5%) → deload 25×7 for 2. Last top 30×8. Actually: 2026-04-09 32.5×7; 2026-04-15 30×7
 - 2026-04-11 **Deadlift**: stalled (5 sessions) → deload 112.5×7 for 2. Last top 125×8. Actually: 2026-04-11 122.5×7; 2026-04-17 127.5×7
 - 2026-04-13 **Romanian Deadlift**: stalled (8 sessions) → deload 77.5×7 for 2. Last top 87.5×9. Actually: 2026-04-13 87.5×8; 2026-04-20 95×7
 - 2026-04-15 **Bench Press**: stalled (9 sessions) → deload 70×7 for 2. Last top 80×8. Actually: 2026-04-15 82.5×8; 2026-04-22 82.5×8
 - 2026-04-15 **Dumbbell Press**: stalled (5 sessions) → deload 27.5×6 for 2. Last top 32.5×7. Actually: 2026-04-15 30×7; 2026-04-22 32.5×8
-- 2026-04-15 **Dips**: regressed (5.1%) → deload 22.5×8 for 2. Last top 25×7. Actually: 2026-04-15 25×9; 2026-04-22 25×9
+- 2026-04-15 **Dips**: regressed (5.5%) → deload 22.5×8 for 2. Last top 25×7. Actually: 2026-04-15 25×9; 2026-04-22 25×9
 - 2026-04-17 **Deadlift**: stalled (6 sessions) → deload 110×7 for 2. Last top 122.5×7. Actually: 2026-04-17 127.5×7; 2026-04-24 132.5×8
 - 2026-04-20 **Romanian Deadlift**: stalled (9 sessions) → deload 77.5×7 for 2. Last top 87.5×8. Actually: 2026-04-20 95×7; 2026-04-27 100×9
+- 2026-04-22 **Dips**: regressed (5.3%) → deload 22.5×8 for 2. Last top 25×9. Actually: 2026-04-22 25×9; 2026-04-29 27.5×7
 - 2026-04-22 **Dumbbell Press**: stalled (6 sessions) → deload 25×6 for 2. Last top 30×7. Actually: 2026-04-22 32.5×8; 2026-04-29 30×9
+- 2026-04-22 **Bench Press**: stalled (10 sessions) → deload 72.5×6 for 2. Last top 82.5×8. Actually: 2026-04-22 82.5×8; 2026-04-29 82.5×9
 - 2026-04-24 **Deadlift**: stalled (7 sessions) → deload 112.5×6 for 2. Last top 127.5×7. Actually: 2026-04-24 132.5×8; 2026-05-01 107.5×12
 - 2026-04-29 **Tricep Extensions**: stalled (6 sessions) → deload 22.5×7 for 1. Last top 27.5×7. Actually: 2026-04-29 30×7; 2026-05-05 22.5×15
 - 2026-04-29 **Dips**: stalled (5 sessions) → deload 22.5×7 for 2. Last top 25×9. Actually: 2026-04-29 27.5×7; 2026-05-05 22.5×11
@@ -83,10 +85,11 @@ Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.
 - 2026-06-01 **Leg Curl**: stalled (5 sessions) → deload 40×7 for 2. Last top 45×8. Actually: 2026-06-01 47.5×10; 2026-06-06 47.5×9
 - 2026-06-02 **Overhead Press**: stalled (7 sessions) → deload 45×6 for 2. Last top 52.5×7. Actually: 2026-06-02 55×8; 2026-06-15 55×10
 - 2026-06-15 **Dumbbell Press**: stalled (5 sessions) → deload 25×7 for 1. Last top 30×9. Actually: 2026-06-15 32.5×8; 2026-06-20 32.5×8
-- 2026-06-20 **Bench Press**: stalled (5 sessions) → deload 67.5×7 for 1. Last top 77.5×9. Actually: 2026-06-20 85×7; 2026-06-26 72.5×10
-- 2026-06-26 **Bench Press**: stalled (6 sessions) → deload 75×7 for 1. Last top 85×7. Actually: 2026-06-26 72.5×10
+- 2026-06-20 **Bench Press**: stalled (17 sessions) → deload 67.5×7 for 1. Last top 77.5×9. Actually: 2026-06-20 85×7; 2026-06-26 72.5×10
+- 2026-06-20 **Dips**: stalled (5 sessions) → deload 22.5×7 for 1. Last top 27.5×6. Actually: 2026-06-20 25×9; 2026-06-26 22.5×10
+- 2026-06-26 **Bench Press**: stalled (18 sessions) → deload 75×7 for 1. Last top 85×7. Actually: 2026-06-26 72.5×10
+- 2026-06-26 **Dips**: stalled (6 sessions) → deload 22.5×7 for 1. Last top 25×9. Actually: 2026-06-26 22.5×10
 - 2026-06-29 **Bent-over Row**: stalled (5 sessions) → deload 65×7 for 1. Last top 72.5×8. Actually: 2026-06-29 62.5×12
-- 2026-06-29 **Lat Pulldown**: stalled (5 sessions) → deload 60×7 for 1. Last top 70×9. Actually: 2026-06-29 60×12
 
 ## Disagreements (default rules)
 

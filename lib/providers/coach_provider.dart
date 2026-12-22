@@ -50,6 +50,8 @@ class CoachProvider extends ChangeNotifier {
   final Map<String, DateTime?> _asOfs = {};
   int? _backfillWorkoutId;
   DateTime? _backfillStart;
+  double? _lastBodyWeightKg;
+  int? _lastHistoryVersion;
 
   /// The cut-off for [workoutId]'s plan: the date of a workout logged after
   /// the fact (plan 3, H3), so it plans from what came before it only.
@@ -102,6 +104,8 @@ class CoachProvider extends ChangeNotifier {
   bool _calibrationLoading = false;
 
   /// Called by the proxy provider when workouts or profile settings change.
+  /// When [historyVersion] is supplied, active-workout notifications whose
+  /// completed history hasn't changed skip the expensive database refresh.
   void update({
     required String unit,
     required double defaultBarWeightKg,
@@ -110,10 +114,9 @@ class CoachProvider extends ChangeNotifier {
     int? backfillWorkoutId,
     DateTime? backfillStart,
     double? bodyWeightKg,
+    int? historyVersion,
   }) {
     _service.profileBodyWeightKg = bodyWeightKg;
-    _backfillWorkoutId = backfillWorkoutId;
-    _backfillStart = backfillStart;
     var settingsChanged =
         unit != _unit || defaultBarWeightKg != _defaultBarWeightKg;
     if (goal != _goal) {
@@ -121,11 +124,28 @@ class CoachProvider extends ChangeNotifier {
       _service.engine = ProgressionEngine(CoachConfig.forGoal(goal));
       settingsChanged = true;
     }
+    final enabledChanged = enabled != _enabled;
+    final backfillChanged =
+        backfillWorkoutId != _backfillWorkoutId ||
+        backfillStart != _backfillStart;
+    final bwChanged = bodyWeightKg != _lastBodyWeightKg;
+    final historyChanged =
+        historyVersion == null || historyVersion != _lastHistoryVersion;
+    _backfillWorkoutId = backfillWorkoutId;
+    _backfillStart = backfillStart;
+    _lastBodyWeightKg = bodyWeightKg;
+    _lastHistoryVersion = historyVersion;
     _unit = unit;
     _defaultBarWeightKg = defaultBarWeightKg;
     _enabled = enabled;
     if (settingsChanged) _analyses.clear();
-    _refresh();
+    if (settingsChanged ||
+        enabledChanged ||
+        backfillChanged ||
+        bwChanged ||
+        historyChanged) {
+      _refresh();
+    }
   }
 
   /// Marks every report stale and reloads the ones on screen after the
@@ -189,6 +209,7 @@ class CoachProvider extends ChangeNotifier {
       history: analysis.history,
       equipment: analysis.equipment,
       readinessConfig: _service.model.config,
+      minWeight: analysis.bodyLoad?.minEngineWeightUnit ?? 0,
     );
   }
 
@@ -302,13 +323,19 @@ class CoachProvider extends ChangeNotifier {
       return null;
     }
     final bodyLoad = analysis.bodyLoad;
+    final blockSetDelta = _block?.setDeltaAt(DateTime.now(), _goal) ?? 0;
+    final effectivePlanned = plannedSets != null && plannedSets > 0
+        ? plannedSets + blockSetDelta
+        : null;
     final advice = _service.engine.nextSet(
       _engineSessionReport(exercise, workoutId) ?? analysis.engineReport,
       today: bodyLoad?.setsToEngine(today) ?? today,
       history: analysis.history,
       equipment: analysis.equipment,
       rating: rating,
-      plannedSets: plannedSets,
+      plannedSets: effectivePlanned,
+      minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
+      repsBothSides: exercise.repsBothSides,
     );
     return advice == null || bodyLoad == null
         ? advice
@@ -522,14 +549,28 @@ class CoachProvider extends ChangeNotifier {
     _loading.add(key);
     final generation = _generation;
     try {
+      final weeks = await _loadDeloadWeeks();
+      final asOf = _asOfs[key];
+      _service.blockRepTopOffset =
+          _block?.repTopOffsetAt(DateTime.now(), _goal) ?? 0;
       final analysis = await _service.analyse(
         exercise,
         unit: _unit,
         defaultBarWeightKg: _defaultBarWeightKg,
-        deloadWeeks: await _loadDeloadWeeks(),
-        asOf: _asOfs[key],
+        deloadWeeks: weeks,
+        asOf: asOf,
       );
       if (_disposed) return;
+      // Drop stale writes if settings or history moved on while loading,
+      // and kick off a fresh load once released from [_loading].
+      if (generation != _generation) {
+        scheduleMicrotask(() {
+          if (!_disposed && _exercises.containsKey(key)) {
+            _load(key, exercise);
+          }
+        });
+        return;
+      }
       _analyses[key] = analysis;
       _loadedGeneration[key] = generation;
       notifyListeners();

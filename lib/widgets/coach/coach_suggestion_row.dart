@@ -12,6 +12,8 @@ import '../../providers/user_provider.dart';
 import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
+import '../../utils/plate_calculator.dart';
+import '../../utils/weight_format.dart';
 import '../rpe_picker_sheet.dart';
 import 'coach_reset.dart';
 import 'coach_text.dart';
@@ -35,6 +37,7 @@ class CoachSuggestionRow extends StatelessWidget {
     required this.workingSets,
     required this.apply,
     this.onSetRpe,
+    this.onWarmup,
     this.plannedSets,
     this.showRest = true,
   });
@@ -52,6 +55,9 @@ class CoachSuggestionRow extends StatelessWidget {
   /// Saves a new RPE (null clears it) on a logged set. Without it, or with
   /// RPE logging off in Settings, there is no RPE chip.
   final Future<void> Function(ExerciseSet set, double? rpe)? onSetRpe;
+
+  /// Opens the warm-up generator pre-targeted to the suggested weight (kg).
+  final Future<void> Function(double targetWeightKg)? onWarmup;
 
   /// The workout template's set count for this exercise (plan 4 T3).
   final int? plannedSets;
@@ -115,7 +121,32 @@ class CoachSuggestionRow extends StatelessWidget {
         ? null
         : suggestedRestSeconds(live.rest, compound: compound);
     final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
+    final defaultBarKg = context.select<UserProvider, double>(
+      (u) => u.defaultBarWeightKg,
+    );
     final lastSet = workingSets.isEmpty ? null : workingSets.last;
+    final plateLoaded =
+        exercise.usesPlateCalculator && report.loadType == LoadType.external;
+    final shownWeight = live?.weight ?? target.weight;
+    final shownWeightKg = live != null
+        ? live.weightKg
+        : (report.unit == 'lbs'
+              ? target.weight / coachLbsPerKg
+              : target.weight);
+    final plateHint = plateLoaded
+        ? _plateHint(
+            l10n: l10n,
+            targetWeight: shownWeight,
+            barWeightKg: exercise.barWeightKg ?? defaultBarKg,
+            unit: report.unit,
+          )
+        : null;
+    final showWarmup =
+        onWarmup != null &&
+        workingSetsLogged == 0 &&
+        !target.deload &&
+        report.loadType == LoadType.external &&
+        shownWeightKg > 0;
     // Once a set is in, ask how the top-set suggestion felt. Deloads are
     // meant to feel easy, so they are never rated.
     final rateable =
@@ -179,7 +210,7 @@ class CoachSuggestionRow extends StatelessWidget {
             onWhy: () => showCoachWhySheet(
               context,
               report: report,
-              plateLoaded: exercise.usesPlateCalculator,
+              plateLoaded: plateLoaded,
               live: live,
               restSeconds: restSeconds,
               onReset: () => confirmCoachReset(
@@ -189,7 +220,17 @@ class CoachSuggestionRow extends StatelessWidget {
               ),
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
+            plateHint: plateHint,
             extras: [
+              if (showWarmup)
+                ActionChip(
+                  avatar: const Icon(Icons.whatshot_outlined, size: 18),
+                  label: Text(l10n.coachWarmupChip),
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    onWarmup!(shownWeightKg);
+                  },
+                ),
               if (showRest && restSeconds != null)
                 _RestChip(seconds: restSeconds),
               if (rpeEnabled && onSetRpe != null && lastSet != null)
@@ -218,6 +259,33 @@ class CoachSuggestionRow extends StatelessWidget {
   static String? _readinessLine(CoachText text, CoachSuggestion s) {
     final r = CoachText.readinessReason(s);
     return r == null ? null : text.reason(r);
+  }
+
+  static String? _plateHint({
+    required AppLocalizations l10n,
+    required double targetWeight,
+    required double barWeightKg,
+    required String unit,
+  }) {
+    if (targetWeight <= 0) return null;
+    final bar = unit == 'lbs'
+        ? ((barWeightKg - PlateDefaults.barWeightKg).abs() < 0.01
+              ? PlateDefaults.barWeightLbs
+              : (barWeightKg * coachLbsPerKg * 100).roundToDouble() / 100)
+        : barWeightKg;
+    final breakdown = PlateCalculator.calculate(
+      targetWeight: targetWeight,
+      barWeight: bar,
+      availablePlates: PlateDefaults.platesFor(unit),
+    );
+    if (breakdown.platesPerSide.isEmpty) return l10n.coachPlatesEmptyBar;
+    final parts = [
+      for (final entry in breakdown.platesPerSide)
+        entry.value == 1
+            ? formatDecimal(entry.key)
+            : '${entry.value}×${formatDecimal(entry.key)}',
+    ].join(' + ');
+    return l10n.coachPlatesPerSide(parts);
   }
 
   ({double weight, int repsMin, int repsMax, bool deload}) _target(
@@ -252,6 +320,7 @@ class _TargetRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.reason,
+    this.plateHint,
     this.extras = const [],
     required this.deload,
     required this.useSemantics,
@@ -265,6 +334,9 @@ class _TargetRow extends StatelessWidget {
 
   /// The live set's one-line reason.
   final String? reason;
+
+  /// Compact plate breakdown per side for barbell exercises.
+  final String? plateHint;
 
   /// Chips under the target (suggested rest, RPE).
   final List<Widget> extras;
@@ -333,6 +405,15 @@ class _TargetRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(value, style: NumericTextStyles.body(color: fg)),
+                      if (plateHint != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          plateHint!,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ],
                       if (reason != null) ...[
                         const SizedBox(height: 2),
                         Text(

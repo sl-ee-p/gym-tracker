@@ -63,6 +63,7 @@ class MyApp extends StatelessWidget {
                   workouts.isBackfill ? workouts.activeWorkout?.id : null,
               backfillStart: workouts.backfillStart,
               bodyWeightKg: user.currentWeight,
+              historyVersion: workouts.historyVersion,
             ),
         ),
         // Lazy, but AppInitializer reads it at startup (to clear what a killed

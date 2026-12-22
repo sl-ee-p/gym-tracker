@@ -124,12 +124,17 @@ class FatigueModel {
     for (final e in recent) {
       final sets = validSets(e.sets);
       if (sets.isEmpty) continue;
-      counts.add(sets.length.toDouble());
       final maxReps = sets.map((s) => s.reps).reduce(math.max);
       bool fragment(CoachSet s) => s.reps * 2 < maxReps;
+      final nonFragments = [
+        for (final s in sets)
+          if (!fragment(s)) s,
+      ];
+      if (nonFragments.isEmpty) continue;
+      counts.add(nonFragments.length.toDouble());
       for (var i = 0; i < sets.length; i++) {
         final s = sets[i];
-        if (s.rpe != null) {
+        if (!fragment(s) && s.rpe != null) {
           rpe.putIfAbsent(i, () => []).add(s.rpe!);
           allRpe.add(s.rpe!);
         }
@@ -184,14 +189,14 @@ class FatigueModel {
   /// Reps expected to be lost from set [index] (0-based) to the next one at
   /// the same weight, after a set of [reps]. A position without enough
   /// history borrows the nearest learned one before it.
-  double dropAfter(int index, int reps) {
+  double dropAfter(int index, int reps, {int sides = 1}) {
     for (var j = math.min(index, _drops.length - 1); j >= 0; j--) {
       final d = _drops[j];
       if (d != null) return math.max(0, d);
     }
-    return reps > _config.highReps
-        ? _config.fallbackDropHighReps
-        : _config.fallbackDrop;
+    return (reps / sides) > _config.highReps
+        ? _config.fallbackDropHighReps * sides
+        : _config.fallbackDrop * sides;
   }
 
   bool dropLearnedAt(int index) {
@@ -239,6 +244,7 @@ class NextSetPlanner {
     required LoadGrid grid,
     CoachRating? rating,
     int? plannedSets,
+    bool repsBothSides = false,
   }) {
     final s = report.suggestion;
     if (s == null || s.action == CoachAction.deload) return null;
@@ -270,7 +276,9 @@ class NextSetPlanner {
       unit: unit,
       lo: lo,
       hi: hi,
+      planWeight: s.weight,
       rating: rating,
+      sides: repsBothSides ? 2 : 1,
       cautious:
           s.action == CoachAction.stepBack ||
           s.action == CoachAction.resume ||
@@ -301,8 +309,10 @@ class _Session {
     required this.unit,
     required this.lo,
     required this.hi,
+    required this.planWeight,
     required this.rating,
     required this.cautious,
+    this.sides = 1,
     this.fromTemplate = false,
   });
 
@@ -315,7 +325,9 @@ class _Session {
   final String unit;
   final int lo;
   final int hi;
+  final double planWeight;
   final CoachRating? rating;
+  final int sides;
 
   /// The plan was a cautious cut (step back, after a deload, welcome back).
   final bool cautious;
@@ -334,9 +346,9 @@ class _Session {
     // What this set was asked for, if it was done at the advised weight.
     final planned = (w0 - target.weight).abs() < 0.01 ? target.reps : null;
     final missed = planned != null && a < planned - 1;
-    final effort = _effort(k, set);
-    final drop = model.dropAfter(k, a);
-    final p = _roundDown(a - drop - (effort == _Effort.hard ? 1 : 0));
+    final effort = _effort(k, set, w0);
+    final drop = model.dropAfter(k, a, sides: sides);
+    final p = _roundDown(a - drop - (effort == _Effort.hard ? sides : 0));
     final reasons = <SetReason>[
       if (k + 1 >= model.usualSets)
         SetReason(SetReasonCode.plannedSetsDone, sets: model.usualSets),
@@ -376,7 +388,7 @@ class _Session {
       reasons.add(
         SetReason(SetReasonCode.setStepDown, weight: w, step: _round2(w0 - w)),
       );
-      final at = _repsAt(w0, p, w);
+      final at = _repsAt(w0, p, w, sides: sides);
       final reps = config.honestTargets
           ? math.max(1, math.min(at, hi))
           : at.clamp(lo, hi);
@@ -388,15 +400,24 @@ class _Session {
       reps: a,
       target: planned ?? lo,
     );
-    if (2 * a < lo || (effort == _Effort.hard && a <= lo - config.bigMiss)) {
+    if (_isFailed(a, effort)) {
       reasons
         ..add(tooHard)
         ..add(SetReason(SetReasonCode.setFailed, reps: a));
       final good = config.failedHolds ? _lastGood(sets, k) : null;
       if (good != null) {
         final (j, g) = good;
-        final pj = _roundDown(g.reps - model.dropAfter(j, g.reps));
-        final at = _repsAt(_toUnit(g.weightKg, unit), pj, w0);
+        final gw = _toUnit(g.weightKg, unit);
+        final pj = _roundDown(
+          g.reps - model.dropAfter(j, g.reps, sides: sides),
+        );
+        final rawAt = _repsAt(gw, pj, w0, sides: sides);
+        // If the lifter jumped above the good set's weight and failed, hold
+        // doesn't make sense: step back down instead.
+        if (w0 > gw + 0.001 && rawAt < lo) {
+          return lighter(2);
+        }
+        final at = rawAt.clamp(1, hi);
         final t = config.honestTargets ? at : math.max(lo, at);
         return make(NextSetAction.hold, w0, held(t), null, NextSetRest.long);
       }
@@ -404,10 +425,10 @@ class _Session {
     }
     if (a < lo) {
       reasons.add(tooHard);
-      if (p >= lo - config.predictedSlack) {
+      if (p >= lo - config.predictedSlack * sides) {
         return make(NextSetAction.hold, w0, held(p), null, NextSetRest.long);
       }
-      final big = a <= lo - config.bigMiss || effort == _Effort.hard;
+      final big = a <= lo - config.bigMiss * sides || effort == _Effort.hard;
       return lighter(big ? 2 : 1);
     }
     if (missed) reasons.add(tooHard);
@@ -428,12 +449,22 @@ class _Session {
     if (k == 0 && second != null && planned != null && a >= planned) {
       t = held(math.max(t, second));
       reasons.add(SetReason(SetReasonCode.setOnPlan, target: t));
-      return make(NextSetAction.hold, w0, t, null, NextSetRest.normal);
+      return make(
+        NextSetAction.hold,
+        w0,
+        t,
+        null,
+        effort == _Effort.hard ? NextSetRest.long : NextSetRest.normal,
+      );
     }
-    if (config.decideOnPrediction && p < lo - config.predictedSlack) {
+    if (config.decideOnPrediction && p < lo - config.predictedSlack * sides) {
       if (!missed) {
         reasons.add(
-          SetReason(SetReasonCode.setFatigueExpected, reps: a, target: p),
+          SetReason(
+            SetReasonCode.setFatigueExpected,
+            reps: a,
+            target: math.max(1, p),
+          ),
         );
       }
       return lighter(1);
@@ -456,20 +487,28 @@ class _Session {
     );
   }
 
+  bool _isFailed(int a, _Effort effort) =>
+      2 * a < lo || (effort == _Effort.hard && a <= lo - config.bigMiss * sides);
+
   /// The last set before [k] that didn't fail, with its index.
   (int, CoachSet)? _lastGood(List<CoachSet> sets, int k) {
     for (var j = k - 1; j >= 0; j--) {
-      if (2 * sets[j].reps >= lo) return (j, sets[j]);
+      final gw = _toUnit(sets[j].weightKg, unit);
+      if (!_isFailed(sets[j].reps, _effort(j, sets[j], gw))) {
+        return (j, sets[j]);
+      }
     }
     return null;
   }
 
   /// RPE against the lifter's own usual for that set: someone who always
   /// logs 10 isn't grinding when they log 10. Without an RPE, today's
-  /// rating stands in.
-  _Effort _effort(int k, CoachSet set) {
+  /// rating of the session plan stands in for set 1 (or sets at the planned
+  /// weight) only—never cascading across lighter adapted sets.
+  _Effort _effort(int k, CoachSet set, double w0) {
     final rpe = config.useRpe ? set.rpe : null;
     if (rpe == null) {
+      if (k > 0 && (w0 - planWeight).abs() >= 0.01) return _Effort.normal;
       return switch (rating) {
         CoachRating.tooEasy => _Effort.easy,
         CoachRating.tooHard => _Effort.hard,
@@ -485,11 +524,13 @@ class _Session {
   /// A loadable weight [steps] steps under [w0] (with [NextSetConfig.
   /// epleySteps], as many as the bottom of the range needs), or fewer steps
   /// when the grid ends first. Null when nothing is lighter (an empty bar,
-  /// the lightest dumbbell).
+  /// the lightest dumbbell, or body weight with no added load).
   double? _lighter(double w0, int p, int steps) {
     var n = steps;
     if (config.epleySteps) {
-      final ideal = w0 * (1 + p / 30) / (1 + lo / 30);
+      final ps = math.max(0, p) / sides;
+      final los = lo / sides;
+      final ideal = w0 * (1 + ps / 30) / (1 + los / 30);
       final needed = ((w0 - ideal) / grid.step - 1e-9).ceil();
       final most = math.max(
         steps,
@@ -499,15 +540,17 @@ class _Session {
     }
     for (; n >= 1; n--) {
       final w = grid.down(w0, w0 - n * grid.step);
-      if (w > 0 && w < w0 - 0.001) return w;
+      if (w >= grid.minWeight - 0.001 && w > 0 && w < w0 - 0.001) return w;
     }
     return null;
   }
 }
 
 /// Reps the lifter can do at [w] when they could do [p] at [w0] (Epley).
-int _repsAt(double w0, int p, double w) =>
-    _roundDown(30 * (w0 * (1 + p / 30) / w - 1));
+int _repsAt(double w0, int p, double w, {int sides = 1}) {
+  final ps = p / sides;
+  return _roundDown(sides * 30 * (w0 * (1 + ps / 30) / w - 1));
+}
 
 /// Nearest whole rep, ties going to the lower one.
 int _roundDown(double x) => (x - 0.5 - 1e-9).ceil();

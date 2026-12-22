@@ -5949,5 +5949,122 @@
         "type": "int"
       }
     }
+  },
+  "coachRelativeStrength": "{ratio}× BW",
+  "@coachRelativeStrength": {
+    "description": "Relative 1RM strength ratio to body weight shown on the coach card and insights sheet.",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "coachWhyRpeAdjusted": "1RM and trend account for your logged RPE (reps in reserve).",
+  "@coachWhyRpeAdjusted": {
+    "description": "Fact line in the Why sheet when session scoring used RPE-adjusted e1RM."
+  },
+  "coachPlatesPerSide": "{plates} / side",
+  "@coachPlatesPerSide": {
+    "description": "Compact inline plate breakdown per side on the coach suggestion row.",
+    "placeholders": {
+      "plates": {
+        "type": "String"
+      }
+    }
+  },
+  "coachPlatesEmptyBar": "Empty bar",
+  "@coachPlatesEmptyBar": {
+    "description": "Compact inline plate breakdown when the target is just the bar."
+  },
+  "coachWarmupChip": "Warm up",
+  "@coachWarmupChip": {
+    "description": "Chip on the coach suggestion row that opens the warm-up ramp for the suggested weight."
+  },
+  "coachBlockPhaseAccumulation": "Phase: Accumulation",
+  "@coachBlockPhaseAccumulation": {
+    "description": "Training block phase label for week 1."
+  },
+  "coachBlockPhaseIntensification": "Phase: Intensification",
+  "@coachBlockPhaseIntensification": {
+    "description": "Training block phase label for middle building weeks."
+  },
+  "coachBlockPhasePeaking": "Phase: Peaking",
+  "@coachBlockPhasePeaking": {
+    "description": "Training block phase label for the final week before deload."
+  },
+  "coachBlockPhasePeakingStrength": "Phase: Peaking (heavier loads before deload)",
+  "@coachBlockPhasePeakingStrength": {
+    "description": "Training block phase label during a Strength peaking week."
+  },
+  "coachBlockPhasePeakingSize": "Phase: Peaking (+1 volume set before deload)",
+  "@coachBlockPhasePeakingSize": {
+    "description": "Training block phase label during a Size peaking week."
+  },
+  "coachInsightsTitle": "Coach insights",
+  "@coachInsightsTitle": {
+    "description": "Title of the Coach insights bottom sheet and its AppBar button tooltip."
+  },
+  "coachInsightsReadinessTitle": "Readiness calibration",
+  "@coachInsightsReadinessTitle": {
+    "description": "Section title in Coach insights for readiness calibration."
+  },
+  "coachInsightsReadinessDefault": "No low-readiness workouts logged yet. Low days will start one step lighter until the coach sees how you lift on them.",
+  "@coachInsightsReadinessDefault": {
+    "description": "Readiness summary when no low days have been recorded."
+  },
+  "coachInsightsReadinessShifts": "{count, plural, =1{Based on 1 low day, low readiness starts one step lighter.} other{Based on {count} low days, low readiness starts one step lighter.}}",
+  "@coachInsightsReadinessShifts": {
+    "description": "Readiness summary when calibration shifts targets lighter on low days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachInsightsReadinessStays": "{count, plural, =1{Based on 1 low day, your low days go fine so targets stay unchanged.} other{Based on {count} low days, your low days usually go fine so targets stay unchanged.}}",
+  "@coachInsightsReadinessStays": {
+    "description": "Readiness summary when calibration leaves targets unchanged on low days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachInsightsCalibrationTitle": "Tuned lifts",
+  "@coachInsightsCalibrationTitle": {
+    "description": "Section title in Coach insights listing lifts with rating calibration."
+  },
+  "coachInsightsCalibrationEmpty": "Rate suggestions during workouts to tune individual lifts.",
+  "@coachInsightsCalibrationEmpty": {
+    "description": "Empty state when no recently trained lift has feedback ratings."
+  },
+  "coachInsightsCalibrationPush": "Pushing",
+  "@coachInsightsCalibrationPush": {
+    "description": "Chip label for a lift calibrated to progress faster."
+  },
+  "coachInsightsCalibrationStandard": "Standard",
+  "@coachInsightsCalibrationStandard": {
+    "description": "Chip label for a lift with neutral calibration."
+  },
+  "coachInsightsCalibrationCareful": "Careful",
+  "@coachInsightsCalibrationCareful": {
+    "description": "Chip label for a lift calibrated to progress cautiously."
+  },
+  "coachInsightsRatingsCount": "{count, plural, =1{1 rating} other{{count} ratings}}",
+  "@coachInsightsRatingsCount": {
+    "description": "Subtitle showing how many ratings calibrated a lift.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachInsightsVelocityTitle": "Main lifts · 4-week trend",
+  "@coachInsightsVelocityTitle": {
+    "description": "Section title in Coach insights for main lifts strength velocity."
+  },
+  "coachInsightsVelocityEmpty": "Log at least 3 sessions per lift to see 4-week strength trends.",
+  "@coachInsightsVelocityEmpty": {
+    "description": "Empty state when no main lift has a 4-week trend yet."
   }
 }

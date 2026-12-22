@@ -203,6 +203,13 @@ class CoachWhySheet extends StatelessWidget {
                   ? l10n.coachWeightStepPlates(text.amount(report.step))
                   : l10n.coachWeightStepLearned(text.amount(report.step)),
             ),
+            if (report.rpeAdjusted) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _FactLine(
+                icon: Icons.speed,
+                text: l10n.coachWhyRpeAdjusted,
+              ),
+            ],
           ],
         ),
       ),

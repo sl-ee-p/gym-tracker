@@ -218,7 +218,9 @@ class _CoachBody extends StatelessWidget {
               onPressed: () => showCoachWhySheet(
                 context,
                 report: report,
-                plateLoaded: exercise.usesPlateCalculator,
+                plateLoaded:
+                    exercise.usesPlateCalculator &&
+                    report.loadType == LoadType.external,
                 onReset: () => confirmCoachReset(
                   context,
                   exerciseId: exercise.id,
@@ -259,7 +261,7 @@ class _Headline extends StatelessWidget {
       value = top == null
           ? '–'
           : l10n.coachWeightTimesReps(
-              formatWeight(top.weightKg, unit: unit),
+              text.weight(kgToUnit(top.weightKg, unit)),
               '${top.reps}',
             );
     }
@@ -295,7 +297,26 @@ class _Headline extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(value, style: NumericTextStyles.title()),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(value, style: NumericTextStyles.title()),
+                    if (report.showsOneRepMax &&
+                        report.relativeStrength != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        l10n.coachRelativeStrength(
+                          formatDecimal(report.relativeStrength!),
+                        ),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 2),
               // Inline icon so it stays with the first word when large

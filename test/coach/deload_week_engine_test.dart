@@ -62,7 +62,8 @@ void main() {
     expect(r.suggestion!.repsMax, r.range.lo);
     final reason = r.suggestion!.reasons.single;
     expect(reason.code, CoachReasonCode.deloadWeek);
-    expect(reason.days, 7);
+    // Day 1 of 7: 6 days left after today (last day is 0).
+    expect(reason.days, 6);
     expect(reason.weight, 90);
     expect(r.deload, isNull);
   });
@@ -80,7 +81,9 @@ void main() {
     final r = _analyze(history, 20, [week]);
     expect(r.status, CoachStatus.deloading);
     expect(r.suggestion!.weight, 80);
-    expect(r.suggestion!.reasons.single.days, 4);
+    expect(r.suggestion!.reasons.single.days, 3);
+    // On the last day (day 23 of [17, 24)), days left is 0 ("last day").
+    expect(_analyze(history, 23, [week]).suggestion!.reasons.single.days, 0);
   });
 
   test('after the week a lift that was fine resumes at its weight', () {

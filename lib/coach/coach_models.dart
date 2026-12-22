@@ -375,6 +375,8 @@ class CoachReport {
     this.calibration = 0,
     this.feedbackCount = 0,
     this.loadType = LoadType.external,
+    this.rpeAdjusted = false,
+    this.relativeStrength,
   });
 
   final CoachStatus status;
@@ -412,6 +414,13 @@ class CoachReport {
   /// is on effective load either way.
   final LoadType loadType;
 
+  /// True when session e1RM scoring factored in logged RPE (RIR-adjusted).
+  final bool rpeAdjusted;
+
+  /// Latest estimated 1RM divided by body weight (e.g. 1.25 = 1.25× BW),
+  /// when both are known and [showsOneRepMax] is true.
+  final double? relativeStrength;
+
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
 
   /// This report with [suggestion] in place of its own (the readiness
@@ -432,6 +441,8 @@ class CoachReport {
     calibration: calibration,
     feedbackCount: feedbackCount,
     loadType: loadType,
+    rpeAdjusted: rpeAdjusted,
+    relativeStrength: relativeStrength,
   );
 }
 

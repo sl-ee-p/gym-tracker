@@ -79,6 +79,10 @@ class DeloadWeekPlanner {
   }) {
     if (stalledNeeded <= 0 || blockRunning) return null;
     for (final w in weeks) {
+      // Ignore trivial 1–2 day windows (e.g. a planned deload cancelled early)
+      // so accidental starts don't lock out deload advice for 28 days.
+      final span = calendarDaysBetween(w.start, w.end);
+      if (span < 3 && !w.contains(now)) continue;
       if (!now.isBefore(w.start) &&
           calendarDaysBetween(w.end, now) < cooldownDays) {
         return null;
@@ -127,6 +131,40 @@ class DeloadWeekPlanner {
             DateTime(entry.key.year, entry.key.month, entry.key.day + weekDays),
           ),
     ]..sort((a, b) => a.start.compareTo(b.start));
+
+    // Also catch mid-week 7-day deloads (e.g. Wed–Tue) split across two
+    // Monday–Sunday calendar weeks, without overlapping calendar-aligned ones.
+    DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+    final candidateStarts = {
+      for (final dates in lightDates.values)
+        for (final d in dates) dayOf(d),
+    }.toList()..sort();
+
+    bool overlapsAny(DeloadWindow w) =>
+        weeks.any((e) => e.start.isBefore(w.end) && w.start.isBefore(e.end));
+
+    for (final start in candidateStarts) {
+      final end = DateTime(start.year, start.month, start.day + weekDays);
+      final candidate = DeloadWindow(start, end);
+      if (overlapsAny(candidate)) continue;
+      final lightInWindow = <int>{};
+      lightDates.forEach((id, dates) {
+        if (dates.any((d) => candidate.contains(dayOf(d)))) {
+          lightInWindow.add(id);
+        }
+      });
+      if (lightInWindow.length < minLightLifts) continue;
+      final trainedInWindow = <int>{};
+      sessionDates.forEach((id, dates) {
+        if (dates.any((d) => candidate.contains(dayOf(d)))) {
+          trainedInWindow.add(id);
+        }
+      });
+      if (lightInWindow.length >= minLightShare * trainedInWindow.length) {
+        weeks.add(candidate);
+      }
+    }
+    weeks.sort((a, b) => a.start.compareTo(b.start));
     return weeks;
   }
 

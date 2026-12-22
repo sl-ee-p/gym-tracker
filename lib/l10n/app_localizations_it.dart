@@ -4421,4 +4421,110 @@ class AppLocalizationsIt extends AppLocalizations {
   ) {
     return 'Ripetizioni $min–$max per il tuo obiettivo ($goal), $sideMin–$sideMax per lato, di solito arrivi a $usual';
   }
+
+  @override
+  String coachRelativeStrength(String ratio) {
+    return '$ratio× PC';
+  }
+
+  @override
+  String get coachWhyRpeAdjusted =>
+      '1RM e andamento tengono conto dell\'RPE registrato (ripetizioni in riserva).';
+
+  @override
+  String coachPlatesPerSide(String plates) {
+    return '$plates / lato';
+  }
+
+  @override
+  String get coachPlatesEmptyBar => 'Bilanciere vuoto';
+
+  @override
+  String get coachWarmupChip => 'Riscaldamento';
+
+  @override
+  String get coachBlockPhaseAccumulation => 'Fase: Accumulo';
+
+  @override
+  String get coachBlockPhaseIntensification => 'Fase: Intensificazione';
+
+  @override
+  String get coachBlockPhasePeaking => 'Fase: Picco';
+
+  @override
+  String get coachBlockPhasePeakingStrength =>
+      'Fase: Picco (carichi più alti prima dello scarico)';
+
+  @override
+  String get coachBlockPhasePeakingSize =>
+      'Fase: Picco (+1 serie di volume prima dello scarico)';
+
+  @override
+  String get coachInsightsTitle => 'Analisi del coach';
+
+  @override
+  String get coachInsightsReadinessTitle => 'Calibrazione prontezza';
+
+  @override
+  String get coachInsightsReadinessDefault =>
+      'Nessun allenamento registrato con prontezza bassa. Nelle giornate no si parte uno scatto più leggeri finché il coach non vede come rispondi.';
+
+  @override
+  String coachInsightsReadinessShifts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'In base a $count giornate no, con prontezza bassa si parte uno scatto più leggeri.',
+      one: 'In base a 1 giornata no, con prontezza bassa si parte uno scatto più leggeri.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachInsightsReadinessStays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'In base a $count giornate no, rendi comunque bene quindi il piano resta invariato.',
+      one: 'In base a 1 giornata no, rendi comunque bene quindi il piano resta invariato.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachInsightsCalibrationTitle => 'Esercizi calibrati';
+
+  @override
+  String get coachInsightsCalibrationEmpty =>
+      'Valuta i suggerimenti durante gli allenamenti per calibrare i singoli esercizi.';
+
+  @override
+  String get coachInsightsCalibrationPush => 'Spinta';
+
+  @override
+  String get coachInsightsCalibrationStandard => 'Standard';
+
+  @override
+  String get coachInsightsCalibrationCareful => 'Cauto';
+
+  @override
+  String coachInsightsRatingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valutazioni',
+      one: '1 valutazione',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachInsightsVelocityTitle =>
+      'Esercizi principali · ultimi 4 sett.';
+
+  @override
+  String get coachInsightsVelocityEmpty =>
+      'Registra almeno 3 sessioni per esercizio per vedere l\'andamento delle ultime 4 settimane.';
 }

@@ -151,13 +151,17 @@ void main() {
         ProgressionEngine(CoachConfig.forGoal(goal))
             .analyze(row, now: _now, unit: 'kg', repsBothSides: bothSides);
 
-    test('balanced ignores the flag', () {
+    test('balanced scores per side and uses per-side 2nd-set slack', () {
       final a = run(CoachGoal.balanced, bothSides: false);
       final b = run(CoachGoal.balanced);
       expect(b.range.toString(), a.range.toString());
       expect(b.range.goalAdjusted, isFalse);
-      expect(b.suggestion!.weightKg, a.suggestion!.weightKg);
-      expect(b.suggestion!.repsMax, a.suggestion!.repsMax);
+      // 16 logged = 8 a side: showsOneRepMax is true (8 <= 12), and 14 on set
+      // 2 (7 a side) is within 1 rep/side slack so weight goes up to 95.
+      expect(b.showsOneRepMax, isTrue);
+      expect(a.showsOneRepMax, isFalse);
+      expect(b.suggestion!.action, CoachAction.addWeight);
+      expect(b.suggestion!.weightKg, 95);
     });
 
     test('strength works per side: 4-6 a side is 8-12 logged', () {

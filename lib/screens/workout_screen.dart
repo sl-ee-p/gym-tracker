@@ -482,9 +482,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
   }
 
-  /// Logs a warm-up ramp for [exercise], worked out from its last working set
-  /// in this workout (or a weight the user types).
-  Future<void> _addWarmups(Exercise exercise) async {
+  /// Logs a warm-up ramp for [exercise], worked out from [workingWeightKg]
+  /// (e.g. the coach's target), or its last working set in this workout, or a
+  /// weight the user types.
+  Future<void> _addWarmups(Exercise exercise, {double? workingWeightKg}) async {
     final workoutProvider = context.read<WorkoutProvider>();
     final lastWorking = workoutProvider
         .getSetsForExercise(exercise.id!)
@@ -494,7 +495,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final sets = await showWarmupSheet(
       context,
       exercise: exercise,
-      initialWorkingWeightKg: lastWorking?.weight,
+      initialWorkingWeightKg: workingWeightKg ?? lastWorking?.weight,
     );
     if (sets == null || !mounted) return;
 
@@ -927,6 +928,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       // old value, which is what is stored.
                     }
                   },
+                  onWarmup: (targetKg) =>
+                      _addWarmups(exercise, workingWeightKg: targetKg),
                   plannedSets: workoutProvider.plannedSetsFor(exerciseId),
                   showRest: !workoutProvider.isBackfill,
                 ),

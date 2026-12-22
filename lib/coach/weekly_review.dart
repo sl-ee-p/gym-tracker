@@ -5,6 +5,7 @@
 /// the numbers into text. See docs/COACH.md § 12.
 library;
 
+import 'coach_models.dart';
 import 'today_plan.dart';
 
 /// A set flagged "New best" ([TrainedSession]'s companion for the review).
@@ -15,6 +16,7 @@ class WeekRecord {
     required this.weightKg,
     required this.reps,
     this.exerciseName,
+    this.loadType = LoadType.external,
   });
 
   final DateTime date;
@@ -22,6 +24,7 @@ class WeekRecord {
   final String? exerciseName;
   final double weightKg;
   final int reps;
+  final LoadType loadType;
 }
 
 /// A lift whose coach report recommends a deload now.
@@ -222,6 +225,7 @@ class WeeklyReviewer {
     Set<String> dismissed = const {},
     int firstWeekday = DateTime.monday,
     bool deloadWeek = false,
+    List<DeloadWindow> deloadWeeks = const [],
   }) {
     final weekStart = DateTime(
       now.year,
@@ -237,24 +241,63 @@ class WeeklyReviewer {
       return day >= 0 ? 0 : (-day - 1) ~/ 7 + 1;
     }
 
+    bool isDeloadWeekNumber(int w) {
+      if (deloadWeeks.isEmpty) return false;
+      final start = DateTime(
+        weekStart.year,
+        weekStart.month,
+        weekStart.day - 7 * w,
+      );
+      final end = DateTime(start.year, start.month, start.day + 7);
+      for (final dw in deloadWeeks) {
+        final overlapStart = dw.start.isAfter(start) ? dw.start : start;
+        final overlapEnd = dw.end.isBefore(end) ? dw.end : end;
+        if (calendarDaysBetween(overlapStart, overlapEnd) >= 3) return true;
+      }
+      return false;
+    }
+
     final sessionsByWeek = List.filled(usualWeeks + 1, 0);
     final setsByWeek = List.generate(usualWeeks + 1, (_) => <String, int>{});
+    // Day-of-week offsets (0..6 from weekStart) on which each muscle group was
+    // trained in prior weeks, so 1x/week groups trained late in the week don't
+    // trigger false mid-week nudges before their usual day arrives.
+    final groupDayOffsets = <String, List<int>>{};
+    final groupWeeksTrained = <String, Set<int>>{};
     for (final s in sessions) {
       final week = weekOf(s.date);
       if (week == null || week > usualWeeks) continue;
       sessionsByWeek[week]++;
       final sets = setsByWeek[week];
+      final dayOffset = ((s.date.weekday - firstWeekday) % 7 + 7) % 7;
+      final trainedGroups = <String>{};
       s.workingSets.forEach((id, count) {
         for (final g in muscleGroups[id] ?? const <String>[]) {
           sets[g] = (sets[g] ?? 0) + count;
+          trainedGroups.add(g);
         }
       });
+      if (week >= 1) {
+        for (final g in trainedGroups) {
+          groupDayOffsets.putIfAbsent(g, () => []).add(dayOffset);
+          groupWeeksTrained.putIfAbsent(g, () => {}).add(week);
+        }
+      }
     }
 
-    final trainedWeeks = [
+    // Prefer non-deload trained weeks for the usual baseline so taking a
+    // deload week doesn't artificially depress the next 4 weeks' targets.
+    final allTrained = [
       for (var w = 1; w <= usualWeeks; w++)
         if (sessionsByWeek[w] > 0) w,
     ];
+    final normalTrained = [
+      for (final w in allTrained)
+        if (!isDeloadWeekNumber(w)) w,
+    ];
+    final trainedWeeks = normalTrained.length >= minTrainedWeeks
+        ? normalTrained
+        : allTrained;
     final hasUsual = trainedWeeks.length >= minTrainedWeeks;
     double? usualOf(int Function(int week) value) => hasUsual
         ? trainedWeeks.map(value).reduce((a, b) => a + b) / trainedWeeks.length
@@ -277,6 +320,19 @@ class WeeklyReviewer {
           return byUsual != 0 ? byUsual : a.group.compareTo(b.group);
         });
 
+    bool beforeUsualSingleDay(String group) {
+      final offsets = groupDayOffsets[group];
+      final weeks = groupWeeksTrained[group];
+      if (offsets == null || weeks == null || weeks.length < minTrainedWeeks) {
+        return false;
+      }
+      // Trained at most once per week on average in the history window.
+      if (offsets.length > weeks.length) return false;
+      final sorted = [...offsets]..sort();
+      final medianOffset = sorted[sorted.length ~/ 2];
+      return (elapsed - 1) < medianOffset;
+    }
+
     final pace = elapsed / 7;
     final gaps = <String, double>{};
     final volume = <ReviewSuggestion>[];
@@ -288,6 +344,7 @@ class WeeklyReviewer {
       if (usual < minUsualSets) continue;
       final margin = _max(volumeMarginSets, volumeMarginShare * usual);
       if (g.sets >= expected - margin) continue;
+      if (g.sets == 0 && beforeUsualSingleDay(g.group)) continue;
       final repeat = _repeatFor(g.group, sessions, muscleGroups);
       if (repeat == null) continue;
       final template = templateIds.contains(repeat.templateId)

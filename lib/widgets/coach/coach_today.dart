@@ -98,7 +98,19 @@ class CoachToday {
   /// The time the Coach tab's cards plan for ([clock]).
   static DateTime now() => clock();
 
+  /// Reads an enclosing [CoachTodayScope] when [now] is null so the Coach
+  /// tab's cards share one computation per build; falls back to computing on
+  /// demand (e.g. standalone card widget tests).
   static CoachToday of(BuildContext context, {DateTime? now}) {
+    if (now == null) {
+      final scoped = context
+          .dependOnInheritedWidgetOfExactType<CoachTodayScope>();
+      if (scoped != null) return scoped.today;
+    }
+    return compute(context, now: now);
+  }
+
+  static CoachToday compute(BuildContext context, {DateTime? now}) {
     final coach = context.watch<CoachProvider>();
     final workouts = context.watch<WorkoutProvider>();
     // Nullable lookup: some card tests build the tab without a UserProvider.
@@ -145,6 +157,7 @@ class CoachToday {
         muscleGroups: muscles,
         now: today,
         deloadWeek: activeWeek != null,
+        deloadWeeks: weeks ?? const [],
       );
       pick = const TodayPlanner().pick(
         templates: templates,
@@ -209,6 +222,7 @@ class CoachToday {
           templateIds: {for (final t in templates) t.id},
           dismissed: dismissed,
           deloadWeek: activeWeek != null,
+          deloadWeeks: weeks ?? const [],
         );
       }
     }
@@ -230,4 +244,21 @@ class CoachToday {
   /// The dismissal key of the deload-week advice ("Not now"), kept with the
   /// review's for the week.
   static const String deloadWeekKey = 'deloadWeek';
+}
+
+/// Provides a single [CoachToday] instance to all cards in the Coach tab so
+/// [WeeklyReviewer.review], [TodayPlanner.pick] and [DeloadWeekPlanner] run
+/// once per build instead of once per card.
+class CoachTodayScope extends InheritedWidget {
+  const CoachTodayScope({
+    super.key,
+    required this.today,
+    required super.child,
+  });
+
+  final CoachToday today;
+
+  @override
+  bool updateShouldNotify(CoachTodayScope oldWidget) =>
+      !identical(today, oldWidget.today);
 }

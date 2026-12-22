@@ -51,7 +51,7 @@ class ReadinessConfig {
   const ReadinessConfig({
     this.lowScore = -1,
     this.gapScale = 0.03,
-    this.ratingWeight = 0.5,
+    this.ratingWeight = 1.2,
     this.recencyDecay = 0.75,
     this.window = 6,
     this.fullCount = 3,
@@ -105,19 +105,22 @@ class ReadinessOutcome {
 }
 
 /// One lift's working sets in one completed workout, for [ReadinessModel.
-/// performance].
+/// performance]. Sets should already be on effective load (via [BodyLoad])
+/// and [repsBothSides] set when reps are logged as the total of both sides.
 class ReadinessSession {
   const ReadinessSession({
     required this.workoutId,
     required this.exerciseId,
     required this.date,
     required this.sets,
+    this.repsBothSides = false,
   });
 
   final int workoutId;
   final int exerciseId;
   final DateTime date;
   final List<CoachSet> sets;
+  final bool repsBothSides;
 }
 
 /// What the lifter's low days have shown so far.
@@ -166,20 +169,40 @@ class ReadinessModel {
       if (today.date.difference(before.date).inDays > config.lookbackDays) {
         continue;
       }
-      final now = _topE1rm(today.sets);
-      final then = _topE1rm(before.sets);
-      if (now == null || then == null) continue;
+      final bothHaveRpe =
+          today.sets.any((s) => s.weightKg > 0 && s.reps > 0 && s.rpe != null) &&
+          before.sets.any((s) => s.weightKg > 0 && s.reps > 0 && s.rpe != null);
+      final now = _topE1rm(
+        today.sets,
+        bothSides: today.repsBothSides,
+        useRpe: bothHaveRpe,
+      );
+      final then = _topE1rm(
+        before.sets,
+        bothSides: before.repsBothSides,
+        useRpe: bothHaveRpe,
+      );
+      if (now == null || then == null || then <= 0) continue;
       changes.add(now / then - 1);
     }
     if (changes.isEmpty) return null;
     return changes.reduce((a, b) => a + b) / changes.length;
   }
 
-  static double? _topE1rm(List<CoachSet> sets) {
+  static double? _topE1rm(
+    List<CoachSet> sets, {
+    bool bothSides = false,
+    bool useRpe = false,
+  }) {
     double? best;
     for (final s in sets) {
       if (s.weightKg <= 0 || s.reps <= 0) continue;
-      final e = s.weightKg * (1 + s.reps / 30);
+      final baseReps = bothSides ? math.max(1, s.reps ~/ 2) : s.reps;
+      if (baseReps > 20) continue;
+      final rir = useRpe && s.rpe != null
+          ? (10.0 - s.rpe!).clamp(0.0, 5.0)
+          : 0.0;
+      final e = s.weightKg * (1 + (baseReps + rir) / 30);
       if (best == null || e > best) best = e;
     }
     return best;

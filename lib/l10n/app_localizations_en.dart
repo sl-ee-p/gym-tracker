@@ -4393,4 +4393,108 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Rep range $min–$max for your goal ($goal), $sideMin–$sideMax a side, your usual top is $usual';
   }
+
+  @override
+  String coachRelativeStrength(String ratio) {
+    return '$ratio× BW';
+  }
+
+  @override
+  String get coachWhyRpeAdjusted =>
+      '1RM and trend account for your logged RPE (reps in reserve).';
+
+  @override
+  String coachPlatesPerSide(String plates) {
+    return '$plates / side';
+  }
+
+  @override
+  String get coachPlatesEmptyBar => 'Empty bar';
+
+  @override
+  String get coachWarmupChip => 'Warm up';
+
+  @override
+  String get coachBlockPhaseAccumulation => 'Phase: Accumulation';
+
+  @override
+  String get coachBlockPhaseIntensification => 'Phase: Intensification';
+
+  @override
+  String get coachBlockPhasePeaking => 'Phase: Peaking';
+
+  @override
+  String get coachBlockPhasePeakingStrength =>
+      'Phase: Peaking (heavier loads before deload)';
+
+  @override
+  String get coachBlockPhasePeakingSize =>
+      'Phase: Peaking (+1 volume set before deload)';
+
+  @override
+  String get coachInsightsTitle => 'Coach insights';
+
+  @override
+  String get coachInsightsReadinessTitle => 'Readiness calibration';
+
+  @override
+  String get coachInsightsReadinessDefault =>
+      'No low-readiness workouts logged yet. Low days will start one step lighter until the coach sees how you lift on them.';
+
+  @override
+  String coachInsightsReadinessShifts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on $count low days, low readiness starts one step lighter.',
+      one: 'Based on 1 low day, low readiness starts one step lighter.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String coachInsightsReadinessStays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Based on $count low days, your low days usually go fine so targets stay unchanged.',
+      one: 'Based on 1 low day, your low days go fine so targets stay unchanged.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachInsightsCalibrationTitle => 'Tuned lifts';
+
+  @override
+  String get coachInsightsCalibrationEmpty =>
+      'Rate suggestions during workouts to tune individual lifts.';
+
+  @override
+  String get coachInsightsCalibrationPush => 'Pushing';
+
+  @override
+  String get coachInsightsCalibrationStandard => 'Standard';
+
+  @override
+  String get coachInsightsCalibrationCareful => 'Careful';
+
+  @override
+  String coachInsightsRatingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coachInsightsVelocityTitle => 'Main lifts · 4-week trend';
+
+  @override
+  String get coachInsightsVelocityEmpty =>
+      'Log at least 3 sessions per lift to see 4-week strength trends.';
 }

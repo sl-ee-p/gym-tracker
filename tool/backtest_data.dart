@@ -292,6 +292,7 @@ class BacktestData {
           exerciseName: library[s['exerciseId']]?.name,
           weightKg: (s['weight'] as num?)?.toDouble() ?? 0,
           reps: (s['reps'] as num?)?.toInt() ?? 0,
+          loadType: library[s['exerciseId']]?.loadType ?? LoadType.external,
         ),
     ];
   }();

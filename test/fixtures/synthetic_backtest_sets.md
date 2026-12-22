@@ -1,6 +1,6 @@
 # Coach backtest: next set
 
-Engine version: 1.
+Engine version: 2.
 
 Backup: `test/fixtures/synthetic_history.json` (exported 2026-06-30T21:00:00.000).
 Scored workouts: 2026-03-30 to 2026-06-30; earlier sessions are history only.
@@ -115,7 +115,7 @@ How often the lifter went lighter after this set number in the exercise's recent
 | Exercise | Transitions | Drop 1→2 | Drop 2→3 | Usual sets | Usual RPE 1, 2 | Decision agrees | Weight exact | Reps ±1 |
 |---|---|---|---|---|---|---|---|---|
 | Leg Curl | 23 | 2 | 1.5 | 3 | 8.5, 8.5 | 74% | 74% | 88% |
-| Bench Press | 22 | 2 | 2 | 3 | 8, 8.5 | 55% | 55% | 67% |
+| Bench Press | 22 | 2 | 2 | 2 | 8, 8.5 | 55% | 55% | 67% |
 | Dips | 20 | 1 | 1.5 | 2 | 8, 9 | 50% | 50% | 50% |
 | Face Pulls | 20 | 1 | 1 | 3 | 8.5, 8.5 | 40% | 40% | 50% |
 | Leg Press | 20 | 0 | 3 | 3 | 9, 8.5 | 40% | 40% | 88% |

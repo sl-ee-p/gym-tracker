@@ -923,7 +923,7 @@ class _Scenario {
   bool loadable(double w, double w0) {
     if ((w - w0).abs() < 0.01) return true;
     if (equipment.plateLoaded) {
-      final bar = unit == 'lbs' ? 20 * coachLbsPerKg : 20.0;
+      final bar = PlateDefaults.barWeightFor(unit);
       final achieved = PlateCalculator.calculate(
         targetWeight: w + 0.001,
         barWeight: (bar * 100).roundToDouble() / 100,

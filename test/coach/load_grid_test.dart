@@ -83,15 +83,15 @@ void main() {
       expect(g.down(100, 91), 90); // 91 isn't loadable; 90 is.
     });
 
-    test('lb: 5 lb step, 20 kg bar converted to lb', () {
+    test('lb: 5 lb step, default 20 kg bar snaps to standard 45 lb bar', () {
       final g = LoadGrid.learn(
         usedWeights: const [],
         unit: 'lbs',
         equipment: const CoachEquipment.plates(barWeightKg: 20),
       );
       expect(g.step, 5);
-      // Bar 44.09 lb + pairs of 45s: 224.09 is the loadable weight at 225.
-      expect(g.down(230, 225), closeTo(224.09, 0.001));
+      // Bar 45 lb + two pairs of 45s = 225 lb exact (not 224.09 lb).
+      expect(g.down(230, 225), closeTo(225, 0.001));
     });
   });
 

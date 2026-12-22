@@ -3,8 +3,25 @@
 /// through the deload-week path of § 13.
 library;
 
+import 'coach_goal.dart';
 import 'coach_models.dart';
 import 'today_plan.dart';
+
+/// Which phase of a mesocycle [TrainingBlock] is currently in.
+enum BlockPhase {
+  /// Opening weeks: establish baseline volume and rhythm.
+  accumulation,
+
+  /// Middle weeks: progressive overload at working volume.
+  intensification,
+
+  /// Final building week before deload: peak stimulus (heavier for Strength,
+  /// +1 volume set for Size).
+  peaking,
+
+  /// Final week: planned deload.
+  deload,
+}
 
 class TrainingBlock {
   const TrainingBlock(this.start, this.weeks);
@@ -37,6 +54,32 @@ class TrainingBlock {
   int? weekAt(DateTime now) {
     if (now.isBefore(start) || !now.isBefore(end)) return null;
     return calendarDaysBetween(start, now) ~/ 7 + 1;
+  }
+
+  /// The mesocycle phase at [now], or null outside the block.
+  BlockPhase? phaseAt(DateTime now) {
+    final w = weekAt(now);
+    if (w == null) return null;
+    if (w == weeks) return BlockPhase.deload;
+    if (w == weeks - 1) return BlockPhase.peaking;
+    if (w == 1) return BlockPhase.accumulation;
+    return BlockPhase.intensification;
+  }
+
+  /// Suggested set-count adjustment during [now] for [goal]: Size blocks add
+  /// +1 overreaching set in the peaking week before deload.
+  int setDeltaAt(DateTime now, CoachGoal goal) {
+    final phase = phaseAt(now);
+    if (goal == CoachGoal.size && phase == BlockPhase.peaking) return 1;
+    return 0;
+  }
+
+  /// Suggested rep-range top offset during [now] for [goal]: Strength blocks
+  /// taper top reps by -1 in the peaking week to push heavier loads.
+  int repTopOffsetAt(DateTime now, CoachGoal goal) {
+    final phase = phaseAt(now);
+    if (goal == CoachGoal.strength && phase == BlockPhase.peaking) return -1;
+    return 0;
   }
 
   /// True before the deload week starts: the stretch the block card shows

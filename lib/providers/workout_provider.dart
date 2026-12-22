@@ -37,6 +37,7 @@ class WorkoutProvider extends ChangeNotifier {
   // Workout history
   List<WorkoutSession> _workoutHistory = [];
   final Map<int, List<ExerciseSet>> _workoutSets = {};
+  int _historyVersion = 0;
 
   // Workout templates
   List<WorkoutTemplate> _templates = [];
@@ -45,6 +46,11 @@ class WorkoutProvider extends ChangeNotifier {
 
   // Getters
   WorkoutSession? get activeWorkout => _activeWorkout;
+
+  /// Increments only when completed workout history changes (not when sets
+  /// are logged in an active workout), so [CoachProvider] avoids redundant
+  /// full-database reloads on every logged set.
+  int get historyVersion => _historyVersion;
 
   /// The active workout is being logged after the fact (plan 3, H3): no
   /// rest timer or check-in, sets stamped from [backfillStart], and the
@@ -88,6 +94,7 @@ class WorkoutProvider extends ChangeNotifier {
       for (final workoutId in workoutIds) {
         _workoutSets[workoutId] = setsByWorkout[workoutId] ?? [];
       }
+      _historyVersion++;
     } catch (e) {
       debugPrint('Error loading workout history: $e');
     } finally {
@@ -410,6 +417,7 @@ class WorkoutProvider extends ChangeNotifier {
       final index = _workoutHistory.indexWhere((w) => w.id == workout.id);
       if (index != -1) {
         _workoutHistory[index] = workout;
+        _historyVersion++;
       }
       
       notifyListeners();
@@ -561,6 +569,9 @@ class WorkoutProvider extends ChangeNotifier {
       if (cached != null) {
         final cachedIndex = cached.indexWhere((s) => s.id == set.id);
         if (cachedIndex != -1) cached[cachedIndex] = updated;
+      }
+      if (set.workoutSessionId != _activeWorkout?.id) {
+        _historyVersion++;
       }
 
       notifyListeners();

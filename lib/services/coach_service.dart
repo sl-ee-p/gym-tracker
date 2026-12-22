@@ -36,6 +36,10 @@ class CoachService {
   /// The profile's body weight, for bodyweight lifts when none is logged.
   /// Set by [CoachProvider].
   double? profileBodyWeightKg;
+
+  /// Optional rep-range top offset for a peaking [TrainingBlock], set by
+  /// [CoachProvider]. Ignored when [asOf] is set (past backfill).
+  int blockRepTopOffset = 0;
   final ReadinessModel model;
 
   /// True for exercises the coach can steer: weight × reps, not timed.
@@ -91,19 +95,27 @@ class CoachService {
     final logged = exposuresFromRows(rows);
     final at = asOf ?? now ?? DateTime.now();
 
+    // Body weight at [at]: never peek at future weigh-ins during a backfill
+    // ([asOf] != null), matching CoachReplay.
+    final allEntries = await _weights.getAllWeightEntries();
+    final bwEntries = [
+      for (final e in allEntries)
+        if (asOf == null || !e.date.isAfter(at)) (date: e.date, kg: e.weight),
+    ];
+    final bodyWeightKg = BodyLoad.bodyWeightAt(
+      at,
+      bwEntries,
+      fallbackKg: profileBodyWeightKg,
+    );
+
     // Bodyweight and assisted lifts run on effective load (docs/COACH.md
     // § 16); without a body weight there is nothing to add to.
     BodyLoad? bodyLoad;
     if (exercise.loadType != LoadType.external) {
-      final entries = await _weights.getAllWeightEntries();
       bodyLoad = BodyLoad.of(
         exercise.loadType,
         history: logged,
-        bodyWeightKg: BodyLoad.bodyWeightAt(
-          at,
-          [for (final e in entries) (date: e.date, kg: e.weight)],
-          fallbackKg: profileBodyWeightKg,
-        ),
+        bodyWeightKg: bodyWeightKg,
         unit: unit,
         config: engine.config,
       );
@@ -127,6 +139,9 @@ class CoachService {
       feedback: bodyLoad?.feedbackToEngine(feedback) ?? feedback,
       prior: priorFrom(others, engine.config),
       deloadWeeks: deloadWeeks,
+      minWeight: bodyLoad?.minEngineWeightUnit ?? 0,
+      repTopOffset: asOf == null ? blockRepTopOffset : 0,
+      bodyWeightKg: bodyWeightKg,
     );
     return CoachAnalysis(
       report: bodyLoad?.reportToLogged(report) ?? report,
@@ -152,6 +167,7 @@ class CoachService {
         exerciseName: row['exerciseName'] as String?,
         weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
         reps: (row['reps'] as num?)?.toInt() ?? 0,
+        loadType: LoadType.fromStored(row['loadType']),
       ),
   ];
 
@@ -162,17 +178,48 @@ class CoachService {
 
   /// The weeks the history shows were deload weeks across lifts
   /// ([DeloadWeekPlanner.detect] on every steered lift's light sessions).
+  /// Non-external lifts are mapped through [BodyLoad] so assisted progress
+  /// never masquerades as a light session.
   Future<List<DeloadWindow>> detectedDeloadWeeks() async {
     final byExercise = <int, List<Map<String, dynamic>>>{};
+    final loadTypes = <int, LoadType>{};
     for (final row in await _repository.getCoachWorkingSets()) {
-      byExercise.putIfAbsent(row['exerciseId'] as int, () => []).add(row);
+      final id = row['exerciseId'] as int;
+      byExercise.putIfAbsent(id, () => []).add(row);
+      loadTypes[id] ??= LoadType.fromStored(row['loadType']);
     }
+    final hasBodyLoad = loadTypes.values.any((t) => t != LoadType.external);
+    final bwEntries = hasBodyLoad
+        ? [
+            for (final e in await _weights.getAllWeightEntries())
+              (date: e.date, kg: e.weight),
+          ]
+        : const <BodyWeightEntry>[];
     final light = <int, List<DateTime>>{};
     final sessions = <int, List<DateTime>>{};
     byExercise.forEach((id, rows) {
-      final history = exposuresFromRows([
+      final logged = exposuresFromRows([
         for (final r in rows) {...r, 'workoutDate': r['date']},
       ]);
+      if (logged.isEmpty) return;
+      final type = loadTypes[id] ?? LoadType.external;
+      List<CoachExposure> history = logged;
+      if (type != LoadType.external) {
+        final bw = BodyLoad.bodyWeightAt(
+          logged.last.date,
+          bwEntries,
+          fallbackKg: profileBodyWeightKg,
+        );
+        final load = BodyLoad.of(
+          type,
+          history: logged,
+          bodyWeightKg: bw,
+          unit: 'kg',
+          config: engine.config,
+        );
+        if (load == null) return;
+        history = load.historyToEngine(logged);
+      }
       sessions[id] = [for (final e in history) e.date];
       light[id] = engine.lightSessionDates(history);
     });
@@ -184,34 +231,82 @@ class CoachService {
 
   /// What the lifter's past check-ins say about their low days (docs/
   /// COACH.md § 14): each check-in's workout scored by its lifts' e1RM
-  /// against their previous sessions, plus that workout's ratings.
+  /// against their previous sessions (on effective load and per-side reps),
+  /// plus that workout's ratings.
   Future<ReadinessCalibration> readinessCalibration() async {
     final history = await _repository.getReadinessHistory();
     if (history.isEmpty) return model.calibrate(const []);
+    final rows = await _repository.getCoachWorkingSets();
+    final hasBodyLoad = rows.any(
+      (r) => LoadType.fromStored(r['loadType']) != LoadType.external,
+    );
+    final bwEntries = hasBodyLoad
+        ? [
+            for (final e in await _weights.getAllWeightEntries())
+              (date: e.date, kg: e.weight),
+          ]
+        : const <BodyWeightEntry>[];
     final sets = <(int, int), List<CoachSet>>{};
     final dates = <int, DateTime>{};
-    for (final row in await _repository.getCoachWorkingSets()) {
+    final bothSides = <int, bool>{};
+    final loadTypes = <int, LoadType>{};
+    for (final row in rows) {
       final workoutId = row['workoutId'] as int;
+      final exerciseId = row['exerciseId'] as int;
       dates[workoutId] ??= DateTime.parse(row['date'] as String);
+      bothSides[exerciseId] ??= row['repsBothSides'] == 1;
+      loadTypes[exerciseId] ??= LoadType.fromStored(row['loadType']);
       sets
-          .putIfAbsent((workoutId, row['exerciseId'] as int), () => [])
+          .putIfAbsent((workoutId, exerciseId), () => [])
           .add(
             CoachSet(
               weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
               reps: (row['reps'] as num?)?.toInt() ?? 0,
+              rpe: (row['rpe'] as num?)?.toDouble(),
             ),
           );
     }
-    final sessions = [
-      for (final MapEntry(key: (workoutId, exerciseId), value: list)
-          in sets.entries)
+    // One reference body weight per non-external exercise so scale noise
+    // never masquerades as strength change between sessions.
+    final refBw = <int, double?>{};
+    final latestDateByEx = <int, DateTime>{};
+    for (final (workoutId, exerciseId) in sets.keys) {
+      final d = dates[workoutId]!;
+      final prev = latestDateByEx[exerciseId];
+      if (prev == null || d.isAfter(prev)) latestDateByEx[exerciseId] = d;
+    }
+    for (final MapEntry(key: exerciseId, value: type) in loadTypes.entries) {
+      if (type == LoadType.external) continue;
+      final refDate = latestDateByEx[exerciseId];
+      if (refDate == null) continue;
+      refBw[exerciseId] = BodyLoad.bodyWeightAt(
+        refDate,
+        bwEntries,
+        fallbackKg: profileBodyWeightKg,
+      );
+    }
+
+    final sessions = <ReadinessSession>[];
+    for (final MapEntry(key: (workoutId, exerciseId), value: list)
+        in sets.entries) {
+      final type = loadTypes[exerciseId] ?? LoadType.external;
+      List<CoachSet> effective = list;
+      if (type != LoadType.external) {
+        final bw = refBw[exerciseId];
+        if (bw == null) continue;
+        final load = BodyLoad(type: type, bodyWeightKg: bw, unit: 'kg');
+        effective = load.setsToEngine(list);
+      }
+      sessions.add(
         ReadinessSession(
           workoutId: workoutId,
           exerciseId: exerciseId,
           date: dates[workoutId]!,
-          sets: list,
+          sets: effective,
+          repsBothSides: bothSides[exerciseId] ?? false,
         ),
-    ];
+      );
+    }
     return model.calibrate([
       for (final (workoutId, checkIn, ratings) in history)
         ReadinessOutcome(

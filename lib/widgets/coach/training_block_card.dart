@@ -130,6 +130,13 @@ class _Running extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
+              _phaseLabel(l10n, block.phaseAt(now), goal),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
               l10n.coachBlockDeloadFrom(
                 DateFormat.MMMEd(locale).format(block.deloadWeek.start),
               ),
@@ -174,6 +181,20 @@ class _Running extends StatelessWidget {
     );
     if (end ?? false) await coach.endTrainingBlock(now: CoachToday.now());
   }
+
+  static String _phaseLabel(
+    AppLocalizations l10n,
+    BlockPhase? phase,
+    CoachGoal goal,
+  ) => switch (phase) {
+    BlockPhase.accumulation => l10n.coachBlockPhaseAccumulation,
+    BlockPhase.peaking when goal == CoachGoal.strength =>
+      l10n.coachBlockPhasePeakingStrength,
+    BlockPhase.peaking when goal == CoachGoal.size =>
+      l10n.coachBlockPhasePeakingSize,
+    BlockPhase.peaking => l10n.coachBlockPhasePeaking,
+    _ => l10n.coachBlockPhaseIntensification,
+  };
 }
 
 /// The block's weeks as pills: done weeks tinted, the current one filled,

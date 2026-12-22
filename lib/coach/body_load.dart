@@ -39,13 +39,16 @@ class BodyLoad {
     required CoachConfig config,
   }) {
     if (type == LoadType.external || bodyWeightKg == null) return null;
+    final recent = history.length > 12
+        ? history.sublist(history.length - 12)
+        : history;
     return BodyLoad(
       type: type,
       bodyWeightKg: bodyWeightKg,
       unit: unit,
       usedAddedLoad:
           type == LoadType.bodyweight &&
-          history.any((e) => e.sets.any((s) => s.weightKg >= placeholderKg)),
+          recent.any((e) => e.sets.any((s) => s.weightKg >= placeholderKg)),
       repCap: config.bodyweightRepCap,
     );
   }
@@ -92,9 +95,13 @@ class BodyLoad {
 
   bool get _assisted => type == LoadType.assisted;
 
-  /// What the engine sees for a logged weight, in kg.
+  /// Minimum loadable effective weight in the display unit: body weight for
+  /// bodyweight lifts (cannot strip below 0 added load), 0 for assisted lifts.
+  double get minEngineWeightUnit => _assisted ? 0 : _bodyWeightUnit;
+
+  /// What the engine sees for a logged weight, in kg. Never negative.
   double engineKg(double loggedKg) => _assisted
-      ? bodyWeightKg - loggedKg
+      ? math.max(0.0, bodyWeightKg - loggedKg)
       : bodyWeightKg + (loggedKg < placeholderKg ? 0 : loggedKg);
 
   /// The logged weight (added load or assistance) for an engine weight, in
@@ -202,21 +209,28 @@ class BodyLoad {
     var repsMax = s.repsMax;
     final raw = _loggedUnitRaw(s.weight);
 
-    if (s.action == CoachAction.addWeight) {
+    final wasReduced = s.reasons.any(
+      (r) =>
+          r.code == CoachReasonCode.welcomeBack ||
+          r.code == CoachReasonCode.readinessLighter,
+    );
+    if (s.action == CoachAction.addWeight && !wasReduced) {
       if (type == LoadType.bodyweight && !usedAddedLoad) {
+        final hit = s.reasons
+            .where((r) => r.code == CoachReasonCode.hitTopOfRange)
+            .firstOrNull;
         // The reps the rule saw at the top of the range.
-        final reps =
-            s.reasons
-                .where((r) => r.code == CoachReasonCode.hitTopOfRange)
-                .firstOrNull
-                ?.reps ??
-            top?.reps ??
-            s.repsMax;
+        final reps = hit?.reps ?? top?.reps ?? s.repsMax;
         if (reps < repCap) {
           action = CoachAction.addReps;
-          weight = _loggedUnit(_engineUnitOf(top));
+          weight = hit?.weight != null
+              ? _loggedUnit(hit!.weight!)
+              : _loggedUnit(_engineUnitOf(top));
           repsMin = reps + 1;
           repsMax = reps + 1;
+          // Replace the contradictory "Time to add weight" reason with the
+          // rep-ladder reason.
+          reasons.removeWhere((r) => r.code == CoachReasonCode.hitTopOfRange);
           reasons.add(
             CoachReason(
               CoachReasonCode.bodyweightMoreReps,

@@ -145,10 +145,10 @@ class CoachText {
   String _feedback(CoachReason r) {
     final harder = (r.direction ?? 0) > 0;
     final sessions = r.sessions ?? 0;
-    if (sessions == 0) {
+    final agreeing = r.reps ?? 0;
+    if (sessions == 0 || agreeing == 0) {
       return harder ? l10n.coachReasonPriorHarder : l10n.coachReasonPriorEasier;
     }
-    final agreeing = r.reps ?? 0;
     return harder
         ? l10n.coachReasonFeedbackHarder(agreeing, sessions)
         : l10n.coachReasonFeedbackEasier(agreeing, sessions);

@@ -6522,6 +6522,144 @@ abstract class AppLocalizations {
     int sideMax,
     int usual,
   );
+
+  /// Relative 1RM strength ratio to body weight shown on the coach card and insights sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{ratio}× BW'**
+  String coachRelativeStrength(String ratio);
+
+  /// Fact line in the Why sheet when session scoring used RPE-adjusted e1RM.
+  ///
+  /// In en, this message translates to:
+  /// **'1RM and trend account for your logged RPE (reps in reserve).'**
+  String get coachWhyRpeAdjusted;
+
+  /// Compact inline plate breakdown per side on the coach suggestion row.
+  ///
+  /// In en, this message translates to:
+  /// **'{plates} / side'**
+  String coachPlatesPerSide(String plates);
+
+  /// Compact inline plate breakdown when the target is just the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty bar'**
+  String get coachPlatesEmptyBar;
+
+  /// Chip on the coach suggestion row that opens the warm-up ramp for the suggested weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm up'**
+  String get coachWarmupChip;
+
+  /// Training block phase label for week 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase: Accumulation'**
+  String get coachBlockPhaseAccumulation;
+
+  /// Training block phase label for middle building weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase: Intensification'**
+  String get coachBlockPhaseIntensification;
+
+  /// Training block phase label for the final week before deload.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase: Peaking'**
+  String get coachBlockPhasePeaking;
+
+  /// Training block phase label during a Strength peaking week.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase: Peaking (heavier loads before deload)'**
+  String get coachBlockPhasePeakingStrength;
+
+  /// Training block phase label during a Size peaking week.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase: Peaking (+1 volume set before deload)'**
+  String get coachBlockPhasePeakingSize;
+
+  /// Title of the Coach insights bottom sheet and its AppBar button tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach insights'**
+  String get coachInsightsTitle;
+
+  /// Section title in Coach insights for readiness calibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Readiness calibration'**
+  String get coachInsightsReadinessTitle;
+
+  /// Readiness summary when no low days have been recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'No low-readiness workouts logged yet. Low days will start one step lighter until the coach sees how you lift on them.'**
+  String get coachInsightsReadinessDefault;
+
+  /// Readiness summary when calibration shifts targets lighter on low days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Based on 1 low day, low readiness starts one step lighter.} other{Based on {count} low days, low readiness starts one step lighter.}}'**
+  String coachInsightsReadinessShifts(int count);
+
+  /// Readiness summary when calibration leaves targets unchanged on low days.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Based on 1 low day, your low days go fine so targets stay unchanged.} other{Based on {count} low days, your low days usually go fine so targets stay unchanged.}}'**
+  String coachInsightsReadinessStays(int count);
+
+  /// Section title in Coach insights listing lifts with rating calibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuned lifts'**
+  String get coachInsightsCalibrationTitle;
+
+  /// Empty state when no recently trained lift has feedback ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate suggestions during workouts to tune individual lifts.'**
+  String get coachInsightsCalibrationEmpty;
+
+  /// Chip label for a lift calibrated to progress faster.
+  ///
+  /// In en, this message translates to:
+  /// **'Pushing'**
+  String get coachInsightsCalibrationPush;
+
+  /// Chip label for a lift with neutral calibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get coachInsightsCalibrationStandard;
+
+  /// Chip label for a lift calibrated to progress cautiously.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful'**
+  String get coachInsightsCalibrationCareful;
+
+  /// Subtitle showing how many ratings calibrated a lift.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rating} other{{count} ratings}}'**
+  String coachInsightsRatingsCount(int count);
+
+  /// Section title in Coach insights for main lifts strength velocity.
+  ///
+  /// In en, this message translates to:
+  /// **'Main lifts · 4-week trend'**
+  String get coachInsightsVelocityTitle;
+
+  /// Empty state when no main lift has a 4-week trend yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Log at least 3 sessions per lift to see 4-week strength trends.'**
+  String get coachInsightsVelocityEmpty;
 }
 
 class _AppLocalizationsDelegate

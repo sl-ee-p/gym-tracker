@@ -13,6 +13,7 @@ import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
 import 'coach_today.dart';
 import '../../l10n/data_labels.dart';
+import '../../l10n/load_format.dart';
 import '../../l10n/workout_title.dart';
 import '../../utils/workout_naming.dart';
 
@@ -121,7 +122,12 @@ class _Body extends StatelessWidget {
               l10n.coachReviewRecord(
                 r.exerciseName ?? '–',
                 l10n.coachWeightTimesReps(
-                  formatWeight(r.weightKg, unit: unit),
+                  formatLoad(
+                    r.weightKg,
+                    unit: unit,
+                    type: r.loadType,
+                    l10n: l10n,
+                  ),
                   '${r.reps}',
                 ),
               ),
