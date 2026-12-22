@@ -14,6 +14,7 @@ class LoadGrid {
     required this.step,
     required this.ladder,
     required this.equipment,
+    required this.minWeight,
   });
 
   /// [usedWeights] are the display-unit weights of recent working sets.
@@ -35,6 +36,11 @@ class LoadGrid {
       step: step,
       ladder: ladder,
       equipment: equipment,
+      minWeight: _round2(
+        unit == 'lbs'
+            ? equipment.minWeightKg * coachLbsPerKg
+            : equipment.minWeightKg,
+      ),
     );
   }
 
@@ -43,8 +49,17 @@ class LoadGrid {
   final List<double> ladder;
   final CoachEquipment equipment;
 
+  /// [CoachEquipment.minWeightKg] in the display unit.
+  final double minWeight;
+
   static const List<double> _kgSteps = [1, 1.25, 2, 2.5, 5];
   static const List<double> _lbsSteps = [2.5, 5, 10];
+
+  /// Coarse stacks. Only when four or more weights are all a multiple of one
+  /// of these apart: a lifter who sometimes skips a pin has shown the pin in
+  /// between, and one who adds two pins at a time looks the same for a while.
+  static const List<double> _coarseKgSteps = [7.5, 10];
+  static const List<double> _coarseLbsSteps = [15, 20];
 
   static double defaultStep(String unit) => unit == 'lbs' ? 5 : 2.5;
 
@@ -59,6 +74,12 @@ class LoadGrid {
       if (gap > 0) counts[gap] = (counts[gap] ?? 0) + 1;
     }
     if (counts.isEmpty) return defaultStep(unit);
+    if (sortedLadder.length > 3) {
+      final coarse = unit == 'lbs' ? _coarseLbsSteps : _coarseKgSteps;
+      for (final s in coarse.reversed) {
+        if (counts.keys.every((gap) => gap >= s && gap % s == 0)) return s;
+      }
+    }
     final mode = counts.entries.reduce((a, b) {
       if (a.value != b.value) return a.value > b.value ? a : b;
       return a.key < b.key ? a : b;
@@ -76,6 +97,7 @@ class LoadGrid {
     step: step,
     ladder: {...ladder, ...weights.map(_round2)}.toList()..sort(),
     equipment: equipment,
+    minWeight: minWeight,
   );
 
   /// [steps] increments above [from].
@@ -86,32 +108,50 @@ class LoadGrid {
       for (final w in ladder) {
         if (w > from + 0.001 && w <= target + 0.001) return w;
       }
+    } else {
+      // The used weight nearest under the target, if it is closer to it
+      // than to one step less.
+      for (final w in ladder.reversed) {
+        if (w <= target + 0.001 && w > target - step / 2) return w;
+      }
     }
     return _round2(target);
   }
 
   /// The heaviest loadable weight at or below [target], measured from the
-  /// working weight [from]. Never returns more than [target].
+  /// working weight [from]. Never returns more than [target], unless
+  /// nothing that light can be loaded ([minWeight], an empty bar): then the
+  /// lightest weight there is, and never more than [from].
   double down(double from, double target) {
-    if (equipment.plateLoaded) return _plateFloor(target + 0.001);
+    if (equipment.plateLoaded) {
+      final v = _plateFloor(target + 0.001);
+      return v > from ? from : v;
+    }
+    if (target <= minWeight) return _lightest(from);
     double? best;
     for (final w in ladder) {
       if (w <= target + 0.001 && w >= target - step - 0.001) best = w;
     }
     if (best != null) return best;
     final stepsDown = ((from - target) / step - 1e-9).ceil();
-    final v = from - stepsDown * step;
-    return _round2(v < 0 ? 0 : v);
+    final v = _round2(from - stepsDown * step);
+    return v <= minWeight ? _lightest(from) : v;
+  }
+
+  /// [minWeight], or without one the lightest weight used; [from] when that
+  /// isn't lighter.
+  double _lightest(double from) {
+    final w = minWeight > 0 ? minWeight : ladder.firstOrNull ?? from;
+    return w < from ? w : from;
   }
 
   double _plateFloor(double target) {
-    final bar = unit == 'lbs'
-        ? equipment.barWeightKg * coachLbsPerKg
-        : equipment.barWeightKg;
     return _round2(
       PlateCalculator.calculate(
         targetWeight: target,
-        barWeight: _round2(bar),
+        barWeight: _round2(
+          PlateDefaults.barWeightIn(unit, equipment.barWeightKg),
+        ),
         availablePlates: PlateDefaults.platesFor(unit),
       ).achievedWeight,
     );

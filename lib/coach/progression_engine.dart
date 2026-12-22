@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../metrics/metrics.dart' show repsPerSide;
 import '../models/analytics.dart';
 import 'coach_goal.dart';
 import 'coach_models.dart';
@@ -13,7 +14,7 @@ export 'coach_goal.dart';
 /// Which rules made a piece of advice. Bump it with any change that moves the
 /// coach's output on purpose, in the commit that regenerates the backtest
 /// reports (every report prints it) and says why in docs/COACH.md.
-const int engineVersion = 1;
+const int engineVersion = 2;
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
@@ -186,9 +187,16 @@ class _Calibration {
 
 /// One exposure reduced to what the rules need.
 class _Session {
-  _Session(this.date, this.top, this.second, this.working);
+  _Session(
+    this.date,
+    this.top,
+    this.second,
+    this.working,
+    this.workoutSessionId,
+  );
 
   final DateTime date;
+  final int? workoutSessionId;
 
   /// First set at the heaviest non-fragment weight.
   final CoachSet top;
@@ -233,7 +241,9 @@ class ProgressionEngine {
   /// exactly the stateless rules. [deloadWeeks] are deload weeks across
   /// lifts (docs/COACH.md § 13): light sessions inside one are deloads, and
   /// while [now] is inside one every suggestion is a deload. Empty, the
-  /// result is exactly the per-lift rules.
+  /// result is exactly the per-lift rules. With [repsBothSides] the logged
+  /// reps are totals of two sides: the rules then work per side, so targets
+  /// are even and one more rep means one more on each.
   CoachReport analyze(
     List<CoachExposure> history, {
     required DateTime now,
@@ -248,6 +258,8 @@ class ProgressionEngine {
     double toUnit(double kg) =>
         _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg);
     double toKg(double w) => unit == 'lbs' ? w / coachLbsPerKg : w;
+    final sides = repsBothSides ? 2 : 1;
+    int oneMore(int reps) => (reps ~/ sides + 1) * sides;
 
     final sessions = <_Session>[];
     final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
@@ -259,7 +271,7 @@ class ProgressionEngine {
     if (sessions.isEmpty) {
       return CoachReport(
         status: CoachStatus.noData,
-        range: _forGoal(c.defaultRange, bothSides: repsBothSides),
+        range: _forGoal(_defaultRange(repsBothSides)),
         step: equipment.plateLoaded
             ? LoadGrid.learn(
                 usedWeights: const [],
@@ -282,19 +294,19 @@ class ProgressionEngine {
     if (recentMax < c.minRealWeightKg) {
       return CoachReport(
         status: CoachStatus.unsupported,
-        range: c.defaultRange,
+        range: _defaultRange(repsBothSides),
         step: LoadGrid.defaultStep(unit),
         unit: unit,
         exposures: sessions.length,
       );
     }
 
-    final range = _forGoal(_learnRange(sessions), bothSides: repsBothSides);
+    final range = _forGoal(_learnRange(sessions, bothSides: repsBothSides));
     final last = sessions.last;
     final grid = _grid(sessions, unit, equipment);
 
     // From the lifter's own range: a goal must not change how sets score.
-    final showsOneRepMax = (range.usualHi ?? range.hi) <= 12;
+    final showsOneRepMax = (range.usualHi ?? range.hi) <= 12 * sides;
     final repCap = showsOneRepMax ? 12 : 20;
     // A one-set session of a lift normally done for 2+ sets has no fair
     // score: its single best set would beat every normal session's average.
@@ -307,7 +319,7 @@ class ProgressionEngine {
       for (final set in s.working) {
         final v = estimateOneRepMax(
           set.weightKg,
-          set.reps,
+          repsPerSide(set.reps, bothSides: repsBothSides),
           maxMeaningfulReps: repCap,
         );
         if (v != null && (best == null || v > best)) best = v;
@@ -322,7 +334,7 @@ class ProgressionEngine {
           : (values[0] + values[1]) / 2;
     }
 
-    final deloadLength = _replay(sessions, range, deloadWeeks);
+    final (:deloadLength, :windowStart) = _replay(sessions, deloadWeeks);
     final activeWeek = _windowOf(deloadWeeks, now);
     final calibration = _calibrate(feedback, sessions, prior);
     final easeOff = calibration.value <= -c.feedbackThreshold;
@@ -333,14 +345,17 @@ class ProgressionEngine {
         ? c.secondSetSlack + 1
         : c.secondSetSlack;
     final doubleStepExtraReps = easeOff
-        ? 1 <<
-              20 // never two steps at once
+        ? CoachConfig.noDoubleStep
         : push
         ? math.max(2, c.doubleStepExtraReps - 1)
         : c.doubleStepExtraReps;
 
     // ----- Trend -----
-    final valued = sessions.where((s) => s.value != null).toList();
+    // Light sessions are light on purpose: they'd read as strength lost.
+    var valued = sessions.where((s) => s.value != null && !s.light).toList();
+    if (valued.length < 2) {
+      valued = sessions.where((s) => s.value != null).toList();
+    }
     final trend = <CoachTrendPoint>[];
     for (var i = 0; i < valued.length; i++) {
       final from = math.max(0, i - c.averageWindow + 1);
@@ -356,6 +371,7 @@ class ProgressionEngine {
       );
     }
     double? change;
+    int? changeDays;
     if (trend.length >= 2) {
       final cutoff = trend.last.date.subtract(
         Duration(days: c.changeLookbackDays),
@@ -366,6 +382,7 @@ class ProgressionEngine {
       );
       if (!identical(earlier, trend.last) && earlier.averageKg > 0) {
         change = trend.last.averageKg / earlier.averageKg - 1;
+        changeDays = calendarDaysBetween(earlier.date, trend.last.date);
       }
     }
     final shownTrend = trend.length > c.trendLength
@@ -392,6 +409,21 @@ class ProgressionEngine {
       );
     }
 
+    // After the lift's own deload: a step under where it was, or that same
+    // weight when nothing lighter can be loaded.
+    CoachSuggestion resumeUnder(double pre) {
+      final under = grid.down(pre, pre - grid.step);
+      reasons.add(
+        CoachReason(
+          under < pre - 0.001
+              ? CoachReasonCode.deloadDone
+              : CoachReasonCode.deloadWeekDone,
+          weight: pre,
+        ),
+      );
+      return make(CoachAction.resume, under, range.lo, range.hi);
+    }
+
     final daysSince = calendarDaysBetween(last.date, now);
     CoachStatus status;
     CoachSuggestion suggestion;
@@ -410,8 +442,8 @@ class ProgressionEngine {
       suggestion = make(
         CoachAction.baseline,
         w,
-        last.top.reps + 1,
-        last.top.reps + 1,
+        oneMore(last.top.reps),
+        oneMore(last.top.reps),
       );
     } else if (last.deload && last.plannedUntil != null) {
       // In or after a deload week across lifts.
@@ -422,7 +454,7 @@ class ProgressionEngine {
         reasons.add(
           CoachReason(
             CoachReasonCode.deloadWeek,
-            days: calendarDaysBetween(now, last.plannedUntil!),
+            days: _daysLeft(now, last.plannedUntil!),
             weight: preU,
           ),
         );
@@ -437,18 +469,13 @@ class ProgressionEngine {
         // A stalled lift restarts a step lower, like after its own deload;
         // the others pick up where they were.
         if (last.plannedAfterFlag) {
-          reasons.add(CoachReason(CoachReasonCode.deloadDone, weight: preU));
+          suggestion = resumeUnder(preU);
         } else {
           reasons.add(
             CoachReason(CoachReasonCode.deloadWeekDone, weight: preU),
           );
+          suggestion = make(CoachAction.resume, preU, range.lo, range.hi);
         }
-        suggestion = make(
-          CoachAction.resume,
-          last.plannedAfterFlag ? grid.down(preU, preU - grid.step) : preU,
-          range.lo,
-          range.hi,
-        );
       }
     } else if (last.deload) {
       // Mid-deload or just finished one.
@@ -456,7 +483,6 @@ class ProgressionEngine {
       for (var i = sessions.length - 1; i >= 0 && sessions[i].deload; i--) {
         done++;
       }
-      final pre = _preDeloadWeight(sessions);
       if (done < deloadLength) {
         status = CoachStatus.deloading;
         reasons.add(
@@ -474,14 +500,7 @@ class ProgressionEngine {
         );
       } else {
         status = CoachStatus.holding;
-        final preU = toUnit(pre);
-        reasons.add(CoachReason(CoachReasonCode.deloadDone, weight: preU));
-        suggestion = make(
-          CoachAction.resume,
-          grid.down(preU, preU - grid.step),
-          range.lo,
-          range.hi,
-        );
+        suggestion = resumeUnder(toUnit(_preDeloadWeight(sessions)));
       }
     } else {
       // Normal double progression from the last non-light session.
@@ -506,7 +525,7 @@ class ProgressionEngine {
       var hi = range.hi;
       final lo = range.lo;
       if (w > 0 && grid.step / w > c.bigStepFraction) {
-        hi += c.bigStepExtraReps;
+        hi += c.bigStepExtraReps * sides;
         reasons.add(
           CoachReason(
             CoachReasonCode.bigStepRepsFirst,
@@ -527,9 +546,10 @@ class ProgressionEngine {
         );
       }
       // Pushing: one rep short of the top is close enough to add weight.
-      final topReached = push ? r >= hi - 1 : r >= hi;
+      final topReached = push ? r >= hi - sides : r >= hi;
+      final secondTarget = hi - secondSetSlack * sides;
 
-      if (topReached && (r2 == null || r2 >= hi - secondSetSlack)) {
+      if (topReached && (r2 == null || r2 >= secondTarget)) {
         reasons.add(
           CoachReason(
             CoachReasonCode.hitTopOfRange,
@@ -538,7 +558,7 @@ class ProgressionEngine {
             target: hi,
           ),
         );
-        final steps = r >= hi + doubleStepExtraReps ? 2 : 1;
+        final steps = r >= hi + doubleStepExtraReps * sides ? 2 : 1;
         suggestion = make(
           CoachAction.addWeight,
           grid.up(w, steps: steps),
@@ -550,27 +570,32 @@ class ProgressionEngine {
           CoachReason(
             CoachReasonCode.secondSetShort,
             reps: r2,
-            target: hi - secondSetSlack,
+            target: secondTarget,
           ),
         );
-        suggestion = make(CoachAction.repeat, w, hi, hi, second: r2! + 1);
+        suggestion = make(CoachAction.repeat, w, hi, hi, second: oneMore(r2!));
       } else if (r >= lo) {
         reasons.add(
           CoachReason(CoachReasonCode.climbingReps, reps: r, target: hi),
         );
-        suggestion = make(CoachAction.addReps, w, r + 1, hi);
+        suggestion = make(CoachAction.addReps, w, oneMore(r), hi);
       } else {
-        final prevIndex = sessions.lastIndexWhere(
-          (s) => !identical(s, base),
-          baseIndex < 0 ? sessions.length - 1 : baseIndex,
-        );
-        final prev = prevIndex < 0 ? null : sessions[prevIndex];
+        // A miss before a deload or a long break has been dealt with, and a
+        // light session in between is no answer to one.
+        _Session? prev;
+        for (var i = sessions.indexOf(base) - 1; i >= windowStart; i--) {
+          if (sessions[i].light) continue;
+          prev = sessions[i];
+          break;
+        }
         final missedBefore =
             prev != null &&
             (toUnit(prev.top.weightKg) - w).abs() < 0.01 &&
             prev.top.reps < lo;
-        // Easing off: one miss is enough to step back.
-        if (missedBefore || easeOff) {
+        final under = grid.down(w, w - grid.step);
+        // Easing off: one miss is enough to step back, if anything lighter
+        // can be loaded.
+        if ((missedBefore || easeOff) && under < w - 0.001) {
           reasons.add(
             missedBefore
                 ? CoachReason(CoachReasonCode.missedTwice, target: lo)
@@ -580,27 +605,24 @@ class ProgressionEngine {
                     target: lo,
                   ),
           );
-          suggestion = make(
-            CoachAction.stepBack,
-            grid.down(w, w - grid.step),
-            hi - 1,
-            hi - 1,
-          );
+          final target = math.max(lo, hi - sides);
+          suggestion = make(CoachAction.stepBack, under, target, target);
         } else {
           reasons.add(
             CoachReason(CoachReasonCode.belowRange, reps: r, target: lo),
           );
-          suggestion = make(CoachAction.repeat, w, lo, range.hi);
+          suggestion = make(CoachAction.repeat, w, lo, hi);
         }
       }
 
       // The rating of the session this builds on acts directly: "too easy"
       // after a hold means the weight goes up now, "too hard" after a jump
-      // means it stays where it is.
+      // means it stays where it is. Under the range the reps say otherwise.
       // The rule it overrides was the last reason added; its advice no
       // longer holds, so the rating's reason replaces it.
       final rated = _ratingOf(feedback, base);
       if (rated == CoachRating.tooEasy &&
+          r >= lo &&
           (suggestion.action == CoachAction.repeat ||
               suggestion.action == CoachAction.addReps)) {
         reasons
@@ -626,7 +648,7 @@ class ProgressionEngine {
               direction: -1,
             ),
           );
-        suggestion = make(CoachAction.repeat, w, lo, range.hi);
+        suggestion = make(CoachAction.repeat, w, lo, hi);
       }
 
       // Hitting the top of the range means the weight should go up, not
@@ -677,7 +699,7 @@ class ProgressionEngine {
           ..add(
             CoachReason(
               CoachReasonCode.deloadWeek,
-              days: calendarDaysBetween(now, activeWeek.end),
+              days: _daysLeft(now, activeWeek.end),
               weight: w,
             ),
           );
@@ -698,7 +720,7 @@ class ProgressionEngine {
         ..add(
           CoachReason(
             CoachReasonCode.deloadWeek,
-            days: calendarDaysBetween(now, activeWeek.end),
+            days: _daysLeft(now, activeWeek.end),
             weight: from,
           ),
         );
@@ -715,24 +737,30 @@ class ProgressionEngine {
     final usualGap = _usualGap(sessions);
     final shortBreak = math.max(c.shortBreakDays, 2 * usualGap);
     final longBreak = math.max(c.longBreakDays, 4 * usualGap);
-    // In a deload week the lighter load already covers a break.
+    // In a deload the lighter load already covers a break.
     if (status != CoachStatus.baseline &&
-        activeWeek == null &&
+        status != CoachStatus.deloading &&
         daysSince > shortBreak) {
       final cut = daysSince > longBreak ? c.longBreakCut : c.shortBreakCut;
-      reasons.add(
-        CoachReason(CoachReasonCode.welcomeBack, days: daysSince, percent: cut),
-      );
       final from = suggestion.weight;
-      suggestion = CoachSuggestion(
-        action: suggestion.action,
-        weight: grid.down(from, from * (1 - cut)),
-        weightKg: toKg(grid.down(from, from * (1 - cut))),
-        repsMin: suggestion.repsMin,
-        repsMax: suggestion.repsMax,
-        secondSetReps: suggestion.secondSetReps,
-        reasons: List.unmodifiable(reasons),
+      final under = grid.down(from, from * (1 - cut));
+      final lighter = under < from - 0.001;
+      reasons.add(
+        CoachReason(
+          CoachReasonCode.welcomeBack,
+          days: daysSince,
+          percent: lighter ? cut : null,
+        ),
       );
+      suggestion = lighter
+          ? make(
+              suggestion.action,
+              under,
+              suggestion.repsMin,
+              suggestion.repsMax,
+              second: suggestion.secondSetReps,
+            )
+          : make(CoachAction.repeat, from, range.lo, suggestion.repsMax);
       // The break was the deload; start counting afresh.
       deload = null;
       if (status == CoachStatus.stalled) status = CoachStatus.holding;
@@ -749,6 +777,7 @@ class ProgressionEngine {
       trend: shownTrend,
       showsOneRepMax: showsOneRepMax,
       changePercent: change,
+      changeDays: changeDays,
       lastTopSet: last.top,
       stalledSessions: last.light ? 0 : last.stallCount,
       calibration: calibration.value,
@@ -891,13 +920,18 @@ class ProgressionEngine {
   /// rated: an easy deload is the point of it.
   CoachRating? _ratingOf(List<CoachFeedback> feedback, _Session session) {
     for (final f in feedback.reversed) {
-      if (f.action != CoachAction.deload &&
-          calendarDaysBetween(f.date, session.date) == 0) {
+      if (f.action != CoachAction.deload && _rates(f, session)) {
         return f.rating;
       }
     }
     return null;
   }
+
+  /// By workout when both know theirs (two can share a day), else by day.
+  static bool _rates(CoachFeedback f, _Session s) =>
+      f.workoutSessionId != null && s.workoutSessionId != null
+      ? f.workoutSessionId == s.workoutSessionId
+      : calendarDaysBetween(f.date, s.date) == 0;
 
   /// Turns the recent ratings into one number from -2 to 2. Each rating is
   /// -1/0/1, plus [CoachConfig.loggedSignalWeight] when the top set at the
@@ -920,11 +954,10 @@ class ProgressionEngine {
     var sum = 0.0;
     var weights = 0.0;
     var weight = 1.0;
-    final signals = <double>[];
     for (final f in recent) {
       var signal = f.rating.value.toDouble();
       for (final s in sessions) {
-        if (calendarDaysBetween(f.date, s.date) != 0) continue;
+        if (!_rates(f, s)) continue;
         final atWeight =
             (s.top.weightKg - f.weightKg).abs() <=
             math.max(0.3, f.weightKg * 0.01);
@@ -935,7 +968,6 @@ class ProgressionEngine {
         }
         break;
       }
-      signals.add(signal);
       sum += weight * signal;
       weights += weight;
       weight *= c.feedbackDecay;
@@ -943,9 +975,10 @@ class ProgressionEngine {
     final confidence = math.min(1.0, recent.length / c.feedbackFullCount);
     final value = (2 * (sum / weights) * confidence + prior * (1 - confidence))
         .clamp(-2.0, 2.0);
+    // What the lifter tapped, not the signal: the reason quotes it to them.
     final agreeing = value == 0
         ? 0
-        : signals.where((s) => s != 0 && s.sign == value.sign).length;
+        : recent.where((f) => f.rating.value == value.sign).length;
     return _Calibration(value, recent.length, agreeing);
   }
 
@@ -965,15 +998,21 @@ class ProgressionEngine {
         break;
       }
     }
-    return _Session(e.date, working[topIndex], second, working);
+    return _Session(
+      e.date,
+      working[topIndex],
+      second,
+      working,
+      e.workoutSessionId,
+    );
   }
 
   /// [range] with the goal's bias applied (see [CoachConfig.rangeScale]).
-  /// With [bothSides] the reps are totals of two sides, so the bias works
-  /// on half of them and the result is doubled back.
-  RepRange _forGoal(RepRange range, {bool bothSides = false}) {
+  /// When its reps are totals of two sides, the bias works on half of them
+  /// and the result is doubled back.
+  RepRange _forGoal(RepRange range) {
     final c = config;
-    final sides = bothSides ? 2 : 1;
+    final sides = range.bothSides ? 2 : 1;
     final side = range.hi / sides;
     var target = side * c.rangeScale;
     if (c.rangeMinHi != null && target < c.rangeMinHi!) {
@@ -991,35 +1030,52 @@ class ProgressionEngine {
       hi * sides,
       learned: range.learned,
       usualHi: range.hi,
-      bothSides: bothSides,
+      bothSides: range.bothSides,
     );
   }
 
-  RepRange _learnRange(List<_Session> sessions) {
+  /// [CoachConfig.defaultRange], on each side with [bothSides].
+  RepRange _defaultRange(bool bothSides) {
+    final r = config.defaultRange;
+    if (!bothSides) return r;
+    return RepRange(r.lo * 2, r.hi * 2, learned: false, bothSides: true);
+  }
+
+  RepRange _learnRange(List<_Session> sessions, {required bool bothSides}) {
     final c = config;
-    if (sessions.length < c.baselineExposures) return c.defaultRange;
+    if (sessions.length < c.baselineExposures) return _defaultRange(bothSides);
     final recent = sessions.length > c.rangeWindow
         ? sessions.sublist(sessions.length - c.rangeWindow)
         : sessions;
-    final reps = recent.map((s) => s.top.reps).toList()..sort();
+    final reps = [
+      for (final s in recent)
+        math.max(1, repsPerSide(s.top.reps, bothSides: bothSides)),
+    ]..sort();
     final int rank = (c.rangePercentile * reps.length).ceil().clamp(
       1,
       reps.length,
     );
     final hi = reps[rank - 1];
     final int lo = math.max(1, hi - math.max(2, (0.2 * hi).round()));
-    return RepRange(lo, hi, learned: true);
+    final sides = bothSides ? 2 : 1;
+    return RepRange(
+      lo * sides,
+      hi * sides,
+      learned: true,
+      bothSides: bothSides,
+    );
   }
 
   /// Walks history oldest-first, marking light sessions, deloads, new bests,
-  /// stalls and regressions. Returns the deload length in force at the end.
-  int _replay(
+  /// stalls and regressions. Returns the deload length in force at the end
+  /// and the index where the last comparison window starts.
+  ({int deloadLength, int windowStart}) _replay(
     List<_Session> sessions,
-    RepRange range,
     List<DeloadWindow> deloadWeeks,
   ) {
     final c = config;
     var start = 0; // first index of the current comparison window
+    var breakStart = 0; // first index after the last long break
     var deloadDone = 0;
     var deloadLength = 1;
     for (var i = 0; i < sessions.length; i++) {
@@ -1033,13 +1089,18 @@ class ProgressionEngine {
                 2 * _usualGap(sessions.sublist(0, i)),
               )) {
         start = i;
+        breakStart = i;
+        deloadDone = 0;
       }
 
       // Inside a deload week across lifts, a session is compared with the
       // ones before the week only, so its 2nd light session is light too.
+      // Outside one, only with the ones since the last long break: coming
+      // back lighter is what the coach asked for, not a light session.
       final week = _windowOf(deloadWeeks, s.date);
+      final from = week == null ? breakStart : 0;
       final prevTops = <double>[
-        for (var j = i - 1; j >= 0 && j >= i - 8; j--)
+        for (var j = i - 1; j >= from && j >= i - 8; j--)
           if (week == null || !week.contains(sessions[j].date))
             sessions[j].top.weightKg,
       ].take(4).toList();
@@ -1111,7 +1172,9 @@ class ProgressionEngine {
           counted.length - 2 * block,
           counted.length - block,
         );
-        s.stalled = best(recent) <= best(before) * (1 + c.newBestMargin);
+        // A new best now beats a better one that has aged out of the window.
+        s.stalled =
+            !s.newBest && best(recent) <= best(before) * (1 + c.newBestMargin);
       }
 
       // Regression: this and the previous counted session both clearly
@@ -1143,7 +1206,7 @@ class ProgressionEngine {
       }
       s.flagged = s.stalled || s.regressed;
     }
-    return deloadLength;
+    return (deloadLength: deloadLength, windowStart: start);
   }
 
   /// The dates of [history]'s light sessions (the rule [analyze] uses) that
@@ -1190,6 +1253,11 @@ class ProgressionEngine {
     }
     return null;
   }
+
+  /// Days of a deload week left after today; [end] is the first day after
+  /// the week.
+  static int _daysLeft(DateTime now, DateTime end) =>
+      math.max(0, calendarDaysBetween(now, end) - 1);
 
   /// One deload session for exercises trained about weekly or less, two for
   /// anything more frequent: roughly a week either way.

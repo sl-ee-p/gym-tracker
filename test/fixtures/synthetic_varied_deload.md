@@ -1,6 +1,6 @@
 # Coach backtest: deload weeks
 
-Engine version: 1.
+Engine version: 2.
 
 Backup: `synthetic_varied.json`. 30 trained weeks, 2 detected, 1 planned.
 

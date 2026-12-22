@@ -187,9 +187,7 @@ class CoachReplay {
         if (r.exerciseId != e.id && r.feedback.action != CoachAction.deload) r,
     ]..sort((a, b) => b.feedback.date.compareTo(a.feedback.date));
     final history = bodyLoad?.historyToEngine(logged) ?? logged;
-    final equipment = bodyLoad == null
-        ? e.equipment
-        : const CoachEquipment.stack();
+    final equipment = bodyLoad?.equipment ?? e.equipment;
     var report = engine.analyze(
       history,
       now: now,

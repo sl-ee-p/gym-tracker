@@ -102,10 +102,10 @@ class CoachText {
       CoachReasonCode.deloadWeekDone => l10n.coachReasonDeloadWeekDone(w),
       CoachReasonCode.lightSessionIgnored =>
         l10n.coachReasonLightSessionIgnored(w),
-      CoachReasonCode.welcomeBack => l10n.coachReasonWelcomeBack(
-        r.days ?? 0,
-        percent(r.percent ?? 0),
-      ),
+      CoachReasonCode.welcomeBack =>
+        r.percent == null
+            ? l10n.coachReasonWelcomeBackReps(r.days ?? 0)
+            : l10n.coachReasonWelcomeBack(r.days ?? 0, percent(r.percent!)),
       CoachReasonCode.feedbackAdjusted => _feedback(r),
       CoachReasonCode.lastRating =>
         (r.direction ?? 0) > 0
@@ -149,6 +149,11 @@ class CoachText {
       return harder ? l10n.coachReasonPriorHarder : l10n.coachReasonPriorEasier;
     }
     final agreeing = r.reps ?? 0;
+    if (agreeing == 0) {
+      return harder
+          ? l10n.coachReasonLoggedHarder
+          : l10n.coachReasonLoggedEasier;
+    }
     return harder
         ? l10n.coachReasonFeedbackHarder(agreeing, sessions)
         : l10n.coachReasonFeedbackEasier(agreeing, sessions);

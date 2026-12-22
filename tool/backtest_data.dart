@@ -115,6 +115,7 @@ class BacktestData {
         if (date.isAfter(last)) last = date;
         final exposure = CoachExposure(
           date: date,
+          workoutSessionId: ws,
           sets: [
             for (final s in list)
               CoachSet(
@@ -149,6 +150,7 @@ class BacktestData {
               repsMin: (r['repsMin'] as num).toInt(),
               repsMax: (r['repsMax'] as num).toInt(),
               rating: CoachRating.fromValue((r['rating'] as num).toInt()),
+              workoutSessionId: r['workoutSessionId'] as int,
             ),
           ),
     ];

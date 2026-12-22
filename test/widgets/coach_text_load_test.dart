@@ -43,4 +43,22 @@ void main() {
       en.coachReasonAssistanceDone,
     );
   });
+
+
+  test('a break without a lighter weight, and ratings that were only logged',
+      () {
+    const back = CoachReason(CoachReasonCode.welcomeBack, days: 20);
+    expect(
+      CoachText(en, 'kg').reason(back),
+      en.coachReasonWelcomeBackReps(20),
+    );
+    expect(CoachText(it, 'kg').reason(back), contains('meno ripetizioni'));
+
+    const harder = CoachReason(CoachReasonCode.feedbackAdjusted,
+        reps: 0, sessions: 4, direction: 1);
+    const easier = CoachReason(CoachReasonCode.feedbackAdjusted,
+        reps: 0, sessions: 4, direction: -1);
+    expect(CoachText(en, 'kg').reason(harder), en.coachReasonLoggedHarder);
+    expect(CoachText(it, 'kg').reason(easier), it.coachReasonLoggedEasier);
+  });
 }

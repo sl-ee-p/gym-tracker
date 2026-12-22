@@ -238,6 +238,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String coachReasonWelcomeBackReps(int days) {
+    return '$days days since you last trained this, so start with fewer reps.';
+  }
+
+  @override
   String get coachRowTopSet => 'Coach · top set';
 
   @override
@@ -269,6 +274,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String coachReasonFeedbackHarder(int agreeing, int sessions) {
     return 'You rated $agreeing of your last $sessions suggestions too easy, so weight now goes up one rep short of the top of the range.';
   }
+
+  @override
+  String get coachReasonLoggedEasier =>
+      'Your recent sessions and ratings show this has been hard, so weight now goes up only after both sets reach the top of the range.';
+
+  @override
+  String get coachReasonLoggedHarder =>
+      'Your recent sessions and ratings show room for more, so weight now goes up one rep short of the top of the range.';
 
   @override
   String get coachReasonPriorEasier =>

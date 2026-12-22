@@ -1,6 +1,6 @@
 # Coach backtest: outcomes
 
-Engine version: 1.
+Engine version: 2.
 
 Backup: `synthetic_history.json`. 589 scored sessions (one lift in one workout) from 2025-08-01 to 2026-06-30. Left out: 30 still building a baseline, 73 in a deload, 15 without a target or a working set.
 
@@ -25,9 +25,9 @@ Whether the targets get better as the history grows. Agreement is not the same a
 
 | Month | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| 2025-08 | 20 | 35% | 35% | 86% | 1 (5%) | 0 |
+| 2025-08 | 20 | 40% | 40% | 88% | 1 (5%) | 0 |
 | 2025-09 | 33 | 48% | 39% | 92% | 2 (6%) | 0 |
-| 2025-10 | 73 | 55% | 48% | 71% | 11 (15%) | 1 (1%) |
+| 2025-10 | 73 | 55% | 49% | 72% | 11 (15%) | 1 (1%) |
 | 2025-11 | 49 | 53% | 45% | 91% | 2 (4%) | 0 |
 | 2025-12 | 77 | 47% | 45% | 83% | 9 (12%) | 0 |
 | 2026-01 | 56 | 52% | 46% | 77% | 6 (11%) | 0 |
@@ -46,14 +46,14 @@ Where the lift came in its workout, and the working sets already done for a musc
 | 1 | 126 | 31% | 18% | 78% | 8 (6%) | 2 (2%) |
 | 2 | 126 | 47% | 43% | 80% | 14 (11%) | 0 |
 | 3 | 126 | 40% | 33% | 90% | 9 (7%) | 0 |
-| 4 | 125 | 54% | 50% | 79% | 15 (12%) | 0 |
-| 5 or later | 86 | 69% | 63% | 85% | 9 (10%) | 0 |
+| 4 | 125 | 54% | 51% | 80% | 15 (12%) | 0 |
+| 5 or later | 86 | 69% | 64% | 85% | 9 (10%) | 0 |
 
 | Earlier same-muscle sets | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
 | 0 | 151 | 36% | 24% | 78% | 10 (7%) | 2 (1%) |
 | 1–3 | 167 | 50% | 47% | 81% | 18 (11%) | 0 |
-| 4–6 | 171 | 43% | 36% | 85% | 14 (8%) | 0 |
+| 4–6 | 171 | 43% | 37% | 86% | 14 (8%) | 0 |
 | 7–9 | 78 | 59% | 55% | 79% | 11 (14%) | 0 |
 | 10 or more | 22 | 77% | 77% | 100% | 2 (9%) | 0 |
 
@@ -63,8 +63,8 @@ Days since the lift's own previous session, not since the last workout. Agreemen
 
 | Break | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| Under 14 days | 568 | 47% | 40% | 82% | 54 (10%) | 2 (0%) |
-| 14–27 days | 21 | 33% | 24% | 100% | 1 (5%) | 0 |
+| Under 14 days | 568 | 47% | 41% | 82% | 54 (10%) | 2 (0%) |
+| 14–27 days | 21 | 33% | 29% | 100% | 1 (5%) | 0 |
 | 28+ days | 0 | - | - | - | 0 | 0 |
 
 ## By check-in
@@ -84,7 +84,7 @@ What the target asked for. Agreement is not the same as optimal: it says what th
 
 | Action | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| addWeight | 137 | 29% | 18% | 92% | 6 (4%) | 2 (1%) |
+| addWeight | 137 | 30% | 20% | 93% | 6 (4%) | 2 (1%) |
 | addReps | 264 | 45% | 45% | 80% | 32 (12%) | 0 |
 | repeat | 142 | 53% | 52% | 80% | 16 (11%) | 0 |
 | stepBack | 9 | 33% | 22% | 100% | 0 | 0 |

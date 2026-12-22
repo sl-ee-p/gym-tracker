@@ -1,6 +1,6 @@
 # Coach backtest
 
-Engine version: 1.
+Engine version: 2.
 
 Backup: `test/fixtures/synthetic_history.json` (exported 2026-06-30T21:00:00.000).
 Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.
@@ -13,7 +13,7 @@ Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.
 | 2nd set slack 2 | 196 | 37% | 30% | 70% | 83% | 22 (14 episodes) |
 | 2nd set slack 0 | 196 | 39% | 32% | 71% | 82% | 28 (18 episodes) |
 | range p50 | 196 | 37% | 27% | 68% | 83% | 12 (11 episodes) |
-| range p90 | 196 | 37% | 29% | 68% | 49% | 33 (18 episodes) |
+| range p90 | 196 | 37% | 29% | 68% | 47% | 33 (18 episodes) |
 | stall after 5 | 196 | 38% | 31% | 70% | 83% | 25 (16 episodes) |
 | stall blocks 28 days | 196 | 38% | 31% | 70% | 83% | 25 (16 episodes) |
 | stall blocks 28 days, min 4 | 196 | 38% | 31% | 70% | 83% | 33 (19 episodes) |

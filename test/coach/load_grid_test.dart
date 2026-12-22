@@ -13,6 +13,10 @@ void main() {
       ('tie goes to the smaller gap', [15, 16, 17.5], 'kg', 1),
       ('5 kg machine', [40, 45, 50, 55], 'kg', 5),
       ('lb stack in 10s', [70, 80, 90, 100], 'lbs', 10),
+      ('lb stack in 15s, one pin skipped', [40, 55, 85, 100], 'lbs', 15),
+      ('kg stack in 7.5s', [15, 22.5, 30, 37.5], 'kg', 7.5),
+      ('10 kg jumps, but a 5 seen once', [40, 50, 60, 65, 75], 'kg', 5),
+      ('three weights are too few for a coarse step', [40, 50, 60], 'kg', 5),
       ('kg history seen in lb snaps to 5 lb', [66.14, 71.65, 77.16], 'lbs', 5),
     ];
     for (final (name, ladder, unit, step) in cases) {
@@ -48,6 +52,12 @@ void main() {
             30,
           ),
           (
+            'two steps take a used weight just under them',
+            () => grid([22.5, 25, 27.5, 29, 32.5]),
+            (g) => g.up(25, steps: 2),
+            29,
+          ),
+          (
             'down picks a used weight under the target',
             () => grid([16, 18, 20]),
             (g) => g.down(20, 18.5),
@@ -60,10 +70,16 @@ void main() {
             80,
           ),
           (
-            'down never goes below zero',
-            () => grid([2.5]),
+            'down never goes to zero: the lightest used weight',
+            () => grid([1, 2.5]),
             (g) => g.down(2.5, -1),
-            0,
+            1,
+          ),
+          (
+            'down with nothing lighter stays',
+            () => grid([2.5]),
+            (g) => g.down(2.5, 1),
+            2.5,
           ),
         ];
     for (final (name, make, op, expected) in cases) {
@@ -83,15 +99,43 @@ void main() {
       expect(g.down(100, 91), 90); // 91 isn't loadable; 90 is.
     });
 
-    test('lb: 5 lb step, 20 kg bar converted to lb', () {
+    test('an empty bar is the floor, and down never goes up', () {
+      final g = LoadGrid.learn(
+        usedWeights: const [20],
+        unit: 'kg',
+        equipment: const CoachEquipment.plates(barWeightKg: 20),
+      );
+      expect(g.down(20, 18), 20);
+      // Logged without the bar.
+      expect(g.down(10, 9), 10);
+    });
+
+    test('lb: 5 lb step, a 20 kg bar is the 45 lb one', () {
       final g = LoadGrid.learn(
         usedWeights: const [],
         unit: 'lbs',
         equipment: const CoachEquipment.plates(barWeightKg: 20),
       );
       expect(g.step, 5);
-      // Bar 44.09 lb + pairs of 45s: 224.09 is the loadable weight at 225.
-      expect(g.down(230, 225), closeTo(224.09, 0.001));
+      expect(g.down(230, 226), 225);
+    });
+  });
+
+  group('LoadGrid with a floor (body weight)', () {
+    LoadGrid grid(List<double> used, {String unit = 'kg'}) => LoadGrid.learn(
+      usedWeights: used,
+      unit: unit,
+      equipment: const CoachEquipment.stack(minWeightKg: 80),
+    );
+
+    test('down stops at it', () {
+      expect(grid([80, 85, 90]).down(85, 76.5), 80);
+      expect(grid([80]).down(80, 72), 80);
+      expect(grid([82]).down(82, 80.5), 80);
+    });
+
+    test('in lb, the same number the engine works in', () {
+      expect(grid([176.37], unit: 'lbs').down(176.37, 170), 176.37);
     });
   });
 

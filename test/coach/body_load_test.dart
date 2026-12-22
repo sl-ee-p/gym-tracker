@@ -46,6 +46,7 @@ List<CoachExposure> weekly(int n, List<(double, int)> sets) => [
     load.historyToEngine(logged),
     now: now,
     unit: unit,
+    equipment: load.equipment,
   );
   return (report: load.reportToLogged(engine), load: load, engine: engine);
 }
@@ -215,6 +216,7 @@ void main() {
         r.engine,
         today: r.load.setsToEngine(today),
         history: r.load.historyToEngine(h),
+        equipment: r.load.equipment,
       );
       final logged = r.load.adviceToLogged(advice!);
       expect(logged.action, NextSetAction.stepDown);

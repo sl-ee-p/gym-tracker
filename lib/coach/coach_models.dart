@@ -32,24 +32,40 @@ class CoachSet {
 /// One completed workout's working sets for a single exercise, in the order
 /// they were logged.
 class CoachExposure {
-  const CoachExposure({required this.date, required this.sets});
+  const CoachExposure({
+    required this.date,
+    required this.sets,
+    this.workoutSessionId,
+  });
 
   final DateTime date;
   final List<CoachSet> sets;
+
+  /// The workout, when known: how a rating finds its session when two
+  /// workouts share a day.
+  final int? workoutSessionId;
 }
 
 /// How weight goes on the exercise, which decides how suggestions round.
 class CoachEquipment {
   /// Machines, cables and dumbbells: steps are learned from the weights the
   /// lifter has actually used.
-  const CoachEquipment.stack() : plateLoaded = false, barWeightKg = 0;
+  const CoachEquipment.stack({this.minWeightKg = 0})
+    : plateLoaded = false,
+      barWeightKg = 0;
 
   /// Barbell-style lifts: suggestions are rounded down to what the bar plus
   /// the standard plate set can load.
-  const CoachEquipment.plates({required this.barWeightKg}) : plateLoaded = true;
+  const CoachEquipment.plates({required this.barWeightKg})
+    : plateLoaded = true,
+      minWeightKg = 0;
 
   final bool plateLoaded;
   final double barWeightKg;
+
+  /// Nothing lighter can be lifted: body weight for a bodyweight lift
+  /// ([BodyLoad]). A bar is its own floor.
+  final double minWeightKg;
 }
 
 enum CoachStatus {
@@ -125,7 +141,9 @@ enum CoachReasonCode {
   /// weight = the light session's top weight, ignored as a one-off.
   lightSessionIgnored,
 
-  /// days since the last session, percent = reduction applied.
+  /// days since the last session, percent = reduction applied; null when
+  /// nothing lighter can be loaded, so the reps restart at the bottom of
+  /// the range instead.
   welcomeBack,
 
   /// reps (top set) under target = bottom of the range, once: the ratings
@@ -134,7 +152,8 @@ enum CoachReasonCode {
 
   /// The lifter's ratings changed the rules. sessions = recent ratings
   /// counted, reps = how many of them pointed in [CoachReason.direction]
-  /// (1 = too easy, so the coach pushes; -1 = too hard, so it eases off).
+  /// (1 = too easy, so the coach pushes; -1 = too hard, so it eases off);
+  /// 0 when only the logged reps did.
   feedbackAdjusted,
 
   /// The last session was rated: direction 1 = too easy (weight goes up
@@ -143,7 +162,7 @@ enum CoachReasonCode {
   lastRating,
 
   /// Inside a deload week across lifts ([DeloadWindow]): days = days left
-  /// before normal progression resumes, weight = the normal working weight.
+  /// after today, weight = the normal working weight.
   deloadWeek,
 
   /// A deload week ended and this lift wasn't stalled before it: weight =
@@ -246,8 +265,9 @@ enum CoachRating {
       values.firstWhere((r) => r.value == value, orElse: () => right);
 }
 
-/// One rating, with the suggestion it was about. [date] is the rated
-/// workout's date, which is how the engine finds what was actually lifted.
+/// One rating, with the suggestion it was about. [workoutSessionId] is the
+/// rated workout, which is how the engine finds what was actually lifted;
+/// without it, by [date], the workout's date.
 class CoachFeedback {
   const CoachFeedback({
     required this.date,
@@ -256,6 +276,7 @@ class CoachFeedback {
     required this.repsMin,
     required this.repsMax,
     required this.rating,
+    this.workoutSessionId,
   });
 
   final DateTime date;
@@ -264,6 +285,7 @@ class CoachFeedback {
   final int repsMin;
   final int repsMax;
   final CoachRating rating;
+  final int? workoutSessionId;
 }
 
 class CoachSuggestion {
@@ -350,8 +372,8 @@ class RepRange {
 
   bool get goalAdjusted => usualHi != null;
 
-  /// Set with [usualHi] when the reps count both sides: the goal moved the
-  /// range per side ([lo] and [hi] stay totals, as logged).
+  /// The reps count both sides: the range was made per side, and [lo] and
+  /// [hi] are totals, as logged (always even).
   final bool bothSides;
 
   @override
@@ -370,6 +392,7 @@ class CoachReport {
     this.trend = const [],
     this.showsOneRepMax = true,
     this.changePercent,
+    this.changeDays,
     this.lastTopSet,
     this.stalledSessions = 0,
     this.calibration = 0,
@@ -397,6 +420,10 @@ class CoachReport {
   /// Change of the moving average versus about four weeks earlier, as a
   /// fraction (0.03 = +3%).
   final double? changePercent;
+
+  /// The days [changePercent] really spans: less with a short history, more
+  /// when the lift is trained rarely.
+  final int? changeDays;
   final CoachSet? lastTopSet;
   final int stalledSessions;
 
@@ -427,6 +454,7 @@ class CoachReport {
     trend: trend,
     showsOneRepMax: showsOneRepMax,
     changePercent: changePercent,
+    changeDays: changeDays,
     lastTopSet: lastTopSet,
     stalledSessions: stalledSessions,
     calibration: calibration,

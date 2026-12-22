@@ -86,11 +86,18 @@ class BodyLoad {
 
   /// A bodyweight lift that was ever logged with added load: reaching the
   /// top of the range adds weight, like any lift. Without, reps climb
-  /// first, up to [repCap].
+  /// first, up to [repCap] (a side, when the reps count both).
   final bool usedAddedLoad;
   final int repCap;
 
   bool get _assisted => type == LoadType.assisted;
+
+  /// The load grid of an effective load: a barbell's plates don't apply to
+  /// body weight, so the ladder is the lifter's own logged steps, and
+  /// nothing is lighter than the body with nothing added.
+  CoachEquipment get equipment => _assisted
+      ? const CoachEquipment.stack()
+      : CoachEquipment.stack(minWeightKg: bodyWeightKg);
 
   /// What the engine sees for a logged weight, in kg.
   double engineKg(double loggedKg) => _assisted
@@ -128,7 +135,11 @@ class BodyLoad {
 
   List<CoachExposure> historyToEngine(List<CoachExposure> history) => [
     for (final e in history)
-      CoachExposure(date: e.date, sets: setsToEngine(e.sets)),
+      CoachExposure(
+        date: e.date,
+        sets: setsToEngine(e.sets),
+        workoutSessionId: e.workoutSessionId,
+      ),
   ];
 
   /// Ratings store the suggestion as shown, i.e. logged.
@@ -141,6 +152,7 @@ class BodyLoad {
         repsMin: f.repsMin,
         repsMax: f.repsMax,
         rating: f.rating,
+        workoutSessionId: f.workoutSessionId,
       ),
   ];
 
@@ -173,7 +185,11 @@ class BodyLoad {
       exposures: report.exposures,
       suggestion: report.suggestion == null
           ? null
-          : _suggestionToLogged(report.suggestion!, top),
+          : _suggestionToLogged(
+              report.suggestion!,
+              top,
+              sides: report.range.bothSides ? 2 : 1,
+            ),
       deload: d == null
           ? null
           : DeloadAdvice(
@@ -186,6 +202,7 @@ class BodyLoad {
       trend: report.trend,
       showsOneRepMax: report.showsOneRepMax,
       changePercent: report.changePercent,
+      changeDays: report.changeDays,
       lastTopSet: top == null ? null : _setToLogged(top),
       stalledSessions: report.stalledSessions,
       calibration: report.calibration,
@@ -194,7 +211,11 @@ class BodyLoad {
     );
   }
 
-  CoachSuggestion _suggestionToLogged(CoachSuggestion s, CoachSet? top) {
+  CoachSuggestion _suggestionToLogged(
+    CoachSuggestion s,
+    CoachSet? top, {
+    required int sides,
+  }) {
     final reasons = [for (final r in s.reasons) _reasonToLogged(r)];
     var action = s.action;
     var weight = _loggedUnit(s.weight);
@@ -203,7 +224,24 @@ class BodyLoad {
     final raw = _loggedUnitRaw(s.weight);
 
     if (s.action == CoachAction.addWeight) {
-      if (type == LoadType.bodyweight && !usedAddedLoad) {
+      final climbs = type == LoadType.bodyweight && !usedAddedLoad;
+      // A break or a low day took the step back off: that is not the day
+      // for a new rep record either, so the engine's own range stands.
+      final easedOff = s.reasons.any(
+        (r) =>
+            r.code == CoachReasonCode.welcomeBack ||
+            r.code == CoachReasonCode.readinessLighter,
+      );
+      // With "one more rep" next to them, these would say to add weight.
+      bool saysAddWeight(CoachReason r) =>
+          r.code == CoachReasonCode.hitTopOfRange ||
+          r.code == CoachReasonCode.lastRating;
+      if (climbs && easedOff) {
+        if (raw <= 0.001) {
+          action = CoachAction.repeat;
+          reasons.removeWhere(saysAddWeight);
+        }
+      } else if (climbs) {
         // The reps the rule saw at the top of the range.
         final reps =
             s.reasons
@@ -212,25 +250,29 @@ class BodyLoad {
                 ?.reps ??
             top?.reps ??
             s.repsMax;
-        if (reps < repCap) {
+        final cap = repCap * sides;
+        if (reps < cap) {
+          final next = (reps ~/ sides + 1) * sides;
           action = CoachAction.addReps;
           weight = _loggedUnit(_engineUnitOf(top));
-          repsMin = reps + 1;
-          repsMax = reps + 1;
-          reasons.add(
-            CoachReason(
-              CoachReasonCode.bodyweightMoreReps,
-              reps: reps,
-              target: reps + 1,
-              sessions: repCap,
-            ),
-          );
+          repsMin = next;
+          repsMax = next;
+          reasons
+            ..removeWhere(saysAddWeight)
+            ..add(
+              CoachReason(
+                CoachReasonCode.bodyweightMoreReps,
+                reps: reps,
+                target: next,
+                sessions: cap,
+              ),
+            );
         } else {
           reasons.add(
             CoachReason(
               CoachReasonCode.bodyweightAddLoad,
               reps: reps,
-              target: repCap,
+              target: cap,
             ),
           );
         }

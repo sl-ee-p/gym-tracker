@@ -12,11 +12,12 @@ All maths works on **completed** workouts only. A **working set** is non-warm-up
 - **Bottom:** `lo` = `hi − max(2, round(0.2·hi))`.
 - Example: a lift whose top set usually lands at 7–8 reps gets **6–8**; one at 14–16 gets **13–16**.
 - **Fallback:** 8–12 when there are fewer than 3 exposures.
+- **Reps counted for both sides** (`exercises.repsBothSides`, § 15): the range is learned on half the reps and doubled back, and every rep in the rules below is one on **each** side. A lift logged as 22 (11 a side) gets 18–22, "one more rep" is 24, and it is scored as 11 reps. Targets are always even.
 
 ### 2. Top set and fragments
 - **Fragments** are sets with fewer than half the session's best reps (fatigued back-offs and failed tail sets). They are ignored everywhere.
 - The **top set** is the first remaining set at the session's heaviest weight. The **2nd set** is the next remaining set at that weight.
-- A session whose top weight is ≤ 92.5% of the median top weight of the previous 4 sessions is **light**. It is a deload if one was due. Otherwise a **one-off** light session is ignored and suggestions build on the session before it. Two light sessions in a row are the new normal and are not ignored. Because the median includes light sessions, a deliberate drop in weight stops counting as light after a couple of sessions.
+- A session whose top weight is ≤ 92.5% of the median top weight of the previous 4 sessions is **light**. It is a deload if one was due. Otherwise a **one-off** light session is ignored and suggestions build on the session before it. Two light sessions in a row are the new normal and are not ignored. After a break that earns a "welcome back" cut (rule 8) only the sessions since the break are compared: coming back lighter is what the coach asked for. Because the median includes light sessions, a deliberate drop in weight stops counting as light after a couple of sessions.
 
 ### 3. 1RM and trend
 - **Session e1RM** = max Epley over working sets. This is what the trend chart shows.
@@ -25,7 +26,7 @@ All maths works on **completed** workouts only. A **working set** is non-warm-up
 - **If `hi` > 12:** the existing helper deliberately refuses estimates. So:
   - Track a relative **strength index** (Epley allowed up to 20 reps), used only for the trend and stall maths.
   - The card shows the **best set** and a **% trend**, not a fake 1RM.
-- **Trend line:** session values plus a 3-exposure moving average. The headline shows the change vs about 4 weeks ago.
+- **Trend line:** session values plus a 3-exposure moving average, without the light sessions (deloads are light on purpose, not strength lost). The headline shows the change vs about 4 weeks ago; `CoachReport.changeDays` says how many days it really spans.
 
 ### 4. Next-session suggestion (double progression)
 Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd set at W (if any):
@@ -36,7 +37,7 @@ Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd 
 | R ≥ hi, but R2 < hi−1 | **Hold W:** 2nd set target R2+1 |
 | lo ≤ R < hi | **Hold W:** target R+1 |
 | R < lo, once | **Hold W:** target `lo` |
-| R < lo on 2 exposures in a row | **Step back** 1 step, target `hi`−1 |
+| R < lo on 2 exposures in a row | **Step back** 1 step, target `hi`−1. Light sessions in between don't count, a miss before a deload or a long break doesn't either, and with nothing lighter to load (an empty bar) it stays **Hold W** |
 
 - **Big relative jumps:** if one step is more than 12.5% of W (light dumbbells, small cables), extend `hi` by 4 ("add reps first").
 - **Shown as:** top set plus the 2nd-set target, e.g. "92.5 kg × 6–8, then × 6+".
@@ -44,15 +45,16 @@ Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd 
 ### 5. Increments and rounding
 - **Plate-loaded** (`usesPlateCalculator`):
   - Step = 2 × the smallest plate (2.5 kg / 5 lb).
-  - Round **down** to the nearest weight the bar (`barWeightKg ?? defaultBarWeightKg`) can load, using `PlateCalculator`.
+  - Round **down** to the nearest weight the bar (`barWeightKg ?? defaultBarWeightKg`) can load, using `PlateCalculator`. With pound plates the default 20 kg bar is a 45 lb one (`PlateDefaults.barWeightIn`).
 - **Machine, cable or dumbbell:**
-  - Step = the **learned** step: the most common gap between the adjacent distinct weights this exercise used in the last 12 weeks (ties go to the smaller gap). Converted to the display unit and snapped to {1, 1.25, 2, 2.5, 5} kg or {2.5, 5, 10} lb.
+  - Step = the **learned** step: the most common gap between the adjacent distinct weights this exercise used in the last 12 weeks (ties go to the smaller gap). Converted to the display unit and snapped to {1, 1.25, 2, 2.5, 5} kg or {2.5, 5, 10} lb. 7.5 and 10 kg (15 and 20 lb) need more proof, at least 4 distinct weights all a multiple of it apart: a lifter who adds two pins at a time looks the same for a while.
   - Default when there are fewer than 3 distinct weights: 2.5 kg / 5 lb.
-  - The grid is **anchored on a weight actually used**, so 16/18/20 dumbbells and odd stacks stay reachable.
+  - The grid is **anchored on a weight actually used**, so 16/18/20 dumbbells and odd stacks stay reachable. Two steps up land on a used weight just under the target when there is one.
+- **The floor:** nothing goes under the lightest weight there is: the empty bar, the lightest weight used, or body weight with nothing added (§ 16). A cut that can't be loaded leaves the weight alone, and the reason doesn't quote a percentage that wasn't taken.
 - **lb users:** history is converted to lb before learning the step, so suggestions land on lb-loadable weights.
 
 ### 6. Stall
-- **Definition:** the best score of the **recent block** of sessions is no more than 0.5% above the best score of the **block before it**.
+- **Definition:** the best score of the **recent block** of sessions is no more than 0.5% above the best score of the **block before it**. A session that is itself a new best is never a stall.
   - A block covers the last 21 days (so it holds more sessions for lifts trained more often) and never fewer than 5 sessions.
   - Both blocks must fall inside the current comparison window.
 - **Window restarts** after a deload and after any break that earns a "welcome back" cut (rule 8). The first session of a window is its baseline.
@@ -67,7 +69,7 @@ Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd 
 - **Size:** −10% of W, rounded **down** to loadable. Same sets, target `lo` reps, with the instruction "leave 2–3 reps in the tank".
 - **Length:** 1 session if the exercise was trained ≤ 4 times in the previous 28 days, otherwise 2 (about a week either way).
 - **Detection is stateless:** a light session (rule 2) that comes while a stall or regression is active is a deload. This survives backup and restore, and needs no schema change.
-- **Resume:** the next suggestion is pre-deload W − 1 step, then normal double progression in a fresh window.
+- **Resume:** the next suggestion is pre-deload W − 1 step (W itself when nothing lighter can be loaded), then normal double progression in a fresh window.
 
 ### 8. Edge cases
 | Case | Behaviour |
@@ -75,7 +77,7 @@ Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd 
 | 0 exposures | Empty state: "Log a session to get suggestions" |
 | 1–2 exposures | "Building your baseline (n of 3)"; suggestion = repeat W, R+1; no trend or stall |
 | New exercise | Same as 1–2 exposures |
-| Break > max(14 days, 2× the usual gap between sessions) | Suggestion −5% (rounded down); reason says "welcome back"; any deload call is dropped (the break was the deload) and the stall window restarts |
+| Break > max(14 days, 2× the usual gap between sessions) | Suggestion −5% (rounded down); reason says "welcome back"; any deload call is dropped (the break was the deload) and the stall window restarts. Not on top of a deload, which is already lighter. When nothing lighter can be loaded, the weight stays and the reps start again from `lo` |
 | Break > max(28 days, 4× the usual gap) | Suggestion −10% instead |
 | Unit changed | Nothing stored per unit: history is kg, and the step and grid are re-derived in the new unit |
 | Not weight × reps (time-based, unweighted, reps off) | Card says the coach covers weight × reps exercises only; no workout row |
@@ -86,11 +88,11 @@ Take the last exposure's top weight W and top reps R, plus R2 = reps of the 2nd 
 ### 8b. Feedback (v1.2, `feature/coach-feedback`)
 After logging sets, the lifter can rate the suggestion: **Too easy / About right / Too hard** (+1 / 0 / −1). Ratings live in the `coach_feedback` table (schema v10, one row per workout and exercise, included in backups). Deload sessions are never rated.
 
-- **Logged signal:** if the top set was lifted at the rated weight, ±0.5 is added when it landed above `repsMax` or below `repsMin`. "Too hard" with every rep made therefore counts for less, and "About right" with the range missed leans easier.
+- **Logged signal:** if the top set was lifted at the rated weight, ±0.5 is added when it landed above `repsMax` or below `repsMin`. "Too hard" with every rep made therefore counts for less, and "About right" with the range missed leans easier. A rating belongs to its own workout (`workoutSessionId`), so two workouts in a day don't share one.
 - **Calibration `b`** (−2…+2): the recency-weighted mean of the last 6 ratings (each older one × 0.75), × 2, × confidence `min(1, n/3)`. The rest of the weight goes to the **prior**, which is half of what the lifter's last 20 ratings on other exercises would give. A new exercise leans the way the others do.
 - **`b ≤ −1` (ease off):** weight goes up only when set 2 also reaches the top (slack 0), never two steps at once, and one miss below the range steps back.
-- **`b ≥ +1` (push):** one rep short of the top is enough to add weight, set 2 may be 2 short, and two steps come from `hi+2`.
-- **Last rating acts directly:** "too easy" on the session the suggestion builds on turns a hold or add-reps into add weight; "too hard" after an add-weight holds the weight.
+- **`b ≥ +1` (push):** one rep short of the top is enough to add weight, set 2 may be 2 short, and two steps come from `hi+2`. The reason quotes the ratings the lifter tapped that way, not the adjusted ones.
+- **Last rating acts directly:** "too easy" on the session the suggestion builds on turns a hold or add-reps into add weight, unless the reps were under the range; "too hard" after an add-weight holds the weight.
 - **Explanations:** reason codes `feedbackAdjusted` (counts + direction), `lastRating` (with the rated top set; it replaces the reason of the rule it overrode, so "Time to add weight" never sits above "the weight stays the same"), and `missedEaseOff` (the one-miss step back; `missedTwice` stays for two real misses).
 - **UI:**
   - **Workout row:** after the first working set, "How did 92.5 kg × 6–8 feel?" with three chips. The answer collapses to "Noted: … · Change". It is never asked on deloads or after "Not now".
@@ -119,16 +121,16 @@ After each working set the coach re-plans the next one from what the set actuall
   - **usual RPE per set position:** the median, needing 3 samples; otherwise the exercise's overall median, else 9.
   - **usual number of sets:** the median of the last 8 sessions, rounded; 3 without history.
 - **Range:** the learned `lo`–`hi`. A big-step plan's extended `hi` counts. A baseline plan (range not learned yet) anchors on its own target: `hi` = target, `lo` = `hi − max(2, round(0.2·hi))`.
-- **Effort** is RPE against the lifter's *own* usual for that set: easy at ≤ usual − 2, hard at ≥ usual + 1. Someone who logs RPE 10 on every set isn't grinding at RPE 10. With no RPE, today's rating stands in ("too easy" = easy, "too hard" = hard).
+- **Effort** is RPE against the lifter's *own* usual for that set: easy at ≤ usual − 2, hard at ≥ usual + 1. Someone who logs RPE 10 on every set isn't grinding at RPE 10. With no RPE, today's rating stands in ("too easy" = easy, "too hard" = hard), for the first set and any other at the weight it rated: one tap doesn't make every later, lighter set a hard one.
 - **Prediction:** `p = a − drop`, minus 1 more when hard, rounded with ties going down. `a` = the reps the set got.
 
 | After a set of `a` reps at weight W | Next set |
 |---|---|
-| Failed (`2a < lo`, or hard and `a ≤ lo − 4`) **after a good set today** | **Hold W**, rest longer. Target from the last good set (its `p`, moved to W by Epley): it was an off set (short rest, lost groove) |
+| Failed (`2a < lo`, or hard and `a ≤ lo − 4`) **after a good set today** | **Hold W**, rest longer. Target from the last good set (its `p`, moved to W by Epley): it was an off set (short rest, lost groove). Never over `hi`. If the good set was lighter and W predicts under `lo − 1`, the jump was too big: **back to the good set's weight** |
 | Failed as the first set (or after only failed sets) | **2 steps lighter**, rest longer |
 | `a < lo`, `p ≥ lo − 1` | **Hold W**, target `p`, rest longer |
 | `a < lo`, `p < lo − 1` | **1 step lighter** (2 if `a ≤ lo − 4` or hard), target = Epley reps at the new weight (≤ `hi`), range up to `hi` |
-| `a ≥ hi` and easy | **Hold W**, target `hi`, short rest. After a cautious plan (step back, resume after deload, welcome back): **one step up**, once per workout |
+| `a ≥ hi` and easy | **Hold W**, target `hi`, short rest. After a cautious plan (step back, resume after deload, welcome back, a low readiness day): **one step up**, once per workout |
 | Set 1 hit the plan, and the plan has a 2nd-set target (rule 4) | **Hold W**, target `max(2nd-set target, p)` |
 | `a ≥ lo`, but `p < lo − 1` | **1 step lighter**: the next set would land under the range |
 | Otherwise | **Hold W**, target `p` ("× 7+", the usual drop) |
@@ -206,7 +208,7 @@ A card on the Coach tab between the next workout and the lift board. Computed on
 v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B3). The pure rules are in `lib/coach/deload_week.dart` (`DeloadWeekPlanner`) and in `ProgressionEngine.analyze`, which takes optional `deloadWeeks` (`DeloadWindow`: local midnight start, inclusive, to end, exclusive). The banner and strip are `lib/widgets/coach/deload_planner.dart`, at the top of the Today hub.
 - **Main lifts:** the 6 supported lifts with the most sessions in the 56-day window; ties go to the most recently trained, then the lower id.
 - **Recommendation:** at least 3 of the main lifts have a report that says stalled. Never while a week runs, nor within 28 days after one ended. The banner ("3 of your 6 main lifts have stalled", the lifts named) offers **Start deload week** and **Not now** (hidden until next week, stored like the review's dismissals under the key `deloadWeek`).
-- **During the week** (7 days from the day it starts): every suggestion is a deload, 10% lighter at the bottom of the range, with about a third fewer sets and 2–3 reps in reserve. That is the v1 deload advice, reason `deloadWeek` with the days left. A lift that would resume after its own deload during the week deloads with the others, from the weight it would resume at (found on the emulator: Bayesian Curls showed its normal target mid-week). Inside the week a session is compared only with the sessions before the week, so a lift's second light session is still a deload. A deload also covers a break, so `welcomeBack` doesn't stack on it. The weekly review stays quiet: no volume, sessions or per-lift deload nudges.
+- **During the week** (7 days from the day it starts): every suggestion is a deload, 10% lighter at the bottom of the range, with about a third fewer sets and 2–3 reps in reserve. That is the v1 deload advice, reason `deloadWeek` with the days left after today. A lift that would resume after its own deload during the week deloads with the others, from the weight it would resume at (found on the emulator: Bayesian Curls showed its normal target mid-week). Inside the week a session is compared only with the sessions before the week, so a lift's second light session is still a deload. A deload also covers a break, so `welcomeBack` doesn't stack on it. The weekly review stays quiet: no volume, sessions or per-lift deload nudges.
 - **After the week:** a lift that was stalled or regressing before it restarts one step lower, like after its own deload. The others resume at their working weight (reason `deloadWeekDone`, "Deload week done. Back to 92.5 kg.").
 - **The banner while a week runs:** what the week means, when normal progression resumes, and a calendar strip of the 7 days plus the resume day (today outlined). A week the lifter started can be ended early (**End deload week**, with a confirm dialog); the end becomes today.
 - **Where the weeks come from** (as built, against B3's "stateless"):
@@ -240,7 +242,7 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
   | Maintain | as learned | set 2 must reach the top too; never two steps | stall blocks span 42 days; no deload-week advice |
 
   A moved range's bottom follows the learned-range rule (top − max(2, 20% of the top)); a range the goal leaves alone keeps its bottom, so the 8–12 default stays 8–12 under Size (and becomes 6–8 under Strength). Sets are still **scored** on the lifter's own range (the 1RM-or-index choice and the e1RM rep cap use the range before the goal), so the trend and bests don't move with the goal. A stall still shows only when the suggestion isn't to add weight (§ 6), so a goal can turn one into "add weight": under Strength, a lift done for 16 reps is far above its new range (seen on the owner's Low Row, even per side: 8 a side against 4–6). "Pushing" ratings never bring the two-step threshold below +2. The coach card and the Why sheet say when the goal moved the range: "Rep range 4–6 for your goal (Strength), your usual top is 8".
-- **Reps counted for both sides:** one-arm and alternating lifts are often logged as the total (the owner's Low Row, Lat Pulley (Single Arm), Bayesian, Hammer and inclined-seat curls: 16 = 8 a side). The exercise form's **Reps count both sides** switch (`exercises.repsBothSides`, schema v14, off) makes the goal work on half the reps and double back, so Low Row under Strength is 8–12 logged (4–6 a side) instead of 6–8 (3–4 a side), and under Size 16–20 (8–10 a side). The range line adds the per-side numbers. Balanced ignores the flag, and the other rep thresholds (2nd-set slack, two-step reps) still count total reps.
+- **Reps counted for both sides:** one-arm and alternating lifts are often logged as the total (the owner's Low Row, Lat Pulley (Single Arm), Bayesian, Hammer and inclined-seat curls: 16 = 8 a side). The exercise form's **Reps count both sides** switch (`exercises.repsBothSides`, schema v14, off) makes the goal work on half the reps and double back, so Low Row under Strength is 8–12 logged (4–6 a side) instead of 6–8 (3–4 a side), and under Size 16–20 (8–10 a side). The range line adds the per-side numbers. Since engine version 2 the flag counts under every goal and in every rep threshold (rule 1).
 - **Switching goal mid-history:** the first session after switching to Strength usually adds weight, often two steps (8 reps against a 4–6 range is +2). That is the point of the goal: a 6-rep max is heavier than an 8-rep one. Size holds the weight and asks for more reps.
 - **Training block:** Coach tab → Training block → **Plan a block**: the goal (saved if changed), 4, 5 or 6 weeks, a preview strip and "Weeks 1–4: normal training. Week 5: deload, from Fri, Jan 8." **Start block** saves the block from today (SharedPreferences `coach_block`, `<start>|<weeks>`, per-device like the deload weeks) and its last week as a planned deload week, so § 13 runs that week unchanged (the engine's deload rules, the calendar strip, End deload week).
   - While the block builds (weeks 1 to n−1) the card shows "Strength block · week 2 of 5", when the deload week starts, a strip of the weeks (done, current, the deload week last) and **End block** (confirm). Ending it drops a deload week that hasn't started, or ends a running one today. Starting a new block replaces the old one the same way.
@@ -251,13 +253,14 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
 ### 16. Bodyweight and assisted lifts (plan 5)
 `docs/plans/05-bodyweight-lifts.md` B2. The adapter is `lib/coach/body_load.dart` (`BodyLoad`); `CoachService.analyse` applies it, `CoachProvider` runs the readiness shift and the next set on its engine side.
 - **Load type:** `exercises.loadType` (schema v17): `external` (as before), `bodyweight` (the logged weight is added load, 0 = none, and anything under 1 kg reads as 0, so the owner's 0.1 kg pull-ups work without a rewrite) or `assisted` (the logged weight is the assistance; more is easier). External lifts never reach the adapter, so their reports can't move.
-- **Effective load:** the engine runs unchanged on body weight + added, or body weight − assistance, with stack equipment (a barbell's plates don't apply). Out of it, every weight goes back to what the lifter logs: the suggestion, the deload, the last top set, the reasons' weights. Steps stay plain amounts. The trend (e1RM, the lift board's 4-week change) stays on effective load: body weight is part of what is lifted.
+- **Effective load:** the engine runs unchanged on body weight + added, or body weight − assistance, with stack equipment whose floor is the body weight (`BodyLoad.equipment`; a barbell's plates don't apply). Out of it, every weight goes back to what the lifter logs: the suggestion, the deload, the last top set, the reasons' weights. Steps stay plain amounts. The trend (e1RM, the lift board's 4-week change) stays on effective load: body weight is part of what is lifted.
 - **One body weight per plan:** the entry nearest the plan's date within 14 days; otherwise the latest before it; otherwise the nearest at all; otherwise the profile's weight. It is used for the **whole** history, not per session: a 1 kg swing on the scale would otherwise read as a lighter or heavier set, which the rules take for a stall, a light session or a new best. So the rules see exactly the logged changes shifted by a constant, and the step ladder is the logged one. Records stay on the logged numbers (a set at an added weight), so losing body weight never makes a fake record. No body weight at all: the lift is unsupported and the card says to log one.
 - **Rules on top of the engine's:**
 
   | Case | Engine says | Coach says |
   |---|---|---|
-  | Bodyweight, never logged with added load, top set < cap | add weight | one more rep: `addReps`, same weight, target top + 1 (`bodyweightMoreReps`) |
+  | Bodyweight, never logged with added load, top set < cap | add weight | one more rep: `addReps`, same weight, target top + 1 (`bodyweightMoreReps`, which replaces the reason to add weight) |
+  | Same, after a break or on a low day | add weight, less a cut | the same weight in the engine's range (`repeat`): not the day for a rep record |
   | Same, top set ≥ cap | add weight | add weight from the grid, 2.5 kg default (`bodyweightAddLoad`) |
   | Bodyweight with added load before | anything | as the engine, on the added weight |
   | Assisted | add weight | less assistance by a step |
@@ -271,6 +274,27 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
   - Effect on the detection, seen in the `--deload` report: less assistance (progress) reads as a light session, and a deload with more assistance doesn't. A small drop in added weight also reads as light, though the total barely moves.
 - **Replay:** `dart run tool/coach_backtest.dart --bodyweight <backup> <report> [name...]` replays the lifts stored as bodyweight or assisted, or, in an older backup, every lift logged only under 1 kg, on the backup's body-weight log. On the owner's 10 Dec backup (Pull-ups, 11 scored sessions, two body-weight entries): the plan's weight always matched, its rep target was hit 82% of the time and missed by one rep the rest. It mostly says "repeat 10, 2nd set one more", because the owner's 2nd set drops 1–2 reps; the rep ladder only starts once the 2nd set reaches 9.
 - **Guard:** the five real-data reports and both synthetic ones are byte-identical.
+
+### 17. Engine versions
+`engineVersion` goes up with every intentional change to what the coach decides.
+
+**Version 2** (2026-12-22, 1.21.0). Found while reviewing a proposed rewrite of the coach; each was checked against the code, has a test in `test/coach/engine_v2_test.dart` or `load_grid_test.dart`, and was kept only when the reports on the owner's logs held or got better. The rules above are the current ones. What moved:
+- **Reps counted for both sides** are ruled per side under every goal, not only when the goal moves the range.
+- **Coming back from a break:** the welcome-back session is a step taken, not a light session to ignore. Before, the coach asked for 90 kg, got it, then went back to 100.
+- **Deloads:** they no longer lower the 4-week change, a break isn't cut on top of one, and misses on both sides of one aren't "two in a row".
+- **A new best is never a stall**, even when a better one has aged out of the 12 weeks.
+- **The floor:** no weight under the empty bar, the lightest weight used, or body weight. Before, a cut on a light stack could suggest 0 kg.
+- **Steps** of 7.5 and 10 kg (15 and 20 lb) can be learned, and a 20 kg bar is 45 lb with pound plates.
+- **Ratings** belong to their workout, "too easy" under the range doesn't add weight, and one "too hard" doesn't carry over to later, lighter sets.
+- **Next set:** after a jump that was too big it goes back to the weight that worked; a failed light set never asks for more than the range.
+- **Body weight:** a break or a low day no longer asks for a rep record, and "one more rep" doesn't sit next to "time to add weight".
+
+| Owner's logs, version 1 → 2 | Scored | Decision agrees | Weight exact | Weight within 1 step |
+|---|---|---|---|---|
+| Tuning: 20 Jul–20 Oct | 235 | 58% → 58% | 51% → 53% | 88% → 90% |
+| Unseen: 21 Oct–11 Nov | 71 | 49% → 49% | 48% → 49% | 93% → 94% |
+
+In the `--outcomes` report (15 May–9 Dec) the exact weight goes from 53% to 54% and reps in target ±1 from 84% to 85%. "Too hard" stays at 38 sessions and "too easy" at 0. Lifts whose target went up, down and up again fall from 2 to 0. The `--sets` default row is unchanged.
 
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:

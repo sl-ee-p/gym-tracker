@@ -111,13 +111,13 @@ class CoachService {
     }
 
     final history = bodyLoad?.historyToEngine(logged) ?? logged;
-    // A barbell's plates don't apply to body weight: the ladder is the
-    // lifter's own logged steps.
-    final equipment = exercise.usesPlateCalculator && bodyLoad == null
-        ? CoachEquipment.plates(
-            barWeightKg: exercise.barWeightKg ?? defaultBarWeightKg,
-          )
-        : const CoachEquipment.stack();
+    final equipment =
+        bodyLoad?.equipment ??
+        (exercise.usesPlateCalculator
+            ? CoachEquipment.plates(
+                barWeightKg: exercise.barWeightKg ?? defaultBarWeightKg,
+              )
+            : const CoachEquipment.stack());
     final report = engine.analyze(
       history,
       now: at,
@@ -285,7 +285,11 @@ class CoachService {
     }
     return [
       for (final entry in byWorkout.entries)
-        CoachExposure(date: dates[entry.key]!, sets: entry.value),
+        CoachExposure(
+          date: dates[entry.key]!,
+          sets: entry.value,
+          workoutSessionId: entry.key,
+        ),
     ];
   }
 }

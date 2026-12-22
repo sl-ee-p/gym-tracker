@@ -382,6 +382,15 @@
       }
     }
   },
+  "coachReasonWelcomeBackReps": "{days} days since you last trained this, so start with fewer reps.",
+  "@coachReasonWelcomeBackReps": {
+    "description": "Reason, instead of coachReasonWelcomeBack when nothing lighter can be loaded (body weight, an empty bar).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "coachRowTopSet": "Coach · top set",
   "@coachRowTopSet": {
     "description": "Label of the workout-screen suggestion before any working set is logged."
@@ -442,6 +451,14 @@
         "type": "int"
       }
     }
+  },
+  "coachReasonLoggedEasier": "Your recent sessions and ratings show this has been hard, so weight now goes up only after both sets reach the top of the range.",
+  "@coachReasonLoggedEasier": {
+    "description": "Reason, instead of coachReasonFeedbackEasier when none of the recent ratings is \"too hard\" but the logged reps fell short."
+  },
+  "coachReasonLoggedHarder": "Your recent sessions and ratings show room for more, so weight now goes up one rep short of the top of the range.",
+  "@coachReasonLoggedHarder": {
+    "description": "Reason, instead of coachReasonFeedbackHarder when none of the recent ratings is \"too easy\" but the logged reps beat the target."
   },
   "coachReasonPriorEasier": "You often rate other exercises too hard, so this one adds weight carefully too.",
   "@coachReasonPriorEasier": {

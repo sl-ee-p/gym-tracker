@@ -444,8 +444,8 @@ class WorkoutRepository {
     DateTime? before,
   }) async {
     final rows = await _dbHelper.rawQuery('''
-      SELECT ws.date AS workoutDate, cf.action, cf.weightKg, cf.repsMin,
-             cf.repsMax, cf.rating
+      SELECT ws.date AS workoutDate, cf.workoutSessionId, cf.action,
+             cf.weightKg, cf.repsMin, cf.repsMax, cf.rating
       FROM coach_feedback cf
       INNER JOIN workout_sessions ws ON cf.workoutSessionId = ws.id
       WHERE cf.exerciseId = ? AND ws.isCompleted = 1
@@ -464,6 +464,7 @@ class WorkoutRepository {
           repsMin: (row['repsMin'] as num).toInt(),
           repsMax: (row['repsMax'] as num).toInt(),
           rating: CoachRating.fromValue((row['rating'] as num).toInt()),
+          workoutSessionId: (row['workoutSessionId'] as num).toInt(),
         ),
     ];
   }

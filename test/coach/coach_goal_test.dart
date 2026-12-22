@@ -151,13 +151,16 @@ void main() {
         ProgressionEngine(CoachConfig.forGoal(goal))
             .analyze(row, now: _now, unit: 'kg', repsBothSides: bothSides);
 
-    test('balanced ignores the flag', () {
-      final a = run(CoachGoal.balanced, bothSides: false);
-      final b = run(CoachGoal.balanced);
-      expect(b.range.toString(), a.range.toString());
-      expect(b.range.goalAdjusted, isFalse);
-      expect(b.suggestion!.weightKg, a.suggestion!.weightKg);
-      expect(b.suggestion!.repsMax, a.suggestion!.repsMax);
+    test('balanced learns the range per side: 6-8 a side is 12-16 logged', () {
+      final r = run(CoachGoal.balanced);
+      expect(r.range.toString(), '12-16');
+      expect(r.range.bothSides, isTrue);
+      expect(r.range.goalAdjusted, isFalse);
+      // Without the flag, one long set of 16.
+      expect(
+        run(CoachGoal.balanced, bothSides: false).range.toString(),
+        '13-16',
+      );
     });
 
     test('strength works per side: 4-6 a side is 8-12 logged', () {
@@ -178,8 +181,15 @@ void main() {
     test('the default range of a new lift doubles too', () {
       final r = ProgressionEngine(CoachConfig.forGoal(CoachGoal.strength))
           .analyze(const [], now: _now, unit: 'kg', repsBothSides: true);
-      // 8-12 total = 6 a side -> 4.5 -> 5 a side, so 3-5 a side.
-      expect(r.range.toString(), '6-10');
+      // 12 a side -> 9 -> capped at 8, so 6-8 a side.
+      expect(r.range.toString(), '12-16');
+      expect(
+        const ProgressionEngine()
+            .analyze(const [], now: _now, unit: 'kg', repsBothSides: true)
+            .range
+            .toString(),
+        '16-24',
+      );
     });
   });
 

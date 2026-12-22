@@ -239,6 +239,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String coachReasonWelcomeBackReps(int days) {
+    return 'Sono passati $days giorni dall\'ultima volta che hai fatto questo esercizio, quindi riparti con meno ripetizioni.';
+  }
+
+  @override
   String get coachRowTopSet => 'Coach · serie principale';
 
   @override
@@ -270,6 +275,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String coachReasonFeedbackHarder(int agreeing, int sessions) {
     return 'Hai valutato troppo facili $agreeing degli ultimi $sessions suggerimenti, quindi ora il carico sale una ripetizione prima del massimo dell\'intervallo.';
   }
+
+  @override
+  String get coachReasonLoggedEasier =>
+      'Le ultime sessioni e valutazioni dicono che è stato impegnativo, quindi ora il carico sale solo quando entrambe le serie arrivano al massimo dell\'intervallo.';
+
+  @override
+  String get coachReasonLoggedHarder =>
+      'Le ultime sessioni e valutazioni dicono che hai ancora margine, quindi ora il carico sale una ripetizione prima del massimo dell\'intervallo.';
 
   @override
   String get coachReasonPriorEasier =>

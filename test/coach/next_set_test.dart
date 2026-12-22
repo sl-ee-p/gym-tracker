@@ -914,7 +914,11 @@ class _Scenario {
     final s = report.suggestion!;
     return s.action == CoachAction.stepBack ||
         s.action == CoachAction.resume ||
-        s.reasons.any((r) => r.code == CoachReasonCode.welcomeBack);
+        s.reasons.any(
+          (r) =>
+              r.code == CoachReasonCode.welcomeBack ||
+              r.code == CoachReasonCode.readinessLighter,
+        );
   }
 
   /// The weight just lifted, a plate-loadable weight, or for stack
@@ -923,10 +927,9 @@ class _Scenario {
   bool loadable(double w, double w0) {
     if ((w - w0).abs() < 0.01) return true;
     if (equipment.plateLoaded) {
-      final bar = unit == 'lbs' ? 20 * coachLbsPerKg : 20.0;
       final achieved = PlateCalculator.calculate(
         targetWeight: w + 0.001,
-        barWeight: (bar * 100).roundToDouble() / 100,
+        barWeight: PlateDefaults.barWeightFor(unit),
         availablePlates: PlateDefaults.platesFor(unit),
       ).achievedWeight;
       return (achieved - w).abs() < 0.01;

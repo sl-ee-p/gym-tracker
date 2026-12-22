@@ -395,6 +395,12 @@ abstract class AppLocalizations {
   /// **'{days} days since you last trained this, so start {percent}% lighter.'**
   String coachReasonWelcomeBack(int days, String percent);
 
+  /// Reason, instead of coachReasonWelcomeBack when nothing lighter can be loaded (body weight, an empty bar).
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days since you last trained this, so start with fewer reps.'**
+  String coachReasonWelcomeBackReps(int days);
+
   /// Label of the workout-screen suggestion before any working set is logged.
   ///
   /// In en, this message translates to:
@@ -442,6 +448,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You rated {agreeing} of your last {sessions} suggestions too easy, so weight now goes up one rep short of the top of the range.'**
   String coachReasonFeedbackHarder(int agreeing, int sessions);
+
+  /// Reason, instead of coachReasonFeedbackEasier when none of the recent ratings is "too hard" but the logged reps fell short.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recent sessions and ratings show this has been hard, so weight now goes up only after both sets reach the top of the range.'**
+  String get coachReasonLoggedEasier;
+
+  /// Reason, instead of coachReasonFeedbackHarder when none of the recent ratings is "too easy" but the logged reps beat the target.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recent sessions and ratings show room for more, so weight now goes up one rep short of the top of the range.'**
+  String get coachReasonLoggedHarder;
 
   /// Reason: no ratings for this exercise yet; the ratings of other exercises made the coach more careful.
   ///

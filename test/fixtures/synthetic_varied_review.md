@@ -1,6 +1,6 @@
 # Coach backtest: weekly review, day by day
 
-Engine version: 1.
+Engine version: 2.
 
 Backup: `synthetic_varied.json`. Each day as the Coach tab stood at 23:59, from what was logged by then. Nothing is dismissed, no training block runs, and templates and exercises are the backup's own, whatever they were on the day.
 
@@ -8,7 +8,7 @@ Backup: `synthetic_varied.json`. Each day as the Coach tab stood at 23:59, from 
 
 | Days | With a nudge | Volume | Workouts | Deload | Deload week advised |
 |---|---|---|---|---|---|
-| 219 | 108 | 58 | 2 | 79 | 2 |
+| 219 | 107 | 58 | 2 | 77 | 2 |
 
 ## Weeks
 
@@ -105,20 +105,20 @@ Sets and workouts done / the usual at the end of the week.
 | 2026-01-12 Mon | 1 | Back and biceps (6 d, rest 4) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 |  |
 | 2026-01-13 Tue | 2 | Legs (5 d, rest 5) | Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Lat Pulldown (3 sessions, 1 lifts) → open |
 | 2026-01-14 Wed | 2 | Legs (6 d, rest 6) | Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 1 lifts) → open |
-| 2026-01-15 Thu | 3 | Shoulders and core (5 d, rest 4) | Abs 0.57, Core 0.57, Rear Delts 0.57 | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-16 Fri | 3 | Shoulders and core (6 d, rest 5) | Shoulders 0.11, Abs 0.71, Core 0.71, Rear Delts 0.71 | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-17 Sat | 4 | Back and biceps (4 d, rest 2) |  | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-18 Sun | 4 | Back and biceps (5 d, rest 3) |  | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-19 Mon | 1 | Back and biceps (6 d, rest 4) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-20 Tue | 1 | Back and biceps (7 d, rest 5) | Back 0.29, Biceps 0.29, Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-21 Wed | 1 | Back and biceps (8 d, rest 6) | Back 0.43, Biceps 0.43, Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Bulgarian Split Squat (3 sessions, 2 lifts) → open |
-| 2026-01-22 Thu | 1 | Back and biceps (9 d, rest 6) | Back 0.57, Biceps 0.57, Glutes 0.57, Quadriceps 0.57, Abs 0.57, Calves 0.57, Core 0.57, Hamstrings 0.57, Rear Delts 0.57 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Bulgarian Split Squat (3 sessions, 2 lifts) → open |
-| 2026-01-23 Fri | 1 | Back and biceps (10 d, rest 7) | Back 0.71, Biceps 0.71, Shoulders 0.11, Glutes 0.71, Quadriceps 0.71, Abs 0.71, Calves 0.71, Core 0.71, Hamstrings 0.71, Rear Delts 0.71 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-24 Sat | 1 | Back and biceps (11 d, rest 7) | Triceps 0.14, Back 0.86, Biceps 0.86, Chest 0.06, Shoulders 0.26, Glutes 0.86, Quadriceps 0.86, Abs 0.86, Calves 0.86, Core 0.86, Hamstrings 0.86, Rear Delts 0.86 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-25 Sun | 1 | Back and biceps (12 d, rest 7) | Triceps 0.29, Back 1.00, Biceps 1.00, Chest 0.20, Shoulders 0.40, Glutes 1.00, Quadriceps 1.00, Abs 1.00, Calves 1.00, Core 1.00, Hamstrings 1.00, Rear Delts 1.00 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-26 Mon | 1 | Back and biceps (13 d, rest 7) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | deload Lat Pulldown (3 sessions, 2 lifts) → open |
-| 2026-01-27 Tue | 2 | Legs (12 d, rest 7) | Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Bulgarian Split Squat (3 sessions, 1 lifts) → open |
-| 2026-01-28 Wed | 2 | Legs (13 d, rest 7) | Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | Glutes 0/9 sets → start Legs; deload Bulgarian Split Squat (3 sessions, 1 lifts) → open |
+| 2026-01-15 Thu | 3 | Shoulders and core (5 d, rest 4) | Abs 0.57, Core 0.57, Rear Delts 0.57 | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-16 Fri | 3 | Shoulders and core (6 d, rest 5) | Shoulders 0.11, Abs 0.71, Core 0.71, Rear Delts 0.71 | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-17 Sat | 4 | Back and biceps (4 d, rest 2) |  | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-18 Sun | 4 | Back and biceps (5 d, rest 3) |  | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-19 Mon | 1 | Back and biceps (6 d, rest 4) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-20 Tue | 1 | Back and biceps (7 d, rest 5) | Back 0.29, Biceps 0.29, Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-21 Wed | 1 | Back and biceps (8 d, rest 6) | Back 0.43, Biceps 0.43, Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-22 Thu | 1 | Back and biceps (9 d, rest 6) | Back 0.57, Biceps 0.57, Glutes 0.57, Quadriceps 0.57, Abs 0.57, Calves 0.57, Core 0.57, Hamstrings 0.57, Rear Delts 0.57 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-23 Fri | 1 | Back and biceps (10 d, rest 7) | Back 0.71, Biceps 0.71, Shoulders 0.11, Glutes 0.71, Quadriceps 0.71, Abs 0.71, Calves 0.71, Core 0.71, Hamstrings 0.71, Rear Delts 0.71 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-24 Sat | 1 | Back and biceps (11 d, rest 7) | Triceps 0.14, Back 0.86, Biceps 0.86, Chest 0.06, Shoulders 0.26, Glutes 0.86, Quadriceps 0.86, Abs 0.86, Calves 0.86, Core 0.86, Hamstrings 0.86, Rear Delts 0.86 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-25 Sun | 1 | Back and biceps (12 d, rest 7) | Triceps 0.29, Back 1.00, Biceps 1.00, Chest 0.20, Shoulders 0.40, Glutes 1.00, Quadriceps 1.00, Abs 1.00, Calves 1.00, Core 1.00, Hamstrings 1.00, Rear Delts 1.00 | Back + Biceps 0/15 sets → start Back and biceps; Glutes + Quadriceps 0/12 sets → start Legs; deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-26 Mon | 1 | Back and biceps (13 d, rest 7) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | deload Lat Pulldown (3 sessions, 1 lifts) → open |
+| 2026-01-27 Tue | 2 | Legs (12 d, rest 7) | Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 |  |
+| 2026-01-28 Wed | 2 | Legs (13 d, rest 7) | Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | Glutes 0/9 sets → start Legs |
 | 2026-01-29 Thu | 3 | Shoulders and core (12 d, rest 5) | Abs 0.57, Core 0.57, Rear Delts 0.57 |  |
 | 2026-01-30 Fri | 3 | Shoulders and core (13 d, rest 5) | Shoulders 0.05, Abs 0.71, Core 0.71, Rear Delts 0.71 |  |
 | 2026-01-31 Sat | 4 | Back and biceps (4 d, rest 2) |  |  |
@@ -240,8 +240,8 @@ Sets and workouts done / the usual at the end of the week.
 | 2026-05-27 Wed | 2 | Legs (6 d, rest 6) | Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | Glutes + Quadriceps 0/12 sets → start Legs; deload Bench Press (11 sessions, 6 lifts) → open |
 | 2026-05-28 Thu | 3 | Shoulders and core (5 d, rest 4) | Abs 0.57, Core 0.57, Rear Delts 0.57 | deload Bench Press (11 sessions, 6 lifts) → open |
 | 2026-05-29 Fri | 3 | Shoulders and core (6 d, rest 5) | Shoulders 0.11, Abs 0.71, Core 0.71, Rear Delts 0.71 | deload Bench Press (11 sessions, 6 lifts) → open |
-| 2026-05-30 Sat | 4 | Back and biceps (4 d, rest 2) |  | deload Tricep Extensions (9 sessions, 5 lifts) → open |
-| 2026-05-31 Sun | 4 | Back and biceps (5 d, rest 3) |  | deload Tricep Extensions (9 sessions, 5 lifts) → open |
+| 2026-05-30 Sat | 4 | Back and biceps (4 d, rest 2) |  | deload Tricep Extensions (9 sessions, 6 lifts) → open |
+| 2026-05-31 Sun | 4 | Back and biceps (5 d, rest 3) |  | deload Tricep Extensions (9 sessions, 6 lifts) → open |
 | 2026-06-01 Mon | 1 | Back and biceps (6 d, rest 4) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | advises a deload week: Incline Bench Press, Dips, Push-ups (of 6) |
 | 2026-06-02 Tue | 2 | Legs (5 d, rest 5) | Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Pull-ups (10 sessions, 5 lifts) → open |
 | 2026-06-03 Wed | 2 | Legs (6 d, rest 6) |  | deload week from 2026-06-03 |
