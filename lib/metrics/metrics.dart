@@ -7,6 +7,8 @@
 /// coach guard can't move; effective load is [BodyLoad]'s rule.
 library;
 
+import 'dart:math' as math;
+
 import '../coach/body_load.dart' show BodyLoad;
 import '../models/exercise.dart' show LoadType;
 
@@ -70,10 +72,11 @@ double addedLoad(LoadType type, double weight) =>
     type == LoadType.bodyweight && weight < BodyLoad.placeholderKg ? 0 : weight;
 
 /// What a bodyweight or assisted set really moved, in kg: [bodyWeightKg] +
-/// the added load, or [bodyWeightKg] − the assistance.
+/// the added load, or [bodyWeightKg] − the assistance (never under 0: a
+/// typo, or an old weigh-in).
 double effectiveLoad(LoadType type, double bodyWeightKg, double weight) =>
     type == LoadType.assisted
-    ? bodyWeightKg - weight
+    ? math.max(0.0, bodyWeightKg - weight)
     : bodyWeightKg + addedLoad(type, weight);
 
 /// The number the record rule (`findRepRecords`) and the rep-max table

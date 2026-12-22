@@ -891,10 +891,12 @@ class WorkoutRepository {
 
   /// Every working set (no warm-ups) of completed workouts, for the
   /// exercises the coach steers (weight x reps, not timed), oldest first.
-  /// Feeds the deload-week detector (docs/COACH.md § 13).
+  /// Feeds the deload-week detector (docs/COACH.md § 13) and the check-in
+  /// calibration (§ 14).
   Future<List<Map<String, dynamic>>> getCoachWorkingSets() async {
     return await _dbHelper.rawQuery('''
-      SELECT ws.id as workoutId, ws.date, es.exerciseId, es.weight, es.reps
+      SELECT ws.id as workoutId, ws.date as workoutDate, es.exerciseId,
+        es.weight, es.reps, e.loadType, e.repsBothSides
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id
@@ -911,7 +913,7 @@ class WorkoutRepository {
   ) async {
     return await _dbHelper.rawQuery('''
       SELECT ws.date, es.exerciseId, e.name as exerciseName, es.weight,
-        es.reps
+        es.reps, e.loadType
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id

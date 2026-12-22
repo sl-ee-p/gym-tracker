@@ -185,6 +185,28 @@ void main() {
   });
   tearDown(() => CoachToday.clock = DateTime.now);
 
+  testWidgets('a new best on an assisted lift reads as assistance', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      records: [
+        WeekRecord(
+          date: DateTime(2026, 12, 8, 18),
+          exerciseId: 3,
+          exerciseName: 'Assisted Pull-up',
+          weightKg: 25,
+          reps: 8,
+          loadType: LoadType.assisted,
+        ),
+      ],
+    );
+    expect(
+      find.text('New best · Assisted Pull-up BW − 25 kg × 8'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('tiles, a new best and a volume nudge that repeats a workout', (
     tester,
   ) async {

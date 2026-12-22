@@ -62,13 +62,36 @@ class CoachReplay {
       if (_known(x.date, now, starting)) x,
   ];
 
+  /// CoachService's steered lifts up to [now]: each history on effective
+  /// load, by exercise id.
+  Map<int, List<CoachExposure>> _steeredLifts(
+    DateTime now, {
+    bool starting = false,
+  }) => {
+    for (final e in data.exercises.values)
+      if (BodyLoad.acrossLifts(
+            e.loadType,
+            _until(e, now, starting: starting),
+            _bodyWeights(now),
+            fallbackKg: data.profileBodyWeightKg,
+          )
+          case final history? when history.isNotEmpty)
+        e.id: history,
+  };
+
+  List<BodyWeightEntry> _bodyWeights(DateTime now) => [
+    for (final w in data.bodyWeights)
+      if (!w.date.isAfter(now)) w,
+  ];
+
   /// Each lift's light sessions up to [now], by exercise id.
   Map<int, List<DateTime>> lightDates(DateTime now, {bool starting = false}) =>
       {
-        for (final e in data.exercises.values)
-          if (_until(e, now, starting: starting) case final history
-              when history.isNotEmpty)
-            e.id: engine.lightSessionDates(history),
+        for (final MapEntry(key: id, value: history) in _steeredLifts(
+          now,
+          starting: starting,
+        ).entries)
+          id: engine.lightSessionDates(history),
       };
 
   /// Each lift's sessions up to [now], by exercise id.
@@ -76,10 +99,11 @@ class CoachReplay {
     DateTime now, {
     bool starting = false,
   }) => {
-    for (final e in data.exercises.values)
-      if (_until(e, now, starting: starting) case final history
-          when history.isNotEmpty)
-        e.id: [for (final x in history) x.date],
+    for (final MapEntry(key: id, value: history) in _steeredLifts(
+      now,
+      starting: starting,
+    ).entries)
+      id: [for (final x in history) x.date],
   };
 
   /// CoachService.detectedDeloadWeeks at [now].
@@ -129,13 +153,17 @@ class CoachReplay {
         if (c.date.isBefore(start)) (id, c),
     ];
     final sessions = [
-      for (final e in data.exercises.values)
-        for (final x in _until(e, start, starting: true))
+      for (final MapEntry(key: id, value: history) in _steeredLifts(
+        start,
+        starting: true,
+      ).entries)
+        for (final x in history)
           ReadinessSession(
-            workoutId: data.workoutOf[x]!,
-            exerciseId: e.id,
+            workoutId: x.workoutSessionId!,
+            exerciseId: id,
             date: x.date,
             sets: x.sets,
+            repsBothSides: data.exercises[id]!.repsBothSides,
           ),
     ];
     return _readiness.calibrate([
@@ -165,10 +193,11 @@ class CoachReplay {
       bodyLoad = BodyLoad.of(
         e.loadType,
         history: logged,
-        bodyWeightKg: BodyLoad.bodyWeightAt(now, [
-          for (final w in data.bodyWeights)
-            if (!w.date.isAfter(now)) w,
-        ], fallbackKg: data.profileBodyWeightKg),
+        bodyWeightKg: BodyLoad.bodyWeightAt(
+          now,
+          _bodyWeights(now),
+          fallbackKg: data.profileBodyWeightKg,
+        ),
         unit: 'kg',
         config: engine.config,
       );

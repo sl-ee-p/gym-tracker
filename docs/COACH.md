@@ -270,8 +270,8 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
   The cap is `CoachConfig.bodyweightRepCap`: 15, and 12 under the Strength goal.
 - **In the workout:** today's sets go to `nextSet` on effective load and the advice comes back logged, so a lighter assisted set is **more** assistance. The readiness shift works the same way. Ratings store the suggestion as shown (logged) and are converted back in.
 - **Text:** `CoachText` writes a bodyweight load as "BW + 10 kg" (or "BW" for none; "Corpo + 10 kg" in Italian) and an assisted one as "BW − 25 kg"; steps stay "2.5 kg".
-- **Not changed:** the cross-lift deload detection (§ 13) and the readiness calibration still read logged weights; the default and `--sets` backtests only score external lifts.
-  - Effect on the detection, seen in the `--deload` report: less assistance (progress) reads as a light session, and a deload with more assistance doesn't. A small drop in added weight also reads as light, though the total barely moves.
+- **Across lifts** (since engine version 2): the deload detection (§ 13) and the check-in calibration (§ 14) compare these lifts on effective load too (`BodyLoad.acrossLifts`), so less assistance is progress and not a light session, and more assistance in a deload week counts as one. The body weight is the one at the lift's **last session**, so a later weigh-in can't change a past week. Without a body weight the lift is left out, as the coach doesn't steer it either.
+- **Not changed:** the default and `--sets` backtests only score external lifts.
 - **Replay:** `dart run tool/coach_backtest.dart --bodyweight <backup> <report> [name...]` replays the lifts stored as bodyweight or assisted, or, in an older backup, every lift logged only under 1 kg, on the backup's body-weight log. On the owner's 10 Dec backup (Pull-ups, 11 scored sessions, two body-weight entries): the plan's weight always matched, its rep target was hit 82% of the time and missed by one rep the rest. It mostly says "repeat 10, 2nd set one more", because the owner's 2nd set drops 1–2 reps; the rep ladder only starts once the 2nd set reaches 9.
 - **Guard:** the five real-data reports and both synthetic ones are byte-identical.
 
@@ -288,6 +288,7 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
 - **Ratings** belong to their workout, "too easy" under the range doesn't add weight, and one "too hard" doesn't carry over to later, lighter sets.
 - **Next set:** after a jump that was too big it goes back to the weight that worked; a failed light set never asks for more than the range.
 - **Body weight:** a break or a low day no longer asks for a rep record, and "one more rep" doesn't sit next to "time to add weight".
+- **Deload weeks and check-ins** read bodyweight and assisted lifts on effective load, and a check-in's performance counts both-sides reps per side. In the `--deload` report on the synthetic history the five weeks where less help on the assisted pull-up read as light are gone, and it now counts as light in both real deload weeks, so both calendar weeks of the planned one are detected. The owner's logs have no such lift: nothing moves.
 
 | Owner's logs, version 1 → 2 | Scored | Decision agrees | Weight exact | Weight within 1 step |
 |---|---|---|---|---|

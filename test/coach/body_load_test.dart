@@ -76,6 +76,35 @@ void main() {
     });
   });
 
+  group('across lifts (deload weeks, check-ins)', () {
+    final entries = [
+      (date: DateTime(2026, 7, 1), kg: 80.0),
+      (date: DateTime(2026, 9, 1), kg: 70.0),
+    ];
+
+    test('external lifts come back as they are', () {
+      final h = weekly(3, [(80, 8)]);
+      expect(BodyLoad.acrossLifts(LoadType.external, h, const []), same(h));
+    });
+
+    test('one body weight, the one at the last session', () {
+      final assisted = BodyLoad.acrossLifts(
+          LoadType.assisted, [ex(0, [(30, 8)]), ex(7, [(25, 8)])], entries)!;
+      expect([for (final e in assisted) e.sets.first.weightKg], [50, 55]);
+      final belted = BodyLoad.acrossLifts(
+          LoadType.bodyweight, [ex(0, [(0.1, 8)]), ex(7, [(10, 8)])], entries)!;
+      expect([for (final e in belted) e.sets.first.weightKg], [80, 90]);
+    });
+
+    test('null without a body weight, unless the profile has one', () {
+      final h = weekly(3, [(30, 8)]);
+      expect(BodyLoad.acrossLifts(LoadType.assisted, h, const []), isNull);
+      final p = BodyLoad.acrossLifts(LoadType.assisted, h, const [],
+          fallbackKg: 75)!;
+      expect(p.first.sets.first.weightKg, 45);
+    });
+  });
+
   test('external lifts and an unknown body weight get no adapter', () {
     final h = weekly(4, [(80, 8)]);
     expect(

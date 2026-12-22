@@ -50,6 +50,31 @@ class BodyLoad {
     );
   }
 
+  /// [logged] (oldest first) on effective load, for the rules that look
+  /// across lifts: deload weeks (docs/COACH.md § 13) and the check-in
+  /// calibration (§ 14). The body weight is the one at its last session, so
+  /// a later weigh-in can't change a past verdict. An external lift comes
+  /// back as it is; null without a body weight, as nothing can be compared.
+  static List<CoachExposure>? acrossLifts(
+    LoadType type,
+    List<CoachExposure> logged,
+    Iterable<BodyWeightEntry> bodyWeights, {
+    double? fallbackKg,
+  }) {
+    if (type == LoadType.external || logged.isEmpty) return logged;
+    final kg = bodyWeightAt(
+      logged.last.date,
+      bodyWeights,
+      fallbackKg: fallbackKg,
+    );
+    if (kg == null) return null;
+    return BodyLoad(
+      type: type,
+      bodyWeightKg: kg,
+      unit: 'kg',
+    ).historyToEngine(logged);
+  }
+
   /// Below this a bodyweight lift's logged weight is a placeholder for
   /// "none" (the owner logged pull-ups as 0.1 kg), as in the engine's
   /// `minRealWeightKg`.

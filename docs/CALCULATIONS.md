@@ -34,7 +34,7 @@ A **working set** is one with `isWarmup = 0`. Every volume, rep, e1RM and record
 ### 0.6 Body weight at a date
 `coach/body_load.dart: BodyLoad.bodyWeightAt(at, entries, fallbackKg, windowDays = 14)`: the body-weight entry nearest `at` within 14 days; otherwise the latest entry up to `at`; otherwise the nearest at all; otherwise `fallbackKg`. Entries of 0 kg or less are ignored.
 
-**Effective load** (what a bodyweight or assisted set really moved): body weight + added load, or body weight − assistance. A bodyweight placeholder under 1 kg counts as 0.
+**Effective load** (what a bodyweight or assisted set really moved): body weight + added load, or body weight − assistance (never under 0). A bodyweight placeholder under 1 kg counts as 0.
 
 ## 1. Volume
 

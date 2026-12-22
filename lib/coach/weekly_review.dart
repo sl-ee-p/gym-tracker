@@ -5,6 +5,7 @@
 /// the numbers into text. See docs/COACH.md § 12.
 library;
 
+import 'coach_models.dart';
 import 'today_plan.dart';
 
 /// A set flagged "New best" ([TrainedSession]'s companion for the review).
@@ -15,13 +16,17 @@ class WeekRecord {
     required this.weightKg,
     required this.reps,
     this.exerciseName,
+    this.loadType = LoadType.external,
   });
 
   final DateTime date;
   final int exerciseId;
   final String? exerciseName;
+
+  /// As logged: the added load or the assistance, by [loadType].
   final double weightKg;
   final int reps;
+  final LoadType loadType;
 }
 
 /// A lift whose coach report recommends a deload now.

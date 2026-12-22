@@ -89,7 +89,7 @@ void main() {
       for (var i = 0; i < 500; i++) {
         final bw = 40 + rng.nextInt(80).toDouble();
         final w = weight().abs();
-        expect(effectiveLoad(LoadType.assisted, bw, w), bw - w);
+        expect(effectiveLoad(LoadType.assisted, bw, w), w > bw ? 0 : bw - w);
         expect(effectiveLoad(LoadType.bodyweight, bw, w), w < 1 ? bw : bw + w);
       }
     });

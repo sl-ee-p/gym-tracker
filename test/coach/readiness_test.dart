@@ -254,6 +254,20 @@ void main() {
       expect(p, closeTo(weaker / 2, 1e-9));
     });
 
+    test('reps of two sides count per side', () {
+      ReadinessSession both(int w, int day, int reps) => ReadinessSession(
+        workoutId: w,
+        exerciseId: 10,
+        date: _d(day),
+        sets: [CoachSet(weightKg: 20, reps: reps)],
+        repsBothSides: true,
+      );
+      expect(
+        _model.performance(2, [both(1, 0, 20), both(2, 7, 16)]),
+        closeTo((1 + 8 / 30) / (1 + 10 / 30) - 1, 1e-9),
+      );
+    });
+
     test('null without a previous session in the lookback', () {
       expect(
         _model.performance(2, [s(1, 10, 0, 100, 8), s(2, 10, 60, 100, 5)]),

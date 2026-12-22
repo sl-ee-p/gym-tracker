@@ -423,4 +423,65 @@ void main() {
       expect(analysis.bodyLoad!.bodyWeightKg, 72);
     });
   });
+
+
+  group('across lifts, on effective load', () {
+    /// Three weeks of three lifts; the last week's weights are [last].
+    Future<void> threeWeeks(double usual, double last) async {
+      for (final (day, kg) in [(0, usual), (7, usual), (14, last)]) {
+        for (final id in [1, 2, 3]) {
+          await log(day, [(kg, 8, false), (kg, 8, false)], exerciseId: id);
+        }
+      }
+    }
+
+    Future<void> loadType(LoadType type) => db.update('exercises', {
+      'loadType': type.name,
+    }, where: 'id IN (1, 2, 3)');
+
+    Future<void> weighIn(double kg) => db.insert('weight_entries', {
+      'weight': kg,
+      'date': day0.toIso8601String(),
+    });
+
+    test('less assistance is progress, not a deload week', () async {
+      await loadType(LoadType.assisted);
+      await weighIn(80);
+      await threeWeeks(30, 20);
+      expect(await CoachService().detectedDeloadWeeks(), isEmpty);
+    });
+
+    test('more assistance is a deload week', () async {
+      await loadType(LoadType.assisted);
+      await weighIn(80);
+      await threeWeeks(20, 35);
+      final weeks = await CoachService().detectedDeloadWeeks();
+      expect(weeks, hasLength(1));
+      expect(weeks.single.contains(day0.add(const Duration(days: 14))), isTrue);
+    });
+
+    test('a little less on the belt is not a deload week', () async {
+      await loadType(LoadType.bodyweight);
+      await weighIn(80);
+      await threeWeeks(10, 7.5);
+      expect(await CoachService().detectedDeloadWeeks(), isEmpty);
+    });
+
+    test('without a body weight those lifts are left out', () async {
+      await loadType(LoadType.assisted);
+      await threeWeeks(20, 35);
+      expect(await CoachService().detectedDeloadWeeks(), isEmpty);
+    });
+
+    test('a record carries how its weight was logged', () async {
+      await loadType(LoadType.assisted);
+      await threeWeeks(30, 20);
+      await db.update('exercise_sets', {'isPersonalRecord': 1});
+      final records = await CoachService().recentRecords(
+        now: day0.add(const Duration(days: 15)),
+      );
+      expect(records, isNotEmpty);
+      expect(records.every((r) => r.loadType == LoadType.assisted), isTrue);
+    });
+  });
 }

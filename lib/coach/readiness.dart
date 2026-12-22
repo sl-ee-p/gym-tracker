@@ -6,6 +6,8 @@
 /// `lib/coach/`.
 library;
 
+import '../metrics/metrics.dart';
+
 import 'dart:math' as math;
 
 import 'coach_models.dart';
@@ -105,19 +107,23 @@ class ReadinessOutcome {
 }
 
 /// One lift's working sets in one completed workout, for [ReadinessModel.
-/// performance].
+/// performance]: on effective load for a bodyweight or assisted lift.
 class ReadinessSession {
   const ReadinessSession({
     required this.workoutId,
     required this.exerciseId,
     required this.date,
     required this.sets,
+    this.repsBothSides = false,
   });
 
   final int workoutId;
   final int exerciseId;
   final DateTime date;
   final List<CoachSet> sets;
+
+  /// The reps are totals of two sides.
+  final bool repsBothSides;
 }
 
 /// What the lifter's low days have shown so far.
@@ -166,8 +172,8 @@ class ReadinessModel {
       if (today.date.difference(before.date).inDays > config.lookbackDays) {
         continue;
       }
-      final now = _topE1rm(today.sets);
-      final then = _topE1rm(before.sets);
+      final now = _topE1rm(today);
+      final then = _topE1rm(before);
       if (now == null || then == null) continue;
       changes.add(now / then - 1);
     }
@@ -175,11 +181,12 @@ class ReadinessModel {
     return changes.reduce((a, b) => a + b) / changes.length;
   }
 
-  static double? _topE1rm(List<CoachSet> sets) {
+  static double? _topE1rm(ReadinessSession session) {
     double? best;
-    for (final s in sets) {
+    for (final s in session.sets) {
       if (s.weightKg <= 0 || s.reps <= 0) continue;
-      final e = s.weightKg * (1 + s.reps / 30);
+      final reps = repsPerSide(s.reps, bothSides: session.repsBothSides);
+      final e = s.weightKg * (1 + reps / 30);
       if (best == null || e > best) best = e;
     }
     return best;

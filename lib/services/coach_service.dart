@@ -95,13 +95,12 @@ class CoachService {
     // § 16); without a body weight there is nothing to add to.
     BodyLoad? bodyLoad;
     if (exercise.loadType != LoadType.external) {
-      final entries = await _weights.getAllWeightEntries();
       bodyLoad = BodyLoad.of(
         exercise.loadType,
         history: logged,
         bodyWeightKg: BodyLoad.bodyWeightAt(
           at,
-          [for (final e in entries) (date: e.date, kg: e.weight)],
+          await _bodyWeights(),
           fallbackKg: profileBodyWeightKg,
         ),
         unit: unit,
@@ -137,6 +136,11 @@ class CoachService {
     );
   }
 
+  Future<List<BodyWeightEntry>> _bodyWeights() async => [
+    for (final e in await _weights.getAllWeightEntries())
+      (date: e.date, kg: e.weight),
+  ];
+
   /// Completed workouts of the last [todayWindowDays] days, for the Today hub.
   Future<List<TrainedSession>> recentSessions({DateTime? now}) =>
       _repository.getTrainedSessionsSince(_windowStart(now));
@@ -152,6 +156,7 @@ class CoachService {
         exerciseName: row['exerciseName'] as String?,
         weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
         reps: (row['reps'] as num?)?.toInt() ?? 0,
+        loadType: LoadType.fromStored(row['loadType']),
       ),
   ];
 
@@ -160,25 +165,45 @@ class CoachService {
     return DateTime(today.year, today.month, today.day - todayWindowDays);
   }
 
-  /// The weeks the history shows were deload weeks across lifts
-  /// ([DeloadWeekPlanner.detect] on every steered lift's light sessions).
-  Future<List<DeloadWindow>> detectedDeloadWeeks() async {
+  /// Every steered lift's whole history, on effective load for a bodyweight
+  /// or assisted one ([BodyLoad.acrossLifts]; left out without a body
+  /// weight), by exercise id.
+  Future<Map<int, ({List<CoachExposure> history, bool repsBothSides})>>
+  _steeredLifts() async {
     final byExercise = <int, List<Map<String, dynamic>>>{};
     for (final row in await _repository.getCoachWorkingSets()) {
       byExercise.putIfAbsent(row['exerciseId'] as int, () => []).add(row);
     }
-    final light = <int, List<DateTime>>{};
-    final sessions = <int, List<DateTime>>{};
-    byExercise.forEach((id, rows) {
-      final history = exposuresFromRows([
-        for (final r in rows) {...r, 'workoutDate': r['date']},
-      ]);
-      sessions[id] = [for (final e in history) e.date];
-      light[id] = engine.lightSessionDates(history);
-    });
+    final bodyWeights = await _bodyWeights();
+    return {
+      for (final MapEntry(key: id, value: rows) in byExercise.entries)
+        if (BodyLoad.acrossLifts(
+              LoadType.fromStored(rows.first['loadType']),
+              exposuresFromRows(rows),
+              bodyWeights,
+              fallbackKg: profileBodyWeightKg,
+            )
+            case final history?)
+          id: (
+            history: history,
+            repsBothSides: rows.first['repsBothSides'] == 1,
+          ),
+    };
+  }
+
+  /// The weeks the history shows were deload weeks across lifts
+  /// ([DeloadWeekPlanner.detect] on every steered lift's light sessions).
+  Future<List<DeloadWindow>> detectedDeloadWeeks() async {
+    final lifts = await _steeredLifts();
     return const DeloadWeekPlanner().detect(
-      lightDates: light,
-      sessionDates: sessions,
+      lightDates: {
+        for (final MapEntry(key: id, value: lift) in lifts.entries)
+          id: engine.lightSessionDates(lift.history),
+      },
+      sessionDates: {
+        for (final MapEntry(key: id, value: lift) in lifts.entries)
+          id: [for (final e in lift.history) e.date],
+      },
     );
   }
 
@@ -188,29 +213,17 @@ class CoachService {
   Future<ReadinessCalibration> readinessCalibration() async {
     final history = await _repository.getReadinessHistory();
     if (history.isEmpty) return model.calibrate(const []);
-    final sets = <(int, int), List<CoachSet>>{};
-    final dates = <int, DateTime>{};
-    for (final row in await _repository.getCoachWorkingSets()) {
-      final workoutId = row['workoutId'] as int;
-      dates[workoutId] ??= DateTime.parse(row['date'] as String);
-      sets
-          .putIfAbsent((workoutId, row['exerciseId'] as int), () => [])
-          .add(
-            CoachSet(
-              weightKg: (row['weight'] as num?)?.toDouble() ?? 0,
-              reps: (row['reps'] as num?)?.toInt() ?? 0,
-            ),
-          );
-    }
     final sessions = [
-      for (final MapEntry(key: (workoutId, exerciseId), value: list)
-          in sets.entries)
-        ReadinessSession(
-          workoutId: workoutId,
-          exerciseId: exerciseId,
-          date: dates[workoutId]!,
-          sets: list,
-        ),
+      for (final MapEntry(key: id, value: lift)
+          in (await _steeredLifts()).entries)
+        for (final e in lift.history)
+          ReadinessSession(
+            workoutId: e.workoutSessionId!,
+            exerciseId: id,
+            date: e.date,
+            sets: e.sets,
+            repsBothSides: lift.repsBothSides,
+          ),
     ];
     return model.calibrate([
       for (final (workoutId, checkIn, ratings) in history)
