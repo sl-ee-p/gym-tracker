@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/exercise.dart';
 import '../models/exercise_category.dart';
+import '../services/backup_service.dart';
 import '../services/exercise_repository.dart';
 import '../utils/exercise_search.dart';
 
@@ -271,10 +272,10 @@ class ExerciseProvider extends ChangeNotifier {
       _repository.mergeCounts(sourceId);
 
   /// Moves [sourceId]'s history into [targetId] and deletes it (plan 2,
-  /// S4). Workouts, templates and records change too, so the caller
-  /// reloads every provider afterwards.
+  /// S4), undoable from Settings → Backups. Workouts, templates and records
+  /// change too, so the caller reloads every provider afterwards.
   Future<MergeCounts> merge(int sourceId, int targetId) async {
-    final counts = await _repository.mergeExercises(sourceId, targetId);
+    final counts = await BackupService.mergeUndoable(sourceId, targetId);
     _exercises.removeWhere((exercise) => exercise.id == sourceId);
     _applyFilters();
     notifyListeners();

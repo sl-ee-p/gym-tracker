@@ -11,8 +11,8 @@ import '../../providers/rest_timer_controller.dart';
 import '../../providers/user_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/backup_service.dart';
-import '../../services/backup_verification.dart';
 import '../../services/data_reload.dart';
+import '../../services/device_storage.dart';
 import '../../utils/app_date.dart';
 
 /// "Today at 18:04" / "Yesterday at 18:04" / "12/3/2026 at 18:04".
@@ -161,7 +161,10 @@ Future<bool> confirmAndRestore(
       final l10n = AppLocalizations.of(context);
       await showRestoreError(
         context,
-        l10n.settingsTrialFailed(trialErrorText(l10n, e)),
+        // No room is not the backup's fault.
+        e is StorageFull
+            ? l10n.settingsRestoreFailedBody(dataErrorText(l10n, e))
+            : l10n.settingsTrialFailed(trialErrorText(l10n, e)),
       );
     }
     return false;
@@ -175,9 +178,7 @@ Future<bool> confirmAndRestore(
       final l10n = AppLocalizations.of(context);
       await showRestoreError(
         context,
-        l10n.settingsSafetyCopyFailed(
-          e is BackupFailure ? backupFailureText(l10n, e) : '$e',
-        ),
+        l10n.settingsSafetyCopyFailed(dataErrorText(l10n, e)),
       );
     }
     return false;
@@ -190,9 +191,7 @@ Future<bool> confirmAndRestore(
       final l10n = AppLocalizations.of(context);
       await showRestoreError(
         context,
-        l10n.settingsRestoreFailedBody(
-          e is FormatException ? backupErrorText(l10n, e) : '$e',
-        ),
+        l10n.settingsRestoreFailedBody(dataErrorText(l10n, e)),
       );
     }
     return false;

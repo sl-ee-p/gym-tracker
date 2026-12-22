@@ -1268,13 +1268,13 @@ abstract class AppLocalizations {
   /// Body of the per-exercise reset confirmation.
   ///
   /// In en, this message translates to:
-  /// **'Your {count, plural, =1{rating} other{{count} ratings}} of the suggestions for {exercise} will be deleted, and the coach goes back to its standard rules for it. Your workouts stay.'**
+  /// **'Your {count, plural, =1{rating} other{{count} ratings}} of the suggestions for {exercise} will be deleted, and the coach goes back to its standard rules for it. Your workouts stay. Settings → Backups can undo this for 7 days.'**
   String coachResetExerciseBody(int count, String exercise);
 
   /// Body of the global reset confirmation.
   ///
   /// In en, this message translates to:
-  /// **'All {count, plural, =1{1 rating} other{{count} ratings}} of the coach\'s suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay.'**
+  /// **'All {count, plural, =1{1 rating} other{{count} ratings}} of the coach\'s suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay. Settings → Backups can undo this for 7 days.'**
   String coachResetAllBody(int count);
 
   /// Shown instead of the reset dialog when there is nothing to reset.
@@ -1294,6 +1294,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The coach starts fresh.'**
   String get coachResetDone;
+
+  /// Snackbar when a coach reset fails.
+  ///
+  /// In en, this message translates to:
+  /// **'The reset failed, nothing was changed: {error}'**
+  String coachResetFailed(String error);
 
   /// Startup splash text.
   ///
@@ -2669,6 +2675,18 @@ abstract class AppLocalizations {
   /// **'Undo “Clear All Data”'**
   String get backupsUndoClear;
 
+  /// Backups screen undo card title after merging two exercises
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last exercise merge'**
+  String get backupsUndoMerge;
+
+  /// Backups screen undo card title after "Reset what the coach learned"
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the coach reset'**
+  String get backupsUndoCoachReset;
+
   /// Backups screen undo card subtitle; time is like "Today at 18:04"
   ///
   /// In en, this message translates to:
@@ -2848,6 +2866,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The restore failed and your data was left as it was: {error}'**
   String settingsRestoreFailedBody(String error);
+
+  /// Why a restore, clear, merge, coach reset or undo did not start; completes a "… failed: " message.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space on the phone: {needed} MB needed, {free} MB free.'**
+  String storageFull(int needed, int free);
 
   /// Dialog title.
   ///
@@ -3075,7 +3099,7 @@ abstract class AppLocalizations {
   /// Merge confirmation, last sentence
   ///
   /// In en, this message translates to:
-  /// **'{name} is then deleted. This can’t be undone, except by restoring a backup.'**
+  /// **'{name} is then deleted. Settings → Backups can undo this for 7 days.'**
   String exercisesMergeEnd(String name);
 
   /// Merge confirmation button

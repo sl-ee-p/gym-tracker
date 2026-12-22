@@ -953,7 +953,7 @@ class AppLocalizationsIt extends AppLocalizations {
       other: 'verranno eliminate',
       one: 'verrà eliminata',
     );
-    return '$_temp0 dei suggerimenti per $exercise $_temp1 e il coach torna alle regole standard. I tuoi allenamenti restano.';
+    return '$_temp0 dei suggerimenti per $exercise $_temp1 e il coach torna alle regole standard. I tuoi allenamenti restano. Da Impostazioni → Backup puoi annullare per 7 giorni.';
   }
 
   @override
@@ -965,7 +965,7 @@ class AppLocalizationsIt extends AppLocalizations {
           'Tutte le $count valutazioni dei suggerimenti del coach verranno eliminate',
       one: 'La tua valutazione dei suggerimenti del coach verrà eliminata',
     );
-    return '$_temp0 e il coach torna alle regole standard. Allenamenti e check-in restano.';
+    return '$_temp0 e il coach torna alle regole standard. Allenamenti e check-in restano. Da Impostazioni → Backup puoi annullare per 7 giorni.';
   }
 
   @override
@@ -977,6 +977,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachResetDone => 'Il coach riparte da zero.';
+
+  @override
+  String coachResetFailed(String error) {
+    return 'Azzeramento non riuscito, non è cambiato nulla: $error';
+  }
 
   @override
   String get appLoading => 'Caricamento di PlateLog...';
@@ -1791,6 +1796,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get backupsUndoClear => 'Annulla «Elimina tutti i dati»';
 
   @override
+  String get backupsUndoMerge => 'Annulla l’ultima unione di esercizi';
+
+  @override
+  String get backupsUndoCoachReset => 'Annulla l’azzeramento del coach';
+
+  @override
   String backupsUndoBody(String time) {
     return 'Rimette i dati com’erano prima di: $time. Disponibile per 7 giorni.';
   }
@@ -1932,6 +1943,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String settingsRestoreFailedBody(String error) {
     return 'Il ripristino non è riuscito e i dati sono rimasti com\'erano: $error';
+  }
+
+  @override
+  String storageFull(int needed, int free) {
+    return 'Spazio insufficiente sul telefono: servono $needed MB, ne sono liberi $free.';
   }
 
   @override
@@ -2105,7 +2121,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String exercisesMergeEnd(String name) {
-    return '$name viene poi eliminato. Non si può annullare, se non ripristinando un backup.';
+    return '$name viene poi eliminato. Da Impostazioni → Backup puoi annullare per 7 giorni.';
   }
 
   @override

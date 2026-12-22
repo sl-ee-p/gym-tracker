@@ -943,7 +943,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count ratings',
       one: 'rating',
     );
-    return 'Your $_temp0 of the suggestions for $exercise will be deleted, and the coach goes back to its standard rules for it. Your workouts stay.';
+    return 'Your $_temp0 of the suggestions for $exercise will be deleted, and the coach goes back to its standard rules for it. Your workouts stay. Settings → Backups can undo this for 7 days.';
   }
 
   @override
@@ -954,7 +954,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count ratings',
       one: '1 rating',
     );
-    return 'All $_temp0 of the coach\'s suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay.';
+    return 'All $_temp0 of the coach\'s suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay. Settings → Backups can undo this for 7 days.';
   }
 
   @override
@@ -966,6 +966,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachResetDone => 'The coach starts fresh.';
+
+  @override
+  String coachResetFailed(String error) {
+    return 'The reset failed, nothing was changed: $error';
+  }
 
   @override
   String get appLoading => 'Loading PlateLog...';
@@ -1777,6 +1782,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupsUndoClear => 'Undo “Clear All Data”';
 
   @override
+  String get backupsUndoMerge => 'Undo the last exercise merge';
+
+  @override
+  String get backupsUndoCoachReset => 'Undo the coach reset';
+
+  @override
   String backupsUndoBody(String time) {
     return 'Puts back your data as it was before $time. Available for 7 days.';
   }
@@ -1916,6 +1927,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String settingsRestoreFailedBody(String error) {
     return 'The restore failed and your data was left as it was: $error';
+  }
+
+  @override
+  String storageFull(int needed, int free) {
+    return 'Not enough free space on the phone: $needed MB needed, $free MB free.';
   }
 
   @override
@@ -2088,7 +2104,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String exercisesMergeEnd(String name) {
-    return '$name is then deleted. This can’t be undone, except by restoring a backup.';
+    return '$name is then deleted. Settings → Backups can undo this for 7 days.';
   }
 
   @override

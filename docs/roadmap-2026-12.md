@@ -573,6 +573,16 @@ Must · M–L, high.
   - a store that throws "storage full";
   - Undo after a merge.
 - **Accepted when:** every stage boundary has a test, and on the device, `am kill` during a large restore is finished by the relaunch.
+- **Outcome (2026-12-22, branch `feature/p2-m8-interruption-safe`, 1.18.0+51):**
+  - Restore, Clear, Undo, merge and the coach reset all run through `BackupService._change` → `_complete` on a journal (`lib/services/data_journal.dart`, pref `data_journal`). The journal and the Undo record are written before the data changes, and the journal is closed last. `resumeInterrupted` runs in `main.dart` before any provider reads.
+  - **After a kill** the next start finishes the change, from a copy of the backup kept in the snapshots folder. If that fails, or two starts are cut short, it puts the snapshot, the prefs and the earlier Undo back.
+  - **After an error** in the running app, everything is taken back at once. The journal never stays open while the app is in use, so nothing logged later can be lost to it.
+  - **Merge and coach reset** take a snapshot and offer Undo for 7 days. Since they are more frequent than a restore, undoing one offers the change before it again, up to three deep. Their confirmations now point to Settings → Backups.
+  - **Free space:** 2 × the database plus the backup, through a StatFs channel in `MainActivity.kt`. An unknown amount stops nothing.
+  - The app doesn't say at startup that it finished or took back a change.
+  - Tests: `test/services/interrupted_change_test.dart` kills and fails each operation at each of the eight stages, plus a second kill while finishing, a change that can't be finished, Undo after a merge, and storage full. Widget tests cover the new messages.
+  - Checks: analyze `--fatal-infos` clean, 1146/1146 tests, coach guard identical, debug APK builds.
+  - Not verified: device (phone off): the kill during a large restore from the acceptance criteria, the StatFs channel, and the new texts in Italian (`docs/device-checks.md`).
 
 #### P2-M9 · System Health screen
 Should (its core is Must) · M, medium.
@@ -1012,7 +1022,7 @@ Never do these:
 | P2-M5 | Backup inspector + counts | Must | M | done (device pass pending) |
 | P2-M6 | Verify after write | Must | M | done (device pass pending) |
 | P2-M7 | Trial restore | Must | M | done (device pass pending) |
-| P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | todo |
+| P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | done (device pass pending) |
 | P2-M9 | System Health | Should | M | todo |
 | P2-M10 | Long-history + chain tests | Should | M | todo |
 | P3-M1 | Widen the coach guard | Must | M | todo |

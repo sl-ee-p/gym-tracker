@@ -1350,7 +1350,7 @@
   "@coachResetConfirmTitle": {
     "description": "Title of the reset confirmation dialog."
   },
-  "coachResetExerciseBody": "Your {count, plural, =1{rating} other{{count} ratings}} of the suggestions for {exercise} will be deleted, and the coach goes back to its standard rules for it. Your workouts stay.",
+  "coachResetExerciseBody": "Your {count, plural, =1{rating} other{{count} ratings}} of the suggestions for {exercise} will be deleted, and the coach goes back to its standard rules for it. Your workouts stay. Settings → Backups can undo this for 7 days.",
   "@coachResetExerciseBody": {
     "description": "Body of the per-exercise reset confirmation.",
     "placeholders": {
@@ -1362,7 +1362,7 @@
       }
     }
   },
-  "coachResetAllBody": "All {count, plural, =1{1 rating} other{{count} ratings}} of the coach's suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay.",
+  "coachResetAllBody": "All {count, plural, =1{1 rating} other{{count} ratings}} of the coach's suggestions will be deleted, and it goes back to its standard rules. Your workouts and check-ins stay. Settings → Backups can undo this for 7 days.",
   "@coachResetAllBody": {
     "description": "Body of the global reset confirmation.",
     "placeholders": {
@@ -1382,6 +1382,15 @@
   "coachResetDone": "The coach starts fresh.",
   "@coachResetDone": {
     "description": "Snackbar after a reset."
+  },
+  "coachResetFailed": "The reset failed, nothing was changed: {error}",
+  "@coachResetFailed": {
+    "description": "Snackbar when a coach reset fails.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "appLoading": "Loading PlateLog...",
   "@appLoading": {
@@ -2481,6 +2490,14 @@
   "@backupsUndoClear": {
     "description": "Backups screen card title, after Clear all data"
   },
+  "backupsUndoMerge": "Undo the last exercise merge",
+  "@backupsUndoMerge": {
+    "description": "Backups screen undo card title after merging two exercises"
+  },
+  "backupsUndoCoachReset": "Undo the coach reset",
+  "@backupsUndoCoachReset": {
+    "description": "Backups screen undo card title after \"Reset what the coach learned\""
+  },
   "backupsUndoBody": "Puts back your data as it was before {time}. Available for 7 days.",
   "@backupsUndoBody": {
     "description": "Backups screen undo card subtitle; time is like \"Today at 18:04\"",
@@ -2667,6 +2684,18 @@
     "placeholders": {
       "error": {
         "type": "String"
+      }
+    }
+  },
+  "storageFull": "Not enough free space on the phone: {needed} MB needed, {free} MB free.",
+  "@storageFull": {
+    "description": "Why a restore, clear, merge, coach reset or undo did not start; completes a \"… failed: \" message.",
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "free": {
+        "type": "int"
       }
     }
   },
@@ -2895,7 +2924,7 @@
       }
     }
   },
-  "exercisesMergeEnd": "{name} is then deleted. This can’t be undone, except by restoring a backup.",
+  "exercisesMergeEnd": "{name} is then deleted. Settings → Backups can undo this for 7 days.",
   "@exercisesMergeEnd": {
     "description": "Merge confirmation, last sentence",
     "placeholders": {

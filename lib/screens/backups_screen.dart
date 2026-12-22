@@ -163,7 +163,10 @@ class _BackupsScreenState extends State<BackupsScreen> {
       );
     } catch (e) {
       if (mounted) {
-        await showRestoreError(context, l10n.settingsRestoreFailedBody('$e'));
+        await showRestoreError(
+          context,
+          l10n.settingsRestoreFailedBody(dataErrorText(l10n, e)),
+        );
       }
     } finally {
       await _load();
@@ -172,9 +175,12 @@ class _BackupsScreenState extends State<BackupsScreen> {
   }
 
   String _undoTitle(AppLocalizations l10n, UndoableChange change) =>
-      change.reason == DbSnapshots.clearReason
-          ? l10n.backupsUndoClear
-          : l10n.backupsUndoRestore;
+      switch (change.reason) {
+        DbSnapshots.clearReason => l10n.backupsUndoClear,
+        DbSnapshots.mergeReason => l10n.backupsUndoMerge,
+        DbSnapshots.coachResetReason => l10n.backupsUndoCoachReset,
+        _ => l10n.backupsUndoRestore,
+      };
 
   @override
   Widget build(BuildContext context) {

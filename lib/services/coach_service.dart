@@ -8,6 +8,7 @@ import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
 import '../models/exercise.dart';
+import 'backup_service.dart';
 import 'weight_repository.dart';
 import 'workout_repository.dart';
 
@@ -229,8 +230,9 @@ class CoachService {
       _repository.saveReadiness(workoutId, checkIn);
 
   /// Forgets the ratings of [exerciseId], or of every exercise when null.
+  /// Settings → Backups can undo it.
   Future<int> resetLearned({int? exerciseId}) =>
-      _repository.deleteCoachFeedback(exerciseId: exerciseId);
+      BackupService.resetCoachUndoable(exerciseId: exerciseId);
 
   /// How many ratings [exerciseId] has, or all exercises when null.
   Future<int> ratingCount({int? exerciseId}) =>

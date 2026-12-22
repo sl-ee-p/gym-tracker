@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -10,9 +12,11 @@ import 'backup_inspector.dart';
 import 'backup_rotation.dart';
 import 'backup_verification.dart';
 import 'coach_review_store.dart';
+import 'data_journal.dart';
 import 'database_consistency.dart';
 import 'database_helper.dart';
 import 'db_snapshots.dart';
+import 'device_storage.dart';
 import 'exercise_repository.dart';
 import 'export_service.dart';
 import 'workout_repository.dart';
@@ -488,7 +492,9 @@ class BackupService {
   ///
   /// Rows that point at nothing don't fail it: old backups have them, and
   /// the restore dialog has already warned (`BackupIssueKind.isWarning`).
+  /// Throws a [StorageFull] first if the restore wouldn't have the room.
   static Future<void> trialRestore(Map<String, dynamic> backup) async {
+    await ensureRoom(backupBytes: utf8.encode(jsonEncode(backup)).length);
     try {
       await DatabaseHelper().withTrialDatabase((trial) async {
         final repaired = await _load(backup, into: trial);
@@ -571,30 +577,273 @@ class BackupService {
     );
   }
 
-  /// [restore] for the app: the current database is copied aside first,
-  /// so Settings → Backups can undo it for [DbSnapshots.undoWindow]. Run
-  /// [trialRestore] and [writeSafetyCopy] before it (`confirmAndRestore`).
-  static Future<void> restoreUndoable(Map<String, dynamic> backup) async {
-    final snapshot =
-        await DatabaseHelper().snapshot(DbSnapshots.restoreReason);
-    final prefs = await currentPrefs();
-    await restore(backup);
-    await _forgetBackfill();
-    await DbSnapshots.recordUndo(snapshot, DbSnapshots.restoreReason,
-        prefs: prefs, lastWorkoutId: await _lastWorkoutId());
+  /// Throws a [StorageFull] unless there is room for twice the database (the
+  /// copy set aside, and the change itself) plus [backupBytes].
+  static Future<void> ensureRoom({int backupBytes = 0}) async {
+    final path = (await DatabaseHelper().database).path;
+    final free = await DeviceStorage.freeBytes(p.dirname(path));
+    if (free == null) return;
+    var size = 0;
+    for (final file in await DatabaseHelper.databaseFiles(path)) {
+      size += await file.length();
+    }
+    final needed = 2 * size + backupBytes;
+    if (free < needed) throw StorageFull(needed: needed, free: free);
   }
+
+  /// [restore] for the app: the current database is copied aside first,
+  /// so Settings → Backups can undo it for [DbSnapshots.undoWindow], and a
+  /// restore the app is killed in the middle of is finished at the next
+  /// start ([resumeInterrupted]). Run [trialRestore] and [writeSafetyCopy]
+  /// before it (`confirmAndRestore`).
+  static Future<void> restoreUndoable(Map<String, dynamic> backup) =>
+      _change(ChangeOperation.restore,
+          backup: backup, arguments: {'prefs': _prefsOf(backup)});
 
   /// Clear all data, undoable the same way as [restoreUndoable]. The
   /// coach's [backedUpPrefs] go too (a training block on an empty history
   /// makes no sense) and come back with Undo.
-  static Future<void> clearUndoable() async {
-    final snapshot = await DatabaseHelper().snapshot(DbSnapshots.clearReason);
-    final prefs = await currentPrefs();
-    await DatabaseHelper().clearAllData(reseedDefaults: true);
-    await applyPrefs(const {});
-    await _forgetBackfill();
-    await DbSnapshots.recordUndo(snapshot, DbSnapshots.clearReason,
-        prefs: prefs, lastWorkoutId: await _lastWorkoutId());
+  static Future<void> clearUndoable() => _change(ChangeOperation.clear);
+
+  /// Merges the exercise [sourceId] into [targetId]
+  /// ([ExerciseRepository.mergeExercises]) and recomputes the records of the
+  /// one history that makes. Undoable like [restoreUndoable].
+  static Future<MergeCounts> mergeUndoable(int sourceId, int targetId) async =>
+      (await _change(ChangeOperation.merge,
+          arguments: {'source': sourceId, 'target': targetId}))! as MergeCounts;
+
+  /// Deletes the coach's ratings of [exerciseId], or every rating when null,
+  /// and returns how many went. Undoable like [restoreUndoable].
+  static Future<int> resetCoachUndoable({int? exerciseId}) async =>
+      (await _change(ChangeOperation.coachReset,
+          arguments: {'exercise': exerciseId}))! as int;
+
+  /// Puts back the data from before [change]. What is there now is copied
+  /// aside first too (kept with the newest snapshots, for a developer to
+  /// recover; the app has no way back to it).
+  static Future<void> undo(UndoableChange change) =>
+      _change(ChangeOperation.undo, arguments: {
+        'file': change.file.path,
+        'reason': change.reason,
+        'prefs': change.prefs,
+        'previous': change.previous,
+      });
+
+  /// How many launches try to finish a change before giving up on it: one
+  /// may be cut short by the lifter closing the app again.
+  static const _maxAttempts = 2;
+
+  /// Runs after each stage of a change, so a test can fail it or
+  /// "kill" the app there ([SimulatedKill]).
+  @visibleForTesting
+  static Future<void> Function(ChangeStage stage)? changeFaultForTesting;
+
+  static Future<void> _reached(ChangeStage stage) async =>
+      changeFaultForTesting?.call(stage);
+
+  /// Runs [operation] on the journal (roadmap P2-M8). A failure takes
+  /// everything back; a kill leaves the journal open, and
+  /// [resumeInterrupted] finishes the change. The journal never stays open
+  /// while the app goes on running: what is logged next would be lost.
+  static Future<Object?> _change(
+    ChangeOperation operation, {
+    Map<String, dynamic> arguments = const {},
+    Map<String, dynamic>? backup,
+  }) async {
+    final stash = backup == null ? null : utf8.encode(jsonEncode(backup));
+    await ensureRoom(backupBytes: stash?.length ?? 0);
+    DataChange? change;
+    var changed = false;
+    try {
+      if (stash != null) await DataJournal.stashBackup(stash);
+      change = DataChange(
+        operation: operation,
+        snapshot: await DatabaseHelper().snapshot(operation.name),
+        at: DbSnapshots.now(),
+        prefsBefore: await currentPrefs(),
+        undoBefore: await DbSnapshots.undoRecord(),
+        arguments: arguments,
+      );
+      await _reached(ChangeStage.prepared);
+      await DataJournal.write(change);
+      await _reached(ChangeStage.journaled);
+      return await _complete(change,
+          backup: backup, onChanged: () => changed = true);
+    } on SimulatedKill {
+      rethrow;
+    } catch (_) {
+      if (change == null) {
+        await _closeJournal();
+      } else {
+        await _takeBack(change, changed: changed);
+      }
+      rethrow;
+    }
+  }
+
+  /// Finishes the change the app was killed in the middle of, or takes it
+  /// back if that fails. Runs at startup, before anything reads the data.
+  /// Never throws: the app must start either way.
+  static Future<void> resumeInterrupted() async {
+    try {
+      final open = await DataJournal.read();
+      if (open == null) return await DataJournal.close();
+      final change = open.copyWith(attempts: open.attempts + 1);
+      await DataJournal.write(change);
+      if (change.attempts <= _maxAttempts) {
+        try {
+          await _complete(change);
+          return;
+        } on SimulatedKill {
+          rethrow;
+        } catch (e) {
+          debugPrint('Could not finish the ${change.operation.name}: $e');
+        }
+      }
+      if (change.attempts <= _maxAttempts + 1) {
+        // The snapshot is what the data was, whether it changed or not.
+        await _takeBack(change, changed: true);
+      } else {
+        await DataJournal.close();
+      }
+    } on SimulatedKill {
+      rethrow;
+    } catch (e) {
+      debugPrint('Could not resume an interrupted change: $e');
+    }
+  }
+
+  /// Every step from the journal on. Each can run again after a kill, so a
+  /// relaunch starts over from the top; only the database change is skipped
+  /// once it is noted as done.
+  static Future<Object?> _complete(
+    DataChange change, {
+    Map<String, dynamic>? backup,
+    void Function()? onChanged,
+  }) async {
+    final isUndo = change.operation == ChangeOperation.undo;
+    if (!isUndo) await _recordUndoOf(change);
+    await _reached(ChangeStage.undoRecorded);
+
+    Object? result;
+    if (!change.changed) {
+      result = await _changeDatabase(change, backup);
+      onChanged?.call();
+      await _reached(ChangeStage.changed);
+      await DataJournal.write(change.copyWith(changed: true));
+    }
+    await _reached(ChangeStage.changeNoted);
+
+    final arguments = change.arguments;
+    switch (change.operation) {
+      case ChangeOperation.restore:
+        await _repair(now: change.at);
+      case ChangeOperation.merge:
+        await WorkoutRepository()
+            .recalculatePersonalRecords(arguments['target'] as int);
+      case ChangeOperation.clear:
+      case ChangeOperation.coachReset:
+      case ChangeOperation.undo:
+        break;
+    }
+    await _reached(ChangeStage.databaseFinished);
+
+    switch (change.operation) {
+      case ChangeOperation.restore:
+      case ChangeOperation.undo:
+        final prefs = arguments['prefs'] as Map<String, dynamic>?;
+        if (prefs != null) await applyPrefs(prefs);
+      case ChangeOperation.clear:
+        await applyPrefs(const {});
+      case ChangeOperation.merge:
+      case ChangeOperation.coachReset:
+        break;
+    }
+    await _forgetBackfill(change);
+    await _reached(ChangeStage.prefsApplied);
+
+    if (isUndo) {
+      await DbSnapshots.putUndoRecord(
+          arguments['previous'] as Map<String, dynamic>?);
+    } else {
+      await _recordUndoOf(change, lastWorkoutId: await _lastWorkoutId());
+    }
+    await _reached(ChangeStage.undoCompleted);
+    await DataJournal.close();
+    return result;
+  }
+
+  /// The part of [change] that replaces or deletes data: all of it lands, or
+  /// none. [backup] is read from the stash when null.
+  static Future<Object?> _changeDatabase(
+    DataChange change,
+    Map<String, dynamic>? backup,
+  ) async {
+    final arguments = change.arguments;
+    switch (change.operation) {
+      case ChangeOperation.restore:
+        await DatabaseHelper()
+            .importAllTables(backup ?? await DataJournal.stashedBackup());
+        return null;
+      case ChangeOperation.clear:
+        await DatabaseHelper().clearAllData(reseedDefaults: true);
+        return null;
+      case ChangeOperation.undo:
+        await DatabaseHelper()
+            .replaceWithFile(File(arguments['file'] as String));
+        return null;
+      case ChangeOperation.merge:
+        final source = arguments['source'] as int;
+        // Killed right after the merge was committed: it is done.
+        if (change.attempts > 0 &&
+            await ExerciseRepository().getExerciseById(source) == null) {
+          return null;
+        }
+        return ExerciseRepository()
+            .mergeExercises(source, arguments['target'] as int);
+      case ChangeOperation.coachReset:
+        return WorkoutRepository()
+            .deleteCoachFeedback(exerciseId: arguments['exercise'] as int?);
+    }
+  }
+
+  static Future<void> _recordUndoOf(DataChange change, {int? lastWorkoutId}) {
+    final touchesPrefs = change.operation == ChangeOperation.restore ||
+        change.operation == ChangeOperation.clear;
+    return DbSnapshots.recordUndo(
+      change.snapshot,
+      change.operation.name,
+      at: change.at,
+      prefs: touchesPrefs ? change.prefsBefore : null,
+      lastWorkoutId: lastWorkoutId,
+      previous: change.undoBefore,
+    );
+  }
+
+  /// Leaves everything as it was before [change]. If even that fails, the
+  /// Undo record stays, as the lifter's own way back.
+  static Future<void> _takeBack(
+    DataChange change, {
+    required bool changed,
+  }) async {
+    try {
+      if (changed) await DatabaseHelper().replaceWithFile(change.snapshot);
+      await applyPrefs(change.prefsBefore);
+      await DbSnapshots.putUndoRecord(change.undoBefore);
+    } catch (e) {
+      debugPrint('Could not take the ${change.operation.name} back: $e');
+    }
+    await _closeJournal();
+  }
+
+  /// [DataJournal.close] for a failure path, which has its own error to
+  /// report.
+  static Future<void> _closeJournal() async {
+    try {
+      await DataJournal.close();
+    } catch (e) {
+      debugPrint('Could not close the data journal: $e');
+    }
   }
 
   /// The highest workout id ever handed out: every workout logged after an
@@ -620,33 +869,41 @@ class BackupService {
 
   /// The workout a backfill mark (`WorkoutProvider.backfillKey`) names is
   /// gone, or another workout may now have its id, after a clear or a
-  /// restore.
-  static Future<void> _forgetBackfill() async {
+  /// restore, and after undoing one. Undoing a merge or a coach reset only
+  /// takes away the workouts started since.
+  static Future<void> _forgetBackfill(DataChange change) async {
+    final reason = change.operation == ChangeOperation.undo
+        ? change.arguments['reason']
+        : change.operation.name;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('backfill_workout_id');
+    final marked = prefs.getInt(_backfillKey);
+    if (marked == null) return;
+    if (reason != DbSnapshots.restoreReason &&
+        reason != DbSnapshots.clearReason) {
+      final rows = await DatabaseHelper()
+          .query('workout_sessions', where: 'id = ?', whereArgs: [marked]);
+      if (rows.isNotEmpty) return;
+    }
+    await prefs.remove(_backfillKey);
   }
 
-  /// Puts back the data from before [change]. What is there now is copied
-  /// aside first too (kept with the newest snapshots, for a developer to
-  /// recover; the app has no way back to it).
-  static Future<void> undo(UndoableChange change) async {
-    await DatabaseHelper().snapshot(DbSnapshots.undoReason);
-    await DatabaseHelper().replaceWithFile(change.file);
-    await _forgetBackfill();
-    final prefs = change.prefs;
-    if (prefs != null) await applyPrefs(prefs);
-    await DbSnapshots.clearUndo();
-  }
+  static const _backfillKey = 'backfill_workout_id';
 
   /// Replaces all data with [backup], then recomputes every personal-record
   /// flag: a backup from before v8 carries flags from the old
   /// heaviest-weight rule, and the badges must match what this build logs.
   static Future<void> restore(Map<String, dynamic> backup) async {
     await _load(backup);
-    // A backup from before S5 has no prefs: this device's stay as they are.
-    final prefs = backup['prefs'];
-    if (prefs is Map<String, dynamic>) await applyPrefs(prefs);
+    final prefs = _prefsOf(backup);
+    if (prefs != null) await applyPrefs(prefs);
   }
+
+  /// Null for a backup from before S5: this device's prefs stay as they are.
+  static Map<String, dynamic>? _prefsOf(Map<String, dynamic> backup) =>
+      switch (backup['prefs']) {
+        final Map<String, dynamic> prefs => prefs,
+        _ => null,
+      };
 
   /// The part of a restore that a trial does as well, in the trial's
   /// database [into] or in the app's own. Returns how many exercises
@@ -654,8 +911,13 @@ class BackupService {
   static Future<int> _load(Map<String, dynamic> backup,
       {Database? into}) async {
     await DatabaseHelper().importAllTables(backup, into: into);
-    final repaired = await ExerciseRepository().repairOrphanedSets(on: into);
-    await WorkoutRepository().recalculateAllPersonalRecords(on: into);
+    return _repair(on: into);
+  }
+
+  static Future<int> _repair({Database? on, DateTime? now}) async {
+    final repaired =
+        await ExerciseRepository().repairOrphanedSets(on: on, now: now);
+    await WorkoutRepository().recalculateAllPersonalRecords(on: on);
     return repaired;
   }
 }

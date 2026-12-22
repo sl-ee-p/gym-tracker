@@ -349,7 +349,7 @@ class _DataSectionState extends State<DataSection> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).settingsClearFailed('$e'))),
+        SnackBar(content: Text(AppLocalizations.of(context).settingsClearFailed(dataErrorText(AppLocalizations.of(context), e)))),
       );
     } finally {
       if (mounted) {

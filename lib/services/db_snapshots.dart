@@ -15,26 +15,34 @@ class UndoableChange {
     required this.reason,
     this.prefs,
     this.lastWorkoutId,
+    this.previous,
   });
 
   final File file;
 
-  /// The backed-up preferences from before a restore, put back by Undo.
+  /// The backed-up preferences from before the change, put back by Undo;
+  /// null when it didn't touch them (a merge, a coach reset).
   final Map<String, dynamic>? prefs;
   final DateTime at;
 
-  /// [DbSnapshots.restoreReason] or [DbSnapshots.clearReason].
+  /// [DbSnapshots.restoreReason], [DbSnapshots.clearReason],
+  /// [DbSnapshots.mergeReason] or [DbSnapshots.coachResetReason].
   final String reason;
 
   /// The highest workout id right after the change, so Undo can say how
   /// many workouts were logged since; null in a record from before 1.10.2.
   final int? lastWorkoutId;
+
+  /// The record of the change before this one, on offer again once this one
+  /// is undone.
+  final Map<String, dynamic>? previous;
 }
 
 /// Copies of the SQLite file, taken before anything replaces the data
-/// wholesale: a restore, Clear all data, or a schema upgrade (plan 2, S2).
-/// They live in the app's private support folder, never in Downloads, and
-/// only the newest [keep] are kept (plus the one Undo still points at).
+/// wholesale: a restore, Clear all data, or a schema upgrade (plan 2, S2),
+/// and before an exercise merge or a coach reset (roadmap P2-M8). They live
+/// in the app's private support folder, never in Downloads, and only the
+/// newest [keep] are kept (plus the ones Undo still needs).
 class DbSnapshots {
   const DbSnapshots._();
 
@@ -42,8 +50,10 @@ class DbSnapshots {
   static const restoreReason = 'restore';
   static const clearReason = 'clear';
   static const undoReason = 'undo';
+  static const mergeReason = 'merge';
+  static const coachResetReason = 'coachReset';
 
-  /// How long "Undo" stays on offer after a restore or a clear.
+  /// How long "Undo" stays on offer after a change.
   static const undoWindow = Duration(days: 7);
 
   static const _undoKey = 'db_snapshot_undo';
@@ -51,14 +61,15 @@ class DbSnapshots {
   @visibleForTesting
   static Future<Directory> Function()? directoryOverride;
 
-  @visibleForTesting
+  /// Replaced in tests.
   static DateTime Function() now = DateTime.now;
 
   /// Takes the plain-copy path of [ofOpenDatabase], as on SQLite < 3.27.
   @visibleForTesting
   static bool forceFileCopyForTesting = false;
 
-  static Future<Directory> _directory() async {
+  /// The snapshots' folder, created if missing.
+  static Future<Directory> directory() async {
     final dir = directoryOverride != null
         ? await directoryOverride!()
         : Directory(
@@ -76,7 +87,7 @@ class DbSnapshots {
         '${t.year}${two(t.month)}${two(t.day)}T'
         '${two(t.hour)}${two(t.minute)}${two(t.second)}'
         '${t.millisecond.toString().padLeft(3, '0')}';
-    var file = File(p.join((await _directory()).path, '$stamp-pre-$reason.db'));
+    var file = File(p.join((await directory()).path, '$stamp-pre-$reason.db'));
     for (var i = 2; await file.exists(); i++) {
       file = File(p.join(file.parent.path, '$stamp-$i-pre-$reason.db'));
     }
@@ -110,7 +121,7 @@ class DbSnapshots {
 
   /// Every snapshot, newest first.
   static Future<List<File>> all() async {
-    final dir = await _directory();
+    final dir = await directory();
     final files = [
       for (final entity in dir.listSync())
         if (entity is File && entity.path.endsWith('.db')) entity,
@@ -118,12 +129,19 @@ class DbSnapshots {
     return files;
   }
 
-  /// Deletes all but the newest [keep], never the one Undo points at.
+  /// Deletes all but the newest [keep], never one Undo can still get to.
   static Future<void> prune() async {
-    final undo = await pendingUndo();
+    final needed = <String>[];
+    for (
+      var change = _parse(await undoRecord());
+      change != null;
+      change = _parse(change.previous)
+    ) {
+      if (!_isOver(change)) needed.add(change.file.path);
+    }
     final files = await all();
     for (final file in files.skip(keep)) {
-      if (undo != null && p.equals(file.path, undo.file.path)) continue;
+      if (needed.any((path) => p.equals(file.path, path))) continue;
       try {
         await file.delete();
       } catch (e) {
@@ -132,47 +150,77 @@ class DbSnapshots {
     }
   }
 
-  /// Remembers [snapshot] as the way back from a restore or a clear.
+  /// Remembers [snapshot] as the way back from a change made [at] (now, when
+  /// null). [previous] is the record it takes over from: undoing this change
+  /// puts that one back on offer, up to [keep] changes deep.
   static Future<void> recordUndo(
     File snapshot,
     String reason, {
-    Map<String, Object>? prefs,
+    Map<String, dynamic>? prefs,
     int? lastWorkoutId,
-  }) async {
-    final store = await SharedPreferences.getInstance();
-    await store.setString(
-      _undoKey,
-      jsonEncode({
-        'file': snapshot.path,
-        'at': now().toIso8601String(),
-        'reason': reason,
-        'prefs': ?prefs,
-        'lastWorkoutId': ?lastWorkoutId,
-      }),
-    );
+    DateTime? at,
+    Map<String, dynamic>? previous,
+  }) => putUndoRecord({
+    'file': snapshot.path,
+    'at': (at ?? now()).toIso8601String(),
+    'reason': reason,
+    'prefs': ?prefs,
+    'lastWorkoutId': ?lastWorkoutId,
+    'previous': ?_cut(previous, keep - 1),
+  });
+
+  static Map<String, dynamic>? _cut(Map<String, dynamic>? record, int depth) {
+    if (record == null || depth == 0) return null;
+    return {
+      ...record,
+      'previous': _cut(record['previous'] as Map<String, dynamic>?, depth - 1),
+    };
   }
 
-  /// The change Undo can still revert: recorded within [undoWindow], with
-  /// its snapshot still on disk.
-  static Future<UndoableChange?> pendingUndo() async {
+  /// The record [recordUndo] last wrote, or null.
+  static Future<Map<String, dynamic>?> undoRecord() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_undoKey);
     if (raw == null) return null;
     try {
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      final change = UndoableChange(
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Puts back a record read with [undoRecord]; null leaves nothing to undo.
+  static Future<void> putUndoRecord(Map<String, dynamic>? record) async {
+    if (record == null) return clearUndo();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_undoKey, jsonEncode(record));
+  }
+
+  static UndoableChange? _parse(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    try {
+      return UndoableChange(
         file: File(json['file'] as String),
         at: DateTime.parse(json['at'] as String),
         reason: json['reason'] as String,
         prefs: json['prefs'] as Map<String, dynamic>?,
         lastWorkoutId: (json['lastWorkoutId'] as num?)?.toInt(),
+        previous: json['previous'] as Map<String, dynamic>?,
       );
-      if (now().difference(change.at) > undoWindow) return null;
-      if (!await change.file.exists()) return null;
-      return change;
     } catch (_) {
       return null;
     }
+  }
+
+  static bool _isOver(UndoableChange change) =>
+      now().difference(change.at) > undoWindow;
+
+  /// The change Undo can still revert: recorded within [undoWindow], with
+  /// its snapshot still on disk.
+  static Future<UndoableChange?> pendingUndo() async {
+    final change = _parse(await undoRecord());
+    if (change == null || _isOver(change)) return null;
+    return await change.file.exists() ? change : null;
   }
 
   static Future<void> clearUndo() async {

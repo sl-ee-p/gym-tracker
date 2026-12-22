@@ -6,9 +6,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/workout_template.dart';
+import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -51,6 +53,7 @@ void main() {
   );
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     tempDir = Directory.systemTemp.createTempSync('gym_app_merge_test');
     db = await DatabaseHelper().openDatabaseAt(
       p.join(tempDir.path, 'gym_tracker.db'),
@@ -89,7 +92,7 @@ void main() {
 
       final counts = await repo.mergeCounts(pulley);
       expect(counts.sets, 2);
-      final moved = await repo.mergeExercises(pulley, pulldown);
+      final moved = await BackupService.mergeUndoable(pulley, pulldown);
       expect(moved.sets, 2);
 
       expect(await repo.getExerciseById(pulley), isNull);

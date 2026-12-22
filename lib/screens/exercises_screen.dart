@@ -6,6 +6,7 @@ import '../widgets/app_overflow_menu.dart';
 import 'exercise_details_screen.dart';
 import 'muscle_map_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/backup_errors.dart';
 import '../l10n/data_labels.dart';
 import '../l10n/enum_labels.dart';
 import '../models/exercise.dart';
@@ -441,7 +442,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
-        content: Text(l10n.exercisesMergeFailed('$e')),
+        content: Text(l10n.exercisesMergeFailed(dataErrorText(l10n, e))),
       ));
     }
   }

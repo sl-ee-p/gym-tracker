@@ -13,6 +13,7 @@ import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/services/coach_service.dart';
+import 'package:gym_app/services/device_storage.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_suggestion_row.dart';
 import 'package:gym_app/widgets/coach/readiness_check_in_card.dart';
@@ -35,6 +36,7 @@ class _FakeService extends CoachService {
   final int feedbackCount;
   int? resetExercise;
   bool resetCalled = false;
+  Exception? resetError;
 
   @override
   Future<ReadinessCheckIn?> readinessFor(int workoutId) async => stored;
@@ -51,6 +53,7 @@ class _FakeService extends CoachService {
 
   @override
   Future<int> resetLearned({int? exerciseId}) async {
+    if (resetError case final error?) throw error;
     resetCalled = true;
     resetExercise = exerciseId;
     final n = ratings;
@@ -297,6 +300,26 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a reset that fails says why, and that nothing changed', (
+    tester,
+  ) async {
+    final service = _FakeService(ratings: 3, feedbackCount: 3)
+      ..resetError = const StorageFull(needed: 5 << 20, free: 1 << 20);
+    await _pump(tester, service, asks: false);
+    await tester.tap(find.text('Why?'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reset what the coach learned'));
+    await tester.tap(find.text('Reset what the coach learned'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('5 MB needed, 1 MB free'),
+      findsOneWidget,
+    );
+    expect(service.ratings, 3);
   });
 
   testWidgets('Why → Reset what the coach learned, with a confirm', (

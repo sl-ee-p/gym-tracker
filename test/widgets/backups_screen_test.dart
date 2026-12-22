@@ -18,6 +18,7 @@ import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/db_snapshots.dart';
+import 'package:gym_app/services/device_storage.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -319,6 +320,39 @@ void main() {
     expect(names, [null, null, null]);
     expect(safetyCopies(), isEmpty);
     expect(await tester.runAsync(DbSnapshots.pendingUndo), isNull);
+  });
+
+  testWidgets('a restore without the room for it says so, and changes nothing',
+      (tester) async {
+    DeviceStorage.freeBytesForTesting = (_) async => 0;
+    addTearDown(() => DeviceStorage.freeBytesForTesting = null);
+    final names = await restoreRenamed(
+      tester,
+      find.textContaining('Spazio insufficiente sul telefono'),
+    );
+    expect(names, [null, null, null]);
+    expect(safetyCopies(), isEmpty);
+    // The backup isn't blamed for it.
+    expect(find.textContaining('prova di ripristino'), findsNothing);
+  });
+
+  testWidgets('a merge and a coach reset are named on the Undo card',
+      (tester) async {
+    await tester.runAsync(() async {
+      final ids = [
+        for (final row in await db.query('exercises', limit: 2)) row['id'] as int,
+      ];
+      await BackupService.mergeUndoable(ids.first, ids.last);
+    });
+    await pumpScreen(tester);
+    expect(find.text(it.backupsUndoMerge), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(BackupService.resetCoachUndoable);
+    await pumpScreen(tester);
+    expect(find.text(it.backupsUndoCoachReset), findsOneWidget);
+    expect(find.text(it.backupsUndoMerge), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Undo after Clear all data puts the workouts back',

@@ -1,6 +1,7 @@
 import '../services/backup_inspector.dart';
 import '../services/backup_verification.dart';
 import '../services/database_helper.dart';
+import '../services/device_storage.dart';
 import 'app_localizations.dart';
 
 /// A restore error in the app's language. [BackupValidationError]s carry a
@@ -74,6 +75,15 @@ String backupFailureText(AppLocalizations l, BackupFailure failure) {
   return file == null ? reason : '$file: $reason';
 }
 
+/// Why the data couldn't be restored, cleared, merged, reset or put back.
+String dataErrorText(AppLocalizations l, Object error) => switch (error) {
+      StorageFull(:final neededMb, :final freeMb) =>
+        l.storageFull(neededMb, freeMb),
+      final BackupFailure e => backupFailureText(l, e),
+      final FormatException e => backupErrorText(l, e),
+      _ => '$error',
+    };
+
 /// Why a backup didn't pass its trial restore.
 String trialErrorText(AppLocalizations l, Object error) => switch (error) {
       TrialFailure(problem: TrialProblem.incomplete, :final issues) =>
@@ -89,6 +99,6 @@ String trialErrorText(AppLocalizations l, Object error) => switch (error) {
         l.backupTrialUnsound(detail ?? l.commonUnknownError),
       TrialFailure(:final detail) =>
         l.backupTrialFailed(detail ?? l.commonUnknownError),
-      final FormatException e => backupErrorText(l, e),
+      StorageFull() || FormatException() => dataErrorText(l, error),
       _ => l.backupTrialFailed('$error'),
     };

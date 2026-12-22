@@ -17,6 +17,7 @@ import 'providers/progress_provider.dart';
 import 'providers/rest_timer_controller.dart';
 import 'screens/home_screen.dart';
 import 'screens/safe_mode_screen.dart';
+import 'services/backup_service.dart';
 import 'services/database_helper.dart';
 import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
@@ -214,6 +215,10 @@ class _AppInitializerState extends State<AppInitializer>
         FlutterNativeSplash.remove();
         return;
       }
+
+      // A restore, clear, undo, merge or coach reset the app was killed in
+      // the middle of is finished before any provider reads the data.
+      await BackupService.resumeInterrupted();
 
       // Stored record flags from an older rule, redone once before any
       // provider reads them (P2-M4). A failure only leaves the old flags.

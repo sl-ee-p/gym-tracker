@@ -260,13 +260,14 @@ class ExerciseRepository {
   ///
   /// Where a workout has both, the target's sets are renumbered by time and
   /// the target's own group and rating win; a template that has both keeps
-  /// the target's entry. Personal-record flags are then recomputed for the
-  /// target with the live rule, since two histories now make one.
+  /// the target's entry. `BackupService.mergeUndoable` calls it, and then
+  /// recomputes the target's personal-record flags, since two histories now
+  /// make one.
   Future<MergeCounts> mergeExercises(int sourceId, int targetId) async {
     if (sourceId == targetId) {
       throw ArgumentError('An exercise cannot be merged into itself.');
     }
-    final counts = await _dbHelper.transaction((txn) async {
+    return _dbHelper.transaction((txn) async {
       final exists = await txn.query('exercises',
           columns: ['id'], where: 'id IN (?, ?)', whereArgs: [sourceId, targetId]);
       if (exists.length != 2) {
@@ -351,8 +352,6 @@ class ExerciseRepository {
       await txn.delete('exercises', where: 'id = ?', whereArgs: [sourceId]);
       return MergeCounts(sets: sets, templates: templates, ratings: ratings);
     });
-    await WorkoutRepository().recalculatePersonalRecords(targetId);
-    return counts;
   }
 
   /// Gives every set whose exercise row is missing an archived exercise

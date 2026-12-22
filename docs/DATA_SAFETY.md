@@ -9,7 +9,7 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 | Latest automatic backup (`platelog_auto_backup.json` + `.csv`) | `Download/PlateLog/` | After every finished workout (Settings → Automatic backup), and by Settings → Backups → Back up now | One, overwritten every time (same name, so a sync tool can find it) |
 | Dated automatic backups (`platelog_<yyyy-MM-dd>.json`) | `Download/PlateLog/auto/` | With every automatic backup, one per day (a later one that day replaces it) | The newest 7, plus the newest of each of the last 8 ISO weeks that have one. Weeks are counted among the weeks with a backup, not back from today, so a long break never empties the folder |
 | Safety copy before a restore (`platelog_pre_restore_<time>.json`) | `Download/PlateLog/` | Before every restore | All (never deleted by the app) |
-| Database snapshots (`<time>-pre-<reason>.db`) | The app's private storage (`<app support>/snapshots/`) | Before a restore, Clear All Data, an Undo, and a schema upgrade | The newest 3, plus the one Undo still needs |
+| Database snapshots (`<time>-pre-<reason>.db`) | The app's private storage (`<app support>/snapshots/`) | Before a restore, Clear All Data, an exercise merge, a coach reset, an Undo, and a schema upgrade | The newest 3, plus the ones Undo still needs |
 | Manual exports | `Download/PlateLog/` | Settings → Export | All |
 
 - The dated backups are listed in **Settings → Backups** with their counts, and each one can be restored from there. The app remembers which ones it wrote (MediaStore can't list a folder), so a copy deleted in the Files app shows "no longer there" when restored, and copies written by an earlier install aren't listed. Restore those with Settings → Restore from backup.
@@ -46,10 +46,19 @@ Since 1.17.0 a restore first loads the backup into a separate, temporary databas
 
 ## Undo
 
-- **Undo the last restore** and **Undo "Clear All Data"** are offered in Settings → Backups for 7 days. Undo swaps the snapshot taken just before back in, with the coach keys from before. What was there is snapshotted first (in the private snapshots folder, for a developer; the app has no way back to it). The confirmation says how many finished workouts logged since then will go.
+- **Undo the last restore**, **Clear All Data**, **exercise merge** or **coach reset** is offered in Settings → Backups for 7 days (the last two since 1.18.0). Undo swaps the snapshot taken just before back in; for a restore and a clear, the coach keys from before too. What was there is snapshotted first (in the private snapshots folder, for a developer; the app has no way back to it). The confirmation says how many finished workouts logged since then will go.
+- The card offers the latest change. Undoing it offers the one before, up to three deep, each within its own 7 days.
 - **Clear All Data** also clears the coach keys (training block, deload weeks, review dismissals), so an empty history doesn't show an old block.
 - **Archive instead of delete.** Deleting an exercise that has sets archives it: it leaves the library, the pickers and the Coach board, while history, records and charts keep its name. The Archived filter (next to All on the Exercises screen, once something is archived) has Unarchive. An exercise with no sets is still really deleted.
-- **Merge** (Exercises → ⋮ → Merge into…) moves one exercise's sets, superset groups, coach ratings and template entries into another, recomputes records, and deletes the first. It can't be undone in the app, only by restoring a backup, and the confirmation says so.
+- **Merge** (Exercises → ⋮ → Merge into…) moves one exercise's sets, superset groups, coach ratings and template entries into another, recomputes records, and deletes the first. Undo takes it back, and the confirmation says so.
+
+## If the app is killed half-way
+
+Since 1.18.0 a restore, Clear All Data, a merge, a coach reset and an Undo each leave a note (the journal, pref `data_journal`) before they change anything, and remove it last. If Android kills the app in between, the next start finds the note and finishes the job before any screen reads the data. The backup being restored is kept in the snapshots folder (`restoring.json`) until then, since the picked file may be out of reach by that time.
+
+- If it can't be finished, or two starts in a row are cut short trying, everything goes back to how it was before the change.
+- An error while the app is running takes everything back at once, and the message says nothing changed.
+- Before any of them the phone must have free space for twice the database, plus the backup for a restore. Otherwise nothing starts, and the message says how much is needed. If the phone doesn't say how much is free, the change goes ahead.
 
 ## When an upgrade fails
 
