@@ -1,5 +1,7 @@
 # Coach backtest: weekly review, day by day
 
+Engine version: 1.
+
 Backup: `synthetic_varied.json`. Each day as the Coach tab stood at 23:59, from what was logged by then. Nothing is dismissed, no training block runs, and templates and exercises are the backup's own, whatever they were on the day.
 
 ## Summary

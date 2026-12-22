@@ -55,6 +55,8 @@ void runBodyweightBacktest(List<String> args) {
   final out = StringBuffer()
     ..writeln('# Coach backtest: bodyweight lifts')
     ..writeln()
+    ..writeln('Engine version: $engineVersion.')
+    ..writeln()
     ..writeln(
       'Backup: `${args[0].split('/').last}`. Body-weight entries: '
       '${bodyWeights.length}. Weights are **added** kg (assistance for an '

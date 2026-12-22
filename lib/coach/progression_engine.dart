@@ -10,6 +10,11 @@ import 'today_plan.dart' show calendarDaysBetween;
 
 export 'coach_goal.dart';
 
+/// Which rules made a piece of advice. Bump it with any change that moves the
+/// coach's output on purpose, in the commit that regenerates the backtest
+/// reports (every report prints it) and says why in docs/COACH.md.
+const int engineVersion = 1;
+
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
 class CoachConfig {

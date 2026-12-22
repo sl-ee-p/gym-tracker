@@ -1,5 +1,7 @@
 # Coach backtest: next set
 
+Engine version: 1.
+
 Backup: `test/fixtures/synthetic_history.json` (exported 2026-06-30T21:00:00.000).
 Scored workouts: 2026-03-30 to 2026-06-30; earlier sessions are history only.
 

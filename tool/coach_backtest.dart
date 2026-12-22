@@ -6,16 +6,20 @@
 //   dart run tool/coach_backtest.dart --bodyweight <backup.json> <report.md> [name...]
 //   dart run tool/coach_backtest.dart --review <backup.json> <report.md> [from] [to]
 //   dart run tool/coach_backtest.dart --deload <backup.json> <report.md>
+//   dart run tool/coach_backtest.dart --outcomes <backup.json> <report.md> [from] [to]
 //
 // The first form scores the next-session suggestion; --sets scores the
 // in-workout advice set by set (tool/coach_backtest_sets.dart); --bodyweight
 // replays bodyweight lifts on the logged body weight
 // (tool/coach_backtest_bodyweight.dart); --review replays the Coach tab's
 // weekly review for every day (tool/coach_backtest_review.dart); --deload
-// lists the deload weeks the coach detects (tool/coach_backtest_deload.dart).
+// lists the deload weeks the coach detects (tool/coach_backtest_deload.dart);
+// --outcomes says what came of each target, by context, and which look too
+// hard or too easy (tool/coach_backtest_outcomes.dart).
 // from/to are ISO dates bounding the scored sessions (default: the last 92
-// days of the backup; all of it for --review). Older sessions are used as history only. Write the
-// report outside the repository: it contains personal training data.
+// days of the backup; all of it for --review and --outcomes). Older sessions
+// are used as history only. Write the report outside the repository: it
+// contains personal training data.
 import 'dart:io';
 
 import 'package:gym_app/coach/coach_models.dart';
@@ -24,6 +28,7 @@ import 'package:gym_app/coach/progression_engine.dart';
 import 'backtest_data.dart';
 import 'coach_backtest_bodyweight.dart';
 import 'coach_backtest_deload.dart';
+import 'coach_backtest_outcomes.dart';
 import 'coach_backtest_review.dart';
 import 'coach_backtest_sets.dart';
 
@@ -100,9 +105,13 @@ void main(List<String> args) {
     runDeloadBacktest(args.sublist(1));
     return;
   }
+  if (args.isNotEmpty && args.first == '--outcomes') {
+    runOutcomesBacktest(args.sublist(1));
+    return;
+  }
   if (args.length < 2) {
     stderr.writeln(
-      'usage: dart run tool/coach_backtest.dart [--sets|--bodyweight|--review|--deload] <backup.json> <report.md> [from] [to]',
+      'usage: dart run tool/coach_backtest.dart [--sets|--bodyweight|--review|--deload|--outcomes] <backup.json> <report.md> [from] [to]',
     );
     exit(64);
   }
@@ -166,6 +175,8 @@ void main(List<String> args) {
 
   final out = StringBuffer()
     ..writeln('# Coach backtest')
+    ..writeln()
+    ..writeln('Engine version: $engineVersion.')
     ..writeln()
     ..writeln('Backup: `${args[0]}` (exported ${backup['exportedAt']}).')
     ..writeln(

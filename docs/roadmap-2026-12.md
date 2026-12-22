@@ -686,6 +686,15 @@ Must · M, high.
     - by month.
   - Each section states that agreement isn't the same as optimal.
 - **Accepted when:** the reports run on both fixtures and on the owner's data, with a short written reading of the real report kept in `~/scratch`.
+- **Outcome (2026-12-22, branch `feature/p3-m2-outcomes`, 1.19.3+55; no change to the app itself):**
+  - **`engineVersion`** is 1, in `lib/coach/progression_engine.dart`. Every report prints it, the only line that changed in the existing ones.
+  - **`--outcomes`** scores the target each lift started its workout with, from what was logged before it, the deload weeks known then and the day's check-in. Sections: month, position, earlier same-muscle sets, break, check-in, action, the too-hard and too-easy sessions one by one, and stability. Sessions in a baseline or a deload are left out. "By confidence level" comes with P3-M3. By check-in and by action are extra: the first covers what P3-M1 left out, the second shows which targets are missed.
+  - **A rating counts only if today's engine still asks for as much** (too hard) or as little (too easy), within a rep. The rated target may come from another version.
+  - **Held to the app:** `test/services/coach_replay_test.dart` starts six workouts of the varied fixture in the real `CoachProvider` and gets the same targets, deload weeks and check-in calibration. `test/services/coach_outcomes_test.dart` covers the report's own rules.
+  - **CI** runs it on both fixtures, and `guard.sh` checks nine real-data reports.
+  - **Reading of the real report:** `~/scratch/coach-v2/outcomes-reading-2026-12-22.md`. Earlier same-muscle work is the clearest sign of a target that is too hard, also within the same lift, which supports P3-M6. Breaks have too few sessions to act on. Nothing else calls for a rule change.
+  - **Limits:** without an RPE on the top set an easy session doesn't show, and the owner's data has no check-ins.
+  - Checks: analyze `--fatal-infos` clean, 1201/1201 tests, all guard reports identical, debug APK builds.
 
 #### P3-M3 · Confidence that means something
 Should · M, high.
@@ -1049,7 +1058,7 @@ Never do these:
 | P2-M9 | System Health | Should | M | done (device pass pending) |
 | P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
 | P3-M1 | Widen the coach guard | Must | M | done |
-| P3-M2 | Outcome evaluation | Must | M | todo |
+| P3-M2 | Outcome evaluation | Must | M | done |
 | P3-M3 | Confidence | Should | M | todo |
 | P3-M4 | Review usual without deloads | Should | S | todo |
 | P3-M5 | Deload-aware analytics | Should | M | todo |

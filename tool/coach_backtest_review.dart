@@ -6,6 +6,7 @@
 // training data: write it outside the repository.
 import 'dart:io';
 
+import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/coach/weekly_review.dart';
 
 import 'backtest_data.dart';
@@ -113,6 +114,8 @@ void runReviewBacktest(List<String> args) {
 
   final out = StringBuffer()
     ..writeln('# Coach backtest: weekly review, day by day')
+    ..writeln()
+    ..writeln('Engine version: $engineVersion.')
     ..writeln()
     ..writeln(
       'Backup: `${args[0].split('/').last}`. Each day as the Coach tab stood '

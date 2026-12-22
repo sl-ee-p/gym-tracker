@@ -58,6 +58,8 @@ jobs:
       #   dart run tool/coach_backtest.dart --review test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_review.md
       #   dart run tool/coach_backtest.dart --deload test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_deload.md
       #   dart run tool/coach_backtest.dart --bodyweight test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_bodyweight.md
+      #   dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_history.json test/fixtures/synthetic_outcomes.md
+      #   dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_outcomes.md
       - name: Fixtures are repeatable
         run: |
           dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
@@ -83,6 +85,11 @@ jobs:
         run: |
           dart run tool/coach_backtest.dart --bodyweight test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_bodyweight.md
           git diff --exit-code test/fixtures/synthetic_varied_bodyweight.md
+      - name: Outcomes reports unchanged
+        run: |
+          dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_history.json test/fixtures/synthetic_outcomes.md
+          dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_outcomes.md
+          git diff --exit-code test/fixtures/synthetic_outcomes.md test/fixtures/synthetic_varied_outcomes.md
 
   android-build:
     name: Android debug build

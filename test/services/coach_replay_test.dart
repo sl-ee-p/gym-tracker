@@ -1,7 +1,8 @@
 // tool/coach_replay.dart composes the coach's engines the way CoachService
 // and CoachToday do, because a pure-Dart tool can't import them. These run
-// the real ones on the coach guard's second fixture, cut at a few days, and
-// hold the replay (which sees the whole backup) to the same answers.
+// the real ones on the coach guard's second fixture, cut at a few days or at
+// the start of a few workouts, and hold the replay (which sees the whole
+// backup) to the same answers.
 
 import 'dart:convert';
 import 'dart:io';
@@ -9,6 +10,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/deload_week.dart';
+import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
 import 'package:gym_app/models/exercise.dart';
@@ -47,6 +49,25 @@ Map<String, dynamic> _cutAt(DateTime now) {
   for (final table in ['exercise_sets', 'coach_feedback', 'readiness']) {
     (tables[table] as List).retainWhere(
       (row) => ids.contains((row as Map)['workoutSessionId']),
+    );
+  }
+  return backup;
+}
+
+/// The backup as workout [id] was started, after its check-in.
+Map<String, dynamic> _cutAtStart(int id) {
+  final all = jsonDecode(File(_fixture).readAsStringSync()) as Map;
+  final live = ((all['tables'] as Map)['workout_sessions'] as List)
+      .cast<Map>()
+      .firstWhere((w) => w['id'] == id);
+  final backup = _cutAt(DateTime.parse(live['date'] as String));
+  final tables = backup['tables'] as Map<String, dynamic>;
+  for (final w in (tables['workout_sessions'] as List).cast<Map>()) {
+    if (w['id'] == id) w['isCompleted'] = 0;
+  }
+  for (final table in ['exercise_sets', 'coach_feedback']) {
+    (tables[table] as List).removeWhere(
+      (row) => (row as Map)['workoutSessionId'] == id,
     );
   }
   return backup;
@@ -122,6 +143,29 @@ class _Answered extends CoachService {
   }) async => analyses[exercise.id]!;
 }
 
+/// The real service on the day a workout started.
+class _OnTheDay extends CoachService {
+  _OnTheDay(this.start);
+  final DateTime start;
+
+  @override
+  Future<CoachAnalysis> analyse(
+    Exercise exercise, {
+    required String unit,
+    required double defaultBarWeightKg,
+    DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
+    DateTime? asOf,
+  }) => super.analyse(
+    exercise,
+    unit: unit,
+    defaultBarWeightKg: defaultBarWeightKg,
+    now: start,
+    deloadWeeks: deloadWeeks,
+    asOf: asOf,
+  );
+}
+
 class _Workouts extends WorkoutProvider {
   _Workouts(this._templates);
   final List<WorkoutTemplate> _templates;
@@ -137,6 +181,8 @@ class _Exercises extends ExerciseProvider {
   @override
   List<Exercise> get exercises => _exercises;
 }
+
+String _date(DateTime d) => d.toIso8601String().substring(0, 10);
 
 void main() {
   sqfliteFfiInit();
@@ -213,10 +259,9 @@ void main() {
         );
       }
 
-      String date(DateTime d) => d.toIso8601String().substring(0, 10);
       SharedPreferences.setMockInitialValues({
         CoachReviewStore.deloadKey: [
-          for (final w in planned) '${date(w.start)}|${date(w.end)}',
+          for (final w in planned) '${_date(w.start)}|${_date(w.end)}',
         ],
       });
       late CoachToday shown;
@@ -259,6 +304,96 @@ void main() {
           shown.deloadAdvice,
         ),
       );
+    });
+  }
+
+  for (final (what, workoutId, lighter) in [
+    ('without a check-in', 1, false),
+    ('the first low day', 23, true),
+    ('a low day after a deload week', 46, true),
+    ('two weeks off, not a low day', 58, false),
+    ('a planned deload week', 99, false),
+    ('a low day late in the history', 112, true),
+  ]) {
+    test('starts a workout with the target the app shows: $what', () async {
+      final data = BacktestData.load(_fixture);
+      final replay = CoachReplay(data);
+      final start = DateTime.parse(
+        (((data.backup['tables'] as Map)['workout_sessions'] as List)
+                .cast<Map>()
+                .firstWhere((w) => w['id'] == workoutId))['date']
+            as String,
+      );
+      final planned = [
+        for (final w in data.plannedDeloadWeeks)
+          if (!w.start.isAfter(start)) w,
+      ];
+      SharedPreferences.setMockInitialValues({
+        CoachReviewStore.deloadKey: [
+          for (final w in planned) '${_date(w.start)}|${_date(w.end)}',
+        ],
+      });
+      final dir = Directory.systemTemp.createTempSync('gym_app_replay');
+      final db = await DatabaseHelper().openDatabaseAt(
+        p.join(dir.path, 'gym_tracker.db'),
+      );
+      DatabaseHelper.setDatabaseForTesting(db);
+      final coach = CoachProvider(service: _OnTheDay(start));
+      addTearDown(() async {
+        coach.dispose();
+        DatabaseHelper.setDatabaseForTesting(null);
+        await db.close();
+        dir.deleteSync(recursive: true);
+      });
+      await DatabaseHelper().importAllTables(_cutAtStart(workoutId));
+      coach.update(
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        bodyWeightKg: data.profileBodyWeightKg,
+      );
+      final lifts = (await ExerciseRepository().getAllExercises())
+          .where(CoachService.supports)
+          .toList();
+      bool ready() {
+        // Every one of these starts its own load.
+        final reports = [
+          for (final e in lifts) coach.sessionReportFor(e, workoutId),
+        ];
+        return coach.readinessCalibration() != null &&
+            coach.readinessLoaded(workoutId) &&
+            !reports.contains(null);
+      }
+
+      for (var i = 0; i < 500 && !ready(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(ready(), isTrue);
+
+      final weeks = replay.deloadWeeks(start, starting: true);
+      expect(weeks.map(_week), coach.deloadWeeks()!.map(_week));
+      String lowDays(ReadinessCalibration c) => '${c.belief} ${c.lowDays}';
+      expect(
+        lowDays(replay.readinessCalibration(start)),
+        lowDays(coach.readinessCalibration()!),
+      );
+      var shifted = 0;
+      for (final e in lifts) {
+        final shown = coach.sessionReportFor(e, workoutId);
+        expect(
+          _report(
+            replay.startReport(data.exercises[e.id]!, workoutId, start, weeks),
+          ),
+          _report(shown),
+          reason: e.name,
+        );
+        if (shown!.suggestion?.reasons.any(
+              (r) => r.code == CoachReasonCode.readinessLighter,
+            ) ??
+            false) {
+          shifted++;
+        }
+      }
+      expect(shifted, lighter ? greaterThan(0) : 0);
     });
   }
 }

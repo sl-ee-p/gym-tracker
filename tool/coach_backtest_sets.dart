@@ -198,6 +198,8 @@ void runSetsBacktest(List<String> args) {
   final out = StringBuffer()
     ..writeln('# Coach backtest: next set')
     ..writeln()
+    ..writeln('Engine version: $engineVersion.')
+    ..writeln()
     ..writeln('Backup: `${args[0]}` (exported ${data.backup['exportedAt']}).')
     ..writeln(
       'Scored workouts: ${day(from)} to ${day(to)}; earlier sessions are history only.',

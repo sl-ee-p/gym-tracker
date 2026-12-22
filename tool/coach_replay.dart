@@ -1,7 +1,7 @@
 // Replays a backup day by day the way the app would have shown it: each
 // lift's report, the deload weeks and the Today hub's review, from only what
-// was logged by then. Used by the --review and --deload modes of
-// tool/coach_backtest.dart.
+// was logged by then; and the target each workout started from. Used by the
+// --review, --deload and --outcomes modes of tool/coach_backtest.dart.
 //
 // CoachService and CoachToday need Flutter, which a pure-Dart tool can't
 // import, so this composes the same engines the same way;
@@ -12,6 +12,7 @@ import 'package:gym_app/coach/body_load.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/deload_week.dart';
 import 'package:gym_app/coach/progression_engine.dart';
+import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
 
@@ -46,36 +47,54 @@ class CoachReplay {
       id: e.muscleGroups,
   };
 
-  List<CoachExposure> _until(BacktestExercise e, DateTime now) => [
+  // Everything about a workout (its sets, ratings and check-in) is dated
+  // with its start. With [starting], [now] is the start of a workout that
+  // isn't in the history yet, so what is dated then doesn't count.
+  static bool _known(DateTime date, DateTime now, bool starting) =>
+      starting ? date.isBefore(now) : !date.isAfter(now);
+
+  List<CoachExposure> _until(
+    BacktestExercise e,
+    DateTime now, {
+    bool starting = false,
+  }) => [
     for (final x in e.exposures)
-      if (!x.date.isAfter(now)) x,
+      if (_known(x.date, now, starting)) x,
   ];
 
   /// Each lift's light sessions up to [now], by exercise id.
-  Map<int, List<DateTime>> lightDates(DateTime now) => {
-    for (final e in data.exercises.values)
-      if (_until(e, now) case final history when history.isNotEmpty)
-        e.id: engine.lightSessionDates(history),
-  };
+  Map<int, List<DateTime>> lightDates(DateTime now, {bool starting = false}) =>
+      {
+        for (final e in data.exercises.values)
+          if (_until(e, now, starting: starting) case final history
+              when history.isNotEmpty)
+            e.id: engine.lightSessionDates(history),
+      };
 
   /// Each lift's sessions up to [now], by exercise id.
-  Map<int, List<DateTime>> sessionDates(DateTime now) => {
+  Map<int, List<DateTime>> sessionDates(
+    DateTime now, {
+    bool starting = false,
+  }) => {
     for (final e in data.exercises.values)
-      if (_until(e, now) case final history when history.isNotEmpty)
+      if (_until(e, now, starting: starting) case final history
+          when history.isNotEmpty)
         e.id: [for (final x in history) x.date],
   };
 
   /// CoachService.detectedDeloadWeeks at [now].
-  List<DeloadWindow> detectedWeeks(DateTime now) => _planner.detect(
-    lightDates: lightDates(now),
-    sessionDates: sessionDates(now),
-  );
+  List<DeloadWindow> detectedWeeks(DateTime now, {bool starting = false}) =>
+      _planner.detect(
+        lightDates: lightDates(now, starting: starting),
+        sessionDates: sessionDates(now, starting: starting),
+      );
 
   /// The planned weeks started by [now] and the detected ones.
-  List<DeloadWindow> deloadWeeks(DateTime now) => _planner.merge([
-    for (final w in data.plannedDeloadWeeks)
-      if (!w.start.isAfter(now)) w,
-  ], detectedWeeks(now));
+  List<DeloadWindow> deloadWeeks(DateTime now, {bool starting = false}) =>
+      _planner.merge([
+        for (final w in data.plannedDeloadWeeks)
+          if (!w.start.isAfter(now)) w,
+      ], detectedWeeks(now, starting: starting));
 
   /// CoachService.analyse at [now]; null for a bodyweight lift without a
   /// body weight.
@@ -83,8 +102,64 @@ class CoachReplay {
     BacktestExercise e,
     DateTime now,
     List<DeloadWindow> weeks,
-  ) {
-    final logged = _until(e, now);
+  ) => _report(e, now, weeks);
+
+  /// CoachProvider.sessionReportFor as the workout [workoutId] starts at
+  /// [start]: [report] without anything of that workout but its check-in.
+  /// [weeks] are the [deloadWeeks] at [start], also `starting`.
+  CoachReport? startReport(
+    BacktestExercise e,
+    int workoutId,
+    DateTime start,
+    List<DeloadWindow> weeks,
+  ) => _report(
+    e,
+    start,
+    weeks,
+    starting: true,
+    checkIn: data.checkIns[workoutId],
+  );
+
+  static const _readiness = ReadinessModel();
+
+  /// CoachService.readinessCalibration as a workout starts at [start].
+  ReadinessCalibration readinessCalibration(DateTime start) {
+    final past = [
+      for (final MapEntry(key: id, value: c) in data.checkIns.entries)
+        if (c.date.isBefore(start)) (id, c),
+    ];
+    final sessions = [
+      for (final e in data.exercises.values)
+        for (final x in _until(e, start, starting: true))
+          ReadinessSession(
+            workoutId: data.workoutOf[x]!,
+            exerciseId: e.id,
+            date: x.date,
+            sets: x.sets,
+          ),
+    ];
+    return _readiness.calibrate([
+      for (final (id, checkIn) in past)
+        ReadinessOutcome(
+          checkIn: checkIn,
+          performance: _readiness.performance(id, sessions),
+          ratings: [
+            for (final r in data.ratings)
+              if (r.workoutId == id && r.feedback.action != CoachAction.deload)
+                r.feedback.rating,
+          ],
+        ),
+    ]);
+  }
+
+  CoachReport? _report(
+    BacktestExercise e,
+    DateTime now,
+    List<DeloadWindow> weeks, {
+    bool starting = false,
+    ReadinessCheckIn? checkIn,
+  }) {
+    final logged = _until(e, now, starting: starting);
     BodyLoad? bodyLoad;
     if (e.loadType != LoadType.external) {
       bodyLoad = BodyLoad.of(
@@ -101,7 +176,7 @@ class CoachReplay {
     }
     final earlier = [
       for (final r in data.ratings)
-        if (!r.feedback.date.isAfter(now)) r,
+        if (_known(r.feedback.date, now, starting)) r,
     ];
     final feedback = [
       for (final r in earlier)
@@ -111,11 +186,15 @@ class CoachReplay {
       for (final r in earlier)
         if (r.exerciseId != e.id && r.feedback.action != CoachAction.deload) r,
     ]..sort((a, b) => b.feedback.date.compareTo(a.feedback.date));
-    final report = engine.analyze(
-      bodyLoad?.historyToEngine(logged) ?? logged,
+    final history = bodyLoad?.historyToEngine(logged) ?? logged;
+    final equipment = bodyLoad == null
+        ? e.equipment
+        : const CoachEquipment.stack();
+    var report = engine.analyze(
+      history,
       now: now,
       unit: 'kg',
-      equipment: bodyLoad == null ? e.equipment : const CoachEquipment.stack(),
+      equipment: equipment,
       repsBothSides: e.repsBothSides,
       feedback: bodyLoad?.feedbackToEngine(feedback) ?? feedback,
       prior: priorFrom([
@@ -123,6 +202,17 @@ class CoachReplay {
       ], engine.config),
       deloadWeeks: weeks,
     );
+    if (checkIn != null && _readiness.isLow(checkIn)) {
+      report = engine.withReadiness(
+        report,
+        ReadinessAdjustment(
+          checkIn: checkIn,
+          calibration: readinessCalibration(now),
+        ),
+        history: history,
+        equipment: equipment,
+      );
+    }
     return bodyLoad?.reportToLogged(report) ?? report;
   }
 

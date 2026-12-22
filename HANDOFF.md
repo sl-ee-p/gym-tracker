@@ -1,3 +1,18 @@
+# Handoff: PlateLog, P3-M2 done, device passes paused (2026-12-22)
+
+## Current state
+- **main** = P3-M1 tip (9d91ca3, 1.19.2+54): the whole stack P2-M5 to P3-M1 was merged by fast-forward and pushed.
+- **P3-M2** on `feature/p3-m2-outcomes` (1.19.3+55, pushed, not merged; a fast-forward of `main`): `engineVersion`, and the `--outcomes` report. Tools and tests only, the app behaves the same. Roadmap P3-M2 "Outcome".
+- **The real report, read:** `~/scratch/coach-v2/outcomes-reading-2026-12-22.md`. Targets come out too hard more often after earlier work for the same muscle, also within the same lift: evidence for P3-M6.
+- **Checks:** analyze `--fatal-infos` clean, 1201/1201 tests, coach guard identical (CI fixtures and nine real-data reports), debug APK builds.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10 (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`). P3-M1 and P3-M2 change no screen. The acceptance of P2-M8 (kill during a large restore) and P2-M9 (the screen on the phone) needs the device, and so does phase 2's `perf_test`.
+- **Finding for P3-M4/M7:** deload-week detection reads logged weights, so assisted lifts count the wrong way round (roadmap P3-M1).
+- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P3-M3 (confidence levels), effort **high**.
+
+---
+
 # Handoff: PlateLog, P3-M1 done, device passes paused (2026-12-22)
 
 ## Current state

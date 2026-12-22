@@ -6,10 +6,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/workout_template.dart';
+
+/// Where an exercise came in its workout, from the working sets logged before
+/// its own first one (in a superset, only those before it started).
+typedef WorkoutPlace = ({int position, int sameMuscleSets});
 
 /// Where a backup's prefs keep the planned deload weeks:
 /// CoachReviewStore.deloadKey, which this pure-Dart tool can't import.
@@ -214,12 +219,66 @@ class BacktestData {
     ]..sort((a, b) => a.date.compareTo(b.date));
   }();
 
+  /// Each completed workout's readiness check-in, dated with its workout as
+  /// the app's repository does.
+  late final Map<int, ReadinessCheckIn> checkIns = () {
+    final dates = _completed;
+    return {
+      for (final r in _table('readiness'))
+        if (dates[r['workoutSessionId']] case final date?)
+          r['workoutSessionId'] as int: ReadinessCheckIn(
+            date: date,
+            sleep: (r['sleep'] as num).toInt(),
+            soreness: (r['soreness'] as num).toInt(),
+            energy: (r['energy'] as num).toInt(),
+          ),
+    };
+  }();
+
+  Map<Object?, DateTime> get _completed => {
+    for (final w in _table('workout_sessions'))
+      if (w['isCompleted'] == 1) w['id']: DateTime.parse(w['date'] as String),
+  };
+
+  /// The place of each exercise in each workout, by (workout id, exercise
+  /// id). Every exercise counts, coached or not, and warm-ups never do. Two
+  /// exercises share a muscle when their lists, as they are now, have a
+  /// group in common.
+  late final Map<(int, int), WorkoutPlace> places = () {
+    final sets =
+        [
+          for (final s in _table('exercise_sets'))
+            if (s['isWarmup'] != 1) s,
+        ]..sort((a, b) {
+          final byTime = (a['timestamp'] as String).compareTo(b['timestamp']);
+          return byTime != 0
+              ? byTime
+              : (a['id'] as int).compareTo(b['id'] as int);
+        });
+    final before = <int, Map<int, int>>{};
+    final places = <(int, int), WorkoutPlace>{};
+    for (final s in sets) {
+      final workout = s['workoutSessionId'] as int;
+      final exercise = s['exerciseId'] as int;
+      final counts = before.putIfAbsent(workout, () => {});
+      if (!counts.containsKey(exercise)) {
+        final groups = {...?library[exercise]?.muscleGroups};
+        places[(workout, exercise)] = (
+          position: counts.length + 1,
+          sameMuscleSets: [
+            for (final MapEntry(key: id, value: n) in counts.entries)
+              if (library[id]?.muscleGroups.any(groups.contains) ?? false) n,
+          ].fold(0, (a, b) => a + b),
+        );
+      }
+      counts.update(exercise, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return places;
+  }();
+
   /// The sets flagged "New best", oldest first.
   late final List<WeekRecord> records = () {
-    final dates = {
-      for (final w in _table('workout_sessions'))
-        if (w['isCompleted'] == 1) w['id']: DateTime.parse(w['date'] as String),
-    };
+    final dates = _completed;
     final flagged = [
       for (final s in _table('exercise_sets'))
         if (s['isPersonalRecord'] == 1 && dates[s['workoutSessionId']] != null)

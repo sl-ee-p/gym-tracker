@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/progression_engine.dart';
 
 import 'backtest_data.dart';
 import 'coach_replay.dart';
@@ -45,6 +46,8 @@ void runDeloadBacktest(List<String> args) {
 
   final out = StringBuffer()
     ..writeln('# Coach backtest: deload weeks')
+    ..writeln()
+    ..writeln('Engine version: $engineVersion.')
     ..writeln()
     ..writeln(
       'Backup: `${args[0].split('/').last}`. ${trained.length} trained weeks, '

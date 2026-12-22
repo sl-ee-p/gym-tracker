@@ -371,7 +371,7 @@ Progress:
 
 ## Validation (C2)
 
-Run: `dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]`. Each scored session is predicted from earlier history only. The other modes: `--sets` (§ 10), `--bodyweight` (§ 16), `--review` (the Today hub as it stood each day) and `--deload` (weeks with light sessions, detected and planned). Aggregate results on the owner's own logs:
+Run: `dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]`. Each scored session is predicted from earlier history only. The other modes: `--sets` (§ 10), `--bodyweight` (§ 16), `--review` (the Today hub as it stood each day) `--deload` (weeks with light sessions, detected and planned) and `--outcomes` (what came of each target: too hard, too easy, by month, workout context, break and check-in). Each report prints `engineVersion`, which goes up with every intentional change to what the coach decides. Aggregate results on the owner's own logs:
 
 | Window | Scored sessions | Decision agrees | Weight exact | Weight within 1 step | Deload episodes |
 |---|---|---|---|---|---|
