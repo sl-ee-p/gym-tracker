@@ -1184,6 +1184,13 @@ class ProgressionEngine {
     return dates;
   }
 
+  /// The top set of every session of [history] that counts as one, oldest
+  /// first, as [analyze] sees them.
+  List<DatedTopSet> topSets(List<CoachExposure> history) => [
+    for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date)))
+      if (_summarise(e) case final s?) (date: s.date, set: s.top),
+  ];
+
   static DeloadWindow? _windowOf(List<DeloadWindow> windows, DateTime d) {
     for (final w in windows) {
       if (w.contains(d)) return w;

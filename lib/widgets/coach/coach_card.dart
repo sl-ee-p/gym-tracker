@@ -219,6 +219,9 @@ class _CoachBody extends StatelessWidget {
                 context,
                 report: report,
                 plateLoaded: exercise.usesPlateCalculator,
+                confidence: context.read<CoachProvider>().confidenceFor(
+                  exercise,
+                ),
                 onReset: () => confirmCoachReset(
                   context,
                   exerciseId: exercise.id,

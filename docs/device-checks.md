@@ -96,6 +96,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 
 ## Coach
 
+- The Why sheet's confidence line, from the Coach card and from a workout; the signal bars on the lift board, light and dark, a long press names the level. **IT** *(coach/confidence; pending, P3-M3)*
 - Weekly review: the card, Show all, Hide until next week. **IT** *(coach/weekly_review; pending, plan 1 / N4)*
 - Deload: a week running today (seed `coach_deload_weeks` via `run-as`) shows the strip, the "Coach · deload" target and End deload week; a week that ended yesterday shows "Deload week done". *(coach/deload_week; pending, plan 1 / N5)*
 - Goals and blocks: a block's deload week reached (prefs edit). *(coach goals; pending, plan 1 / N9)*

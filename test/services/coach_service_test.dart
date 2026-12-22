@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/exercise_set.dart';
@@ -346,6 +347,48 @@ void main() {
     );
   });
 
+  test('says how much history stands behind the report', () async {
+    Future<Confidence> on(int day) async => (await CoachService().analyse(
+      Exercise(id: 1, name: 'Chest Press', categoryId: 1),
+      unit: 'kg',
+      defaultBarWeightKg: 20,
+      now: day0.add(Duration(days: day)),
+    )).confidence;
+    void expectIs(Confidence c, ConfidenceLevel level, ConfidenceReason why) {
+      expect(c.level, level);
+      final r = c.reasons.single;
+      expect((r.code, r.sessions), (why.code, why.sessions));
+    }
+
+    expectIs(
+      await on(1),
+      ConfidenceLevel.low,
+      const ConfidenceReason(ConfidenceReasonCode.unsupported),
+    );
+    for (var w = 0; w < 12; w++) {
+      await log(7 * w, [(50, 8, false), (50, 8, false)]);
+      if (w == 1) {
+        expectIs(
+          await on(8),
+          ConfidenceLevel.low,
+          const ConfidenceReason(ConfidenceReasonCode.baseline, sessions: 2),
+        );
+      }
+      if (w == 7) {
+        expectIs(
+          await on(50),
+          ConfidenceLevel.moderate,
+          const ConfidenceReason(ConfidenceReasonCode.fewSessions, sessions: 8),
+        );
+      }
+    }
+    expectIs(
+      await on(78),
+      ConfidenceLevel.high,
+      const ConfidenceReason(ConfidenceReasonCode.steadyHistory, sessions: 12),
+    );
+  });
+
   group('bodyweight lifts (plan 5, B2)', () {
     Exercise pullUps(LoadType type) => Exercise(
       id: 1,
@@ -409,6 +452,10 @@ void main() {
       // The engine side is on effective load: what nextSet works on.
       expect(analysis.history.last.sets.first.weightKg, 80);
       expect(analysis.engineReport.suggestion!.weight, greaterThan(80));
+      // Weighed 4 days ago: only the short history counts against it.
+      expect(analysis.confidence.reasons.map((r) => r.code), [
+        ConfidenceReasonCode.fewSessions,
+      ]);
     });
 
     test('the profile weight stands in when nothing is logged', () async {
@@ -421,6 +468,11 @@ void main() {
         now: day0.add(const Duration(days: 24)),
       );
       expect(analysis.bodyLoad!.bodyWeightKg, 72);
+      expect(analysis.confidence.level, ConfidenceLevel.moderate);
+      expect(
+        analysis.confidence.reasons.map((r) => r.code),
+        contains(ConfidenceReasonCode.bodyWeightUndated),
+      );
     });
   });
 }

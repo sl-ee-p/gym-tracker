@@ -8,6 +8,7 @@
 import 'dart:io';
 
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart' show calendarDaysBetween;
@@ -30,6 +31,7 @@ class Outcome {
     required this.actual,
     required this.place,
     required this.daysSince,
+    required this.confidence,
     this.loadType = LoadType.external,
     this.rating,
     this.checkIn,
@@ -49,6 +51,9 @@ class Outcome {
 
   /// Calendar days since this lift's previous session.
   final int daysSince;
+
+  /// What the app showed next to the target.
+  final Confidence confidence;
   final LoadType loadType;
 
   /// The rating given in this workout, with the target it was about.
@@ -123,7 +128,10 @@ class Outcomes {
   });
 
   final List<Outcome> scored;
-  final int baseline;
+
+  /// Still collecting the first sessions: only the confidence section reads
+  /// them, since a baseline is what Low mostly means.
+  final List<Outcome> baseline;
   final int deload;
   final int noTarget;
 }
@@ -134,7 +142,8 @@ Outcomes replayOutcomes(CoachReplay replay, DateTime from, DateTime to) {
   final deloadWeeks = replay.deloadWeeks(data.last);
   final weeksAt = <DateTime, List<DeloadWindow>>{};
   final scored = <Outcome>[];
-  var baseline = 0, deload = 0, noTarget = 0;
+  final baseline = <Outcome>[];
+  var deload = 0, noTarget = 0;
   for (final e in data.exercises.values) {
     for (var i = 0; i < e.exposures.length; i++) {
       final x = e.exposures[i];
@@ -144,7 +153,8 @@ Outcomes replayOutcomes(CoachReplay replay, DateTime from, DateTime to) {
         x.date,
         starting: true,
       );
-      final before = replay.startReport(e, workoutId, x.date, weeks);
+      final start = replay.startAnalysis(e, workoutId, x.date, weeks);
+      final before = start?.report;
       final after = replay.report(e, x.date, weeks);
       final target = before?.suggestion;
       if (before == null ||
@@ -155,16 +165,13 @@ Outcomes replayOutcomes(CoachReplay replay, DateTime from, DateTime to) {
         noTarget++;
         continue;
       }
-      if (before.status == CoachStatus.baseline) {
-        baseline++;
-        continue;
-      }
+      final building = before.status == CoachStatus.baseline;
       if (target.action == CoachAction.deload ||
           deloadWeeks.any((w) => w.contains(x.date))) {
         deload++;
         continue;
       }
-      scored.add(
+      (building ? baseline : scored).add(
         Outcome(
           exercise: e.name,
           date: x.date,
@@ -174,6 +181,7 @@ Outcomes replayOutcomes(CoachReplay replay, DateTime from, DateTime to) {
           actual: after.lastTopSet!,
           place: data.places[(workoutId, e.id)]!,
           daysSince: calendarDaysBetween(e.exposures[i - 1].date, x.date),
+          confidence: start!.confidence,
           loadType: e.loadType,
           rating: data.ratings
               .where((r) => r.workoutId == workoutId && r.exerciseId == e.id)
@@ -295,7 +303,7 @@ void runOutcomesBacktest(List<String> args) {
       'Backup: `${args[0].split('/').last}`. ${scored.length} scored '
       'sessions (one lift in one workout) from ${day(from)} to '
       '${day(args.length > 3 ? DateTime.parse(args[3]) : to)}. Left out: '
-      '${outcomes.baseline} still building a baseline, ${outcomes.deload} in '
+      '${outcomes.baseline.length} still building a baseline, ${outcomes.deload} in '
       'a deload, ${outcomes.noTarget} without a target or a working set.',
     )
     ..writeln()
@@ -377,6 +385,30 @@ void runOutcomesBacktest(List<String> args) {
     for (final a in CoachAction.values)
       if (scored.any((o) => o.target.action == a))
         group(a.name, (o) => o.target.action == a),
+  ]);
+
+  final rated = [...scored, ...outcomes.baseline];
+  (String, Iterable<Outcome>) because(ConfidenceReasonCode code) => (
+    code.name,
+    rated.where((o) => o.confidence.reasons.any((r) => r.code == code)),
+  );
+  section(
+    'By confidence level',
+    'What the app shows next to the target (docs/COACH.md § 17). The '
+        '${outcomes.baseline.length} baseline sessions count here and nowhere '
+        'else: they are most of Low. Reps in target should fall from high to '
+        'low and too hard should rise; when they stop doing so, the '
+        'thresholds move. Weight exact follows the action more than the '
+        'level: a baseline only repeats the last weight. A session can have '
+        'more than one reason.',
+  );
+  table('Confidence', [
+    for (final level in ConfidenceLevel.values)
+      (level.name, rated.where((o) => o.confidence.level == level)),
+  ]);
+  table('Reason', [
+    for (final code in ConfidenceReasonCode.values)
+      if (because(code) case final row when row.$2.isNotEmpty) row,
   ]);
 
   void list(Iterable<Outcome> rows, String Function(Outcome) signs) {

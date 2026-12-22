@@ -1,3 +1,24 @@
+# Handoff: PlateLog, P3-M3 done, device passes paused (2026-12-22)
+
+## Current state
+- **main** = P3-M1 tip (9d91ca3, 1.19.2+54).
+- **Branches (stacked, pushed, not merged, each a fast-forward of the one before):** `feature/p3-m2-outcomes` (1.19.3+55) → `feature/p3-m3-confidence` (1.20.0+56, worktree `~/projects/gym-tracker-p3-m3`). The roadmap says at most two stacked: merge before P3-M4.
+- **P3-M3:** High, Moderate or Low next to each target (Why sheet, lift board), output only. `docs/COACH.md` § 17, roadmap P3-M3 "Outcome".
+- **Acceptance not fully met:** reps in target and too hard order High > Moderate > Low on both fixtures and the real data, exact weight on the real data only. No thresholds tried fixed it (roadmap).
+- **Checks:** analyze `--fatal-infos` clean, 1222/1222 tests, coach guard identical but for the new section of `--outcomes` (CI fixtures and nine real-data reports; the private baseline was renewed, the old one is in `~/scratch/coach-v2/before-confidence/`), debug APK builds.
+- **`gemini/coach-overhaul` (local, checked out in `~/projects/gym-tracker`), reviewed: don't merge.**
+  - It holds 3 commits on the P3-M2 tip plus an uncommitted 80-file patch. The commits pass all tests; the uncommitted state fails `workout_finish_test.dart` and `workout_detail_menu_test.dart` and hangs in `workout_layout_test.dart` and `workout_backfill_screen_test.dart`.
+  - `ProgressionEngine.withPreFatigue` must not ship: it lowers the target after 6 sets for the same muscle without looking at how the reference session was done, so a lift always done late stops progressing. Several other rule changes have no evidence behind them, and the replay doesn't model them.
+  - Many of its bug fixes look right. Take them one topic at a time, each with a test.
+- **Bug on main, found in that review, not fixed yet:** after "Clear all data" the default exercises point to category ids that don't exist (`DatabaseHelper._seedDefaultData` / `clearAllData`; AUTOINCREMENT carries on after a clear). Small fix of its own.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10 and P3-M3 (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`). The acceptance of P2-M8 (kill during a large restore) and P2-M9 (the screen on the phone) needs the device, and so does phase 2's `perf_test`.
+- **Finding for P3-M4/M7:** deload-week detection reads logged weights, so assisted lifts count the wrong way round (roadmap P3-M1).
+- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
+- **Owner items:** what to do with the Gemini branch; Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P3-M4 (deload weeks out of the review's usual), effort **medium**.
+
+---
+
 # Handoff: PlateLog, P3-M2 done, device passes paused (2026-12-22)
 
 ## Current state

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/coach_provider.dart';
@@ -17,8 +18,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeService extends CoachService {
-  _FakeService(this.result);
+  _FakeService(this.result, this.confidence);
   final Future<CoachReport> result;
+  final Confidence confidence;
 
   @override
   Future<CoachAnalysis> analyse(
@@ -28,7 +30,7 @@ class _FakeService extends CoachService {
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
     DateTime? asOf,
-  }) async => CoachAnalysis(report: await result);
+  }) async => CoachAnalysis(report: await result, confidence: confidence);
 
   @override
   Future<List<DeloadWindow>> detectedDeloadWeeks() async => const [];
@@ -68,6 +70,10 @@ CoachReport _report(
   feedbackCount: feedbackCount,
 );
 
+const _high = Confidence(ConfidenceLevel.high, [
+  ConfidenceReason(ConfidenceReasonCode.steadyHistory, sessions: 14, weeks: 12),
+]);
+
 const _addWeight = CoachSuggestion(
   action: CoachAction.addWeight,
   weight: 92.5,
@@ -83,14 +89,17 @@ Future<void> _pump(
   WidgetTester tester,
   Future<CoachReport> result, {
   bool enabled = true,
+  Confidence confidence = _high,
+  Locale? locale,
 }) async {
   await tester.pumpWidget(
     ChangeNotifierProvider(
       create: (_) =>
-          CoachProvider(service: _FakeService(result))
+          CoachProvider(service: _FakeService(result, confidence))
             ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: enabled),
       child: MaterialApp(
         theme: AppTheme.light(),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -194,10 +203,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Why this suggestion'), findsOneWidget);
     expect(find.textContaining('Weight step 2.5 kg'), findsOneWidget);
+    expect(
+      find.text('High confidence: 14 sessions in the last 12 weeks.'),
+      findsOneWidget,
+    );
     // No ratings yet: the sheet says how to give some.
     expect(find.text('What the coach learned'), findsOneWidget);
     expect(find.textContaining('rate the suggestion'), findsOneWidget);
     expect(find.text('Tuned to your ratings'), findsNothing);
+  });
+
+  testWidgets('the Why sheet names every reason of the level', (tester) async {
+    const moderate = Confidence(ConfidenceLevel.moderate, [
+      ConfidenceReason(
+        ConfidenceReasonCode.fewSessions,
+        sessions: 8,
+        weeks: 12,
+      ),
+      ConfidenceReason(ConfidenceReasonCode.longGap, days: 20),
+    ]);
+    for (final (locale, why, line) in [
+      (
+        const Locale('en'),
+        'Why?',
+        'Moderate confidence: 8 sessions in the last 12 weeks; last trained '
+            '20 days ago.',
+      ),
+      (
+        const Locale('it'),
+        'Perché?',
+        'Affidabilità media: 8 sessioni nelle ultime 12 settimane; ultimo '
+            'allenamento 20 giorni fa.',
+      ),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(
+        tester,
+        Future.value(_report(CoachStatus.progressing, suggestion: _addWeight)),
+        confidence: moderate,
+        locale: locale,
+      );
+      await tester.ensureVisible(find.text(why));
+      await tester.tap(find.text(why));
+      await tester.pumpAndSettle();
+      expect(find.text(line), findsOneWidget);
+    }
   });
 
   testWidgets('tuned by ratings: the card says so and the sheet explains', (

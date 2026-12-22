@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/confidence.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
@@ -16,6 +17,7 @@ Future<void> showCoachWhySheet(
   BuildContext context, {
   required CoachReport report,
   required bool plateLoaded,
+  Confidence? confidence,
   NextSetAdvice? live,
   int? restSeconds,
   VoidCallback? onReset,
@@ -27,6 +29,7 @@ Future<void> showCoachWhySheet(
     builder: (context) => CoachWhySheet(
       report: report,
       plateLoaded: plateLoaded,
+      confidence: confidence,
       live: live,
       restSeconds: restSeconds,
       onReset: onReset,
@@ -39,6 +42,7 @@ class CoachWhySheet extends StatelessWidget {
     super.key,
     required this.report,
     required this.plateLoaded,
+    this.confidence,
     this.live,
     this.restSeconds,
     this.onReset,
@@ -46,6 +50,9 @@ class CoachWhySheet extends StatelessWidget {
 
   final CoachReport report;
   final bool plateLoaded;
+
+  /// How much history stands behind [report] (docs/COACH.md § 17).
+  final Confidence? confidence;
   final NextSetAdvice? live;
   final int? restSeconds;
 
@@ -130,6 +137,11 @@ class CoachWhySheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             for (final r in reasons) _ReasonLine(r, text: text),
             if (s != null) ...[
+              if (confidence != null)
+                _Line(
+                  icon: confidenceIcon(confidence!.level),
+                  text: text.confidence(confidence!),
+                ),
               Text(l10n.coachLearnedTitle, style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               for (final r in feedbackReasons) _ReasonLine(r, text: text),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/confidence.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/weight_format.dart';
 
@@ -130,6 +131,44 @@ class CoachText {
         target,
       ),
       CoachReasonCode.assistanceDone => l10n.coachReasonAssistanceDone,
+    };
+  }
+
+  String confidenceLevel(ConfidenceLevel level) => switch (level) {
+    ConfidenceLevel.high => l10n.coachConfidenceHigh,
+    ConfidenceLevel.moderate => l10n.coachConfidenceModerate,
+    ConfidenceLevel.low => l10n.coachConfidenceLow,
+  };
+
+  /// "Moderate confidence: 8 sessions in the last 12 weeks; last trained 20
+  /// days ago".
+  String confidence(Confidence c) => l10n.coachConfidenceLine(
+    confidenceLevel(c.level),
+    c.reasons.map(_confidenceReason).join('; '),
+  );
+
+  String _confidenceReason(ConfidenceReason r) {
+    final days = r.days ?? 0;
+    return switch (r.code) {
+      ConfidenceReasonCode.unsupported => l10n.coachConfidenceUnsupported,
+      ConfidenceReasonCode.baseline => l10n.coachConfidenceBaseline(
+        r.sessions ?? 0,
+      ),
+      ConfidenceReasonCode.welcomeBack => l10n.coachConfidenceWelcomeBack(days),
+      ConfidenceReasonCode.loggingChanged => l10n.coachConfidenceLoggingChanged,
+      ConfidenceReasonCode.fewSessions ||
+      ConfidenceReasonCode.steadyHistory => l10n.coachConfidenceSessions(
+        r.sessions ?? 0,
+        r.weeks ?? 0,
+      ),
+      ConfidenceReasonCode.longGap => l10n.coachConfidenceLongGap(days),
+      ConfidenceReasonCode.bodyWeightOld => l10n.coachConfidenceBodyWeightOld(
+        days,
+      ),
+      ConfidenceReasonCode.bodyWeightUndated =>
+        l10n.coachConfidenceBodyWeightUndated,
+      ConfidenceReasonCode.ratingDisagrees =>
+        l10n.coachConfidenceRatingDisagrees,
     };
   }
 
@@ -266,3 +305,10 @@ class CoachText {
   static String restTime(int seconds) =>
       '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
+
+/// Bars, like a signal: the level reads without its colour.
+IconData confidenceIcon(ConfidenceLevel level) => switch (level) {
+  ConfidenceLevel.high => Icons.signal_cellular_alt,
+  ConfidenceLevel.moderate => Icons.signal_cellular_alt_2_bar,
+  ConfidenceLevel.low => Icons.signal_cellular_alt_1_bar,
+};

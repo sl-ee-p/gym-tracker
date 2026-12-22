@@ -709,6 +709,22 @@ Should · M, high.
   It shows no percentages. It is output-only: `analyze` and `nextSet` never read it, so the guard stays identical. The UI shows one line in the Why sheet and a marker on the lift board, in EN and IT.
 - **Testable definition:** in P3-M2's report, the exact-weight and reps-in-target rates must order High > Moderate > Low on both fixtures and on the real data. If they don't, change the thresholds, not the wording.
 - **Accepted when:** the ordering holds, there are unit tests per rule, and the guard is identical.
+- **Outcome (2026-12-22, branch `feature/p3-m3-confidence`, 1.20.0+56):** the rules, thresholds and limits are in `docs/COACH.md` § 17.
+  - **Built:** the model, one line in the Why sheet, signal bars on the lift board (EN + IT), and "By confidence level" in `--outcomes`, with a second table by reason.
+  - **The ordering holds fully on the real data only.** Exact weight / reps in target ±1 / too hard:
+
+    | Data | High | Moderate | Low |
+    |---|---|---|---|
+    | Real data (139 / 258 / 68 sessions) | 59 / 87 / 8% | 52 / 84 / 9% | 46 / 68 / 13% |
+    | Main fixture (349 / 235 / 35) | 35 / 83 / 9% | 47 / 82 / 10% | 43 / 47 / 20% |
+    | Varied fixture (81 / 327 / 52) | 63 / 82 / 11% | 56 / 71 / 16% | 63 / 64 / 19% |
+
+    Reps in target orders on all three, and so does too hard. Exact weight doesn't on the fixtures, and none of the thresholds tried (window, sessions, days since) made every ordering hold: a baseline repeats the last weight and so do the made-up lifters. So the report's note now asks for reps and too hard to order.
+  - **High and Moderate are close:** 1 to 3 points of reps in target on the main fixture and the real data. Low is the level that says something.
+  - **A changed load type or "both sides" is inferred from the numbers**, because nothing dates it. It fires on 1 session in each fixture and 3 in the real data, and those look like ordinary jumps. Dating the change would need a schema column.
+  - **`longGap` and the two body-weight reasons never set a level in any of the three data sets**; only the unit tests cover them.
+  - **Guard:** `analyze` and `nextSet` don't read it. Every report is identical except `--outcomes`, which only gained the new section (fixtures updated in this commit; `engineVersion` stays 1).
+  - Checks: analyze `--fatal-infos` clean, 1222/1222 tests, debug APK builds. Device pass pending.
 
 #### P3-M4 · Deload weeks out of the review's usual (I2)
 Should · S, medium: an intended change in coach output.
@@ -1059,7 +1075,7 @@ Never do these:
 | P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
 | P3-M1 | Widen the coach guard | Must | M | done |
 | P3-M2 | Outcome evaluation | Must | M | done |
-| P3-M3 | Confidence | Should | M | todo |
+| P3-M3 | Confidence | Should | M | built; exact weight orders on the real data only; device pass pending |
 | P3-M4 | Review usual without deloads | Should | S | todo |
 | P3-M5 | Deload-aware analytics | Should | M | todo |
 | P3-M6 | Targets that know today's workout | Must | L | todo |

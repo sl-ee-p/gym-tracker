@@ -466,6 +466,8 @@ void main() {
       await tester.tap(find.text('Why?'));
       await tester.pumpAndSettle();
       expect(find.text('Why this set'), findsOneWidget);
+      // The confidence is the session target's; it is there live too.
+      expect(find.textContaining('Low confidence:'), findsOneWidget);
       expect(find.text('2.5 kg lighter, to 90 kg.'), findsOneWidget);
       expect(
         find.text(
