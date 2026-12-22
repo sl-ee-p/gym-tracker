@@ -36,7 +36,9 @@ UI (`screens/`, `widgets/`, `dialogs/`) → Provider (`ChangeNotifier` state) �
 
 ### Database migrations (`lib/services/database_helper.dart`)
 
-Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclusive `if (oldVersion < N)` blocks so a device several versions behind replays every intermediate `_upgradeToVN`. Each `_upgradeToVN` is append-only and must never be edited after shipping — `_createTables` always reflects the current fresh-install schema. Foreign keys are never enforced (`PRAGMA foreign_keys` stays off), so cascading deletes are handled explicitly in the repository layer. `test/database_migration_test.dart` freezes each prior schema version as literal SQL and must never be edited to match later schema changes — see the doc comment at the top of `database_helper.dart` for the exact checklist to follow when bumping the schema version.
+Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclusive `if (oldVersion < N)` blocks so a device several versions behind replays every intermediate `_upgradeToVN`. Each `_upgradeToVN` is append-only and must never be edited after shipping — `_createTables` always reflects the current fresh-install schema. Foreign keys are never enforced (`PRAGMA foreign_keys` stays off), so cascading deletes are handled explicitly in the repository layer. `test/database_migration_test.dart` freezes each prior schema version as literal SQL and must never be edited to match later schema changes — see the doc comment at the top of `database_helper.dart` for the exact checklist to follow when bumping the schema version. The same goes for `test/fixtures/schema_v8.sql` and `schema_v10.sql`, the shipped schemas that `test/upgrade_chain_test.dart` fills with a whole history and upgrades to the current one.
+
+`test/performance/long_history_test.dart` holds the time budgets on five years of history (`docs/quality-bar.md`). When one fails, look for the query that grew before raising it.
 
 ### Native platform integration
 

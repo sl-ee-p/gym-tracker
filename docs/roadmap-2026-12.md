@@ -624,6 +624,13 @@ Should · M, medium.
      Keep the margins generous, to avoid flaky tests.
   3. Run `perf_test` on the phone once per phase.
 - **Accepted when:** the budgets are written in `quality-bar.md` and met.
+- **Outcome (2026-12-22, branch `feature/p2-m10-long-history`, 1.19.1+53):**
+  - **Upgrade chain:** `test/upgrade_chain_test.dart` builds a v8 and a v10 database from the schemas as shipped (`test/fixtures/schema_v8.sql`, `schema_v10.sql`, taken from git and frozen). It fills them with the synthetic history plus templates, a superset, measurements, partial reps, notes and every profile setting, then upgrades. Every exported row must equal the old one, with the later columns at their defaults and the columns of a fresh install. The consistency check must be clean and the export must pass a trial restore. A set orphaned by an old exercise delete gets its archived exercise.
+  - **Budgets:** `test/performance/long_history_test.dart`, 1,300 workouts and about 30,000 sets; the table is in `quality-bar.md`, and all are met.
+  - **Found and fixed:** the History filter by exercise reread every set of that exercise for each workout, so its time grew with the square of the history: 405 ms on the dev box, now 4 ms, with the same results.
+  - **Seen, not changed:** most of the Analytics time (0.77 of 0.95 s) is `muscleGroupVolume`, which reads every set of the range to show the last 12 weeks. It grows in line with the history.
+  - Checks: analyze `--fatal-infos` clean, 1170/1170 tests, coach guard identical, debug APK builds.
+  - Not verified: `perf_test` on the phone (phone off; `docs/device-checks.md`).
 
 ### Phase 3: make the coach demonstrably useful
 
@@ -1031,7 +1038,7 @@ Never do these:
 | P2-M7 | Trial restore | Must | M | done (device pass pending) |
 | P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | done (device pass pending) |
 | P2-M9 | System Health | Should | M | done (device pass pending) |
-| P2-M10 | Long-history + chain tests | Should | M | todo |
+| P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
 | P3-M1 | Widen the coach guard | Must | M | todo |
 | P3-M2 | Outcome evaluation | Must | M | todo |
 | P3-M3 | Confidence | Should | M | todo |

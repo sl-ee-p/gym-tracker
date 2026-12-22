@@ -1,0 +1,135 @@
+-- Schema v8, as PlateLog's fresh installs created it (database_helper.dart at
+-- 681ef4a). Frozen: never edit it to match a later schema change. It must stay what
+-- users' phones have (test/upgrade_chain_test.dart).
+
+CREATE TABLE user_profiles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  createdDate TEXT NOT NULL,
+  currentWeight REAL,
+  weightUnit TEXT NOT NULL DEFAULT 'kg',
+  themeMode TEXT NOT NULL DEFAULT 'system',
+  defaultBarWeightKg REAL NOT NULL DEFAULT 20.0,
+  accentColorLight INTEGER,
+  accentColorDark INTEGER,
+  highlightColorLight INTEGER,
+  highlightColorDark INTEGER,
+  weeklyWorkoutGoal INTEGER NOT NULL DEFAULT 3,
+  homeLayout TEXT,
+  autoBackupEnabled INTEGER NOT NULL DEFAULT 1,
+  lastBackupAt TEXT,
+  progressDateRange TEXT,
+  lastProgressExerciseId INTEGER,
+  restTimerSeconds INTEGER,
+  partialRepsEnabled INTEGER NOT NULL DEFAULT 0,
+  rpeEnabled INTEGER NOT NULL DEFAULT 0,
+  targetWeight REAL,
+  targetWeightStart REAL,
+  workoutReminderDays TEXT,
+  workoutReminderMinutes INTEGER NOT NULL DEFAULT 1080,
+  weighInReminderDays TEXT,
+  weighInReminderMinutes INTEGER NOT NULL DEFAULT 450
+);
+
+CREATE TABLE exercise_categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  description TEXT,
+  colorValue INTEGER NOT NULL
+);
+
+CREATE TABLE exercises (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  categoryId INTEGER NOT NULL,
+  instructions TEXT,
+  muscleGroups TEXT,
+  isWeightBased INTEGER NOT NULL DEFAULT 1,
+  isTimeBased INTEGER NOT NULL DEFAULT 0,
+  isRepsBased INTEGER NOT NULL DEFAULT 1,
+  isFavorite INTEGER NOT NULL DEFAULT 0,
+  usesPlateCalculator INTEGER NOT NULL DEFAULT 0,
+  barWeightKg REAL,
+  FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
+);
+
+CREATE TABLE workout_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  name TEXT,
+  categoryId INTEGER,
+  notes TEXT,
+  duration INTEGER,
+  isCompleted INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
+);
+
+CREATE TABLE exercise_sets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  workoutSessionId INTEGER NOT NULL,
+  exerciseId INTEGER NOT NULL,
+  setNumber INTEGER NOT NULL,
+  weight REAL,
+  reps INTEGER,
+  duration INTEGER,
+  notes TEXT,
+  timestamp TEXT NOT NULL,
+  isWarmup INTEGER NOT NULL DEFAULT 0,
+  isPersonalRecord INTEGER NOT NULL DEFAULT 0,
+  partialReps INTEGER,
+  rpe REAL,
+  FOREIGN KEY (workoutSessionId) REFERENCES workout_sessions (id) ON DELETE CASCADE,
+  FOREIGN KEY (exerciseId) REFERENCES exercises (id)
+);
+
+CREATE TABLE weight_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  weight REAL NOT NULL,
+  date TEXT NOT NULL,
+  notes TEXT
+);
+
+CREATE TABLE workout_templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  categoryId INTEGER,
+  notes TEXT,
+  exerciseIds TEXT,
+  createdDate TEXT NOT NULL,
+  exerciseGroupIds TEXT,
+  FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
+);
+
+CREATE TABLE workout_exercise_groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  workoutSessionId INTEGER NOT NULL,
+  exerciseId INTEGER NOT NULL,
+  groupId INTEGER NOT NULL,
+  groupOrder INTEGER NOT NULL,
+  FOREIGN KEY (workoutSessionId) REFERENCES workout_sessions (id),
+  FOREIGN KEY (exerciseId) REFERENCES exercises (id)
+);
+
+CREATE TABLE body_measurements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  value REAL NOT NULL,
+  date TEXT NOT NULL,
+  notes TEXT
+);
+
+CREATE INDEX idx_exercise_sets_workout ON exercise_sets (workoutSessionId);
+
+CREATE INDEX idx_exercise_sets_exercise ON exercise_sets (exerciseId);
+
+CREATE INDEX idx_weight_entries_date ON weight_entries (date);
+
+CREATE INDEX idx_workout_sessions_date ON workout_sessions (date);
+
+CREATE INDEX idx_workout_templates_createdDate ON workout_templates (createdDate);
+
+CREATE INDEX idx_workout_exercise_groups_workout ON workout_exercise_groups (workoutSessionId);
+
+CREATE UNIQUE INDEX idx_workout_exercise_groups_unique ON workout_exercise_groups (workoutSessionId, exerciseId);
+
+CREATE INDEX idx_body_measurements_type_date ON body_measurements (type, date);

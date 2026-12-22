@@ -82,6 +82,11 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Install over the oldest schema still on a phone (the owner's is v10) with real data: every migration runs, data and settings survive, a snapshot is taken. *(database_helper migrations, safety net)*
 - Do not force-stop before the upgrade: a stopped app misses MY_PACKAGE_REPLACED (reminders re-registered). *(boot/upgrade receivers)*
 
+## Performance
+
+- Once per phase: `integration_test/perf_test.dart` in profile mode (its header has the command). It **replaces the app's data**, so back up first. Frames build and raster under 16 ms. *(performance; pending for phase 2, P2-M10)*
+- With the full history: History filtered by an exercise opens with no noticeable wait. *(history; pending, P2-M10)*
+
 ## Calculations
 
 - Mark Pull-ups as bodyweight, rewrite 0.1 → 0; the lift board row, a session target, a mid-workout next set, the charts; an assisted dip created by hand. *(body_load, coach; pending, plan 5)*

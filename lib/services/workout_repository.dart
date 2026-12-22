@@ -119,7 +119,10 @@ class WorkoutRepository {
       args.add(from.toIso8601String());
     }
     if (query.exerciseId case final id?) {
-      clauses.add('${inSets}es.exerciseId = ?)');
+      // Not EXISTS: SQLite then takes the exercise index and reads every set
+      // of the exercise again for each workout (P2-M10).
+      clauses.add('ws.id IN (SELECT es.workoutSessionId FROM exercise_sets es '
+          'WHERE es.exerciseId = ?)');
       args.add(id);
     }
     if (query.categoryId case final id?) {
