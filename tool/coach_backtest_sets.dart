@@ -500,7 +500,7 @@ String _name(_Decision d) => switch (d) {
 /// Half of what the lifter's recent ratings on other exercises would make
 /// the calibration: the same formula as CoachService.priorFrom, which this
 /// pure-Dart tool can't import.
-double _prior(List<int> ratings, CoachConfig config) {
+double priorFrom(List<int> ratings, CoachConfig config) {
   if (ratings.isEmpty) return 0;
   final mean = ratings.reduce((a, b) => a + b) / ratings.length;
   final confidence = math.min(1.0, ratings.length / config.feedbackFullCount);
@@ -534,7 +534,7 @@ CoachReport _plan(
       for (final r in earlier)
         if (r.exerciseId == e.id) r.feedback,
     ],
-    prior: _prior([
+    prior: priorFrom([
       for (final r in others.take(20)) r.feedback.rating.value,
     ], engine.config),
   );

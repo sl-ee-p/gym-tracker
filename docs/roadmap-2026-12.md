@@ -650,6 +650,15 @@ Must · M, medium.
   - `test/fixtures/`
   - `.github/workflows/ci.yml`
 - **Accepted when:** CI fails if any of these reports changes.
+- **Outcome (2026-12-22, branch `feature/p3-m1-coach-guard`, 1.19.2+54; no change to the app itself):**
+  - **Second fixture:** `test/fixtures/synthetic_varied.json`, written by `make_synthetic_history.dart --varied`: 114 workouts with belted, assisted, plain bodyweight and both-sides lifts, weigh-ins, ratings, check-ins, one unplanned and one planned deload week, a two-week break, and lifts done both first and after same-muscle work. The first fixture and its two reports didn't move.
+  - **`--review`** replays every day to 23:59: the usual, the gaps, the nudges, the next workout and the deload-week advice. **`--deload`** lists every week with a light session, the share, and what was detected or planned. `--bodyweight` is unchanged and now runs in CI.
+  - **The replay is held to the app:** the tools can't import `CoachService`, so `tool/coach_replay.dart` composes the same engines and `test/services/coach_replay_test.dart` compares it with the real service and Today hub at six dates.
+  - **CI** regenerates both fixtures and all five reports. `guard.sh` checks eight real-data reports instead of five.
+  - **Proved by changing rules one at a time:** the reports moved for the usual's weeks, the volume margin, the light share, the stalled-lift count, the rest cap, the unused-template days and the assisted load. Two rules move no report, and only unit tests catch them: the gap's weight in the next-workout pick, and the 14-day body-weight window.
+  - **In the data, in no report yet:** check-ins (P3-M2/M3) and both-sides reps, which only change the engine under a goal other than Balanced.
+  - **Finding, not changed:** deload-week detection reads logged weights (`docs/COACH.md` § 16), and the report shows the effect. Less assistance is progress but counts as a light session, more assistance in a real deload week doesn't, and a small drop in belted weight counts as light although the total barely moves. No week was wrongly detected in the fixture. The owner's data has no detected week and no assisted lift, so it isn't affected today. A fix belongs in P3-M4 or M7, with the reports regenerated.
+  - Checks: analyze `--fatal-infos` clean, 1182/1182 tests, all guard reports identical, debug APK builds.
 
 #### P3-M2 · Measure outcomes from the history (no schema)
 Must · M, high.
@@ -1039,7 +1048,7 @@ Never do these:
 | P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | done (device pass pending) |
 | P2-M9 | System Health | Should | M | done (device pass pending) |
 | P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
-| P3-M1 | Widen the coach guard | Must | M | todo |
+| P3-M1 | Widen the coach guard | Must | M | done |
 | P3-M2 | Outcome evaluation | Must | M | todo |
 | P3-M3 | Confidence | Should | M | todo |
 | P3-M4 | Review usual without deloads | Should | S | todo |

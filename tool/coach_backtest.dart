@@ -4,13 +4,17 @@
 //   dart run tool/coach_backtest.dart <backup.json> <report.md> [from] [to]
 //   dart run tool/coach_backtest.dart --sets <backup.json> <report.md> [from] [to]
 //   dart run tool/coach_backtest.dart --bodyweight <backup.json> <report.md> [name...]
+//   dart run tool/coach_backtest.dart --review <backup.json> <report.md> [from] [to]
+//   dart run tool/coach_backtest.dart --deload <backup.json> <report.md>
 //
 // The first form scores the next-session suggestion; --sets scores the
 // in-workout advice set by set (tool/coach_backtest_sets.dart); --bodyweight
 // replays bodyweight lifts on the logged body weight
-// (tool/coach_backtest_bodyweight.dart).
+// (tool/coach_backtest_bodyweight.dart); --review replays the Coach tab's
+// weekly review for every day (tool/coach_backtest_review.dart); --deload
+// lists the deload weeks the coach detects (tool/coach_backtest_deload.dart).
 // from/to are ISO dates bounding the scored sessions (default: the last 92
-// days of the backup). Older sessions are used as history only. Write the
+// days of the backup; all of it for --review). Older sessions are used as history only. Write the
 // report outside the repository: it contains personal training data.
 import 'dart:io';
 
@@ -19,6 +23,8 @@ import 'package:gym_app/coach/progression_engine.dart';
 
 import 'backtest_data.dart';
 import 'coach_backtest_bodyweight.dart';
+import 'coach_backtest_deload.dart';
+import 'coach_backtest_review.dart';
 import 'coach_backtest_sets.dart';
 
 enum _Decision { up, hold, down }
@@ -86,9 +92,17 @@ void main(List<String> args) {
     runBodyweightBacktest(args.sublist(1));
     return;
   }
+  if (args.isNotEmpty && args.first == '--review') {
+    runReviewBacktest(args.sublist(1));
+    return;
+  }
+  if (args.isNotEmpty && args.first == '--deload') {
+    runDeloadBacktest(args.sublist(1));
+    return;
+  }
   if (args.length < 2) {
     stderr.writeln(
-      'usage: dart run tool/coach_backtest.dart [--sets] <backup.json> <report.md> [from] [to]',
+      'usage: dart run tool/coach_backtest.dart [--sets|--bodyweight|--review|--deload] <backup.json> <report.md> [from] [to]',
     );
     exit(64);
   }

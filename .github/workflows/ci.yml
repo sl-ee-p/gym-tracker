@@ -48,16 +48,21 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      # The fixture is a made-up history (no personal data). Its generator must
-      # stay repeatable, and the coach's reports on it byte-identical. A change
-      # that moves them on purpose regenerates both files in the same commit:
+      # The fixtures are made-up histories (no personal data). Their generators
+      # must stay repeatable, and the coach's reports on them byte-identical. A
+      # change that moves them on purpose regenerates them in the same commit:
       #   dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
       #   dart run tool/coach_backtest.dart test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest.md
       #   dart run tool/coach_backtest.dart --sets test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest_sets.md
-      - name: Fixture is repeatable
+      #   dart run tool/make_synthetic_history.dart --varied test/fixtures/synthetic_varied.json
+      #   dart run tool/coach_backtest.dart --review test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_review.md
+      #   dart run tool/coach_backtest.dart --deload test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_deload.md
+      #   dart run tool/coach_backtest.dart --bodyweight test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_bodyweight.md
+      - name: Fixtures are repeatable
         run: |
           dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
-          git diff --exit-code test/fixtures/synthetic_history.json
+          dart run tool/make_synthetic_history.dart --varied test/fixtures/synthetic_varied.json
+          git diff --exit-code test/fixtures/synthetic_history.json test/fixtures/synthetic_varied.json
       - name: Session report unchanged
         run: |
           dart run tool/coach_backtest.dart test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest.md
@@ -66,6 +71,18 @@ jobs:
         run: |
           dart run tool/coach_backtest.dart --sets test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest_sets.md
           git diff --exit-code test/fixtures/synthetic_backtest_sets.md
+      - name: Weekly review report unchanged
+        run: |
+          dart run tool/coach_backtest.dart --review test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_review.md
+          git diff --exit-code test/fixtures/synthetic_varied_review.md
+      - name: Deload week report unchanged
+        run: |
+          dart run tool/coach_backtest.dart --deload test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_deload.md
+          git diff --exit-code test/fixtures/synthetic_varied_deload.md
+      - name: Bodyweight report unchanged
+        run: |
+          dart run tool/coach_backtest.dart --bodyweight test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_bodyweight.md
+          git diff --exit-code test/fixtures/synthetic_varied_bodyweight.md
 
   android-build:
     name: Android debug build

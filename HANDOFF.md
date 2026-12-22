@@ -1,3 +1,18 @@
+# Handoff: PlateLog, P3-M1 done, device passes paused (2026-12-22)
+
+## Current state
+- **main** = P2-M4 tip (852c31f, 1.14.0+47).
+- **Branches (stacked, pushed, not merged, each a fast-forward of the one before):** `feature/p2-m5-backup-inspector` (1.15.0+48) → `feature/p2-m6-verify-backups` (1.16.0+49) → `feature/p2-m7-trial-restore` (1.17.0+50) → `feature/p2-m8-interruption-safe` (1.18.0+51) → `feature/p2-m9-system-health` (1.19.0+52) → `feature/p2-m10-long-history` (1.19.1+53), all CI green → `feature/p3-m1-coach-guard` (1.19.2+54). The roadmap says at most two stacked: merge them when the owner agrees.
+- **P3-M1:** a second synthetic history, `--review` and `--deload` reports, and `--bodyweight` in CI; `~/scratch/plan7/guard.sh` now checks eight reports. Tools and tests only, the app behaves the same. Roadmap P3-M1 "Outcome".
+- **Checks:** analyze `--fatal-infos` clean, 1182/1182 tests, coach guard identical (CI fixtures and real data), debug APK builds.
+- **Not verified:** device passes, paused by the owner while the phone is off: P2-M3 to P2-M10 (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`). P3-M1 changes no screen. The acceptance of P2-M8 (kill during a large restore) and P2-M9 (the screen on the phone) needs the device, and so does phase 2's `perf_test`. CI on the push: check.
+- **Finding for P3-M4/M7:** deload-week detection reads logged weights, so assisted lifts count the wrong way round (roadmap P3-M1).
+- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
+- **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9 when the phone is back.
+- **Next:** P3-M2 (outcomes from the history), effort **high**.
+
+---
+
 # Handoff: PlateLog, P2-M10 done, device passes paused (2026-12-22)
 
 ## Current state

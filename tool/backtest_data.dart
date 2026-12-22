@@ -1,10 +1,19 @@
 // Loads a PlateLog backup for tool/coach_backtest.dart: every weight × reps
 // exercise with its non-warm-up sets grouped into one exposure per completed
-// workout (in logged order), plus the coach ratings.
+// workout (in logged order), plus the coach ratings; and what the Today hub
+// reads (workouts, records, templates, planned deload weeks).
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/today_plan.dart';
+import 'package:gym_app/coach/weekly_review.dart';
+import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/workout_template.dart';
+
+/// Where a backup's prefs keep the planned deload weeks:
+/// CoachReviewStore.deloadKey, which this pure-Dart tool can't import.
+const deloadWeeksPref = 'coach_deload_weeks';
 
 class BacktestExercise {
   BacktestExercise(
@@ -12,14 +21,21 @@ class BacktestExercise {
     this.name,
     this.equipment, {
     this.loadType = LoadType.external,
+    this.repsBothSides = false,
+    this.archived = false,
   });
   final int id;
   final String name;
   final CoachEquipment equipment;
 
-  /// As stored (schema v17); older backups are all external. Only
-  /// `--bodyweight` reads it.
+  /// As stored (schema v17); older backups are all external. The session
+  /// and `--sets` reports ignore it.
   final LoadType loadType;
+
+  /// Only the replay of the app's reports (tool/coach_replay.dart) reads
+  /// these two.
+  final bool repsBothSides;
+  final bool archived;
 
   /// Sorted by date.
   final List<CoachExposure> exposures = [];
@@ -67,6 +83,8 @@ class BacktestData {
               )
             : const CoachEquipment.stack(),
         loadType: LoadType.fromStored(e['loadType']),
+        repsBothSides: e['repsBothSides'] == 1,
+        archived: e['archivedAt'] != null,
       );
     }
     final sessions = <int, DateTime>{
@@ -154,4 +172,101 @@ class BacktestData {
         ),
     ]..sort((a, b) => a.date.compareTo(b.date));
   }
+
+  List<Map> _table(String name) =>
+      (((backup['tables'] as Map)[name] as List?) ?? const []).cast<Map>();
+
+  /// The profile's body weight, for when none is logged.
+  late final double? profileBodyWeightKg =
+      (_table('user_profiles').firstOrNull?['currentWeight'] as num?)
+          ?.toDouble();
+
+  /// The "rotate my templates" setting.
+  late final bool templateRotation =
+      _table('user_profiles').firstOrNull?['templateRotation'] == 1;
+
+  /// Every exercise, coached or not.
+  late final Map<int, Exercise> library = {
+    for (final e in _table('exercises'))
+      e['id'] as int: Exercise.fromMap(e.cast<String, dynamic>()),
+  };
+
+  /// Every completed workout with a working set of any exercise, oldest
+  /// first: WorkoutRepository.getTrainedSessionsSince over all time.
+  late final List<TrainedSession> sessions = () {
+    final working = <int, Map<int, int>>{};
+    for (final s in _table('exercise_sets')) {
+      if (s['isWarmup'] == 1) continue;
+      working
+          .putIfAbsent(s['workoutSessionId'] as int, () => {})
+          .update(s['exerciseId'] as int, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return [
+      for (final w in _table('workout_sessions'))
+        if (w['isCompleted'] == 1 && working[w['id']] != null)
+          TrainedSession(
+            date: DateTime.parse(w['date'] as String),
+            name: w['name'] as String?,
+            workingSets: working[w['id']]!,
+            workoutId: w['id'] as int,
+            templateId: w['templateId'] as int?,
+          ),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+  }();
+
+  /// The sets flagged "New best", oldest first.
+  late final List<WeekRecord> records = () {
+    final dates = {
+      for (final w in _table('workout_sessions'))
+        if (w['isCompleted'] == 1) w['id']: DateTime.parse(w['date'] as String),
+    };
+    final flagged = [
+      for (final s in _table('exercise_sets'))
+        if (s['isPersonalRecord'] == 1 && dates[s['workoutSessionId']] != null)
+          s,
+    ]..sort((a, b) => '${a['timestamp']}'.compareTo('${b['timestamp']}'));
+    return [
+      for (final s in flagged)
+        WeekRecord(
+          date: dates[s['workoutSessionId']]!,
+          exerciseId: s['exerciseId'] as int,
+          exerciseName: library[s['exerciseId']]?.name,
+          weightKg: (s['weight'] as num?)?.toDouble() ?? 0,
+          reps: (s['reps'] as num?)?.toInt() ?? 0,
+        ),
+    ];
+  }();
+
+  /// The templates as the Today hub sees them, in the app's order.
+  late final List<PlanTemplate> templates = () {
+    final rows =
+        [
+          for (final t in _table('workout_templates'))
+            WorkoutTemplate.fromMap(t.cast<String, dynamic>()),
+        ]..sort((a, b) {
+          final x = a.sortOrder, y = b.sortOrder;
+          if (x != null && y != null) return x.compareTo(y);
+          if (x != null || y != null) return x != null ? -1 : 1;
+          return b.createdDate.compareTo(a.createdDate);
+        });
+    return [
+      for (final t in rows)
+        PlanTemplate(
+          id: t.id!,
+          name: t.name,
+          exerciseIds: [
+            for (final id in t.exerciseIds)
+              if (library[id]?.isArchived == false) id,
+          ],
+        ),
+    ];
+  }();
+
+  /// The deload weeks the lifter started (in backups since 1.8.0).
+  late final List<DeloadWindow> plannedDeloadWeeks = [
+    for (final entry
+        in ((backup['prefs'] as Map?)?[deloadWeeksPref] as List?) ?? const [])
+      if ('$entry'.split('|') case [final start, final end])
+        DeloadWindow(DateTime.parse(start), DateTime.parse(end)),
+  ]..sort((a, b) => a.start.compareTo(b.start));
 }

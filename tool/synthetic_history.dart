@@ -7,6 +7,10 @@
 // backtest reports of that file must stay byte-identical, like the real-data
 // baselines on the dev box.
 //
+// tool/synthetic_varied.dart makes the second fixture, with what this one
+// lacks: bodyweight, assisted and both-sides lifts, check-ins, templates, a
+// planned deload week and varied exercise order.
+//
 // The lifter trains push / pull / legs three to four times a week. Each lift
 // has a strength that drifts up with noise, stalls now and then, and dips
 // after the odd week off; the lifter deloads every eighth week or so. Sets
@@ -27,7 +31,8 @@ const _schemaVersion = 15;
 /// The fixture's history ends here, so it never depends on today's date.
 final defaultSyntheticEnd = DateTime(2026, 6, 30);
 
-const _categories = [
+/// The app's default categories: name, description, colour.
+const syntheticCategories = [
   ('Push', 'Chest, Shoulders, Triceps', 0xFFE57373),
   ('Pull', 'Back, Biceps', 0xFF64B5F6),
   ('Legs', 'Quadriceps, Hamstrings, Glutes, Calves', 0xFF81C784),
@@ -259,12 +264,13 @@ Map<String, Object?> syntheticBackup({
         },
       ],
       'exercise_categories': [
-        for (var i = 0; i < _categories.length; i++)
+        for (final (i, (name, description, color))
+            in syntheticCategories.indexed)
           {
             'id': i + 1,
-            'name': _categories[i].$1,
-            'description': _categories[i].$2,
-            'colorValue': _categories[i].$3,
+            'name': name,
+            'description': description,
+            'colorValue': color,
           },
       ],
       'exercises': exerciseRows,
