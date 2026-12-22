@@ -365,4 +365,91 @@ void main() {
       expect(flags.map((row) => row['isPersonalRecord']), [0, 1]);
     });
   });
+
+  // Found in the review of the Gemini branch: "Clear all data" deletes the
+  // categories but AUTOINCREMENT keeps counting, so the new ones got other
+  // ids than the 1 to 6 written on the default exercises.
+  group('default exercises keep their category', () {
+    Future<Map<String, String?>> categoryByExercise() async => {
+          for (final row in await db.rawQuery(
+            'SELECT e.name, c.name AS category FROM exercises e '
+            'LEFT JOIN exercise_categories c ON c.id = e.categoryId',
+          ))
+            row['name'] as String: row['category'] as String?,
+        };
+
+    test('after Clear all data, twice', () async {
+      final fresh = await categoryByExercise();
+      expect(fresh.values, everyElement(isNotNull));
+      await helper.clearAllData();
+      expect(await categoryByExercise(), fresh);
+      await helper.clearAllData();
+      expect(await categoryByExercise(), fresh);
+    });
+
+    // What an install that cleared its data before the fix looks like.
+    Future<void> breakCategories() async {
+      await db.rawUpdate('UPDATE exercise_categories SET id = id + 6');
+      expect(
+        (await categoryByExercise()).values,
+        everyElement(isNull),
+      );
+    }
+
+    test('an install already hit is repaired when it opens', () async {
+      final fresh = await categoryByExercise();
+      await breakCategories();
+      // One the lifter moved since, and one pointing at nothing known.
+      await db.update('exercises', {'categoryId': 7},
+          where: 'name = ?', whereArgs: ['Squat']);
+      await db.insert('exercises', {'name': 'Odd one', 'categoryId': 99});
+      await db.close();
+      db = await helper.openDatabaseAt(p.join(tempDir.path, 'gym_tracker.db'));
+      DatabaseHelper.setDatabaseForTesting(db);
+
+      final first = (await db.query('exercise_categories', orderBy: 'id'))
+          .first['name'] as String;
+      expect(await categoryByExercise(), {
+        ...fresh,
+        'Squat': first,
+        'Odd one': first,
+      });
+    });
+
+    test('and so is a backup made on one', () async {
+      final fresh = await categoryByExercise();
+      await breakCategories();
+      final backup = jsonDecode(await helper.exportAllTablesAsJson())
+          as Map<String, dynamic>;
+      await BackupService.restore(backup);
+      expect(await categoryByExercise(), fresh);
+    });
+  });
+
+  test('a schema version below 1 or a date that is not text', () {
+    Map<String, dynamic> file({Object? version, Object? exportedAt}) => {
+          'format': DatabaseHelper.exportFormat,
+          'schemaVersion': version ?? DatabaseHelper.schemaVersion,
+          'exportedAt': exportedAt,
+          'tables': <String, dynamic>{},
+        };
+    expect(
+      () => DatabaseHelper.validateBackup(file(version: 0)),
+      throwsA(isA<BackupValidationError>()
+          .having((e) => e.code, 'code', BackupErrorCode.noVersion)),
+    );
+    expect(
+      DatabaseHelper.validateBackup(file(exportedAt: 12345)).exportedAt,
+      isNull,
+    );
+  });
+
+  test('a carriage return in a CSV field is quoted', () async {
+    await db.insert('weight_entries', {
+      'weight': 82.0,
+      'date': '2026-01-01T08:00:00.000',
+      'notes': 'a\rb',
+    });
+    expect(await helper.exportWeightEntriesAsCsv(), contains('"a\rb"'));
+  });
 }

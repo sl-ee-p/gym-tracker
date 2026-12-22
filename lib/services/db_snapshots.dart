@@ -57,6 +57,7 @@ class DbSnapshots {
   static const undoWindow = Duration(days: 7);
 
   static const _undoKey = 'db_snapshot_undo';
+  static const _partSuffix = '.part';
 
   @visibleForTesting
   static Future<Directory> Function()? directoryOverride;
@@ -100,21 +101,28 @@ class DbSnapshots {
   /// copy, taken between transactions.
   static Future<File> ofOpenDatabase(Database db, String reason) async {
     final target = await _target(reason);
+    // Renamed once whole: a kill while copying must not leave a cut-off
+    // file among the snapshots.
+    final temp = File('${target.path}$_partSuffix');
     var copied = false;
     if (!forceFileCopyForTesting) {
       try {
-        await db.execute('VACUUM INTO ?', [target.path]);
+        await db.execute('VACUUM INTO ?', [temp.path]);
         copied = true;
       } on DatabaseException {
-        if (await target.exists()) await target.delete();
+        if (await temp.exists()) await temp.delete();
       }
     }
     if (!copied) {
       // Android 9+ opens databases in WAL mode, where the last commits can
       // still be in the -wal file: write them into the main file first.
-      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
-      await File(db.path).copy(target.path);
+      final checkpoint = await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      if (checkpoint.firstOrNull?['busy'] == 1) {
+        throw StateError('The database is busy: its copy would miss commits.');
+      }
+      await File(db.path).copy(temp.path);
     }
+    await temp.rename(target.path);
     await prune();
     return target;
   }
@@ -140,7 +148,11 @@ class DbSnapshots {
       if (!_isOver(change)) needed.add(change.file.path);
     }
     final files = await all();
-    for (final file in files.skip(keep)) {
+    final cutOff = [
+      for (final entity in (await directory()).listSync())
+        if (entity is File && entity.path.endsWith(_partSuffix)) entity,
+    ];
+    for (final file in [...files.skip(keep), ...cutOff]) {
       if (needed.any((path) => p.equals(file.path, path))) continue;
       try {
         await file.delete();

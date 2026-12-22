@@ -172,4 +172,28 @@ void main() {
       await helper.openDatabaseAt(p.join(tempDir.path, 'other.db')),
     );
   });
+
+  test('a cut-off copy is no snapshot, and the next one clears it', () async {
+    final whole = await helper.snapshot(DbSnapshots.restoreReason);
+    final cut = File('${whole.path}.part')..writeAsStringSync('half');
+    expect(await DbSnapshots.all(), hasLength(1));
+    clock = clock.add(const Duration(minutes: 1));
+    await helper.snapshot(DbSnapshots.undoReason);
+    expect(cut.existsSync(), isFalse);
+    expect(await DbSnapshots.all(), hasLength(2));
+  });
+
+  test('a swap that fails reports its own error, on a working database', () async {
+    await addWorkouts(2);
+    final copy = await helper.snapshot(DbSnapshots.restoreReason);
+    await addWorkouts(1);
+    DatabaseHelper.replaceFaultForTesting = () async =>
+        throw const FileSystemException('disk full');
+    addTearDown(() => DatabaseHelper.replaceFaultForTesting = null);
+    await expectLater(
+      helper.replaceWithFile(copy),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await workoutCount(), 3);
+  });
 }

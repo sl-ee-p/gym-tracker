@@ -938,6 +938,8 @@ class BackupService {
   }
 
   static Future<int> _repair({Database? on, DateTime? now}) async {
+    await DatabaseHelper.repairExerciseCategories(
+        on ?? await DatabaseHelper().database);
     final repaired =
         await ExerciseRepository().repairOrphanedSets(on: on, now: now);
     await WorkoutRepository().recalculateAllPersonalRecords(on: on);

@@ -83,6 +83,10 @@ class DatabaseHelper {
 
   static Database? _database;
 
+  /// The first open while it runs, so two callers at startup share it
+  /// instead of both running the upgrade check on one file.
+  static Future<Database>? _opening;
+
   /// Single source of truth for the schema version. Bump this — and only
   /// this — every time a migration is added below.
   ///
@@ -118,8 +122,12 @@ class DatabaseHelper {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    final opening = _opening ??= _initDatabase();
+    try {
+      return _database = await opening;
+    } finally {
+      if (identical(_opening, opening)) _opening = null;
+    }
   }
 
   Future<Database> _initDatabase() async {
@@ -190,11 +198,17 @@ class DatabaseHelper {
     _database = null;
     try {
       await _swapIn(source, path);
-    } finally {
-      // The new file, or the old one if the swap failed: the app keeps a
-      // database either way.
-      _database = await openDatabaseAt(path);
+    } catch (_) {
+      // The old file is still there: the app keeps a database either way,
+      // and the swap's error is the one to report.
+      try {
+        _database = await openWithSafetyNet(path);
+      } catch (e) {
+        debugPrint('Reopening the database after a failed swap failed: $e');
+      }
+      rethrow;
     }
+    _database = await openWithSafetyNet(path);
   }
 
   /// The files SQLite keeps for the database at [path] that exist now,
@@ -292,7 +306,10 @@ class DatabaseHelper {
       onUpgrade: _onUpgrade,
       onDowngrade: _onDowngrade,
       onOpen: (db) async {
-        await _seedDefaultData(db);
+        await db.transaction((txn) async {
+          await _seedDefaultData(txn);
+          await repairExerciseCategories(txn);
+        });
       },
     );
   }
@@ -301,7 +318,10 @@ class DatabaseHelper {
   /// file opened by [openDatabaseAt]. Pass null to forget it. Same rationale
   /// as [openDatabaseAt]: not for use by app code.
   @visibleForTesting
-  static void setDatabaseForTesting(Database? db) => _database = db;
+  static void setDatabaseForTesting(Database? db) {
+    _database = db;
+    _opening = null;
+  }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     // Intentionally `if`, not `else if` — see the checklist above. All
@@ -960,17 +980,54 @@ class DatabaseHelper {
     ) ?? 0;
 
     if (categoryCount == 0) {
-      // Insert default categories
-      final categories = ExerciseCategory.getDefaultCategories();
-      for (final category in categories) {
-        await db.insert('exercise_categories', category.toMap());
-      }
+      // Insert default categories. Their ids are 1 to 6 on a new database
+      // only: AUTOINCREMENT goes on counting after "Clear all data".
+      final categoryIds = <int>[
+        for (final category in ExerciseCategory.getDefaultCategories())
+          await db.insert('exercise_categories', category.toMap()),
+      ];
 
-      // Insert default exercises
+      // Insert default exercises, whose categoryId is the category's place
+      // in that list.
       final exercises = Exercise.getDefaultExercises();
       for (final exercise in exercises) {
-        await db.insert('exercises', exercise.toMap());
+        await db.insert('exercises', {
+          ...exercise.toMap(),
+          'categoryId': categoryIds[exercise.categoryId - 1],
+        });
       }
+    }
+  }
+
+  /// Gives a category back to the exercises whose category row is missing.
+  /// Until 1.21.0, "Clear all data" left every default exercise pointing at
+  /// ids 1 to 6 while the new categories had others: those go to the default
+  /// category of that place, by name, and anything else to the first one.
+  /// Runs on every open and after a restore; finds nothing otherwise.
+  static Future<void> repairExerciseCategories(DatabaseExecutor db) async {
+    final lost = await db.rawQuery(
+      'SELECT DISTINCT categoryId FROM exercises WHERE NOT EXISTS '
+      '(SELECT 1 FROM exercise_categories c WHERE c.id = exercises.categoryId)',
+    );
+    if (lost.isEmpty) return;
+    final categories = await db.query('exercise_categories', orderBy: 'id');
+    if (categories.isEmpty) return;
+    final defaults = ExerciseCategory.getDefaultCategories();
+    for (final row in lost) {
+      final id = (row['categoryId'] as num?)?.toInt();
+      final name = id != null && id >= 1 && id <= defaults.length
+          ? defaults[id - 1].name
+          : null;
+      final target = categories.firstWhere(
+        (c) => c['name'] == name,
+        orElse: () => categories.first,
+      );
+      await db.update(
+        'exercises',
+        {'categoryId': target['id']},
+        where: id == null ? 'categoryId IS NULL' : 'categoryId = ?',
+        whereArgs: id == null ? null : [id],
+      );
     }
   }
 
@@ -995,11 +1052,11 @@ class DatabaseHelper {
 
   Future<Map<String, dynamic>> exportAllTables() async {
     final db = await database;
-    final tableData = <String, dynamic>{};
-    for (final table in dataTables) {
-      final rows = await db.query(table);
-      tableData[table] = rows;
-    }
+    // One transaction, so a set logged while an automatic backup runs can't
+    // land between two tables.
+    final tableData = await db.transaction((txn) async => <String, dynamic>{
+      for (final table in dataTables) table: await txn.query(table),
+    });
 
     return {
       'exportedAt': DateTime.now().toIso8601String(),
@@ -1028,7 +1085,7 @@ class DatabaseHelper {
           'This is not a PlateLog backup (JSON "Everything" export).');
     }
     final version = decoded['schemaVersion'];
-    if (version is! int) {
+    if (version is! int || version < 1) {
       throw const BackupValidationError(BackupErrorCode.noVersion,
           'The backup has no schema version.');
     }
@@ -1051,8 +1108,9 @@ class DatabaseHelper {
       return rows is List ? rows.length : 0;
     }
 
+    final exportedAt = decoded['exportedAt'];
     return BackupSummary(
-      exportedAt: DateTime.tryParse(decoded['exportedAt'] as String? ?? ''),
+      exportedAt: exportedAt is String ? DateTime.tryParse(exportedAt) : null,
       schemaVersion: version,
       workouts: count('workout_sessions'),
       sets: count('exercise_sets'),
@@ -1244,7 +1302,7 @@ class DatabaseHelper {
   static String _csvField(Object? value) {
     if (value == null) return '';
     final text = value.toString();
-    if (text.contains(',') || text.contains('"') || text.contains('\n')) {
+    if (text.contains(RegExp('[,"\r\n]'))) {
       return '"${text.replaceAll('"', '""')}"';
     }
     return text;
