@@ -2341,6 +2341,263 @@
   "@settingsAppVersion": {
     "description": "About row."
   },
+  "healthTitle": "System health",
+  "@healthTitle": {
+    "description": "System health screen: title of the screen and of its row in Settings, About."
+  },
+  "healthTileBody": "Database, backups and permissions, with diagnostics to copy",
+  "@healthTileBody": {
+    "description": "System health screen: subtitle of its row in Settings, About."
+  },
+  "healthUnknown": "Unknown",
+  "@healthUnknown": {
+    "description": "System health screen: a value the phone did not give."
+  },
+  "healthSchema": "Database version",
+  "@healthSchema": {
+    "description": "System health screen: row, the number of the database schema."
+  },
+  "healthDatabaseSize": "Database size",
+  "@healthDatabaseSize": {
+    "description": "System health screen: row."
+  },
+  "healthFreeStorage": "Free storage",
+  "@healthFreeStorage": {
+    "description": "System health screen: row, free space on the phone."
+  },
+  "healthCheckTitle": "Data check",
+  "@healthCheckTitle": {
+    "description": "System health screen: section with a button that looks for problems in the database."
+  },
+  "healthCheckBody": "Looks for damage and leftovers in the database. It changes nothing.",
+  "@healthCheckBody": {
+    "description": "System health screen: explains the data check."
+  },
+  "healthCheckButton": "Check",
+  "@healthCheckButton": {
+    "description": "System health screen: button that runs the data check."
+  },
+  "healthCheckClean": "No problems found",
+  "@healthCheckClean": {
+    "description": "System health screen: the data check passed."
+  },
+  "healthCheckFound": "Problems found",
+  "@healthCheckFound": {
+    "description": "System health screen: the data check found something; the list follows."
+  },
+  "healthCheckFailed": "The check did not finish: {error}",
+  "@healthCheckFailed": {
+    "description": "System health screen: the data check itself threw.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "healthFindIntegrity": "The database file is damaged",
+  "@healthFindIntegrity": {
+    "description": "System health screen: data check finding."
+  },
+  "healthFindSetWithoutWorkout": "{count, plural, =1{1 set without its workout} other{{count} sets without their workout}}",
+  "@healthFindSetWithoutWorkout": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindSetWithoutExercise": "{count, plural, =1{1 set without its exercise} other{{count} sets without their exercise}}",
+  "@healthFindSetWithoutExercise": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindGroup": "{count, plural, =1{1 superset or plan entry without its workout or exercise} other{{count} superset or plan entries without their workout or exercise}}",
+  "@healthFindGroup": {
+    "description": "System health screen: data check finding, rows that hold a workout's supersets and planned sets.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindFeedback": "{count, plural, =1{1 coach rating without its workout or exercise} other{{count} coach ratings without their workout or exercise}}",
+  "@healthFindFeedback": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindReadiness": "{count, plural, =1{1 readiness check-in without its workout} other{{count} readiness check-ins without their workout}}",
+  "@healthFindReadiness": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindTemplate": "{count, plural, =1{1 template with a missing exercise} other{{count} templates with a missing exercise}}",
+  "@healthFindTemplate": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindActive": "{count, plural, =1{1 workout in progress at once} other{{count} workouts in progress at once}}",
+  "@healthFindActive": {
+    "description": "System health screen: data check finding, more than one is a problem.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindFuture": "{count, plural, =1{1 set dated in the future} other{{count} sets dated in the future}}",
+  "@healthFindFuture": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindDuplicate": "{count, plural, =1{1 duplicate set number} other{{count} duplicate set numbers}}",
+  "@healthFindDuplicate": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindEmpty": "{count, plural, =1{1 finished workout without sets (allowed)} other{{count} finished workouts without sets (allowed)}}",
+  "@healthFindEmpty": {
+    "description": "System health screen: data check note, not a problem.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthBackupUnchecked": "Written before the app checked its backups",
+  "@healthBackupUnchecked": {
+    "description": "System health screen: the last backup has no check on record."
+  },
+  "healthCopies": "Daily copies",
+  "@healthCopies": {
+    "description": "System health screen: row, the dated backup copies."
+  },
+  "healthCopiesNone": "None yet",
+  "@healthCopiesNone": {
+    "description": "System health screen: no dated copy on record."
+  },
+  "healthCopiesValue": "{recorded} on record, {present} still in the folder",
+  "@healthCopiesValue": {
+    "description": "System health screen: dated copies the app wrote and how many files are still there.",
+    "placeholders": {
+      "recorded": {
+        "type": "int"
+      },
+      "present": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCopiesUnknown": "{recorded} on record; the folder could not be checked",
+  "@healthCopiesUnknown": {
+    "description": "System health screen: dated copies when storage did not answer.",
+    "placeholders": {
+      "recorded": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCopiesChecking": "{recorded} on record, checking the folder…",
+  "@healthCopiesChecking": {
+    "description": "System health screen: dated copies while the files are being looked for.",
+    "placeholders": {
+      "recorded": {
+        "type": "int"
+      }
+    }
+  },
+  "healthTrial": "Test restore",
+  "@healthTrial": {
+    "description": "System health screen: row, the last test restore that passed."
+  },
+  "healthTrialNever": "Never run",
+  "@healthTrialNever": {
+    "description": "System health screen: no test restore passed yet."
+  },
+  "healthSnapshots": "Safety copies in the app",
+  "@healthSnapshots": {
+    "description": "System health screen: row, how many database snapshots the app keeps."
+  },
+  "healthUndoNone": "Nothing to undo",
+  "@healthUndoNone": {
+    "description": "System health screen: no Undo on offer in Settings, Backups."
+  },
+  "healthPhone": "Phone",
+  "@healthPhone": {
+    "description": "System health screen: section heading: storage and permissions."
+  },
+  "healthNotifications": "Notifications",
+  "@healthNotifications": {
+    "description": "System health screen: row, the notification permission."
+  },
+  "healthExactAlarms": "Exact alarms",
+  "@healthExactAlarms": {
+    "description": "System health screen: row, Android's \"Alarms & reminders\" permission."
+  },
+  "healthAllowed": "Allowed",
+  "@healthAllowed": {
+    "description": "System health screen: a permission is on; in Italian agrees with Notifiche and Sveglie esatte."
+  },
+  "healthNotificationsOff": "Blocked: no rest alerts or reminders",
+  "@healthNotificationsOff": {
+    "description": "System health screen: the notification permission is off."
+  },
+  "healthExactAlarmsOff": "Not allowed: the rest alert can come late",
+  "@healthExactAlarmsOff": {
+    "description": "System health screen: the exact alarm permission is off."
+  },
+  "healthOn": "On",
+  "@healthOn": {
+    "description": "System health screen: the coach is on."
+  },
+  "healthDiagnostics": "Diagnostics",
+  "@healthDiagnostics": {
+    "description": "System health screen: section with the text to copy."
+  },
+  "healthDiagnosticsBody": "Copies exactly the text below: versions, sizes, times, check results and settings. No exercise names, workouts or notes. Nothing is sent.",
+  "@healthDiagnosticsBody": {
+    "description": "System health screen: says what Copy diagnostics holds."
+  },
+  "healthCounts": "Include counts",
+  "@healthCounts": {
+    "description": "System health screen: checkbox."
+  },
+  "healthCountsBody": "How many workouts, sets, exercises, templates and weight entries you have",
+  "@healthCountsBody": {
+    "description": "System health screen: subtitle of the counts checkbox."
+  },
+  "healthCopy": "Copy diagnostics",
+  "@healthCopy": {
+    "description": "System health screen: button."
+  },
+  "healthCopied": "Diagnostics copied",
+  "@healthCopied": {
+    "description": "System health screen: message after copying."
+  },
   "settingsDataStorage": "Data Storage",
   "@settingsDataStorage": {
     "description": "About row."

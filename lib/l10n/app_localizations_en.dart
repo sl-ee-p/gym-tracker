@@ -1674,6 +1674,239 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppVersion => 'App Version';
 
   @override
+  String get healthTitle => 'System health';
+
+  @override
+  String get healthTileBody =>
+      'Database, backups and permissions, with diagnostics to copy';
+
+  @override
+  String get healthUnknown => 'Unknown';
+
+  @override
+  String get healthSchema => 'Database version';
+
+  @override
+  String get healthDatabaseSize => 'Database size';
+
+  @override
+  String get healthFreeStorage => 'Free storage';
+
+  @override
+  String get healthCheckTitle => 'Data check';
+
+  @override
+  String get healthCheckBody =>
+      'Looks for damage and leftovers in the database. It changes nothing.';
+
+  @override
+  String get healthCheckButton => 'Check';
+
+  @override
+  String get healthCheckClean => 'No problems found';
+
+  @override
+  String get healthCheckFound => 'Problems found';
+
+  @override
+  String healthCheckFailed(String error) {
+    return 'The check did not finish: $error';
+  }
+
+  @override
+  String get healthFindIntegrity => 'The database file is damaged';
+
+  @override
+  String healthFindSetWithoutWorkout(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets without their workout',
+      one: '1 set without its workout',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindSetWithoutExercise(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets without their exercise',
+      one: '1 set without its exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count superset or plan entries without their workout or exercise',
+      one: '1 superset or plan entry without its workout or exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindFeedback(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count coach ratings without their workout or exercise',
+      one: '1 coach rating without its workout or exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindReadiness(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count readiness check-ins without their workout',
+      one: '1 readiness check-in without its workout',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindTemplate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count templates with a missing exercise',
+      one: '1 template with a missing exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count workouts in progress at once',
+      one: '1 workout in progress at once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindFuture(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets dated in the future',
+      one: '1 set dated in the future',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindDuplicate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count duplicate set numbers',
+      one: '1 duplicate set number',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count finished workouts without sets (allowed)',
+      one: '1 finished workout without sets (allowed)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get healthBackupUnchecked =>
+      'Written before the app checked its backups';
+
+  @override
+  String get healthCopies => 'Daily copies';
+
+  @override
+  String get healthCopiesNone => 'None yet';
+
+  @override
+  String healthCopiesValue(int recorded, int present) {
+    return '$recorded on record, $present still in the folder';
+  }
+
+  @override
+  String healthCopiesUnknown(int recorded) {
+    return '$recorded on record; the folder could not be checked';
+  }
+
+  @override
+  String healthCopiesChecking(int recorded) {
+    return '$recorded on record, checking the folder…';
+  }
+
+  @override
+  String get healthTrial => 'Test restore';
+
+  @override
+  String get healthTrialNever => 'Never run';
+
+  @override
+  String get healthSnapshots => 'Safety copies in the app';
+
+  @override
+  String get healthUndoNone => 'Nothing to undo';
+
+  @override
+  String get healthPhone => 'Phone';
+
+  @override
+  String get healthNotifications => 'Notifications';
+
+  @override
+  String get healthExactAlarms => 'Exact alarms';
+
+  @override
+  String get healthAllowed => 'Allowed';
+
+  @override
+  String get healthNotificationsOff => 'Blocked: no rest alerts or reminders';
+
+  @override
+  String get healthExactAlarmsOff =>
+      'Not allowed: the rest alert can come late';
+
+  @override
+  String get healthOn => 'On';
+
+  @override
+  String get healthDiagnostics => 'Diagnostics';
+
+  @override
+  String get healthDiagnosticsBody =>
+      'Copies exactly the text below: versions, sizes, times, check results and settings. No exercise names, workouts or notes. Nothing is sent.';
+
+  @override
+  String get healthCounts => 'Include counts';
+
+  @override
+  String get healthCountsBody =>
+      'How many workouts, sets, exercises, templates and weight entries you have';
+
+  @override
+  String get healthCopy => 'Copy diagnostics';
+
+  @override
+  String get healthCopied => 'Diagnostics copied';
+
+  @override
   String get settingsDataStorage => 'Data Storage';
 
   @override

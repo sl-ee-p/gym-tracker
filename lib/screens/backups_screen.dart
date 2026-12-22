@@ -135,7 +135,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_undoTitle(l10n, change)),
+        title: Text(undoTitle(l10n, change)),
         content: Text([
           l10n.backupsUndoConfirm,
           if (lost > 0) l10n.backupsUndoDropsWorkouts(lost),
@@ -173,14 +173,6 @@ class _BackupsScreenState extends State<BackupsScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  String _undoTitle(AppLocalizations l10n, UndoableChange change) =>
-      switch (change.reason) {
-        DbSnapshots.clearReason => l10n.backupsUndoClear,
-        DbSnapshots.mergeReason => l10n.backupsUndoMerge,
-        DbSnapshots.coachResetReason => l10n.backupsUndoCoachReset,
-        _ => l10n.backupsUndoRestore,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +227,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.undo),
-                title: Text(_undoTitle(l10n, undo)),
+                title: Text(undoTitle(l10n, undo)),
                 subtitle: Text(
                   l10n.backupsUndoBody(formatBackupTime(context, undo.at)),
                 ),

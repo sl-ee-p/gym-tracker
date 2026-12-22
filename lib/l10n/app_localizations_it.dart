@@ -1685,6 +1685,242 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsAppVersion => 'Versione dell\'app';
 
   @override
+  String get healthTitle => 'Stato del sistema';
+
+  @override
+  String get healthTileBody =>
+      'Database, backup e permessi, con la diagnostica da copiare';
+
+  @override
+  String get healthUnknown => 'Sconosciuto';
+
+  @override
+  String get healthSchema => 'Versione del database';
+
+  @override
+  String get healthDatabaseSize => 'Dimensione del database';
+
+  @override
+  String get healthFreeStorage => 'Spazio libero';
+
+  @override
+  String get healthCheckTitle => 'Controllo dei dati';
+
+  @override
+  String get healthCheckBody =>
+      'Cerca danni e residui nel database. Non modifica nulla.';
+
+  @override
+  String get healthCheckButton => 'Controlla';
+
+  @override
+  String get healthCheckClean => 'Nessun problema trovato';
+
+  @override
+  String get healthCheckFound => 'Problemi trovati';
+
+  @override
+  String healthCheckFailed(String error) {
+    return 'Il controllo non è terminato: $error';
+  }
+
+  @override
+  String get healthFindIntegrity => 'Il file del database è danneggiato';
+
+  @override
+  String healthFindSetWithoutWorkout(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count serie senza il loro allenamento',
+      one: '1 serie senza il suo allenamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindSetWithoutExercise(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count serie senza il loro esercizio',
+      one: '1 serie senza il suo esercizio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindGroup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count voci di superset o programma senza il loro allenamento o esercizio',
+      one:
+          '1 voce di superset o programma senza il suo allenamento o esercizio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindFeedback(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count valutazioni del coach senza il loro allenamento o esercizio',
+      one: '1 valutazione del coach senza il suo allenamento o esercizio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindReadiness(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count check-in di forma senza il loro allenamento',
+      one: '1 check-in di forma senza il suo allenamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindTemplate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count schede con un esercizio mancante',
+      one: '1 scheda con un esercizio mancante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti in corso insieme',
+      one: '1 allenamento in corso insieme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindFuture(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count serie con una data futura',
+      one: '1 serie con una data futura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindDuplicate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count numeri di serie doppi',
+      one: '1 numero di serie doppio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti conclusi senza serie (ammesso)',
+      one: '1 allenamento concluso senza serie (ammesso)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get healthBackupUnchecked =>
+      'Scritto prima che l’app controllasse i backup';
+
+  @override
+  String get healthCopies => 'Copie giornaliere';
+
+  @override
+  String get healthCopiesNone => 'Ancora nessuna';
+
+  @override
+  String healthCopiesValue(int recorded, int present) {
+    return '$recorded registrate, $present ancora nella cartella';
+  }
+
+  @override
+  String healthCopiesUnknown(int recorded) {
+    return '$recorded registrate; impossibile controllare la cartella';
+  }
+
+  @override
+  String healthCopiesChecking(int recorded) {
+    return '$recorded registrate, controllo della cartella…';
+  }
+
+  @override
+  String get healthTrial => 'Prova di ripristino';
+
+  @override
+  String get healthTrialNever => 'Mai eseguita';
+
+  @override
+  String get healthSnapshots => 'Copie di sicurezza nell’app';
+
+  @override
+  String get healthUndoNone => 'Niente da annullare';
+
+  @override
+  String get healthPhone => 'Telefono';
+
+  @override
+  String get healthNotifications => 'Notifiche';
+
+  @override
+  String get healthExactAlarms => 'Sveglie esatte';
+
+  @override
+  String get healthAllowed => 'Consentite';
+
+  @override
+  String get healthNotificationsOff =>
+      'Bloccate: niente avvisi di recupero né promemoria';
+
+  @override
+  String get healthExactAlarmsOff =>
+      'Non consentite: l’avviso di recupero può arrivare in ritardo';
+
+  @override
+  String get healthOn => 'Attivo';
+
+  @override
+  String get healthDiagnostics => 'Diagnostica';
+
+  @override
+  String get healthDiagnosticsBody =>
+      'Copia esattamente il testo qui sotto: versioni, dimensioni, orari, esiti dei controlli e impostazioni. Nessun nome di esercizio, allenamento o nota. Non viene inviato nulla.';
+
+  @override
+  String get healthCounts => 'Includi i conteggi';
+
+  @override
+  String get healthCountsBody =>
+      'Quanti allenamenti, serie, esercizi, schede e pesate hai';
+
+  @override
+  String get healthCopy => 'Copia la diagnostica';
+
+  @override
+  String get healthCopied => 'Diagnostica copiata';
+
+  @override
   String get settingsDataStorage => 'Archiviazione dati';
 
   @override

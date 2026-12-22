@@ -602,6 +602,13 @@ Should (its core is Must) · M, medium.
   - widget tests in EN and IT, plus the Italian smoke walk;
   - the diagnostics contain no exercise name from the fixture.
 - **Accepted when:** the screen is right on the phone.
+- **Outcome (2026-12-22, branch `feature/p2-m9-system-health`, 1.19.0+52):**
+  - Settings → About → System health (`system_health_screen.dart`), with every value above. `SystemHealth.collect` (`lib/services/system_health.dart`) reads each one on its own, so one that can't be told shows as "Unknown" and the rest still appear. It reads again when the app comes back to the front.
+  - **Dated copies:** each one on record is looked up in the folder (`BackupFileStore.exists`), after the screen is already up. Storage that refuses or never answers is "could not be checked", not "missing".
+  - **Diagnostics:** the screen shows the exact text it copies, in English whatever the app's language. Beyond the spec, error details, file names and sample ids are left out too, since those can quote data. The data check gives only kinds and numbers. Counts go in only when the box is ticked.
+  - Tests: `test/widgets/system_health_screen_test.dart` (EN and IT; no exercise name from the library or the fixture in the text; a deleted copy, storage that throws or hangs, a failed backup, refused permissions, a pending Undo), and the Italian smoke walk scrolls the whole screen.
+  - Checks: analyze `--fatal-infos` clean, 1157/1157 tests, coach guard identical, debug APK builds.
+  - Not verified: device (phone off): the acceptance criterion itself, with the real permissions, MediaStore lookup and free space (`docs/device-checks.md`).
 
 #### P2-M10 · Long-history and upgrade-chain tests
 Should · M, medium.
@@ -1023,7 +1030,7 @@ Never do these:
 | P2-M6 | Verify after write | Must | M | done (device pass pending) |
 | P2-M7 | Trial restore | Must | M | done (device pass pending) |
 | P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | done (device pass pending) |
-| P2-M9 | System Health | Should | M | todo |
+| P2-M9 | System Health | Should | M | done (device pass pending) |
 | P2-M10 | Long-history + chain tests | Should | M | todo |
 | P3-M1 | Widen the coach guard | Must | M | todo |
 | P3-M2 | Outcome evaluation | Must | M | todo |

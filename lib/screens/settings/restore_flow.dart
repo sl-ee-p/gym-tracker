@@ -12,6 +12,7 @@ import '../../providers/user_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/data_reload.dart';
+import '../../services/db_snapshots.dart';
 import '../../services/device_storage.dart';
 import '../../utils/app_date.dart';
 
@@ -25,6 +26,15 @@ String formatBackupTime(BuildContext context, DateTime time) {
   if (days == 1) return l10n.settingsTimeYesterday(clock);
   return l10n.settingsTimeDate(L10nFormat.date(time), clock);
 }
+
+/// What Undo would take back: "Undo the last restore".
+String undoTitle(AppLocalizations l10n, UndoableChange change) =>
+    switch (change.reason) {
+      DbSnapshots.clearReason => l10n.backupsUndoClear,
+      DbSnapshots.mergeReason => l10n.backupsUndoMerge,
+      DbSnapshots.coachResetReason => l10n.backupsUndoCoachReset,
+      _ => l10n.backupsUndoRestore,
+    };
 
 /// Reloads every provider from the database, after it was replaced.
 Future<void> reloadProviders(BuildContext context) =>

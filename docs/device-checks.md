@@ -72,6 +72,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Restore a large backup and run `adb shell am kill com.slp.platelog` (or `kill -9` of its PID through `run-as` while it is in front) before it ends, then relaunch: the restore is complete, Undo is offered, and Undo brings the old data back. *(data_journal, resumeInterrupted; pending, P2-M8)*
 - Merge two exercises, then Undo from Settings → Backups; the same with a coach reset. The card names each. **IT** *(undo card; pending, P2-M8)*
 - With the phone's storage nearly full, a restore stops and says how many MB it needs (the StatFs channel answers). **IT** *(device_storage, MainActivity; pending, P2-M8)*
+- Settings → About → System health: every value is right, none "Unknown"; delete a dated copy in Files and it is counted as gone; turn notifications off and come back, and the row changes; Check; Copy diagnostics pastes the text shown. **IT** *(system_health, MediaStore lookup; pending, P2-M9)*
 - Reinstall, then check that the dated-backup index points at the right file. *(MediaStore; pending, audit A7)*
 - Delete + Undo a workout (the N2 leftover test workout on the debug phone); a date change that moves a record; change the date close to now. *(history; pending, plan 3, audit)*
 - History search by exercise and by an Italian muscle name; derived names. **IT** *(history; pending, plan 3)*

@@ -69,6 +69,25 @@ class ExportService {
     return await file.exists() ? utf8.decode(await file.readAsBytes()) : null;
   }
 
+  /// Whether a file this app wrote with [exportToDownloads] is still there,
+  /// without reading it.
+  static Future<bool> existsInDownloads({
+    required String fileName,
+    String? subfolder,
+  }) async {
+    if (Platform.isAndroid) {
+      await MediaStore.ensureInitialized();
+      MediaStore.appFolder = _appFolder;
+      return MediaStore().isFileExist(
+        fileName: fileName,
+        dirType: DirType.download,
+        dirName: DirName.download,
+        relativePath: _relativePath(subfolder),
+      );
+    }
+    return (await _documentsFile(fileName, subfolder)).exists();
+  }
+
   /// Deletes a file this app wrote with [exportToDownloads]. True when it
   /// is gone afterwards, including when it was already missing.
   static Future<bool> deleteFromDownloads({

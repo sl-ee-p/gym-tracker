@@ -289,5 +289,8 @@ class _HangingStore implements BackupFileStore {
   Future<String?> read(String fileName) => Completer<String?>().future;
 
   @override
+  Future<bool> exists(String fileName) => Completer<bool>().future;
+
+  @override
   Future<bool> delete(String fileName) async => true;
 }

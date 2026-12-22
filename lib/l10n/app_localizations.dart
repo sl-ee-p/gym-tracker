@@ -2489,6 +2489,282 @@ abstract class AppLocalizations {
   /// **'App Version'**
   String get settingsAppVersion;
 
+  /// System health screen: title of the screen and of its row in Settings, About.
+  ///
+  /// In en, this message translates to:
+  /// **'System health'**
+  String get healthTitle;
+
+  /// System health screen: subtitle of its row in Settings, About.
+  ///
+  /// In en, this message translates to:
+  /// **'Database, backups and permissions, with diagnostics to copy'**
+  String get healthTileBody;
+
+  /// System health screen: a value the phone did not give.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get healthUnknown;
+
+  /// System health screen: row, the number of the database schema.
+  ///
+  /// In en, this message translates to:
+  /// **'Database version'**
+  String get healthSchema;
+
+  /// System health screen: row.
+  ///
+  /// In en, this message translates to:
+  /// **'Database size'**
+  String get healthDatabaseSize;
+
+  /// System health screen: row, free space on the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Free storage'**
+  String get healthFreeStorage;
+
+  /// System health screen: section with a button that looks for problems in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Data check'**
+  String get healthCheckTitle;
+
+  /// System health screen: explains the data check.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks for damage and leftovers in the database. It changes nothing.'**
+  String get healthCheckBody;
+
+  /// System health screen: button that runs the data check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get healthCheckButton;
+
+  /// System health screen: the data check passed.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems found'**
+  String get healthCheckClean;
+
+  /// System health screen: the data check found something; the list follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems found'**
+  String get healthCheckFound;
+
+  /// System health screen: the data check itself threw.
+  ///
+  /// In en, this message translates to:
+  /// **'The check did not finish: {error}'**
+  String healthCheckFailed(String error);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'The database file is damaged'**
+  String get healthFindIntegrity;
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set without its workout} other{{count} sets without their workout}}'**
+  String healthFindSetWithoutWorkout(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set without its exercise} other{{count} sets without their exercise}}'**
+  String healthFindSetWithoutExercise(int count);
+
+  /// System health screen: data check finding, rows that hold a workout's supersets and planned sets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 superset or plan entry without its workout or exercise} other{{count} superset or plan entries without their workout or exercise}}'**
+  String healthFindGroup(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 coach rating without its workout or exercise} other{{count} coach ratings without their workout or exercise}}'**
+  String healthFindFeedback(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 readiness check-in without its workout} other{{count} readiness check-ins without their workout}}'**
+  String healthFindReadiness(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 template with a missing exercise} other{{count} templates with a missing exercise}}'**
+  String healthFindTemplate(int count);
+
+  /// System health screen: data check finding, more than one is a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 workout in progress at once} other{{count} workouts in progress at once}}'**
+  String healthFindActive(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set dated in the future} other{{count} sets dated in the future}}'**
+  String healthFindFuture(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 duplicate set number} other{{count} duplicate set numbers}}'**
+  String healthFindDuplicate(int count);
+
+  /// System health screen: data check note, not a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 finished workout without sets (allowed)} other{{count} finished workouts without sets (allowed)}}'**
+  String healthFindEmpty(int count);
+
+  /// System health screen: the last backup has no check on record.
+  ///
+  /// In en, this message translates to:
+  /// **'Written before the app checked its backups'**
+  String get healthBackupUnchecked;
+
+  /// System health screen: row, the dated backup copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily copies'**
+  String get healthCopies;
+
+  /// System health screen: no dated copy on record.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get healthCopiesNone;
+
+  /// System health screen: dated copies the app wrote and how many files are still there.
+  ///
+  /// In en, this message translates to:
+  /// **'{recorded} on record, {present} still in the folder'**
+  String healthCopiesValue(int recorded, int present);
+
+  /// System health screen: dated copies when storage did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{recorded} on record; the folder could not be checked'**
+  String healthCopiesUnknown(int recorded);
+
+  /// System health screen: dated copies while the files are being looked for.
+  ///
+  /// In en, this message translates to:
+  /// **'{recorded} on record, checking the folder…'**
+  String healthCopiesChecking(int recorded);
+
+  /// System health screen: row, the last test restore that passed.
+  ///
+  /// In en, this message translates to:
+  /// **'Test restore'**
+  String get healthTrial;
+
+  /// System health screen: no test restore passed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Never run'**
+  String get healthTrialNever;
+
+  /// System health screen: row, how many database snapshots the app keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety copies in the app'**
+  String get healthSnapshots;
+
+  /// System health screen: no Undo on offer in Settings, Backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to undo'**
+  String get healthUndoNone;
+
+  /// System health screen: section heading: storage and permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get healthPhone;
+
+  /// System health screen: row, the notification permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get healthNotifications;
+
+  /// System health screen: row, Android's "Alarms & reminders" permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact alarms'**
+  String get healthExactAlarms;
+
+  /// System health screen: a permission is on; in Italian agrees with Notifiche and Sveglie esatte.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get healthAllowed;
+
+  /// System health screen: the notification permission is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked: no rest alerts or reminders'**
+  String get healthNotificationsOff;
+
+  /// System health screen: the exact alarm permission is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed: the rest alert can come late'**
+  String get healthExactAlarmsOff;
+
+  /// System health screen: the coach is on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get healthOn;
+
+  /// System health screen: section with the text to copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get healthDiagnostics;
+
+  /// System health screen: says what Copy diagnostics holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies exactly the text below: versions, sizes, times, check results and settings. No exercise names, workouts or notes. Nothing is sent.'**
+  String get healthDiagnosticsBody;
+
+  /// System health screen: checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Include counts'**
+  String get healthCounts;
+
+  /// System health screen: subtitle of the counts checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'How many workouts, sets, exercises, templates and weight entries you have'**
+  String get healthCountsBody;
+
+  /// System health screen: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostics'**
+  String get healthCopy;
+
+  /// System health screen: message after copying.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied'**
+  String get healthCopied;
+
   /// About row.
   ///
   /// In en, this message translates to:

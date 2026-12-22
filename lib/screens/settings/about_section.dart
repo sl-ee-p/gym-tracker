@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/home_widget_service.dart';
 import '../../app_version.dart';
+import 'system_health_screen.dart';
 
 /// Settings: app information.
 class AboutSection extends StatefulWidget {
@@ -40,6 +41,19 @@ class _AboutSectionState extends State<AboutSection> {
               leading: const Icon(Icons.info),
               title: Text(AppLocalizations.of(context).settingsAppVersion),
               subtitle: Text(widget.version ?? versionLabel()),
+            ),
+
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.monitor_heart_outlined),
+              title: Text(AppLocalizations.of(context).healthTitle),
+              subtitle: Text(AppLocalizations.of(context).healthTileBody),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SystemHealthScreen(),
+                ),
+              ),
             ),
             
             ListTile(

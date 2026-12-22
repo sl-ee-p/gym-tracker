@@ -397,6 +397,17 @@ class NotificationService {
     }
   }
 
+  /// Whether Android lets this app post notifications, or null when that
+  /// can't be told. Asks the lifter nothing.
+  Future<bool?> notificationsAllowed() async {
+    try {
+      return await _android?.areNotificationsEnabled();
+    } catch (e) {
+      debugPrint('Error checking notification permission: $e');
+      return null;
+    }
+  }
+
   Future<bool> refreshExactAlarmCapability() async {
     try {
       _exactAlarmsAllowed =

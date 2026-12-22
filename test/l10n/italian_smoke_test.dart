@@ -3,6 +3,7 @@
 // tab and every Progress sub-tab. Italian runs longer than English, so this
 // is where an overflow or a missed const would show; any exception fails.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/home_screen.dart';
+import 'package:gym_app/screens/settings/system_health_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:path/path.dart' as p;
@@ -176,6 +178,29 @@ void main() {
 
     await openTab(it.coachTitle);
     await openTab(it.navHome);
+
+    // System health, top to bottom (roadmap P2-M9).
+    unawaited(
+      Navigator.of(tester.element(find.byType(HomeScreen))).push(
+        MaterialPageRoute<void>(builder: (_) => const SystemHealthScreen()),
+      ),
+    );
+    // It reads its values one after the other, a round each.
+    for (var i = 0; i < 5; i++) {
+      await settle();
+    }
+    expect(find.text(it.healthTitle), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(it.healthCopy),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(SystemHealthScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await settle();
 
     expect(AppLocale.current, const Locale('it'));
   });

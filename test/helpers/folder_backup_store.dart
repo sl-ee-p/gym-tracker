@@ -27,6 +27,9 @@ class FolderStore implements BackupFileStore {
       : null;
 
   @override
+  Future<bool> exists(String fileName) async => _file(fileName).existsSync();
+
+  @override
   Future<bool> delete(String fileName) async {
     if (_file(fileName).existsSync()) _file(fileName).deleteSync();
     return true;
@@ -80,5 +83,12 @@ class FaultyStore extends FolderStore {
     Fault.readThrows => throw const FileSystemException('Permission denied'),
     Fault.readHangs => Completer<String?>().future,
     _ => super.read(fileName),
+  };
+
+  @override
+  Future<bool> exists(String fileName) => switch (fault) {
+    Fault.readThrows => throw const FileSystemException('Permission denied'),
+    Fault.readHangs => Completer<bool>().future,
+    _ => super.exists(fileName),
   };
 }

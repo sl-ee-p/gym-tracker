@@ -29,6 +29,10 @@ Since 1.16.0 every JSON backup is read back right after it is written (the lates
 
 The CSV files aren't read back: they can't be restored.
 
+## Seeing it all in one place
+
+Settings → About → System health (since 1.19.0) shows the last backup and its check, how many of the dated copies on record are still in the folder, the last test restore, the safety copies in the app, a waiting Undo and the free storage. "Check" looks for damage and leftovers in the database and changes nothing. "Copy diagnostics" copies the text shown on the screen: no exercise names, workouts or notes, and counts only when ticked. Nothing is sent.
+
 ## What a restore checks first
 
 Before anything is replaced, `BackupInspector` reads the file:

@@ -64,6 +64,8 @@ abstract class BackupFileStore {
   /// The file's text, or null if it is gone.
   Future<String?> read(String fileName);
 
+  Future<bool> exists(String fileName);
+
   /// True when the file is gone afterwards.
   Future<bool> delete(String fileName);
 }
@@ -88,6 +90,10 @@ class DownloadsBackupFileStore implements BackupFileStore {
   @override
   Future<String?> read(String fileName) =>
       ExportService.readFromDownloads(fileName: fileName, subfolder: subfolder);
+
+  @override
+  Future<bool> exists(String fileName) =>
+      ExportService.existsInDownloads(fileName: fileName, subfolder: subfolder);
 
   @override
   Future<bool> delete(String fileName) => ExportService.deleteFromDownloads(
@@ -227,6 +233,23 @@ class BackupService {
   /// Files app, or written by an earlier install).
   static Future<String?> readDated(String fileName) =>
       store.read(fileName).timeout(storageTimeout);
+
+  /// How many of [entries] are still in the folder, or null when storage
+  /// doesn't say.
+  static Future<int?> countPresent(List<AutoBackupEntry> entries) async {
+    var present = 0;
+    try {
+      for (final entry in entries) {
+        if (await store.exists(entry.fileName).timeout(storageTimeout)) {
+          present++;
+        }
+      }
+    } catch (e) {
+      debugPrint('Could not look for the dated copies: $e');
+      return null;
+    }
+    return present;
+  }
 
   /// The last backup's check, or null before the first one.
   static Future<BackupVerification?> lastVerification() =>
