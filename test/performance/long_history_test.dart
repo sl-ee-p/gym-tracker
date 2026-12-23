@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/backup_service.dart';
+import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/services/database_consistency.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/workout_repository.dart';
@@ -181,6 +182,15 @@ void main() {
     );
     expect(snapshot.workoutTotals, hasLength(_workouts));
     expect(snapshot.personalRecords, isNotEmpty);
+  });
+
+  test('the coach: every past workout in order', () async {
+    final contexts = await within(
+      'Coach, workout context',
+      const Duration(seconds: 3),
+      CoachService().contextHistory,
+    );
+    expect(contexts.past, isNotEmpty);
   });
 
   test('export, inspect, trial restore', () async {

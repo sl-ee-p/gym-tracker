@@ -129,7 +129,7 @@ class BodyLoad {
   /// body weight, so the ladder is the lifter's own logged steps, and
   /// nothing is lighter than the body with nothing added.
   CoachEquipment get equipment => _assisted
-      ? const CoachEquipment.stack()
+      ? CoachEquipment.stack(maxWeightKg: bodyWeightKg)
       : CoachEquipment.stack(minWeightKg: bodyWeightKg);
 
   /// What the engine sees for a logged weight, in kg.
@@ -202,6 +202,8 @@ class BodyLoad {
           percent: r.percent,
           direction: r.direction,
           item: r.item,
+          sets: r.sets,
+          lastSets: r.lastSets,
         );
 
   /// [report] (from the engine, on effective load) as the lifter logs it.
@@ -241,6 +243,7 @@ class BodyLoad {
       calibration: report.calibration,
       feedbackCount: report.feedbackCount,
       loadType: type,
+      basisWorkoutId: report.basisWorkoutId,
     );
   }
 
@@ -258,12 +261,14 @@ class BodyLoad {
 
     if (s.action == CoachAction.addWeight) {
       final climbs = type == LoadType.bodyweight && !usedAddedLoad;
-      // A break or a low day took the step back off: that is not the day
-      // for a new rep record either, so the engine's own range stands.
+      // A break, a low day or a late place in the workout took the step back
+      // off: that is not the day for a new rep record either, so the
+      // engine's own range stands.
       final easedOff = s.reasons.any(
         (r) =>
             r.code == CoachReasonCode.welcomeBack ||
-            r.code == CoachReasonCode.readinessLighter,
+            r.code == CoachReasonCode.readinessLighter ||
+            r.code == CoachReasonCode.contextLighter,
       );
       // With "one more rep" next to them, these would say to add weight.
       bool saysAddWeight(CoachReason r) =>

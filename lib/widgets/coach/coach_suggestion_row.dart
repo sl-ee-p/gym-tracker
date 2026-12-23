@@ -183,7 +183,7 @@ class CoachSuggestionRow extends StatelessWidget {
             reason: live != null
                 ? text.setHeadline(live)
                 : workingSetsLogged == 0 && !target.deload
-                ? _readinessLine(text, s)
+                ? _todayLine(text, s)
                 : null,
             deload: target.deload,
             useSemantics: live != null
@@ -250,9 +250,13 @@ class CoachSuggestionRow extends StatelessWidget {
     );
   }
 
-  static String? _readinessLine(CoachText text, CoachSuggestion s) {
-    final r = CoachText.readinessReason(s);
-    return r == null ? null : text.reason(r);
+  /// What today changed in the plan: the check-in, the sets done before.
+  static String? _todayLine(CoachText text, CoachSuggestion s) {
+    final reasons = [
+      ?CoachText.readinessReason(s),
+      ...s.reasons.where(CoachText.isContextShift),
+    ];
+    return reasons.isEmpty ? null : reasons.map(text.reason).join('\n');
   }
 
   /// "25 + 10 + 1.25 per side" for [weight] in [unit], or null when the

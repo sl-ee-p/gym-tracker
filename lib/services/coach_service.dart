@@ -8,6 +8,7 @@ import '../coach/progression_engine.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../coach/weekly_review.dart';
+import '../coach/workout_context.dart';
 import '../models/exercise.dart';
 import 'backup_service.dart';
 import 'weight_repository.dart';
@@ -242,6 +243,47 @@ class CoachService {
     ]);
   }
 
+  /// Where each lift came in every completed workout and what that has cost
+  /// the lifter (docs/COACH.md § 19). [deloadWeeks] are left out of the
+  /// comparison, like light sessions.
+  Future<ContextHistory> contextHistory({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async {
+    final muscles = await _repository.getMuscleGroups();
+    final orders = <int, List<int>>{};
+    for (final set in await _repository.getWorkingSetOrder()) {
+      orders.putIfAbsent(set.workoutId, () => []).add(set.exerciseId);
+    }
+    final past = <int, Map<int, WorkoutContext>>{};
+    final setCounts = <int, List<int>>{};
+    for (final MapEntry(key: workoutId, value: order) in orders.entries) {
+      for (final MapEntry(key: id, value: context)
+          in WorkoutContext.ofWorkout(order, muscles).entries) {
+        (past[id] ??= {})[workoutId] = context;
+        (setCounts[id] ??= []).add(order.where((x) => x == id).length);
+      }
+    }
+    final contextModel = ContextModel(engine.config.context);
+    return ContextHistory(
+      muscleGroups: muscles,
+      past: past,
+      setCounts: setCounts,
+      calibration: contextModel.calibrate(
+        contextModel.effects([
+          for (final MapEntry(key: id, value: lift)
+              in (await _steeredLifts()).entries)
+            ...engine.contextSessions(
+              exerciseId: id,
+              history: lift.history,
+              contexts: past[id] ?? const {},
+              deloadWeeks: deloadWeeks,
+              repsBothSides: lift.repsBothSides,
+            ),
+        ]),
+      ),
+    );
+  }
+
   /// The check-in of [workoutId], if one was given.
   Future<ReadinessCheckIn?> readinessFor(int workoutId) =>
       _repository.getReadiness(workoutId);
@@ -311,6 +353,43 @@ class CoachService {
           workoutSessionId: entry.key,
         ),
     ];
+  }
+}
+
+/// What [CoachService.contextHistory] found: enough to place any lift in
+/// today's workout, or in a planned one.
+class ContextHistory {
+  const ContextHistory({
+    required this.muscleGroups,
+    required this.past,
+    required this.setCounts,
+    required this.calibration,
+  });
+
+  final Map<int, List<String>> muscleGroups;
+
+  /// Exercise id → workout id → its context there.
+  final Map<int, Map<int, WorkoutContext>> past;
+
+  /// Exercise id → its working sets in each workout, oldest first.
+  final Map<int, List<int>> setCounts;
+  final ContextCalibration calibration;
+
+  /// [exerciseId]'s place after [logged], the exercise of each working set.
+  ContextAdjustment adjustment(int exerciseId, Iterable<int> logged) =>
+      ContextAdjustment(
+        exerciseId: exerciseId,
+        today: WorkoutContext.of(exerciseId, logged, muscleGroups),
+        past: past[exerciseId] ?? const {},
+        calibration: calibration,
+      );
+
+  /// The median of the last five workouts' working sets, 3 without any.
+  int usualSets(int exerciseId) {
+    final counts = setCounts[exerciseId] ?? const [];
+    if (counts.isEmpty) return 3;
+    final recent = counts.sublist(math.max(0, counts.length - 5))..sort();
+    return recent[recent.length ~/ 2];
   }
 }
 

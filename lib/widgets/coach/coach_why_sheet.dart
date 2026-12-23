@@ -251,6 +251,9 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.bodyweightMoreReps => Icons.add_circle_outline,
     CoachReasonCode.bodyweightAddLoad => Icons.trending_up,
     CoachReasonCode.assistanceDone => Icons.emoji_events_outlined,
+    CoachReasonCode.contextLighter ||
+    CoachReasonCode.contextHeavier ||
+    CoachReasonCode.contextIgnored => Icons.format_list_numbered,
   };
 }
 

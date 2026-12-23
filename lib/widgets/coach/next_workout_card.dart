@@ -96,6 +96,7 @@ class _Pick extends StatelessWidget {
     );
     final ids = template.exerciseIds;
     final listed = ids.take(NextWorkoutCard.maxListed).toList();
+    final reports = _reports(coach, listed);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -115,7 +116,7 @@ class _Pick extends StatelessWidget {
           Text(l10n.coachNextRested(pick.restDays!), style: muted),
         const SizedBox(height: AppSpacing.md),
         for (final id in listed)
-          _ExerciseTarget(exercise: library[id]!, coach: coach),
+          _ExerciseTarget(exercise: library[id]!, report: reports[id]),
         if (ids.length > listed.length)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -123,6 +124,11 @@ class _Pick extends StatelessWidget {
               l10n.coachNextMore(ids.length - listed.length),
               style: muted,
             ),
+          ),
+        if (reports.values.any(_countsOnOrder))
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(l10n.coachNextOrder, style: muted),
           ),
         const SizedBox(height: AppSpacing.md),
         SizedBox(
@@ -137,6 +143,27 @@ class _Pick extends StatelessWidget {
       ],
     );
   }
+
+  /// Each of [listed]'s reports at its place in the template (docs/COACH.md
+  /// § 19): after the sets the template plans ahead of it, or as many as the
+  /// lifter usually does. Null while one loads.
+  Map<int, CoachReport?> _reports(CoachProvider coach, List<int> listed) {
+    final before = <int>[];
+    final reports = <int, CoachReport?>{};
+    for (final id in listed) {
+      final exercise = library[id]!;
+      if (CoachService.supports(exercise)) {
+        reports[id] = coach.plannedReportFor(exercise, before);
+      }
+      final sets = template.setCounts[id] ?? coach.usualSetsFor(id) ?? 0;
+      before.addAll(List.filled(sets, id));
+    }
+    return reports;
+  }
+
+  /// The target moved because of the template's order.
+  static bool _countsOnOrder(CoachReport? report) =>
+      report?.suggestion?.reasons.any(CoachText.isContextShift) ?? false;
 
   Future<void> _start(BuildContext context, int templateId) async {
     final l10n = AppLocalizations.of(context);
@@ -163,19 +190,19 @@ class _Pick extends StatelessWidget {
 /// One exercise of the pick with its first-set target, or a placeholder of
 /// the same height while its report loads.
 class _ExerciseTarget extends StatelessWidget {
-  const _ExerciseTarget({required this.exercise, required this.coach});
+  const _ExerciseTarget({required this.exercise, required this.report});
 
   final Exercise exercise;
-  final CoachProvider coach;
+
+  /// Null while it loads, or for a lift the coach doesn't steer.
+  final CoachReport? report;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final report = CoachService.supports(exercise)
-        ? coach.reportFor(exercise)
-        : null;
+    final report = this.report;
     final loading = report == null && CoachService.supports(exercise);
     final suggestion = report?.suggestion;
     final hasTarget =

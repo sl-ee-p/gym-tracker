@@ -1,6 +1,6 @@
 # Coach backtest: outcomes
 
-Engine version: 2.
+Engine version: 3.
 
 Backup: `synthetic_history.json`. 589 scored sessions (one lift in one workout) from 2025-08-01 to 2026-06-30. Left out: 30 still building a baseline, 73 in a deload, 15 without a target or a working set.
 
@@ -119,14 +119,14 @@ What the app shows next to the target (docs/COACH.md § 17). The 30 baseline ses
 | 2025-09-01 | Romanian Deadlift | 80×8 @9 | addReps 80×9 | 80×7 @8 | missed by 2 | climbingReps |
 | 2025-09-17 | Overhead Press | 42.5×8 | addWeight 45×6–8 | 42.5×7 @8.5 | rated | hitTopOfRange |
 | 2025-10-07 | Overhead Press | 42.5×9 | repeat 42.5×8 | 42.5×6 @9 | missed by 2 | secondSetShort |
-| 2025-10-07 | Tricep Extensions | 25×7 | addReps 25×8–9 | 25×5 @8.5 | missed by 3 | climbingReps |
+| 2025-10-07 | Tricep Extensions | 25×7 | addReps 25×8–9 | 25×5 @8.5 | missed by 3 | climbingReps, contextIgnored |
 | 2025-10-09 | Deadlift | 115×8 | addReps 115×9 | 115×7 @8 | missed by 2 | climbingReps |
 | 2025-10-09 | Face Pulls | 20×9 @8.5 | addWeight 22.5×7–9 | 22.5×5 @8.5 | missed by 2, rated | hitTopOfRange |
 | 2025-10-15 | Face Pulls | 22.5×5 @8.5 | repeat 22.5×7–9 | 22.5×5 @9 | missed by 2 | belowRange |
 | 2025-10-17 | Leg Press | 145×8 | addReps 145×9 | 145×7 @8.5 | missed by 2 | climbingReps |
 | 2025-10-20 | Dips | 20×9 @8.5 | addReps 20×10 | 20×8 @8 | missed by 2 | climbingReps |
 | 2025-10-24 | Leg Press | 145×7 @8.5 | addReps 145×8–9 | 145×7 @9 | rated | climbingReps |
-| 2025-10-27 | Tricep Extensions | 25×9 | addWeight 27.5×6–8 | 25×7 @8.5 | rated | hitTopOfRange |
+| 2025-10-27 | Tricep Extensions | 25×9 | addWeight 27.5×6–8 | 25×7 @8.5 | rated | hitTopOfRange, contextIgnored |
 | 2025-10-29 | Bicep Curls | 25×9 @8 | repeat 25×8 | 25×6 @8 | missed by 2 | secondSetShort |
 | 2025-10-31 | Leg Curl | 37.5×9 @8.5 | repeat 37.5×9 | 37.5×7 @8 | missed by 2 | secondSetShort |
 | 2025-11-04 | Deadlift | 115×8 | addReps 115×9 | 112.5×7 @9 | missed by 2 | climbingReps |
@@ -138,9 +138,9 @@ What the app shows next to the target (docs/COACH.md § 17). The 30 baseline ses
 | 2025-12-19 | Bicep Curls | 25×7 @8 | repeat 25×8–10 | 25×6 @9 | missed by 2 | belowRange |
 | 2025-12-22 | Romanian Deadlift | 85×9 | repeat 85×9 | 82.5×7 @8.5 | missed by 2 | secondSetShort |
 | 2025-12-27 | Calf Raises | 75×8 | addReps 75×9–10 | 75×7 @8.5 | missed by 2 | climbingReps |
-| 2025-12-27 | Leg Press | 160×8 | addReps 160×9 | 160×7 @8 | missed by 2 | climbingReps |
+| 2025-12-27 | Leg Press | 160×8 | addReps 160×9 | 160×7 @8 | missed by 2 | climbingReps, contextIgnored |
 | 2025-12-30 | Face Pulls | 22.5×8 @8 | addWeight 25×7–9 | 22.5×7 @9 | rated | lastRating |
-| 2026-01-03 | Dumbbell Press | 27.5×8 @8.5 | addReps 27.5×9 | 27.5×7 @8 | missed by 2 | climbingReps |
+| 2026-01-03 | Dumbbell Press | 27.5×8 @8.5 | addReps 27.5×9 | 27.5×7 @8 | missed by 2 | climbingReps, contextIgnored |
 | 2026-01-06 | Romanian Deadlift | 85×8 @8 | addReps 85×9 | 85×7 @8 | missed by 2 | climbingReps |
 | 2026-01-23 | Face Pulls | 20×10 @7 | addReps 22.5×9 | 22.5×7 | missed by 2 | lightSessionIgnored, climbingReps |
 | 2026-01-26 | Romanian Deadlift | 85×9 | repeat 85×9 | 85×7 @8 | missed by 2 | secondSetShort |
@@ -163,7 +163,7 @@ What the app shows next to the target (docs/COACH.md § 17). The 30 baseline ses
 | 2026-04-04 | Dips | 25×7 @8 | repeat 25×8–10 | 25×6 @8.5 | missed by 2, rated | belowRange |
 | 2026-04-04 | Dumbbell Press | 30×7 @8.5 | addReps 30×8–9 | 30×8 @8 | rated | climbingReps |
 | 2026-04-11 | Deadlift | 125×8 @8.5 | addReps 125×9 | 122.5×7 | missed by 2 | climbingReps |
-| 2026-04-13 | Leg Press | 190×9 @9 | repeat 190×9 | 180×7 @8.5 | missed by 2 | secondSetShort |
+| 2026-04-13 | Leg Press | 190×9 @9 | repeat 190×9 | 180×7 @8.5 | missed by 2 | secondSetShort, contextIgnored |
 | 2026-05-14 | Leg Curl | 45×8 @9 | addReps 45×9 | 45×6 | missed by 3 | climbingReps |
 | 2026-05-21 | Bench Press | 80×9 @8.5 | repeat 80×9 | 80×7 @8 | missed by 2 | secondSetShort |
 | 2026-06-02 | Dips | 25×7 | addReps 25×8–9 | 25×9 @8.5 | rated | climbingReps |
@@ -186,6 +186,6 @@ Three sessions in a row of a lift whose targets went up, down and up again: 1 of
 
 | Exercise | Session | Before | Target | Lifted | Reasons |
 |---|---|---|---|---|---|
-| Tricep Extensions | 2026-04-09 | 27.5×9 @8.5 | addWeight 30×7–9 | 30×6 @8 | feedbackAdjusted, hitTopOfRange |
+| Tricep Extensions | 2026-04-09 | 27.5×9 @8.5 | addWeight 30×7–9 | 30×6 @8 | feedbackAdjusted, hitTopOfRange, contextIgnored |
 | Tricep Extensions | 2026-04-15 | 30×6 @8 | stepBack 27.5×8 | 27.5×9 @9 | feedbackAdjusted, missedEaseOff |
 | Tricep Extensions | 2026-04-22 | 27.5×9 @9 | addWeight 30×7–9 | 27.5×7 @8.5 | feedbackAdjusted, hitTopOfRange |

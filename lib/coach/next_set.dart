@@ -287,7 +287,8 @@ class NextSetPlanner {
           s.reasons.any(
             (r) =>
                 r.code == CoachReasonCode.welcomeBack ||
-                r.code == CoachReasonCode.readinessLighter,
+                r.code == CoachReasonCode.readinessLighter ||
+                r.code == CoachReasonCode.contextLighter,
           ),
     );
 
@@ -341,7 +342,7 @@ class _Session {
   final CoachRating? rating;
 
   /// The plan was a cautious cut (step back, after a deload, welcome back,
-  /// a low readiness day).
+  /// a low readiness day, a late place in the workout).
   final bool cautious;
 
   /// The advice for the set after today's (0-based) [k]th of [sets], which

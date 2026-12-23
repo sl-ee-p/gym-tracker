@@ -5,6 +5,7 @@ import '../coach/coach_models.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../metrics/metrics.dart';
+import '../models/exercise.dart' show Exercise;
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_exercise_group.dart';
@@ -905,6 +906,29 @@ class WorkoutRepository {
       ORDER BY ws.date ASC, es.setNumber ASC
     ''');
   }
+
+  /// The exercise of every working set of the completed workouts, in the
+  /// order they were logged, for the coach's workout context: of every
+  /// exercise, coached or not.
+  Future<List<({int workoutId, int exerciseId})>> getWorkingSetOrder() async => [
+    for (final row in await _dbHelper.rawQuery('''
+      SELECT es.workoutSessionId AS workoutId, es.exerciseId
+      FROM exercise_sets es
+      INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
+      WHERE ws.isCompleted = 1 AND es.isWarmup = 0
+      ORDER BY ws.date ASC, es.timestamp ASC, es.id ASC
+    '''))
+      (
+        workoutId: row['workoutId'] as int,
+        exerciseId: row['exerciseId'] as int,
+      ),
+  ];
+
+  /// Every exercise's muscle groups, archived ones included.
+  Future<Map<int, List<String>>> getMuscleGroups() async => {
+    for (final row in await _dbHelper.query('exercises'))
+      row['id'] as int: Exercise.fromMap(row).muscleGroups,
+  };
 
   /// Sets flagged as personal records in completed workouts since [start],
   /// oldest first (the "New best" rule, `lib/utils/personal_records.dart`).

@@ -9,6 +9,7 @@ import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
+import 'package:gym_app/coach/workout_context.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/workout_template.dart';
 
@@ -276,6 +277,34 @@ class BacktestData {
       counts.update(exercise, (n) => n + 1, ifAbsent: () => 1);
     }
     return places;
+  }();
+
+  /// The context of each exercise in each workout, by workout id: what
+  /// CoachService.contextHistory reads.
+  late final Map<int, Map<int, WorkoutContext>> contexts = () {
+    final sets =
+        [
+          for (final s in _table('exercise_sets'))
+            if (s['isWarmup'] != 1) s,
+        ]..sort((a, b) {
+          final byTime = (a['timestamp'] as String).compareTo(b['timestamp']);
+          return byTime != 0
+              ? byTime
+              : (a['id'] as int).compareTo(b['id'] as int);
+        });
+    final logged = <int, List<int>>{};
+    for (final s in sets) {
+      logged
+          .putIfAbsent(s['workoutSessionId'] as int, () => [])
+          .add(s['exerciseId'] as int);
+    }
+    final muscles = {
+      for (final e in library.entries) e.key: e.value.muscleGroups,
+    };
+    return {
+      for (final MapEntry(key: id, value: list) in logged.entries)
+        id: WorkoutContext.ofWorkout(list, muscles),
+    };
   }();
 
   /// The sets flagged "New best", oldest first.

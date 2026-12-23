@@ -1041,6 +1041,10 @@
   "@coachNextNoTarget": {
     "description": "Next-workout list: an exercise the coach has no first-set target for."
   },
+  "coachNextOrder": "The weights count on this order of exercises.",
+  "@coachNextOrder": {
+    "description": "Under the next workout's targets, when the order of the template changed one of them."
+  },
   "coachNextMore": "{count, plural, =1{+1 more exercise} other{+{count} more exercises}}",
   "@coachNextMore": {
     "description": "Next-workout list: exercises not shown.",
@@ -1422,6 +1426,42 @@
     "description": "Reason when today's check-in was low but the lifter's earlier low days went fine; count = low days counted.",
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonContextLighter": "One step lighter: {sets, plural, =1{1 set} other{{sets} sets}} for the same muscles before this today, {last} in the session it builds on.",
+  "@coachReasonContextLighter": {
+    "description": "The workout target is lighter because more sets for the same muscles come before the exercise than in the past session the plan is based on.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonContextHeavier": "One step heavier: {sets, plural, =0{no sets} =1{1 set} other{{sets} sets}} for the same muscles before this today, {last} in the session it builds on.",
+  "@coachReasonContextHeavier": {
+    "description": "The workout target is heavier because fewer sets for the same muscles come before the exercise than in the past session the plan is based on.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonContextIgnored": "{sets, plural, =0{No sets} =1{1 set} other{{sets} sets}} for the same muscles before this today, {last} in the session it builds on. That doesn't call for another weight, so the plan stays.",
+  "@coachReasonContextIgnored": {
+    "description": "Shown in the Why sheet when the exercise comes at a different point of the workout but the target doesn't change.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "last": {
         "type": "int"
       }
     }

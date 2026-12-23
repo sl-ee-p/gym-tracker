@@ -729,6 +729,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coachNextNoTarget => 'Ancora nessun obiettivo';
 
   @override
+  String get coachNextOrder =>
+      'I pesi tengono conto di quest\'ordine degli esercizi.';
+
+  @override
   String coachNextMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1014,6 +1018,41 @@ class AppLocalizationsIt extends AppLocalizations {
       one: '1 finora',
     );
     return 'Non sei al meglio, ma le tue giornate no di solito vanno bene ($_temp0), quindi il piano resta.';
+  }
+
+  @override
+  String coachReasonContextLighter(int sets, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets serie',
+      one: '1 serie',
+    );
+    return 'Un passo più leggero: $_temp0 per gli stessi muscoli prima di questo esercizio oggi, $last nella sessione su cui si basa.';
+  }
+
+  @override
+  String coachReasonContextHeavier(int sets, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets serie',
+      one: '1 serie',
+      zero: 'nessuna serie',
+    );
+    return 'Un passo più pesante: $_temp0 per gli stessi muscoli prima di questo esercizio oggi, $last nella sessione su cui si basa.';
+  }
+
+  @override
+  String coachReasonContextIgnored(int sets, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets serie',
+      one: '1 serie',
+      zero: 'Nessuna serie',
+    );
+    return '$_temp0 per gli stessi muscoli prima di questo esercizio oggi, $last nella sessione su cui si basa. Non serve un altro peso, quindi il piano resta.';
   }
 
   @override

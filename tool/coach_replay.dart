@@ -16,6 +16,7 @@ import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
+import 'package:gym_app/coach/workout_context.dart';
 
 import 'backtest_data.dart';
 import 'coach_backtest_sets.dart' show priorFrom;
@@ -36,7 +37,12 @@ class ReplayedDay {
 }
 
 /// A lift's report and how much history stands behind it.
-typedef ReplayedReport = ({CoachReport report, Confidence confidence});
+/// [engineReport] is the report before it goes back to logged weights.
+typedef ReplayedReport = ({
+  CoachReport report,
+  CoachReport engineReport,
+  Confidence confidence,
+});
 
 class CoachReplay {
   CoachReplay(this.data, {this.engine = const ProgressionEngine()});
@@ -130,7 +136,14 @@ class CoachReplay {
     BacktestExercise e,
     DateTime now,
     List<DeloadWindow> weeks,
-  ) => _analyse(e, now, weeks)?.report;
+  ) => analysis(e, now, weeks)?.report;
+
+  /// [report] with its confidence and the engine's side of it.
+  ReplayedReport? analysis(
+    BacktestExercise e,
+    DateTime now,
+    List<DeloadWindow> weeks,
+  ) => _analyse(e, now, weeks);
 
   /// CoachProvider.sessionReportFor as the workout [workoutId] starts at
   /// [start]: [report] without anything of that workout but its check-in.
@@ -155,7 +168,39 @@ class CoachReplay {
     weeks,
     starting: true,
     checkIn: data.checkIns[workoutId],
+    context: data.contexts[workoutId]?[e.id],
   );
+
+  final _contextCalibrations = <DateTime, ContextCalibration>{};
+
+  /// CoachService.contextCalibration as a workout starts at [start].
+  ContextCalibration contextCalibration(DateTime start) =>
+      _contextCalibrations[start] ??= () {
+        final model = ContextModel(engine.config.context);
+        return model.calibrate(
+          model.effects(contextSessions(start, starting: true)),
+        );
+      }();
+
+  /// CoachService's comparable sessions up to [now]: no light ones, none in
+  /// a deload week.
+  List<ContextSession> contextSessions(DateTime now, {bool starting = false}) {
+    final lifts = _steeredLifts(now, starting: starting);
+    final weeks = deloadWeeks(now, starting: starting);
+    return [
+      for (final MapEntry(key: id, value: history) in lifts.entries)
+        ...engine.contextSessions(
+          exerciseId: id,
+          history: history,
+          contexts: {
+            for (final x in history)
+              x.workoutSessionId!: ?data.contexts[x.workoutSessionId]?[id],
+          },
+          deloadWeeks: weeks,
+          repsBothSides: data.exercises[id]!.repsBothSides,
+        ),
+    ];
+  }
 
   static const _readiness = ReadinessModel();
 
@@ -199,6 +244,7 @@ class CoachReplay {
     List<DeloadWindow> weeks, {
     bool starting = false,
     ReadinessCheckIn? checkIn,
+    WorkoutContext? context,
   }) {
     final logged = _until(e, now, starting: starting);
     BodyLoad? bodyLoad;
@@ -259,8 +305,25 @@ class CoachReplay {
         equipment: equipment,
       );
     }
+    if (context != null && engine.config.context.enabled) {
+      report = engine.withContext(
+        report,
+        ContextAdjustment(
+          exerciseId: e.id,
+          today: context,
+          past: {
+            for (final x in history)
+              x.workoutSessionId!: ?data.contexts[x.workoutSessionId]?[e.id],
+          },
+          calibration: contextCalibration(now),
+        ),
+        history: history,
+        equipment: equipment,
+      );
+    }
     return (
       report: bodyLoad?.reportToLogged(report) ?? report,
+      engineReport: report,
       confidence: confidence,
     );
   }

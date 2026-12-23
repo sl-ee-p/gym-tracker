@@ -51,10 +51,10 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ProgressProvider()),
         // Reports go stale when finished workouts, weigh-ins or the coach's
         // settings change; the provider works out which it was.
-        ChangeNotifierProxyProvider2<UserProvider, WorkoutProvider,
-            CoachProvider>(
+        ChangeNotifierProxyProvider3<UserProvider, WorkoutProvider,
+            ExerciseProvider, CoachProvider>(
           create: (_) => CoachProvider(),
-          update: (_, user, workouts, coach) => coach!
+          update: (_, user, workouts, exercises, coach) => coach!
             ..update(
               unit: user.weightUnit,
               defaultBarWeightKg: user.defaultBarWeightKg,
@@ -66,6 +66,9 @@ class MyApp extends StatelessWidget {
               bodyWeightKg: user.currentWeight,
               historyVersion: workouts.historyVersion,
               weighInVersion: user.weighInVersion,
+              activeWorkoutId: workouts.activeWorkout?.id,
+              activeSets: workouts.currentSets,
+              exercises: exercises.exercises,
             ),
         ),
         // Lazy, but AppInitializer reads it at startup (to clear what a killed

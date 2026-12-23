@@ -917,6 +917,12 @@ abstract class AppLocalizations {
   /// **'No target yet'**
   String get coachNextNoTarget;
 
+  /// Under the next workout's targets, when the order of the template changed one of them.
+  ///
+  /// In en, this message translates to:
+  /// **'The weights count on this order of exercises.'**
+  String get coachNextOrder;
+
   /// Next-workout list: exercises not shown.
   ///
   /// In en, this message translates to:
@@ -1270,6 +1276,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not your best day, but your low days usually go fine ({count, plural, =1{1 so far} other{{count} so far}}), so the plan stays.'**
   String coachReasonReadinessIgnored(int count);
+
+  /// The workout target is lighter because more sets for the same muscles come before the exercise than in the past session the plan is based on.
+  ///
+  /// In en, this message translates to:
+  /// **'One step lighter: {sets, plural, =1{1 set} other{{sets} sets}} for the same muscles before this today, {last} in the session it builds on.'**
+  String coachReasonContextLighter(int sets, int last);
+
+  /// The workout target is heavier because fewer sets for the same muscles come before the exercise than in the past session the plan is based on.
+  ///
+  /// In en, this message translates to:
+  /// **'One step heavier: {sets, plural, =0{no sets} =1{1 set} other{{sets} sets}} for the same muscles before this today, {last} in the session it builds on.'**
+  String coachReasonContextHeavier(int sets, int last);
+
+  /// Shown in the Why sheet when the exercise comes at a different point of the workout but the target doesn't change.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets, plural, =0{No sets} =1{1 set} other{{sets} sets}} for the same muscles before this today, {last} in the session it builds on. That doesn\'t call for another weight, so the plan stays.'**
+  String coachReasonContextIgnored(int sets, int last);
 
   /// Title of the readiness check-in at the start of a workout.
   ///

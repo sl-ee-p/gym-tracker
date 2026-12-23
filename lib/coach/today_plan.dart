@@ -15,11 +15,15 @@ class PlanTemplate {
     required this.id,
     required this.name,
     required this.exerciseIds,
+    this.setCounts = const {},
   });
 
   final int id;
   final String name;
   final List<int> exerciseIds;
+
+  /// Exercise id → its planned working sets, where the template says.
+  final Map<int, int> setCounts;
 }
 
 /// One completed workout inside the window: its name and what was trained.

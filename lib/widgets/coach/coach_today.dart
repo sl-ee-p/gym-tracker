@@ -119,6 +119,10 @@ class CoachToday {
             id: t.id!,
             name: t.name,
             exerciseIds: t.exerciseIds.where(library.containsKey).toList(),
+            setCounts: {
+              for (final (i, id) in t.exerciseIds.indexed)
+                if (i < t.setCounts.length) id: ?t.setCounts[i],
+            },
           ),
     ];
     final today = now ?? clock();

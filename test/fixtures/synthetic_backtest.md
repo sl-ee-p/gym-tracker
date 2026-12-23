@@ -1,6 +1,6 @@
 # Coach backtest
 
-Engine version: 2.
+Engine version: 3.
 
 Backup: `test/fixtures/synthetic_history.json` (exported 2026-06-30T21:00:00.000).
 Scored sessions: 2026-03-30 to 2026-06-30; earlier sessions are history only.

@@ -728,6 +728,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachNextNoTarget => 'No target yet';
 
   @override
+  String get coachNextOrder => 'The weights count on this order of exercises.';
+
+  @override
   String coachNextMore(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1011,6 +1014,41 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 so far',
     );
     return 'Not your best day, but your low days usually go fine ($_temp0), so the plan stays.';
+  }
+
+  @override
+  String coachReasonContextLighter(int sets, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets sets',
+      one: '1 set',
+    );
+    return 'One step lighter: $_temp0 for the same muscles before this today, $last in the session it builds on.';
+  }
+
+  @override
+  String coachReasonContextHeavier(int sets, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets sets',
+      one: '1 set',
+      zero: 'no sets',
+    );
+    return 'One step heavier: $_temp0 for the same muscles before this today, $last in the session it builds on.';
+  }
+
+  @override
+  String coachReasonContextIgnored(int sets, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      sets,
+      locale: localeName,
+      other: '$sets sets',
+      one: '1 set',
+      zero: 'No sets',
+    );
+    return '$_temp0 for the same muscles before this today, $last in the session it builds on. That doesn\'t call for another weight, so the plan stays.';
   }
 
   @override

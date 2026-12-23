@@ -11,10 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/deload_week.dart';
+import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
+import 'package:gym_app/coach/workout_context.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/models/workout_template.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
@@ -136,6 +139,16 @@ class _Answered extends CoachService {
 
   @override
   Future<List<DeloadWindow>> detectedDeloadWeeks() async => detected;
+
+  @override
+  Future<ContextHistory> contextHistory({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => const ContextHistory(
+    muscleGroups: {},
+    past: {},
+    setCounts: {},
+    calibration: ContextCalibration(),
+  );
 
   @override
   Future<CoachAnalysis> analyse(
@@ -355,6 +368,7 @@ void main() {
         unit: 'kg',
         defaultBarWeightKg: 20,
         bodyWeightKg: data.profileBodyWeightKg,
+        historyVersion: 1,
       );
       final lifts = (await ExerciseRepository().getAllExercises())
           .where(CoachService.supports)
@@ -364,7 +378,8 @@ void main() {
         final reports = [
           for (final e in lifts) coach.sessionReportFor(e, workoutId),
         ];
-        return coach.readinessCalibration() != null &&
+        return coach.contextLoaded &&
+            coach.readinessCalibration() != null &&
             coach.readinessLoaded(workoutId) &&
             !reports.contains(null);
       }
@@ -376,13 +391,55 @@ void main() {
 
       final weeks = replay.deloadWeeks(start, starting: true);
       expect(weeks.map(_week), coach.deloadWeeks()!.map(_week));
+      String costs(ContextCalibration c) =>
+          '${c.changePerSet} ${c.certainty} ${c.varied} ${c.shifts} '
+          '${(c.byLift.entries.toList()..sort((a, b) => a.key - b.key))}';
+      expect(
+        costs(replay.contextCalibration(start)),
+        costs(coach.contextCalibration!),
+      );
       String lowDays(ReadinessCalibration c) => '${c.belief} ${c.lowDays}';
       expect(
         lowDays(replay.readinessCalibration(start)),
         lowDays(coach.readinessCalibration()!),
       );
-      var shifted = 0;
+      // Nothing logged is known yet: every lift, with only the check-in.
+      final before = CoachReplay(
+        data,
+        engine: const ProgressionEngine(
+          CoachConfig(context: ContextConfig(enabled: false)),
+        ),
+      );
       for (final e in lifts) {
+        expect(
+          _report(
+            before.startReport(data.exercises[e.id]!, workoutId, start, weeks),
+          ),
+          _report(coach.sessionReportFor(e, workoutId)),
+          reason: e.name,
+        );
+      }
+
+      // Then each lift at the place it was really done.
+      final sets = [
+        for (final s
+            in ((data.backup['tables'] as Map)['exercise_sets'] as List)
+                .cast<Map>())
+          if (s['workoutSessionId'] == workoutId)
+            ExerciseSet.fromMap(s.cast<String, dynamic>()),
+      ];
+      final done = {for (final s in sets) s.exerciseId};
+      coach.update(
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        bodyWeightKg: data.profileBodyWeightKg,
+        historyVersion: 1,
+        activeWorkoutId: workoutId,
+        // Not in logged order, as WorkoutProvider may hold them.
+        activeSets: sets.reversed.toList(),
+      );
+      var shifted = 0;
+      for (final e in lifts.where((e) => done.contains(e.id))) {
         final shown = coach.sessionReportFor(e, workoutId);
         expect(
           _report(

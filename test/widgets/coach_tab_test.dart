@@ -11,6 +11,7 @@ import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/confidence.dart';
 import 'package:gym_app/coach/today_plan.dart';
 import 'package:gym_app/coach/weekly_review.dart';
+import 'package:gym_app/coach/workout_context.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/workout_template.dart';
@@ -32,10 +33,11 @@ const _levels = {
 };
 
 class _FakeService extends CoachService {
-  _FakeService(this.reports, this.sessions);
+  _FakeService(this.reports, this.sessions, this.contexts);
 
   final Map<int, CoachReport> reports;
   final Future<List<TrainedSession>> sessions;
+  final ContextHistory contexts;
 
   @override
   Future<CoachAnalysis> analyse(
@@ -47,6 +49,7 @@ class _FakeService extends CoachService {
     DateTime? asOf,
   }) async => CoachAnalysis(
     report: reports[exercise.id]!,
+    history: _history,
     confidence: Confidence(_levels[exercise.id]!, const []),
   );
 
@@ -58,6 +61,11 @@ class _FakeService extends CoachService {
 
   @override
   Future<List<DeloadWindow>> detectedDeloadWeeks() async => const [];
+
+  @override
+  Future<ContextHistory> contextHistory({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => contexts;
 }
 
 class _Workouts extends WorkoutProvider {
@@ -151,7 +159,9 @@ CoachReport _report(
   CoachSuggestion? suggestion,
   DeloadAdvice? deload,
   double? change,
+  int? basis,
 }) => CoachReport(
+  basisWorkoutId: basis,
   status: status,
   range: const RepRange(6, 8, learned: true),
   step: 2.5,
@@ -183,6 +193,7 @@ final _reports = {
   ),
   4: _report(
     CoachStatus.holding,
+    basis: 9,
     suggestion: _suggest(
       16,
       reasons: const [
@@ -191,6 +202,37 @@ final _reports = {
     ),
   ),
 };
+
+/// For the load grid of a target the order moves.
+final _history = [
+  for (final kg in [57.5, 60.0, 62.5])
+    CoachExposure(
+      date: DateTime(2026, 12),
+      sets: [CoachSet(weightKg: kg, reps: 8)],
+    ),
+];
+
+/// The curl came first in the workout its plan builds on, and three rows
+/// before it cost more than a step.
+const _curlFirst = ContextHistory(
+  muscleGroups: {
+    3: ['Back', 'Biceps'],
+    4: ['Biceps'],
+  },
+  past: {
+    4: {9: WorkoutContext(position: 1)},
+  },
+  setCounts: {
+    3: [3, 3, 3],
+  },
+  calibration: ContextCalibration(changePerSet: -0.05, shifts: true),
+);
+const _sameOrder = ContextHistory(
+  muscleGroups: {},
+  past: {},
+  setCounts: {},
+  calibration: ContextCalibration(),
+);
 
 // find.byTooltip only knows the legacy library's Tooltip.
 Finder _confidenceMark(String label) =>
@@ -202,6 +244,7 @@ Future<_Workouts> _pump(
   List<WorkoutTemplate>? templates,
   Future<List<TrainedSession>>? sessions,
   Locale? locale,
+  ContextHistory contexts = _sameOrder,
 }) async {
   final workouts = _Workouts(
     templates ??
@@ -249,6 +292,7 @@ Future<_Workouts> _pump(
                       },
                     ),
                   ]),
+              contexts,
             ),
           )..update(unit: 'kg', defaultBarWeightKg: 20, enabled: enabled),
         ),
@@ -295,6 +339,27 @@ void main() {
     expect(find.text('60 kg × 6–8'), findsNWidgets(2)); // card + board
     expect(find.text('16 kg × 6–8'), findsNWidgets(2)); // card + board
   });
+
+  for (final (locale, note) in [
+    (const Locale('en'), 'The weights count on this order of exercises.'),
+    (
+      const Locale('it'),
+      "I pesi tengono conto di quest'ordine degli esercizi.",
+    ),
+  ]) {
+    testWidgets('a target moved by the template order says so: $locale', (
+      tester,
+    ) async {
+      await _pump(tester, locale: locale);
+      expect(find.text(note), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, locale: locale, contexts: _curlFirst);
+      expect(find.text(note), findsOneWidget);
+      // The card plans the curl after the rows; the board knows no order.
+      expect(find.text('13.5 kg × 6–8'), findsOneWidget);
+      expect(find.text('16 kg × 6–8'), findsOneWidget);
+    });
+  }
 
   testWidgets('lists unsupported and new exercises without a target', (
     tester,

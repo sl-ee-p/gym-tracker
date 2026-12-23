@@ -8,13 +8,14 @@ import 'load_grid.dart';
 import 'next_set.dart';
 import 'readiness.dart';
 import 'today_plan.dart' show calendarDaysBetween;
+import 'workout_context.dart';
 
 export 'coach_goal.dart';
 
 /// Which rules made a piece of advice. Bump it with any change that moves the
 /// coach's output on purpose, in the commit that regenerates the backtest
 /// reports (every report prints it) and says why in docs/COACH.md.
-const int engineVersion = 2;
+const int engineVersion = 3;
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
@@ -58,6 +59,7 @@ class CoachConfig {
     this.rangeMaxHi,
     this.deloadWeekStalled = 3,
     this.bodyweightRepCap = 15,
+    this.context = const ContextConfig(),
   });
 
   /// The rules for [goal] (docs/COACH.md § 15). [CoachGoal.balanced] is the
@@ -169,6 +171,10 @@ class CoachConfig {
   /// up to this many, then the coach suggests adding weight (docs/COACH.md
   /// § 16). Only [BodyLoad] reads it.
   final int bodyweightRepCap;
+
+  /// What came before a lift in its workout ([ProgressionEngine.
+  /// withContext]). [analyze] never reads it.
+  final ContextConfig context;
 }
 
 /// The result of [ProgressionEngine]'s feedback calibration.
@@ -428,6 +434,7 @@ class ProgressionEngine {
     CoachStatus status;
     CoachSuggestion suggestion;
     DeloadAdvice? deload;
+    var basis = last.light ? _lastNonLight(sessions, sessions.length) : last;
 
     if (sessions.length < c.baselineExposures) {
       status = CoachStatus.baseline;
@@ -512,6 +519,7 @@ class ProgressionEngine {
           !sessions[sessions.length - 2].light;
       final baseIndex = oneOffLight ? sessions.length - 2 : sessions.length - 1;
       final base = sessions[baseIndex < 0 ? sessions.length - 1 : baseIndex];
+      basis = base;
       if (!identical(base, last)) {
         reasons.add(
           CoachReason(
@@ -782,6 +790,7 @@ class ProgressionEngine {
       stalledSessions: last.light ? 0 : last.stallCount,
       calibration: calibration.value,
       feedbackCount: calibration.counted,
+      basisWorkoutId: basis?.workoutSessionId,
     );
   }
 
@@ -879,6 +888,118 @@ class ProgressionEngine {
       ),
     );
   }
+
+  /// [report], after [withReadiness], for a lift at today's place in the
+  /// workout (docs/COACH.md § 19). When clearly more sets for its muscles
+  /// come before it than in the session the plan builds on, and the lifter's
+  /// history says that costs about a load step, the suggestion is one step
+  /// lighter, same reps; one step heavier when clearly fewer do, unless
+  /// something else already asks for less. Never on a deload or a baseline.
+  /// [report] itself when the place is about the same.
+  CoachReport withContext(
+    CoachReport report,
+    ContextAdjustment adjustment, {
+    required List<CoachExposure> history,
+    CoachEquipment equipment = const CoachEquipment.stack(),
+  }) {
+    final c = config.context;
+    final s = report.suggestion;
+    final then = adjustment.past[report.basisWorkoutId];
+    if (!c.enabled ||
+        s == null ||
+        then == null ||
+        s.action == CoachAction.deload ||
+        report.status == CoachStatus.unsupported ||
+        report.status == CoachStatus.baseline) {
+      return report;
+    }
+    final now = adjustment.today;
+    final more = now.weightedSets - then.weightedSets;
+    if (more.abs() < c.variedSets) return report;
+    CoachReport ignored() => report.withSuggestion(
+      _withReasons(s, [
+        CoachReason(
+          CoachReasonCode.contextIgnored,
+          sets: now.sameMuscleSets,
+          lastSets: then.sameMuscleSets,
+        ),
+      ]),
+    );
+    final calibration = adjustment.calibration;
+    if (!calibration.shifts) return ignored();
+
+    final sessions = <_Session>[];
+    for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date))) {
+      final x = _summarise(e);
+      if (x != null) sessions.add(x);
+    }
+    if (sessions.isEmpty) return report;
+    if (more < 0 &&
+        (s.reasons.any((r) => _asksForLess.contains(r.code)) ||
+            _hasNothingToAdd(s, sessions, equipment))) {
+      return ignored();
+    }
+    final grid = _grid(sessions, report.unit, equipment).including([s.weight]);
+    final moved = more > 0
+        ? grid.down(s.weight, s.weight - grid.step)
+        : grid.up(s.weight);
+    final step = (moved - s.weight).abs();
+    // What today's place is worth, in the weight's own unit.
+    final expected =
+        (calibration.changeFor(adjustment.exerciseId) * more).abs() * s.weight;
+    final worthIt = more > 0 ? c.lighterAt : c.heavierAt;
+    if (moved <= 0 || step < 0.001 || expected < worthIt * step) {
+      return ignored();
+    }
+    return report.withSuggestion(
+      CoachSuggestion(
+        action: s.action,
+        weight: moved,
+        weightKg: report.unit == 'lbs' ? moved / coachLbsPerKg : moved,
+        repsMin: s.repsMin,
+        repsMax: s.repsMax,
+        secondSetReps: s.secondSetReps,
+        reasons: [
+          ...s.reasons,
+          CoachReason(
+            more > 0
+                ? CoachReasonCode.contextLighter
+                : CoachReasonCode.contextHeavier,
+            sets: now.sameMuscleSets,
+            lastSets: then.sameMuscleSets,
+            weight: s.weight,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A bodyweight lift never done with added load climbs in reps, and an
+  /// assisted one can't go past no assistance (docs/COACH.md § 16).
+  static bool _hasNothingToAdd(
+    CoachSuggestion s,
+    List<_Session> sessions,
+    CoachEquipment equipment,
+  ) {
+    final floor = equipment.minWeightKg;
+    if (floor > 0 && sessions.every((x) => x.top.weightKg <= floor + 0.01)) {
+      return true;
+    }
+    final ceiling = equipment.maxWeightKg;
+    return ceiling != null && s.weightKg >= ceiling - 0.01;
+  }
+
+  /// After one of these the day isn't one to add weight for coming earlier.
+  static const _asksForLess = {
+    CoachReasonCode.belowRange,
+    CoachReasonCode.missedTwice,
+    CoachReasonCode.missedEaseOff,
+    CoachReasonCode.welcomeBack,
+    CoachReasonCode.deloadDone,
+    CoachReasonCode.deloadWeekDone,
+    CoachReasonCode.readinessLighter,
+    CoachReasonCode.readinessIgnored,
+  };
 
   static CoachSuggestion _withReasons(
     CoachSuggestion s,
@@ -1245,6 +1366,32 @@ class ProgressionEngine {
       if (!afterBreak) dates.add(sessions[i].date);
     }
     return dates;
+  }
+
+  /// The sessions of one lift's [history] whose strength can be compared
+  /// across [contexts] (by workout id): not the light ones, nor any in
+  /// [deloadWeeks].
+  List<ContextSession> contextSessions({
+    required int exerciseId,
+    required List<CoachExposure> history,
+    required Map<int, WorkoutContext> contexts,
+    List<DeloadWindow> deloadWeeks = const [],
+    bool repsBothSides = false,
+  }) {
+    final light = lightSessionDates(history).toSet();
+    return [
+      for (final e in history)
+        if (contexts[e.workoutSessionId] case final context?)
+          if (!light.contains(e.date) &&
+              _windowOf(deloadWeeks, e.date) == null)
+            ContextSession(
+              exerciseId: exerciseId,
+              date: e.date,
+              sets: e.sets,
+              context: context,
+              repsBothSides: repsBothSides,
+            ),
+    ];
   }
 
   /// The top set of every session of [history] that counts as one, oldest

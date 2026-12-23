@@ -53,7 +53,7 @@ typedef DatedTopSet = ({DateTime date, CoachSet set});
 class CoachEquipment {
   /// Machines, cables and dumbbells: steps are learned from the weights the
   /// lifter has actually used.
-  const CoachEquipment.stack({this.minWeightKg = 0})
+  const CoachEquipment.stack({this.minWeightKg = 0, this.maxWeightKg})
     : plateLoaded = false,
       barWeightKg = 0;
 
@@ -61,7 +61,8 @@ class CoachEquipment {
   /// the standard plate set can load.
   const CoachEquipment.plates({required this.barWeightKg})
     : plateLoaded = true,
-      minWeightKg = 0;
+      minWeightKg = 0,
+      maxWeightKg = null;
 
   final bool plateLoaded;
   final double barWeightKg;
@@ -69,6 +70,10 @@ class CoachEquipment {
   /// Nothing lighter can be lifted: body weight for a bodyweight lift
   /// ([BodyLoad]). A bar is its own floor.
   final double minWeightKg;
+
+  /// Nothing heavier makes sense: body weight for an assisted lift, which
+  /// then has no assistance left. Only the context shift reads it.
+  final double? maxWeightKg;
 }
 
 enum CoachStatus {
@@ -193,6 +198,19 @@ enum CoachReasonCode {
   /// An assisted lift needs no more assistance: the next step is the lift
   /// itself, as a bodyweight lift. weight = the last assistance used.
   assistanceDone,
+
+  /// More sets for the same muscles come before this lift today than in the
+  /// session the plan builds on, so it starts one step lighter (docs/COACH.md
+  /// § 19). sets = the ones done today, lastSets = the ones done then, weight
+  /// = the weight planned before the shift.
+  contextLighter,
+
+  /// The opposite: fewer than then, so one step heavier. Fields as above.
+  contextHeavier,
+
+  /// A clearly different place in the workout that changes nothing, because
+  /// the history doesn't show it matters enough. Fields as above, no weight.
+  contextIgnored,
 }
 
 /// The three questions of the readiness check-in.
@@ -232,6 +250,8 @@ class CoachReason {
     this.percent,
     this.direction,
     this.item,
+    this.sets,
+    this.lastSets,
   });
 
   final CoachReasonCode code;
@@ -248,6 +268,10 @@ class CoachReason {
 
   /// The readiness answer behind a readiness reason.
   final ReadinessItem? item;
+
+  /// Earlier same-muscle sets today and in the session the plan builds on.
+  final int? sets;
+  final int? lastSets;
 
   @override
   String toString() => 'CoachReason(${code.name})';
@@ -401,6 +425,7 @@ class CoachReport {
     this.calibration = 0,
     this.feedbackCount = 0,
     this.loadType = LoadType.external,
+    this.basisWorkoutId,
   });
 
   final CoachStatus status;
@@ -442,10 +467,14 @@ class CoachReport {
   /// is on effective load either way.
   final LoadType loadType;
 
+  /// The workout [suggestion] builds on, when known: the last one, or the
+  /// one before a light session or a deload.
+  final int? basisWorkoutId;
+
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
 
-  /// This report with [suggestion] in place of its own (the readiness
-  /// shift, docs/COACH.md § 14).
+  /// This report with [suggestion] in place of its own (the readiness and
+  /// context shifts, docs/COACH.md §§ 14 and 19).
   CoachReport withSuggestion(CoachSuggestion suggestion) => CoachReport(
     status: status,
     range: range,
@@ -463,6 +492,7 @@ class CoachReport {
     calibration: calibration,
     feedbackCount: feedbackCount,
     loadType: loadType,
+    basisWorkoutId: basisWorkoutId,
   );
 }
 

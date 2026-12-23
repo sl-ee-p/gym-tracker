@@ -131,6 +131,18 @@ class CoachText {
         target,
       ),
       CoachReasonCode.assistanceDone => l10n.coachReasonAssistanceDone,
+      CoachReasonCode.contextLighter => l10n.coachReasonContextLighter(
+        r.sets ?? 0,
+        r.lastSets ?? 0,
+      ),
+      CoachReasonCode.contextHeavier => l10n.coachReasonContextHeavier(
+        r.sets ?? 0,
+        r.lastSets ?? 0,
+      ),
+      CoachReasonCode.contextIgnored => l10n.coachReasonContextIgnored(
+        r.sets ?? 0,
+        r.lastSets ?? 0,
+      ),
     };
   }
 
@@ -177,6 +189,11 @@ class CoachText {
             r.code == CoachReasonCode.readinessIgnored,
       )
       .firstOrNull;
+
+  /// The sets done before the lift today moved its target.
+  static bool isContextShift(CoachReason r) =>
+      r.code == CoachReasonCode.contextLighter ||
+      r.code == CoachReasonCode.contextHeavier;
 
   String _feedback(CoachReason r) {
     final harder = (r.direction ?? 0) > 0;

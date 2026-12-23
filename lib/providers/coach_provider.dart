@@ -10,7 +10,9 @@ import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
 import '../coach/training_block.dart';
 import '../coach/weekly_review.dart';
+import '../coach/workout_context.dart';
 import '../models/exercise.dart';
+import '../models/exercise_set.dart';
 import '../services/coach_review_store.dart';
 import '../services/coach_service.dart';
 import '../utils/app_date.dart';
@@ -110,11 +112,26 @@ class CoachProvider extends ChangeNotifier {
   int? _calibrationGeneration;
   bool _calibrationLoading = false;
 
+  ContextHistory? _contexts;
+  int? _contextsGeneration;
+  bool _contextsLoading = false;
+
+  /// The running workout and the exercise of each working set logged in it,
+  /// in order.
+  int? _activeWorkoutId;
+  List<int> _activeOrder = const [];
+
+  /// Exercise id → its muscle groups, to notice an edit.
+  final Map<int, String> _muscles = {};
+
   /// Called by the proxy provider whenever the workouts or the profile
   /// notify, which includes every set logged. The reports are marked stale
   /// only when something they use changed; [historyVersion] and
   /// [weighInVersion] say so for the workouts and the weigh-ins. Without a
-  /// [historyVersion] every call counts as a change.
+  /// [historyVersion] every call counts as a change. [activeSets] are the
+  /// sets of [activeWorkoutId] so far: what came before a lift can move its
+  /// target (docs/COACH.md § 19) without a reload. An edit of a muscle group
+  /// in [exercises] changes that for past workouts too.
   void update({
     required String unit,
     required double defaultBarWeightKg,
@@ -125,7 +142,27 @@ class CoachProvider extends ChangeNotifier {
     double? bodyWeightKg,
     int? historyVersion,
     int? weighInVersion,
+    int? activeWorkoutId,
+    List<ExerciseSet> activeSets = const [],
+    List<Exercise> exercises = const [],
   }) {
+    _activeWorkoutId = activeWorkoutId;
+    _activeOrder = [
+      for (final set in [
+        for (final s in activeSets)
+          if (!s.isWarmup) s,
+      ]..sort(_byLogged))
+        set.exerciseId,
+    ];
+    var musclesEdited = false;
+    for (final e in exercises) {
+      if (e.id == null) continue;
+      final groups = e.muscleGroups.join(',');
+      final before = _muscles[e.id!];
+      if (before != null && before != groups) musclesEdited = true;
+      _muscles[e.id!] = groups;
+    }
+
     // Layoffs and deload weeks are counted to today, so a report made
     // yesterday is stale too.
     final today = startOfDay(DateTime.now());
@@ -137,6 +174,7 @@ class CoachProvider extends ChangeNotifier {
         backfillWorkoutId != _backfillWorkoutId ||
         backfillStart != _backfillStart ||
         enabled != _enabled ||
+        musclesEdited ||
         today != _day;
     _historyVersion = historyVersion;
     _weighInVersion = weighInVersion;
@@ -172,6 +210,11 @@ class CoachProvider extends ChangeNotifier {
         if (!_disposed) notifyListeners();
       });
     }
+  }
+
+  static int _byLogged(ExerciseSet a, ExerciseSet b) {
+    final byTime = a.timestamp.compareTo(b.timestamp);
+    return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);
   }
 
   void _evict(bool Function(String key) test) {
@@ -219,8 +262,9 @@ class CoachProvider extends ChangeNotifier {
 
   /// [reportFor] as the workout [workoutId] should start it: one step
   /// lighter after a low check-in when the lifter's low days call for it
-  /// (docs/COACH.md § 14). The plain report without a check-in, or until
-  /// the calibration has loaded.
+  /// (docs/COACH.md § 14), and a step lighter or heavier for the sets that
+  /// came before it (§ 19). The plain report without either, or until the
+  /// calibrations have loaded.
   CoachReport? sessionReportFor(Exercise exercise, int? workoutId) {
     final report = reportFor(exercise, asOf: _asOfFor(workoutId));
     if (report == null) return null;
@@ -232,6 +276,75 @@ class CoachProvider extends ChangeNotifier {
         : analysis.toLogged(shifted);
   }
 
+  /// [reportFor] at [exercise]'s place in a workout that isn't running yet:
+  /// after [before], the exercise of each working set planned ahead of it.
+  CoachReport? plannedReportFor(Exercise exercise, Iterable<int> before) {
+    final report = reportFor(exercise);
+    final analysis = _analyses[_key(exercise)];
+    if (report == null || analysis == null) return report;
+    final shifted = _inContext(exercise, analysis, analysis.engineReport, before);
+    return identical(shifted, analysis.engineReport)
+        ? report
+        : analysis.toLogged(shifted);
+  }
+
+  /// The working sets [exerciseId] usually gets; null until the first load.
+  int? usualSetsFor(int exerciseId) =>
+      _contextHistory()?.usualSets(exerciseId);
+
+  CoachReport _inContext(
+    Exercise exercise,
+    CoachAnalysis analysis,
+    CoachReport report,
+    Iterable<int> before,
+  ) {
+    final contexts = _contextHistory();
+    if (contexts == null) return report;
+    return _service.engine.withContext(
+      report,
+      contexts.adjustment(exercise.id!, before),
+      history: analysis.history,
+      equipment: analysis.equipment,
+    );
+  }
+
+  /// Every past workout's order and what it has cost; null until the first
+  /// load. Reloads when workouts change, like the reports.
+  ContextHistory? _contextHistory() {
+    if (!_enabled) return null;
+    if (_contextsGeneration != _generation && !_contextsLoading) {
+      _contextsLoading = true;
+      final generation = _generation;
+      scheduleMicrotask(() async {
+        try {
+          final contexts = await _service.contextHistory(
+            deloadWeeks: await _loadDeloadWeeks(),
+          );
+          if (_disposed) return;
+          // Stale already: notifying gets it asked for again.
+          if (generation == _generation) {
+            _contexts = contexts;
+            _contextsGeneration = generation;
+          }
+          _contextsLoading = false;
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Coach: could not read past workout orders: $e');
+        } finally {
+          _contextsLoading = false;
+        }
+      });
+    }
+    return _contexts;
+  }
+
+  /// Whether [sessionReportFor] knows what past workouts say about order.
+  @visibleForTesting
+  bool get contextLoaded => _contextHistory() != null;
+
+  @visibleForTesting
+  ContextCalibration? get contextCalibration => _contexts?.calibration;
+
   /// How much history stands behind [sessionReportFor] (docs/COACH.md § 17);
   /// null until that has loaded. The check-in doesn't change it.
   Confidence? confidenceFor(Exercise exercise, {int? workoutId}) =>
@@ -240,14 +353,22 @@ class CoachProvider extends ChangeNotifier {
           : null;
 
   /// [sessionReportFor] before it goes back to logged weights: on effective
-  /// load for a bodyweight or assisted lift, where the readiness shift and
-  /// the next set must work (a lighter assisted set is MORE assistance).
+  /// load for a bodyweight or assisted lift, where both shifts and the next
+  /// set must work (a lighter assisted set is MORE assistance).
   CoachReport? _engineSessionReport(Exercise exercise, int? workoutId) {
     final asOf = _asOfFor(workoutId);
     final analysis = _analyses[_key(exercise, asOf)];
     if (!_enabled || analysis == null) return null;
+    if (workoutId == null || asOf != null) return analysis.engineReport;
+    final report = _readyReport(analysis, workoutId);
+    // Readiness first: a low day is never the day for more weight.
+    return workoutId == _activeWorkoutId
+        ? _inContext(exercise, analysis, report, _activeOrder)
+        : report;
+  }
+
+  CoachReport _readyReport(CoachAnalysis analysis, int workoutId) {
     final report = analysis.engineReport;
-    if (workoutId == null || asOf != null) return report;
     final checkIn = readinessFor(workoutId);
     final calibration = readinessCalibration();
     if (checkIn == null || calibration == null) return report;
@@ -747,6 +868,8 @@ class CoachProvider extends ChangeNotifier {
     _sessionsGeneration = null;
     _calibration = null;
     _calibrationGeneration = null;
+    _contexts = null;
+    _contextsGeneration = null;
     _deloadWeeks = null;
     _deloadWeeksFuture = null;
     _deloadWeeksGeneration = null;
