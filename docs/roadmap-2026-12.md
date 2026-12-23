@@ -912,6 +912,16 @@ Must · S, low: needs the phone.
   - how often the lifter looks for last session's numbers.
 
   Rank the top three frictions. Each later P4 milestone names the friction it removes. One that removes none is dropped.
+- **Desk part (2026-12-23):** the owner's 1,450 logged sets, and the real flow on the a16 emulator (1080 × 2400, his data, English, coach, RPE and partials on). Time per set, mis-taps and looking up last time still need a real workout. Screenshots in `~/scratch/p4m1/shots/`.
+  - **What is entered:** the next set keeps the weight 73% of the time, but weight and reps only 17% (usually 1–3 fewer reps). The first set keeps last time's first weight 67% of the time (79% since October). Since October 88% of sets have an RPE, 7% a note, 4% partials. No superset is stored.
+  - **What it costs:** with "Use": 2 taps, plus a scroll after set 1. Typed: 4 taps plus the digits (weight, reps, close the keyboard, Add Set). RPE is 2 more.
+  - **Frictions, ranked:**
+    1. With the keyboard open, the floating Rest Timer button covers the weight field, so the number being typed can't be seen (bug).
+    2. After set 1 the "How did it feel?" question pushes weight, reps and Add Set off the screen.
+    3. The keyboard's key closes it instead of going from weight to reps to Add Set.
+  - **Also:** without the exact-alarm permission, the first rest opens Android's "Alarms & reminders" page over the workout.
+  - **P4-M3 follows from this:** fix 1 to 3 first. "Same as last set" should fill the weight only.
+  - **P4-M5 confirmed:** kill the app mid-rest and relaunch, and the countdown is gone.
 
 #### P4-M2 · Last session in the exercise card
 Must · M, medium.
@@ -1117,7 +1127,7 @@ Never do these:
 | P3-M6 | Targets that know today's workout | Must | L | done on its branch (1.24.0+60), not merged; device pass done in EN and IT |
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
-| P4-M1 | Measure a real session | Must | S | todo |
+| P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |
 | P4-M2 | Last session in the card | Must | M | todo |
 | P4-M3 | Faster set entry | Should | M | todo |
 | P4-M4 | Undo last set | Should | S–M | todo |
