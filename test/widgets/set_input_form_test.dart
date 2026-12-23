@@ -34,6 +34,53 @@ void main() {
     await tester.pump();
   }
 
+  group('the keyboard key', () {
+    Future<List<(double?, int?)>> pump(WidgetTester tester) async {
+      final logged = <(double?, int?)>[];
+      await tester.pumpWidget(
+        host(
+          SetInputForm(
+            exercise: exercise,
+            onSetAdded: (weight, reps, _, _, _, _, _) =>
+                logged.add((weight, reps)),
+          ),
+        ),
+      );
+      return logged;
+    }
+
+    bool focused(WidgetTester tester, int field) => tester
+        .state<EditableTextState>(find.byType(EditableText).at(field))
+        .widget
+        .focusNode
+        .hasFocus;
+
+    testWidgets('goes from the weight to the reps, then logs the set', (
+      tester,
+    ) async {
+      final logged = await pump(tester);
+      await tester.enterText(find.byType(TextFormField).at(0), '100');
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      expect(focused(tester, 1), isTrue);
+      expect(logged, isEmpty);
+      await tester.enterText(find.byType(TextFormField).at(1), '5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(logged, [(100.0, 5)]);
+      expect(focused(tester, 0) || focused(tester, 1), isFalse);
+    });
+
+    testWidgets('logs nothing while the weight is missing', (tester) async {
+      final logged = await pump(tester);
+      await tester.enterText(find.byType(TextFormField).at(1), '5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(logged, isEmpty);
+      expect(find.text('Required'), findsOneWidget);
+    });
+  });
+
   group('SetInputForm post-set SnackBar', () {
     testWidgets(
       'shows "Start Rest Timer" when isLastInGroup defaults to true',

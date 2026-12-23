@@ -436,12 +436,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       // that must not rebuild at that rate.
       floatingActionButton: Consumer2<WorkoutProvider, RestTimerController>(
         builder: (context, workoutProvider, restTimer, child) {
+          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
           // Hidden while a timer is active: the header pill is then both the
           // status display and the way back into the sheet, and two competing
-          // affordances would disagree about state.
+          // affordances would disagree about state. Hidden under the
+          // keyboard too: it floats up with it, over the field being typed in.
           if (!workoutProvider.hasActiveWorkout ||
               workoutProvider.isBackfill ||
               _showRestTimer ||
+              keyboardOpen ||
               restTimer.isActive) {
             return const SizedBox.shrink();
           }
@@ -947,6 +950,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   plannedSets: workoutProvider.plannedSetsFor(exerciseId),
                   showRest: !workoutProvider.isBackfill,
                 ),
+                footer: CoachRatingRow(
+                  exercise: exercise,
+                  workoutId: workoutProvider.activeWorkout?.id,
+                  workingSetsLogged: sets.where((set) => !set.isWarmup).length,
+                ),
+                // The floating Rest Timer button, as in the list's padding.
+                bottomClearance: workoutProvider.isBackfill ? 0 : 80,
               ),
             ],
           ],

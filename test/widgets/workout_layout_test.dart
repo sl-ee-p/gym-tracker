@@ -69,8 +69,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('360 × 640: the set form shows under the check-in, and the '
-      'list ends clear of the Rest Timer button', (tester) async {
+  Future<(WorkoutProvider, CoachProvider)> open(
+    WidgetTester tester, {
+    bool readiness = false,
+  }) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -80,7 +82,7 @@ void main() {
     final progress = ProgressProvider();
     await tester.runAsync(() async {
       await user.initialize();
-      await user.updateReadinessPrompt(true);
+      await user.updateReadinessPrompt(readiness);
       await Future.wait([
         exercises.initialize(),
         workouts.initialize(),
@@ -116,6 +118,12 @@ void main() {
         ),
       ),
     );
+    return (workouts, coach);
+  }
+
+  testWidgets('360 × 640: the set form shows under the check-in, and the '
+      'list ends clear of the Rest Timer button', (tester) async {
+    final (workouts, coach) = await open(tester, readiness: true);
     final form = find.byType(SetInputForm);
     // The check-in card shows once the coach has loaded the workout's
     // (missing) check-in.
@@ -154,5 +162,58 @@ void main() {
       tester.getRect(find.byType(ReadinessCheckInCard)).bottom,
       lessThanOrEqualTo(fab.top),
     );
+  });
+
+  testWidgets('360 × 640: the Rest Timer button makes way for the keyboard', (
+    tester,
+  ) async {
+    await open(tester);
+    await settle(tester, () => find.byType(SetInputForm).evaluate().isNotEmpty);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
+  testWidgets('360 × 640: after every set the fields and Add Set are back on '
+      'screen, clear of the Rest Timer button', (tester) async {
+    final (workouts, _) = await open(tester);
+    await settle(tester, () => find.byType(SetInputForm).evaluate().isNotEmpty);
+    final add = find.widgetWithText(FilledButton, it.setAdd);
+    final field = find.descendant(
+      of: find.byType(SetInputForm),
+      matching: find.byType(TextFormField),
+    );
+    await tester.scrollUntilVisible(
+      add,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    for (var n = 1; n <= 4; n++) {
+      await tester.enterText(field.at(0), '60');
+      await tester.enterText(field.at(1), '8');
+      // The keyboard's key logs the set.
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester, () => workouts.currentSets.length == n);
+      // The "Set added" message lifts the button while it shows.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      final fab = tester.getRect(find.byType(FloatingActionButton));
+      expect(
+        tester.getRect(add).bottom,
+        lessThanOrEqualTo(fab.top),
+        reason: 'set $n',
+      );
+      expect(tester.getRect(field.first).top, greaterThan(0));
+      expect(field.first.hitTestable(), findsOneWidget, reason: 'set $n');
+    }
   });
 }

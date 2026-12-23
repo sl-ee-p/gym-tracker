@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/exercise.dart';
@@ -56,6 +58,13 @@ class SetInputForm extends StatefulWidget {
           void Function(double weightKg, int reps) apply)?
       suggestionBuilder;
 
+  /// Optional content under the buttons (the coach's rating question).
+  final Widget? footer;
+
+  /// What floats over the bottom of the list this form is in; kept clear
+  /// when the form scrolls back into view after a set.
+  final double bottomClearance;
+
   const SetInputForm({
     super.key,
     required this.exercise,
@@ -65,13 +74,16 @@ class SetInputForm extends StatefulWidget {
     this.onQuickRestRequested,
     this.isRestTimerActive,
     this.suggestionBuilder,
+    this.footer,
+    this.bottomClearance = 0,
   });
 
   @override
   State<SetInputForm> createState() => _SetInputFormState();
 }
 
-class _SetInputFormState extends State<SetInputForm> {
+class _SetInputFormState extends State<SetInputForm>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _weightController = TextEditingController();
   final _repsController = TextEditingController();
@@ -79,6 +91,9 @@ class _SetInputFormState extends State<SetInputForm> {
   final _durationMinutesController = TextEditingController();
   final _durationSecondsController = TextEditingController();
   final _notesController = TextEditingController();
+  final _repsFocus = FocusNode();
+  final _fieldsKey = GlobalKey();
+  bool _revealPending = false;
   bool _isWarmup = false;
   bool _isSubmitting = false;
   double? _rpe;
@@ -103,7 +118,47 @@ class _SetInputFormState extends State<SetInputForm> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // The keyboard opened or closed.
+  @override
+  void didChangeMetrics() => _revealWhenSettled();
+
+  /// After a set is logged the new row, and the coach's next target, push
+  /// the form down: scrolls just enough to bring the whole of it back above
+  /// [SetInputForm.bottomClearance], and never past its fields. Waits for
+  /// the keyboard to close, which changes how much room there is.
+  void _revealWhenSettled() {
+    if (!_revealPending) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_revealPending) return;
+      if (View.of(context).viewInsets.bottom > 0) return;
+      _revealPending = false;
+      final position = Scrollable.maybeOf(context)?.position;
+      final form = context.findRenderObject();
+      final fields = _fieldsKey.currentContext?.findRenderObject();
+      if (position == null || form == null || fields == null) return;
+      final viewport = RenderAbstractViewport.of(form);
+      final target = math.min(
+        viewport.getOffsetToReveal(form, 1).offset + widget.bottomClearance,
+        viewport.getOffsetToReveal(fields, 0).offset,
+      );
+      if (target <= position.pixels) return;
+      position.animateTo(
+        math.min(target, position.maxScrollExtent),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _repsFocus.dispose();
     _weightController.dispose();
     _repsController.dispose();
     _partialRepsController.dispose();
@@ -167,6 +222,7 @@ class _SetInputFormState extends State<SetInputForm> {
               // one field grew that column and shoved its neighbour half a
               // line down the moment you submitted an incomplete set.
               Row(
+                key: _fieldsKey,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (widget.exercise.isWeightBased)
@@ -191,6 +247,14 @@ class _SetInputFormState extends State<SetInputForm> {
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
+                        // The keyboard's own key goes on to the reps, and
+                        // from there logs the set.
+                        textInputAction: widget.exercise.isRepsBased
+                            ? TextInputAction.next
+                            : TextInputAction.done,
+                        onEditingComplete: widget.exercise.isRepsBased
+                            ? _repsFocus.requestFocus
+                            : null,
                         inputFormatters: const [DecimalWeightInputFormatter()],
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -215,10 +279,16 @@ class _SetInputFormState extends State<SetInputForm> {
                       flex: 2,
                       child: TextFormField(
                         controller: _repsController,
+                        focusNode: _repsFocus,
                         decoration: _denseDecoration(
                           label: AppLocalizations.of(context).setReps,
                         ),
                         keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        // A lift that also takes a time isn't complete yet.
+                        onFieldSubmitted: widget.exercise.isTimeBased
+                            ? null
+                            : (_) => _submitSet(unit),
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
@@ -336,6 +406,7 @@ class _SetInputFormState extends State<SetInputForm> {
                   ),
                 ],
               ),
+              ?widget.footer,
             ],
           ),
         ),
@@ -472,6 +543,9 @@ class _SetInputFormState extends State<SetInputForm> {
     }
     if (!mounted) return;
     _clearForm();
+    FocusManager.instance.primaryFocus?.unfocus();
+    _revealPending = true;
+    _revealWhenSettled();
 
     // Show success feedback with rest timer option. Deliberately no color
     // override — this uses the theme's default inverseSurface SnackBar

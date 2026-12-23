@@ -132,13 +132,6 @@ class CoachSuggestionRow extends StatelessWidget {
     final targetKg =
         live?.weightKg ??
         (report.unit == 'lbs' ? target.weight / coachLbsPerKg : target.weight);
-    // Once a set is in, ask how the top-set suggestion felt. Deloads are
-    // meant to feel easy, so they are never rated.
-    final rateable =
-        workoutId != null &&
-        workingSetsLogged >= 1 &&
-        !target.deload &&
-        s.action != CoachAction.deload;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -235,16 +228,6 @@ class CoachSuggestionRow extends StatelessWidget {
                 ),
             ],
           ),
-          if (rateable) ...[
-            const SizedBox(height: AppSpacing.sm),
-            _RatingPrompt(
-              target: text.suggestion(s),
-              rating: coach.ratingFor(workoutId!, id),
-              changing: coach.isChangingRating(workoutId!, id),
-              onRate: (rating) => coach.rate(workoutId!, id, s, rating),
-              onChange: () => coach.changeRating(workoutId!, id),
-            ),
-          ],
         ],
       ),
     );
@@ -551,6 +534,62 @@ class _RpeChip extends StatelessWidget {
 
 /// "How did 92.5 kg × 6–8 feel?" with Too easy / About right / Too hard,
 /// collapsing to a one-line "Noted" with Change once answered.
+/// Once a working set is in, asks how the top-set suggestion felt. It sits
+/// under the set form's buttons: above the fields it pushed them, and Add
+/// Set, off the screen (roadmap P4-M1).
+class CoachRatingRow extends StatelessWidget {
+  const CoachRatingRow({
+    super.key,
+    required this.exercise,
+    required this.workoutId,
+    required this.workingSetsLogged,
+  });
+
+  final Exercise exercise;
+  final int? workoutId;
+  final int workingSetsLogged;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = exercise.id;
+    final workoutId = this.workoutId;
+    if (id == null ||
+        workoutId == null ||
+        workingSetsLogged == 0 ||
+        !CoachService.supports(exercise)) {
+      return const SizedBox.shrink();
+    }
+    final coach = context.watch<CoachProvider>();
+    final report = coach.enabled
+        ? coach.sessionReportFor(exercise, workoutId)
+        : null;
+    final s = report?.suggestion;
+    // Deloads are meant to feel easy, so they are never rated.
+    if (report == null ||
+        s == null ||
+        report.status == CoachStatus.unsupported ||
+        coach.isDismissed(workoutId, id) ||
+        s.action == CoachAction.deload ||
+        (report.deload != null && coach.isDeloadStarted(workoutId, id))) {
+      return const SizedBox.shrink();
+    }
+    final text = CoachText.forReport(AppLocalizations.of(context), report);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: SizedBox(
+        width: double.infinity,
+        child: _RatingPrompt(
+          target: text.suggestion(s),
+          rating: coach.ratingFor(workoutId, id),
+          changing: coach.isChangingRating(workoutId, id),
+          onRate: (rating) => coach.rate(workoutId, id, s, rating),
+          onChange: () => coach.changeRating(workoutId, id),
+        ),
+      ),
+    );
+  }
+}
+
 class _RatingPrompt extends StatelessWidget {
   const _RatingPrompt({
     required this.target,

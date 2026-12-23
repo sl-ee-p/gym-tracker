@@ -179,6 +179,11 @@ Future<void> _pump(
                 onWarmup: onWarmup,
                 apply: apply,
               ),
+              footer: CoachRatingRow(
+                exercise: exercise ?? _exercise,
+                workoutId: 1,
+                workingSetsLogged: sets?.length ?? logged,
+              ),
             ),
           ),
         ),
