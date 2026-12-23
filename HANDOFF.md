@@ -1,20 +1,20 @@
 # Handoff: PlateLog, P3-M6 done with its device pass (2026-12-23)
 
 ## Current state
-- **main** = 1.22.0+58 (a621ce1).
-- **Branches (stacked, pushed, not merged, each a fast-forward of the one before):** `feature/p3-m5-deload-analytics` (1.23.0+59) → `feature/p3-m6-workout-context` (1.24.0+60). Two is the roadmap's limit: merge before P4 starts.
+- **main** = 1.24.0+60: P3-M5 and P3-M6 merged by fast-forward. Nothing is waiting to be merged.
 - **P3-M6:** a lift done after more sets for the same muscles than last time starts one step lighter, and one heavier when clearly earlier. On by default, coach engine version 3. `docs/COACH.md` § 19, roadmap P3-M6 "Outcome".
 - **How sure:** the cost of earlier sets is clear in the owner's logs (0.9% of e1RM each), the benefit of the shift rests on few sessions (12 of 419, 2 in the holdout). Rerun `--context` after a few more months.
 - **Real-data reports:** `~/scratch/plan7/guard.sh` now checks ten, against version 3 in `~/scratch/coach-v2/engine-v3/`.
 - **Checks:** analyze `--fatal-infos` clean, 1414/1414 tests, real-data reports identical to the new baselines, debug APK builds and is installed on the test phone.
 - **Device pass:** P3-M6 done on the Redmi in EN and IT, on a side-by-side copy of the app with a copy of the data. Screenshots in `~/scratch/p3m6/shots/`. PlateLog itself went from 1.7.2 to 1.24.0 there (schema v15 → v17) and kept its history; a copy of the data from before is in `~/scratch/p3m6/phone-before/`. Its running workout of 10 Dec, with 2 sets, was left alone.
-- **Not verified:** P3-M6 in light theme, "one step heavier" and the reworded card note on the phone (widget tests only). The older device passes: P2-M3 to P2-M10, P3-M3, P3-M4 and the port, P3-M5 (`docs/device-checks.md`; crafted files in `~/scratch/p2m5/files/`), and phase 2's `perf_test`. **The phone is back on adb, so these can go ahead.** Other sessions use it too: check what is in the foreground first.
+- **Quick device pass, 23 Dec** (side-by-side copy, screenshots in `~/scratch/devpass/shots/`): restore, damaged files, killed restore, Undo, Test restore, System health, deload marks, confidence bars: no bug found. `docs/device-checks.md` says what is done and what is pending.
+- **Not verified:** what is still "pending" in `docs/device-checks.md`, mainly P2-M3/M4, the timer and reminders with the phone locked, storage nearly full, dated copies over two days, light theme, templates and history, and `perf_test`.
 - **Seen, not changed:** in Italian the set form's "Cancella" button breaks onto a second line.
 - **`gemini/coach-overhaul`** in `~/projects/gym-tracker`: left as found.
 - **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
 - **Known, not changed:** the check-in calibration partly confirms itself (roadmap, "Outside the milestones"); a deload week is only detected Monday to Sunday.
 - **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9.
-- **Next:** the paused device passes, effort **low**. P3-M7 has no candidate with enough evidence and P3-M8 is off by default, so phase 3's code is complete; P4-M1 (time a real session) needs the owner in the gym.
+- **Next:** the Android 10 backup finding (emulator), effort **medium**. P3-M7 has no candidate with enough evidence and P3-M8 is off by default, so phase 3's code is complete; P4-M1 (time a real session) needs the owner in the gym.
 
 ---
 
