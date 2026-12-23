@@ -514,6 +514,18 @@ void main() {
     });
   });
 
+  testWidgets('the three ratings share a line on a 393 dp phone, in Italian', (
+    tester,
+  ) async {
+    await _pump(tester, _report(), logged: 1, locale: const Locale('it'));
+    // Less the workout list's 16 dp on each side, which isn't here.
+    tester.view.physicalSize = const Size(361 * 2.5, 2400);
+    await tester.pumpAndSettle();
+    double top(String label) => tester.getTopLeft(find.text(label)).dy;
+    expect(top('Giusto'), top('Troppo facile'));
+    expect(top('Troppo difficile'), top('Troppo facile'));
+  });
+
   group('plates per side', () {
     final bench = Exercise(
       id: 7,

@@ -949,6 +949,14 @@ Should · M, medium.
   - one TalkBack check.
 - **Tests:** the input flow, and the layout at 360 × 640 in EN and IT (the pattern of `workout_layout_test`).
 
+- **First part (2026-12-23, 1.26.0+62):** the three frictions P4-M1 ranked.
+  - The Rest Timer button hides while the keyboard is open.
+  - The rating question sits under Add Set (`CoachRatingRow`), and the form scrolls back after a set, with the coach's target in sight where there is room.
+  - The keyboard's key goes from weight to reps, then logs the set.
+  - Italian on a phone: "Cancella" on one line, "Rip." and "Parz." instead of cut-off words, the three ratings on one line at 393 dp.
+  - Checked on the a16 emulator and the Redmi (IT, dark). Not checked: light theme, English on the phone, TalkBack, a superset, a plate-loaded lift.
+  - **Left:** a "same weight as last set" chip, step buttons, and whether notes and partials need their space all the time.
+
 #### P4-M4 · Undo last set
 Should · S–M, high: state spans the timer and the coach.
 - **Exists:**
@@ -1129,7 +1137,7 @@ Never do these:
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
 | P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |
 | P4-M2 | Last session in the card | Must | M | todo |
-| P4-M3 | Faster set entry | Should | M | todo |
+| P4-M3 | Faster set entry | Should | M | first part done (1.26.0+62): keyboard, scrolling, labels |
 | P4-M4 | Undo last set | Should | S–M | todo |
 | P4-M5 | Timer survives the process | Should | M | todo |
 | P4-M6 | Key lifts 3/6/12 months | Should | M | todo |

@@ -664,7 +664,7 @@ class _RatingPrompt extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Wrap(
-                  spacing: AppSpacing.sm,
+                  spacing: AppSpacing.xs,
                   runSpacing: AppSpacing.xs,
                   children: [
                     for (final r in [
@@ -685,7 +685,9 @@ class _RatingPrompt extends StatelessWidget {
                           selected: r == rating,
                           // Narrow enough for all three to share a line.
                           labelPadding: EdgeInsets.zero,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                          ),
                           onSelected: (_) => onRate(r),
                         ),
                       ),
