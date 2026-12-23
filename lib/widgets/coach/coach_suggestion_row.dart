@@ -683,6 +683,9 @@ class _RatingPrompt extends StatelessWidget {
                         child: ChoiceChip(
                           label: Text(label(l10n, r)),
                           selected: r == rating,
+                          // Narrow enough for all three to share a line.
+                          labelPadding: EdgeInsets.zero,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           onSelected: (_) => onRate(r),
                         ),
                       ),

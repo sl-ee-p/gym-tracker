@@ -1499,6 +1499,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setReps => 'Reps';
 
   @override
+  String get setPartialsShort => 'Part.';
+
+  @override
   String get setPartials => 'Partials';
 
   @override

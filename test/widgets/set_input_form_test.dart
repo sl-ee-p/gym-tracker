@@ -350,7 +350,7 @@ void main() {
         ),
       );
 
-      expect(find.widgetWithText(TextFormField, 'Partials'), findsNothing);
+      expect(find.widgetWithText(TextFormField, 'Part.'), findsNothing);
       expect(find.widgetWithText(ActionChip, 'RPE'), findsNothing);
 
       await fillAndSubmit(tester);
@@ -380,7 +380,7 @@ void main() {
       expect(find.widgetWithText(ActionChip, 'RPE 8.5'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Partials'),
+        find.widgetWithText(TextFormField, 'Part.'),
         '3',
       );
       await fillAndSubmit(tester);
@@ -400,7 +400,7 @@ void main() {
       );
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Partials'),
+        find.widgetWithText(TextFormField, 'Part.'),
         '0',
       );
       await fillAndSubmit(tester);

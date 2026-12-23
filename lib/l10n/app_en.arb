@@ -2065,6 +2065,10 @@
   "@setReps": {
     "description": "Reps field label / column."
   },
+  "setPartialsShort": "Part.",
+  "@setPartialsShort": {
+    "description": "Short label of the partial-reps field, where three fields share a row."
+  },
   "setPartials": "Partials",
   "@setPartials": {
     "description": "Partial reps field."

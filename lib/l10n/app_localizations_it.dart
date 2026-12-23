@@ -1510,6 +1510,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get setReps => 'Ripetizioni';
 
   @override
+  String get setPartialsShort => 'Parz.';
+
+  @override
   String get setPartials => 'Parziali';
 
   @override

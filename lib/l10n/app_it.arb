@@ -320,6 +320,7 @@
   "validationRequired": "Obbligatorio",
   "validationInvalid": "Non valido",
   "setReps": "Ripetizioni",
+  "setPartialsShort": "Parz.",
   "setPartials": "Parziali",
   "setMinutes": "Minuti",
   "setSeconds": "Secondi",

@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
@@ -83,6 +84,7 @@ void main() {
     await tester.runAsync(() async {
       await user.initialize();
       await user.updateReadinessPrompt(readiness);
+      await user.updatePartialRepsEnabled(true);
       await Future.wait([
         exercises.initialize(),
         workouts.initialize(),
@@ -216,4 +218,61 @@ void main() {
       expect(field.first.hitTestable(), findsOneWidget, reason: 'set $n');
     }
   });
+
+  testWidgets(
+    '360 × 640: the form buttons stay on one line, the labels whole',
+    (tester) async {
+      await open(tester);
+      await settle(
+        tester,
+        () => find.byType(SetInputForm).evaluate().isNotEmpty,
+      );
+      for (final label in [it.commonClear, it.setAdd]) {
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+            matching: find.text(label, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        );
+        final style = text.text.style!;
+        expect(
+          text.size.height,
+          lessThan(2 * style.fontSize! * (style.height ?? 1.2)),
+          reason: label,
+        );
+      }
+      // Nor are the field labels cut off.
+      for (final label in [
+        it.setWeight,
+        it.setsColumnReps,
+        it.setPartialsShort,
+      ]) {
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.byType(TextFormField, skipOffstage: false),
+            // The label's own paragraph, under its screen-reader text.
+            matching: find.byWidgetPredicate(
+              (w) => w is RichText && w.text.toPlainText() == label,
+              skipOffstage: false,
+            ),
+            skipOffstage: false,
+          ),
+        );
+        expect(
+          text.size.width,
+          greaterThanOrEqualTo(
+            text.getMaxIntrinsicWidth(double.infinity) - 0.5,
+          ),
+          reason: label,
+        );
+      }
+      // At its full size, not shrunk to fit.
+      final clear = find.text(it.commonClear, skipOffstage: false);
+      expect(
+        tester.getRect(clear).width,
+        closeTo(tester.renderObject<RenderBox>(clear).size.width, 0.5),
+      );
+    },
+  );
 }

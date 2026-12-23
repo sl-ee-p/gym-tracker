@@ -2015,6 +2015,12 @@ abstract class AppLocalizations {
   /// **'Reps'**
   String get setReps;
 
+  /// Short label of the partial-reps field, where three fields share a row.
+  ///
+  /// In en, this message translates to:
+  /// **'Part.'**
+  String get setPartialsShort;
+
   /// Partial reps field.
   ///
   /// In en, this message translates to:

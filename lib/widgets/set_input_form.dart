@@ -92,7 +92,9 @@ class _SetInputFormState extends State<SetInputForm>
   final _durationSecondsController = TextEditingController();
   final _notesController = TextEditingController();
   final _repsFocus = FocusNode();
+  final _suggestionKey = GlobalKey();
   final _fieldsKey = GlobalKey();
+  final _buttonsKey = GlobalKey();
   bool _revealPending = false;
   bool _isWarmup = false;
   bool _isSubmitting = false;
@@ -128,9 +130,11 @@ class _SetInputFormState extends State<SetInputForm>
   void didChangeMetrics() => _revealWhenSettled();
 
   /// After a set is logged the new row, and the coach's next target, push
-  /// the form down: scrolls just enough to bring the whole of it back above
-  /// [SetInputForm.bottomClearance], and never past its fields. Waits for
-  /// the keyboard to close, which changes how much room there is.
+  /// the form down: scrolls just enough to bring it back above
+  /// [SetInputForm.bottomClearance]. All of it when there is room; the
+  /// buttons before the footer, and the target stays in sight unless the
+  /// buttons need its place. Waits for the keyboard to close, which changes
+  /// how much room there is.
   void _revealWhenSettled() {
     if (!_revealPending) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -139,12 +143,23 @@ class _SetInputFormState extends State<SetInputForm>
       _revealPending = false;
       final position = Scrollable.maybeOf(context)?.position;
       final form = context.findRenderObject();
+      final suggestion = _suggestionKey.currentContext?.findRenderObject();
       final fields = _fieldsKey.currentContext?.findRenderObject();
-      if (position == null || form == null || fields == null) return;
+      final buttons = _buttonsKey.currentContext?.findRenderObject();
+      if (position == null ||
+          form == null ||
+          suggestion == null ||
+          fields == null ||
+          buttons == null) {
+        return;
+      }
       final viewport = RenderAbstractViewport.of(form);
+      double top(RenderObject o) => viewport.getOffsetToReveal(o, 0).offset;
+      double bottom(RenderObject o) =>
+          viewport.getOffsetToReveal(o, 1).offset + widget.bottomClearance;
       final target = math.min(
-        viewport.getOffsetToReveal(form, 1).offset + widget.bottomClearance,
-        viewport.getOffsetToReveal(fields, 0).offset,
+        math.max(bottom(buttons), math.min(bottom(form), top(suggestion))),
+        top(fields),
       );
       if (target <= position.pixels) return;
       position.animateTo(
@@ -213,8 +228,11 @@ class _SetInputFormState extends State<SetInputForm>
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              if (widget.suggestionBuilder != null)
-                widget.suggestionBuilder!(_applySuggestion),
+              KeyedSubtree(
+                key: _suggestionKey,
+                child: widget.suggestionBuilder?.call(_applySuggestion) ??
+                    const SizedBox.shrink(),
+              ),
 
               // crossAxisAlignment.start, plus the reserved error line every
               // field below carries, is what keeps these two inputs aligned.
@@ -273,7 +291,7 @@ class _SetInputFormState extends State<SetInputForm>
                     ),
                   if (widget.exercise.isWeightBased &&
                       widget.exercise.isRepsBased)
-                    const SizedBox(width: AppSpacing.md),
+                    const SizedBox(width: AppSpacing.sm),
                   if (widget.exercise.isRepsBased)
                     Expanded(
                       flex: 2,
@@ -281,7 +299,9 @@ class _SetInputFormState extends State<SetInputForm>
                         controller: _repsController,
                         focusNode: _repsFocus,
                         decoration: _denseDecoration(
-                          label: AppLocalizations.of(context).setReps,
+                          // Short where the full word doesn't fit ("Rip.").
+                          label: AppLocalizations.of(context).setsColumnReps,
+                          fullLabel: AppLocalizations.of(context).setReps,
                         ),
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.done,
@@ -303,13 +323,16 @@ class _SetInputFormState extends State<SetInputForm>
                       ),
                     ),
                   if (showPartials) ...[
-                    const SizedBox(width: AppSpacing.md),
+                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       flex: 2,
                       child: TextFormField(
                         controller: _partialRepsController,
                         // Optional, so no validator: empty or 0 is "none".
-                        decoration: _denseDecoration(label: AppLocalizations.of(context).setPartials),
+                        decoration: _denseDecoration(
+                          label: AppLocalizations.of(context).setPartialsShort,
+                          fullLabel: AppLocalizations.of(context).setPartials,
+                        ),
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -388,11 +411,21 @@ class _SetInputFormState extends State<SetInputForm>
               const SizedBox(height: AppSpacing.lg),
 
               Row(
+                key: _buttonsKey,
                 children: [
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _clearForm,
-                      child: Text(AppLocalizations.of(context).commonClear),
+                      // One line: "Cancella" broke in two on a phone.
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(AppLocalizations.of(context).commonClear),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -421,15 +454,22 @@ class _SetInputFormState extends State<SetInputForm>
   /// doesn't resize the field or nudge anything beside it.
   InputDecoration _denseDecoration({
     required String label,
+    String? fullLabel,
     String? suffixText,
     Widget? suffixIcon,
   }) {
     return InputDecoration(
-      labelText: label,
+      // Screen readers get the word a short label stands for.
+      label: Text(label, semanticsLabel: fullLabel),
       suffixText: suffixText,
       suffixIcon: suffixIcon,
       border: const OutlineInputBorder(),
       isDense: true,
+      // Three fields share a row: little room to spare.
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.md,
+      ),
       helperText: ' ',
     );
   }
