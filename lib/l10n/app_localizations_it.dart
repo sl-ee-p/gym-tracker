@@ -730,7 +730,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachNextOrder =>
-      'I pesi tengono conto di quest\'ordine degli esercizi.';
+      'Questi pesi presuppongono quest\'ordine degli esercizi.';
 
   @override
   String coachNextMore(int count) {

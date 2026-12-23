@@ -870,6 +870,13 @@ Must (the owner's request, 15 Dec) · L, high: a new coach input, a calibration 
   - the holdout is no worse, or the shift stays off with the reason written down;
   - on the phone, the same lift shows a lighter target, with its reason, when done third after same-muscle work than when done first, in EN and IT;
   - the guard is identical.
+- **Outcome (2026-12-23, branch `feature/p3-m6-workout-context`, 1.24.0+60):** built as planned and **switched on**. Rules, measurements and their limits: `docs/COACH.md` § 19.
+  - Each earlier same-muscle set costs the owner 0.9% of e1RM (4.9 standard errors over the whole history). The holdout is no worse, but only 2 of its 40 sessions move.
+  - The context isn't on `CoachExposure`: the provider reads all past orders once per change (`CoachService.contextHistory`), instead of once per lift.
+  - Lighter from half a step, heavier only from a whole one.
+  - Hard sets were tried and explain nothing more, so they aren't kept.
+  - On the phone (1.24.0+60, the owner's history): Chest Press is 90 kg × 8 done first and 87.5 kg × 8 after three Pectoral sets, with the reason in the row (EN and IT) and the Why sheet (IT), and goes back to 90 when two of those sets are deleted. The next-workout card plans the same and says so (EN).
+  - `engineVersion` is 3. Reports that use only `analyze` or `nextSet` differ in the version line alone; the `--context` report on the varied fixture is a new CI baseline.
 
 #### P3-M7 · Rule changes only on evidence
 Nice-to-have, conditional · per change.
@@ -1107,7 +1114,7 @@ Never do these:
 | P3-M3 | Confidence | Should | M | done, merged (1.22.0+58); exact weight orders on the real data only; device pass pending |
 | P3-M4 | Review usual without deloads | Should | S | done, merged (1.22.0+58); device pass pending |
 | P3-M5 | Deload-aware analytics | Should | M | done on its branch (1.23.0+59), not merged; device pass pending |
-| P3-M6 | Targets that know today's workout | Must | L | todo |
+| P3-M6 | Targets that know today's workout | Must | L | done on its branch (1.24.0+60), not merged; device pass done in EN and IT |
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
 | P4-M1 | Measure a real session | Must | S | todo |

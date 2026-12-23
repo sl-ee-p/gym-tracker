@@ -728,7 +728,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachNextNoTarget => 'No target yet';
 
   @override
-  String get coachNextOrder => 'The weights count on this order of exercises.';
+  String get coachNextOrder => 'These weights assume this order of exercises.';
 
   @override
   String coachNextMore(int count) {

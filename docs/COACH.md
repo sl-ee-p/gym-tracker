@@ -297,6 +297,8 @@ How much history stands behind a suggestion: High, Moderate or Low, with the rea
 ### 18. Engine versions
 `engineVersion` goes up with every intentional change to what the coach decides.
 
+**Version 3** (2026-12-23, 1.24.0). A lift's place in the workout can move the workout's target by one step (§ 19). `analyze` and `nextSet` are unchanged: every report that uses only them differs from version 2 in its version line alone. On the owner's logs, `--outcomes` (15 May–9 Dec, 419 sessions) goes from 54% to 56% on the exact weight, from 85% to 86% on reps in target ±1, and from 38 to 34 sessions that were too hard.
+
 **Version 2** (2026-12-22, 1.21.0). Found while reviewing a proposed rewrite of the coach; each was checked against the code, has a test in `test/coach/engine_v2_test.dart` or `load_grid_test.dart`, and was kept only when the reports on the owner's logs held or got better. The rules above are the current ones. What moved:
 - **Reps counted for both sides** are ruled per side under every goal, not only when the goal moves the range.
 - **Coming back from a break:** the welcome-back session is a step taken, not a light session to ignore. Before, the coach asked for 90 kg, got it, then went back to 100.
@@ -318,6 +320,32 @@ How much history stands behind a suggestion: High, Moderate or Low, with the rea
 | Unseen: 21 Oct–11 Nov | 71 | 49% → 49% | 48% → 49% | 93% → 94% |
 
 In the `--outcomes` report (15 May–9 Dec) the exact weight goes from 53% to 54% and reps in target ±1 from 84% to 85%. "Too hard" stays at 38 sessions and "too easy" at 0. Lifts whose target went up, down and up again fall from 2 to 0. The `--sets` default row is unchanged.
+
+### 19. Workout context (P3-M6)
+A lift done after other work for the same muscles is weaker than the same lift done fresh. The rules are in `lib/coach/workout_context.dart` and `ProgressionEngine.withContext`; `CoachService.contextHistory` reads the past orders. Like the check-in it runs **after** `analyze`, which never sees it.
+- **Context of a lift in a workout** (`WorkoutContext`), from the working sets logged before its own first one: its position, the earlier sets that share a muscle group with it, and those same sets weighted by overlap (shared groups ÷ the lift's groups). Pushdowns before a bench press (chest, triceps, shoulders) count a third each; bench sets before pushdowns count whole. In a superset only the sets before the lift started count, and warm-ups never do. A lift without muscle groups is never moved. The groups are read as they are now, so editing them changes the past too.
+- **What it costs** (`ContextModel`): every session's top-set e1RM against the lift's mean over up to 3 sessions in the 42 days before, by how many more weighted sets came before it. One line through all lifts gives the change per set, separate from what the lifter gains anyway; each lift's own number is pulled toward it while it has little variation. Light sessions, deload weeks and changes over 20% are left out.
+- **It moves nothing** until 12 sessions were at a clearly different place (1.5+ weighted sets away) and the cost is at least 2 standard errors from zero.
+- **The shift** compares today with the session the plan builds on (`CoachReport.basisWorkoutId`: the last one, or the one before a light session or a deload):
+  - about the same place: nothing, and nothing is said;
+  - later, and the expected loss is worth half a load step or more: **one step lighter**, same reps (`contextLighter`);
+  - earlier, and the expected gain is worth a whole step: **one step heavier** (`contextHeavier`). Not after a missed target, a break, a deload or on a low day, not for a bodyweight lift never done with added load, and not past zero assistance;
+  - otherwise the plan stays, and only the Why sheet says so (`contextIgnored`).
+  - Never on a deload or a baseline. With a low check-in the target moves at most two steps.
+- **In the workout** the target follows the sets logged, edited or deleted so far, without reading the history again. It is fixed once the lift has its first working set. In a workout logged after the fact it doesn't apply, like the check-in.
+- **The next-workout card** assumes the template's order and set counts (the lifter's usual number where the template has none), and says so when that moved a target. The coach card and the lift board don't know an order and show the plain plan.
+- **Measured** with `dart run tool/coach_backtest.dart --context <backup> <report> [holdout from]`. "Fits" scores the reps a top set was worth at the target's weight, whatever weight was lifted, because the lifter never saw these targets.
+
+  | | Cost per set | Std errors | Moved | Those that fit, before → after |
+  |---|---|---|---|---|
+  | Owner's logs, tuning (to 11 Nov) | −0.9% | 4.4 | 10 lighter, 2 heavier of 379 | lighter 50% → 90%, heavier 50% → 50% |
+  | Owner's logs, holdout (from 12 Nov) | | | 2 lighter of 40 | 50% → 100% |
+  | Synthetic, tuning | −1.3% (1.2% was built in) | 15.9 | 40 lighter, 10 heavier of 300 | lighter 65% → 68%, heavier 80% → 90% |
+  | Synthetic, holdout | | | 16 lighter, 3 heavier of 126 | lighter 63% → 63%, heavier 33% → 67% |
+
+  Over all sessions the owner's holdout goes from 68% to 73% on the exact weight and from 85% to 86% on reps in target. The synthetic holdout goes from 75% to 78% on reps in target, and from 56% to 50% on the exact weight: that lifter always loads last time's weight, whatever came before, so any shift counts against it.
+- **How sure:** the cost is well established, the benefit less so. Few of the owner's sessions move (12 of 419), only 2 of them in the holdout. The thresholds were compared on both windows at once, so the holdout isn't fully blind. Check again with a few more months of logs.
+- **Tried and dropped** (owner's logs, tuning window): counting only hard sets (4.2 standard errors against 4.4), all earlier sets whatever they trained (2.4), and the position alone (1.4). The heavier shift at half a step made the synthetic targets too hard (fits 81% → 65%).
 
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:

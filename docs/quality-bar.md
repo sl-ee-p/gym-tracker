@@ -30,6 +30,7 @@ Five years of training: 1,300 workouts and about 30,000 sets, made up by `tool/s
 | History: every page to the first workout | 4 s | 0.34 s |
 | History: a search or filter, with its month counts | 250 ms | 3–26 ms |
 | Analytics, all time | 10 s | 0.95 s |
+| Coach: the order of every past workout and its cost | 3 s | 0.33 s |
 | Export (JSON) | 5 s | 0.7 s |
 | Read and inspect a backup | 5 s | 0.6 s |
 | Trial restore | 30 s | 4.9 s |

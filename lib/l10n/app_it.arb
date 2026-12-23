@@ -137,7 +137,7 @@
   "coachNextNotRecent": "Non fatto nelle ultime 8 settimane",
   "coachNextRested": "I suoi muscoli riposano in media da {days, plural, =1{1 giorno} other{{days} giorni}}",
   "coachNextNoTarget": "Ancora nessun obiettivo",
-  "coachNextOrder": "I pesi tengono conto di quest'ordine degli esercizi.",
+  "coachNextOrder": "Questi pesi presuppongono quest'ordine degli esercizi.",
   "coachNextMore": "{count, plural, =1{+1 altro esercizio} other{+{count} altri esercizi}}",
   "coachNextStart": "Inizia allenamento",
   "coachNextContinue": "Continua allenamento",

@@ -341,10 +341,10 @@ void main() {
   });
 
   for (final (locale, note) in [
-    (const Locale('en'), 'The weights count on this order of exercises.'),
+    (const Locale('en'), 'These weights assume this order of exercises.'),
     (
       const Locale('it'),
-      "I pesi tengono conto di quest'ordine degli esercizi.",
+      "Questi pesi presuppongono quest'ordine degli esercizi.",
     ),
   ]) {
     testWidgets('a target moved by the template order says so: $locale', (

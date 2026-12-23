@@ -920,7 +920,7 @@ abstract class AppLocalizations {
   /// Under the next workout's targets, when the order of the template changed one of them.
   ///
   /// In en, this message translates to:
-  /// **'The weights count on this order of exercises.'**
+  /// **'These weights assume this order of exercises.'**
   String get coachNextOrder;
 
   /// Next-workout list: exercises not shown.
