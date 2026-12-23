@@ -126,5 +126,4 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 
 ## Old Android (emulator)
 
-- API 29: a snapshot taken while the database is open includes the WAL. *(snapshots; pending, audit A9)*
-- API 29: install, a workout, a backup, a restore. Expected to fail until fixed: see the finding under P2-M6 in the roadmap. *(minSdk; pending)*
+- API 30, the oldest supported: install, a workout, a backup, a restore, Undo. *(minSdk; done 23 Dec 2026 on the a11 emulator, 1.25.0+61, except a workout)*

@@ -124,6 +124,6 @@ The schema is versioned. Each `_upgradeToVN` step is append-only and must never 
 
 ## Platform notes
 
-- Android `compileSdk` is 36, `minSdk` is 29 (Android 10), and `targetSdk` is 36 (Google Play's current minimum), so the app is edge-to-edge on Android 15+.
+- Android `compileSdk` is 36, `minSdk` is 30 (Android 11), and `targetSdk` is 36 (Google Play's current minimum), so the app is edge-to-edge on Android 15+.
 - `android/build.gradle` raises every subproject's `compileSdk` to 36 because `media_store_plus` hardcodes an old value.
 - The Android application ID is `com.slp.platelog` (permanent once published on Google Play). There is no iOS app.

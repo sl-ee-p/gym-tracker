@@ -1,7 +1,8 @@
-# Handoff: PlateLog, P3-M6 done with its device pass (2026-12-23)
+# Handoff: PlateLog, P3-M6 merged, Android 11 is the oldest version (2026-12-23)
 
 ## Current state
-- **main** = 1.24.0+60: P3-M5 and P3-M6 merged by fast-forward. Nothing is waiting to be merged.
+- **main** = 1.25.0+61: P3-M5, P3-M6 and `minSdk` 30 merged by fast-forward. Nothing is waiting to be merged.
+- **Android 10 dropped** (`minSdk` 29 → 30, owner's call): the suspected backup failure there is closed without a fix. Restore, backup, read-back, Test restore and Undo pass on Android 11 (a11 emulator), now the oldest version. The picker there ignores adb taps: choose a file with DPAD and ENTER.
 - **P3-M6:** a lift done after more sets for the same muscles than last time starts one step lighter, and one heavier when clearly earlier. On by default, coach engine version 3. `docs/COACH.md` § 19, roadmap P3-M6 "Outcome".
 - **How sure:** the cost of earlier sets is clear in the owner's logs (0.9% of e1RM each), the benefit of the shift rests on few sessions (12 of 419, 2 in the holdout). Rerun `--context` after a few more months.
 - **Real-data reports:** `~/scratch/plan7/guard.sh` now checks ten, against version 3 in `~/scratch/coach-v2/engine-v3/`.
@@ -11,10 +12,9 @@
 - **Not verified:** what is still "pending" in `docs/device-checks.md`, mainly P2-M3/M4, the timer and reminders with the phone locked, storage nearly full, dated copies over two days, light theme, templates and history, and `perf_test`.
 - **Seen, not changed:** in Italian the set form's "Cancella" button breaks onto a second line.
 - **`gemini/coach-overhaul`** in `~/projects/gym-tracker`: left as found.
-- **Finding to confirm: backups, exports and restores probably fail on Android 10 (API 29, our minSdk).** From reading the code only. Needs an API 29 emulator, then its own fix. Settle it before P1-M9 (release).
 - **Known, not changed:** the check-in calibration partly confirms itself (roadmap, "Outside the milestones"); a deload week is only detected Monday to Sunday.
 - **Owner items:** Console re-checks (Data safety, ads, content rating); TC1 copy of the pro-unlock bundle; delete merged branches; P1-M9.
-- **Next:** the Android 10 backup finding (emulator), effort **medium**. P3-M7 has no candidate with enough evidence and P3-M8 is off by default, so phase 3's code is complete; P4-M1 (time a real session) needs the owner in the gym.
+- **Next:** P1-M9 (release) when the owner wants it; its gates are in `docs/quality-bar.md`. P3-M7 has no candidate with enough evidence and P3-M8 is off by default, so phase 3's code is complete; P4-M1 (time a real session) needs the owner in the gym.
 
 ---
 

@@ -102,7 +102,7 @@ Labels used below:
 5. Calculation rules are spread across code: A3 already happened once, and N5 and N6 are still open.
 6. The CI coach guard covers session and next-set reports only. The weekly review, deload detection, readiness and bodyweight have no whole-history regression report in CI.
 7. Process-death paths: the timer and interrupted restores.
-8. One test device (Android 16). API 24–29 can only be checked on an emulator.
+8. One test device (Android 16). The oldest supported version, Android 11 (API 30), can only be checked on an emulator.
 
 ## B. The four phases
 | Phase | Goal | Outcome | Depends on |
@@ -525,7 +525,7 @@ Must · M, medium.
   - Tests: `test/services/backup_verification_test.dart` (files dropped, cut, cut inside a letter, stale, write and read errors, no answer), the Backups screen in Italian, the message after Finish.
   - Checks: analyze `--fatal-infos` clean, 1007/1007 tests, coach guard identical, metrics golden unchanged.
   - Not verified: device (phone off): the MediaStore read-back itself, its speed, and the new line in Italian (`docs/device-checks.md`).
-  - **Finding, from reading the code, not reproduced: backups probably fail on Android 10 (API 29), the oldest version supported.** There the plugin uses plain file paths instead of MediaStore, and the manifest has neither `requestLegacyExternalStorage` nor a storage permission, so Download/PlateLog should be refused, as on API 28 in P1-M7. That would also block every restore (no safety copy). Needs an API 29 emulator to confirm and its own fix.
+  - **Finding, from reading the code, not reproduced: backups probably fail on Android 10 (API 29), the oldest version supported.** There the plugin uses plain file paths instead of MediaStore, and the manifest has neither `requestLegacyExternalStorage` nor a storage permission, so Download/PlateLog should be refused, as on API 28 in P1-M7. That would also block every restore (no safety copy). Needs an API 29 emulator to confirm and its own fix. **Closed 2026-12-23** by dropping Android 10: `minSdk` 30 (owner's call, 1.25.0+61). It was never reproduced.
 
 #### P2-M7 · Trial restore into a temporary database
 Must · M, high.
