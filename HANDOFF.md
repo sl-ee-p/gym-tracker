@@ -1,3 +1,14 @@
+# Handoff: PlateLog, 1.26.0+62 AAB built (2026-12-25)
+
+## Current state
+- **Release build** 1.26.0+62 from 0b8557c by `tool/build_release.sh`: `~/platelog-release/1.26.0+62/` (AAB, mapping, symbols), copy at `~/platelog-1.26.0-62.aab`. Row in `docs/RELEASES.md`. Not uploaded, not tagged.
+- **Checks:** analyze clean, 1420/1420 tests, synthetic and ten real-data coach reports identical, 8 permissions and no INTERNET, upload key.
+- **Smoke test** of an x86_64 release APK of the same commit on the a11 emulator (Android 11, empty app): launch, JSON export, About shows the commit, rest timer notification. Screenshots in `~/scratch/release-1.26.0/`.
+- **Not verified:** the full `docs/device-checks.md` run, the upgrade from schema v10, the real phone. So no `v1.26.0+62` tag yet.
+- **Gotcha:** `~/scratch/plan7/guard.sh` defaults to `~/projects/gym-tracker-port`; run `REPO="$PWD" tool/build_release.sh`.
+
+---
+
 # Handoff: PlateLog, P3-M6 merged, Android 11 is the oldest version (2026-12-23)
 
 ## Current state
