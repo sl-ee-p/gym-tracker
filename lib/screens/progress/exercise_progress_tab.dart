@@ -422,13 +422,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                       ],
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      formatLoad(visibleMaxWeight,
-                                          unit: weightUnit, type: loadType),
-                                      style: NumericTextStyles.title(
-                                        color: Theme.of(context).colorScheme.onSurface,
-                                      ),
-                                    ),
+                                    _StatValue(formatLoad(visibleMaxWeight,
+                                        unit: weightUnit, type: loadType)),
                                     if (showAllTimeCaption) ...[
                                       const SizedBox(height: 2),
                                       Text(
@@ -469,7 +464,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                     ],
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  _StatValue(
                                     progressProvider.exerciseLoadType != LoadType.external &&
                                             !progressProvider.exerciseHasBodyWeight
                                         ? '—'
@@ -478,9 +473,6 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                                 (sum, d) => sum + (d['totalVolume'] as double)),
                                             unit: weightUnit,
                                           ),
-                                    style: NumericTextStyles.title(
-                                      color: Theme.of(context).colorScheme.onSurface,
-                                    ),
                                   ),
                                 ],
                               ),
@@ -1117,4 +1109,24 @@ class ChartControls extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The figure on a statistics card, on one line whatever its length: a second
+/// one made its card taller than its neighbour.
+class _StatValue extends StatelessWidget {
+  const _StatValue(this.value);
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          value,
+          style: NumericTextStyles.title(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+      );
 }

@@ -40,20 +40,32 @@ class WorkoutHeaderClock extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = context.watch<RestTimerController>();
 
-    switch (controller.phase) {
-      case RestTimerPhase.idle:
-        // Reused verbatim, so the elapsed path keeps its own once-a-minute
-        // ticker and stays byte-identical to what it always was.
-        return WorkoutElapsedClock(startTime: workoutStartTime);
-      case RestTimerPhase.running:
-      case RestTimerPhase.paused:
-        return _RestCountdownPill(
-          controller: controller,
-          onOpenTimer: onOpenTimer,
-        );
-      case RestTimerPhase.completed:
-        return _RestDonePill(onAcknowledge: controller.acknowledgeCompletion);
-    }
+    // One height in every state (the stop button's at least), or the whole workout
+    // below moves up and down by a few pixels as a rest ends.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: switch (controller.phase) {
+          // Reused verbatim, so the elapsed path keeps its own once-a-minute
+          // ticker and stays byte-identical to what it always was.
+          RestTimerPhase.idle => WorkoutElapsedClock(
+              startTime: workoutStartTime,
+            ),
+          RestTimerPhase.running ||
+          RestTimerPhase.paused =>
+            _RestCountdownPill(
+              controller: controller,
+              onOpenTimer: onOpenTimer,
+            ),
+          RestTimerPhase.completed => _RestDonePill(
+              onAcknowledge: controller.acknowledgeCompletion,
+            ),
+        },
+      ),
+    );
   }
 }
 
@@ -217,6 +229,9 @@ class _RestDonePillState extends State<_RestDonePill>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // A zero-width space: nothing to see, and as tall as the
+            // countdown it takes the place of.
+            Text('\u200B', style: NumericTextStyles.title()),
             Icon(Icons.check_circle,
                 size: 20, color: semantic.onSuccessContainer),
             const SizedBox(width: AppSpacing.xs),

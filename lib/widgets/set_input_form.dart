@@ -205,11 +205,18 @@ class _SetInputFormState extends State<SetInputForm>
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      AppLocalizations.of(context).setAdd,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    // One line: "Aggiungi serie" is a hair too long beside
+                    // both chips.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        AppLocalizations.of(context).setAdd,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   // In the header, not the field row: the row already holds
                   // up to three inputs, and a chip is one tap either way.
                   if (rpeEnabled) ...[

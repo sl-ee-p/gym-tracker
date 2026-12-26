@@ -235,6 +235,29 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the workout stays put as a rest starts and ends', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.3]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester, const WorkoutScreen());
+      double top() => tester.getTopLeft(find.byType(ExerciseSetsCard).first).dy;
+      final idle = top();
+      rest.start(const Duration(seconds: 60), remember: false);
+      await tester.pump();
+      expect(top(), closeTo(idle, 0.01), reason: 'running at $scale');
+      rest.adjust(const Duration(seconds: -60));
+      await tester.pump();
+      expect(rest.isCompleted, isTrue);
+      expect(top(), closeTo(idle, 0.01), reason: 'done at $scale');
+      rest.acknowledgeCompletion();
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => workouts.cancelWorkout());
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('Progress opens on its chart when it has been there before', (
     tester,
   ) async {
