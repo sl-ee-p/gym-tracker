@@ -1,14 +1,16 @@
 # Handoff: PlateLog, 1.26.2+64 the shaking text, fixed at its cause (2026-12-26)
 
 ## Current state
-- **Branch** `fix/visual-glitch`, pushed, not merged. On top of 1.26.1+63 (below).
+- **main** = 1.26.2+64: `fix/visual-glitch` merged by fast-forward on 2026-12-26, with 1.26.1+63 (below).
 - **Cause:** Impeller rounds each line of text to a whole pixel, but not boxes, borders or icons. Scroll offsets are fractions of a pixel, so lines rounded up or down independently on each frame. In the owner's two scroll recordings 70 of 80 and 136 of 164 moving frames are uneven.
 - **Fix:** `PixelSnappedScrollBehavior` on `MaterialApp` draws every scroll view on whole pixels. The pulsing countdown, the "Rest done!" pill and a new set row scale as one picture (`filterQuality`), since scaled text is rounded letter by letter.
 - **Measured** on the Android 16 emulator at 440 dpi, same scroll on Settings: 66-87% of moving frames uneven before, 0-2% after. Countdown digits: up to 0.43 px out of place while pulsing before, 0.02 px after. On the tabs a few frames still read as uneven (flings beyond the script's search range, flat cards); the Coach ones checked by eye were identical.
 - **Not new:** 1.2.1+18 measures 81% in the same test. The 3.47.9 to 3.50.3 engine diff has no change to text rounding, and the pointer dispatcher it removed was iOS only.
 - **Checks:** analyze `--fatal-infos` clean, 1434/1434 tests, debug APK on the Android 16 emulator (Home, Exercises, Progress, Coach, Settings, rest timer; IT, dark).
-- **Not verified:** the owner's phone (Vulkan; the emulator runs Impeller on OpenGLES), and frame pacing there, which a 25 fps recording can't show.
-- **Next:** the owner tries it on the phone.
+- **On the Redmi** (Android 16, 440 dpi, Impeller on OpenGLES), 1.24.0 against 1.26.2, same scrolls: uneven frames 69 to 0% on Home, 73 to 1% Settings, 68 to 0% Exercises, 61 to 6% Progress, 72 to 5% Coach, 72 to 11% Workout. What is left is noise in near-empty bands: once aligned, the median frame has 0.000% of its pixels out of place on all six, against 0.17-0.38% before. Countdown digits within 0.03 px. No pale strip with a dark app on a light phone and 3 buttons; set rows come in with the page; the "notifications blocked" hint shows. The data is the same row by row after the update.
+- **Phone gotcha:** `screenrecord` there needs `--codec-name c2.android.avc.encoder`; the Qualcomm encoder writes empty files.
+- **Not verified:** the owner's own phone; the "Rest done" alert outside the app on a real phone (the Redmi has notifications and exact alarms off for PlateLog); frame pacing in a release build.
+- **Next:** a release build, when the owner asks.
 
 ---
 
