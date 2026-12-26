@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
@@ -86,6 +87,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
     _controller?.removeListener(_onControllerChanged);
     _controller = controller..addListener(_onControllerChanged);
+    unawaited(controller.refreshAlertProblem());
 
     if (!_seededSelection) {
       _seededSelection = true;
@@ -193,13 +195,56 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: switch (controller.phase) {
-          RestTimerPhase.idle => _buildSetup(context, controller),
-          RestTimerPhase.running ||
-          RestTimerPhase.paused =>
-            _buildRunning(context, controller),
-          RestTimerPhase.completed => _buildCompleted(context, controller),
-        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            switch (controller.phase) {
+              RestTimerPhase.idle => _buildSetup(context, controller),
+              RestTimerPhase.running ||
+              RestTimerPhase.paused =>
+                _buildRunning(context, controller),
+              RestTimerPhase.completed => _buildCompleted(context, controller),
+            },
+            if (controller.alertProblem case final problem?)
+              _alertProblemRow(context, controller, problem),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Says that the alert for this rest won't come, or not on time, and opens
+  /// the setting that decides it.
+  Widget _alertProblemRow(
+    BuildContext context,
+    RestTimerController controller,
+    RestAlertProblem problem,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      child: Row(
+        children: [
+          Icon(
+            Icons.notifications_off_outlined,
+            size: 20,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              switch (problem) {
+                RestAlertProblem.blocked => l10n.restAlertBlocked,
+                RestAlertProblem.late => l10n.restAlertLate,
+              },
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          TextButton(
+            onPressed: controller.solveAlertProblem,
+            child: Text(l10n.restAlertAllow),
+          ),
+        ],
       ),
     );
   }
@@ -247,14 +292,17 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
               onTap: () => _adjustSetupDuration(-15),
             ),
             const SizedBox(width: AppSpacing.xl),
-            SizedBox(
-              width: 140,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _formatDuration(_selectedDuration),
-                  textAlign: TextAlign.center,
-                  style: NumericTextStyles.display(color: colorScheme.onSurface),
+            // Flexible: the card has less than 140 to spare on a 360 dp phone.
+            Flexible(
+              child: SizedBox(
+                width: 140,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _formatDuration(_selectedDuration),
+                    textAlign: TextAlign.center,
+                    style: NumericTextStyles.display(color: colorScheme.onSurface),
+                  ),
                 ),
               ),
             ),
@@ -567,12 +615,17 @@ class _TimerRingPainter extends CustomPainter {
     final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
     if (sweepAngle <= 0) return;
 
+    // The round start cap sticks out before the top, where the gradient has
+    // wrapped round to endColor. So the seam sits behind the cap, or halfway
+    // through the gap once the ring has nearly closed.
+    final capAngle = strokeWidth / 2 / radius;
+    final seam = math.min(capAngle, (2 * math.pi - sweepAngle) / 2);
     final progressPaint = Paint()
       ..shader = SweepGradient(
-        startAngle: 0,
-        endAngle: math.max(sweepAngle, 0.001),
+        startAngle: seam,
+        endAngle: seam + math.max(sweepAngle, 0.001),
         colors: [startColor, endColor],
-        transform: const GradientRotation(-math.pi / 2),
+        transform: GradientRotation(-math.pi / 2 - seam),
       ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth

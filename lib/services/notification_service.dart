@@ -426,6 +426,25 @@ class NotificationService {
     }
   }
 
+  /// The app's page in the system's notification settings: once refused,
+  /// Android no longer shows the permission dialog.
+  Future<void> openNotificationSettings() async {
+    try {
+      await _android?.openAppNotificationSettings();
+    } catch (e) {
+      debugPrint('Error opening notification settings: $e');
+    }
+  }
+
+  /// The system's "Alarms & reminders" switch for the app.
+  Future<void> openExactAlarmSettings() async {
+    try {
+      await _android?.requestExactAlarmsPermission();
+    } catch (e) {
+      debugPrint('Error opening the exact alarm setting: $e');
+    }
+  }
+
   Future<bool> refreshExactAlarmCapability() async {
     try {
       _exactAlarmsAllowed =

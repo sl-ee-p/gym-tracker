@@ -71,6 +71,24 @@ abstract class RestTimerScheduler {
 
   /// Takes the ongoing notification down.
   Future<void> hideOngoing();
+
+  /// What in the phone's settings keeps [schedule] from alerting on time, or
+  /// null when nothing does.
+  Future<RestAlertProblem?> alertProblem();
+
+  /// Opens the system setting that solves [problem].
+  Future<void> solveAlertProblem(RestAlertProblem problem);
+}
+
+/// Why the end of a rest may go unannounced while the app is in the
+/// background.
+enum RestAlertProblem {
+  /// Notifications are off: there is no alert at all.
+  blocked,
+
+  /// Exact alarms are off, Android 14's default for a new install: the alert
+  /// comes when the system finds it convenient.
+  late,
 }
 
 class _NoRestTimerSettings implements RestTimerSettings {
@@ -99,6 +117,10 @@ class _NoRestTimerScheduler implements RestTimerScheduler {
   }) async {}
   @override
   Future<void> hideOngoing() async {}
+  @override
+  Future<RestAlertProblem?> alertProblem() async => null;
+  @override
+  Future<void> solveAlertProblem(RestAlertProblem problem) async {}
 }
 
 /// The rest timer, hoisted out of the widget that used to own it.
@@ -179,7 +201,14 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   /// Cleared on the way back to the app, where a stale alert should go.
   bool _alarmAnnouncing = false;
 
+  RestAlertProblem? _alertProblem;
+  bool _disposed = false;
+
   RestTimerPhase get phase => _phase;
+
+  /// Shown in the timer sheet, because nothing else tells the lifter: the
+  /// rest just ends in silence. Kept current by [refreshAlertProblem].
+  RestAlertProblem? get alertProblem => _alertProblem;
   bool get isRunning => _phase == RestTimerPhase.running;
   bool get isPaused => _phase == RestTimerPhase.paused;
   bool get isCompleted => _phase == RestTimerPhase.completed;
@@ -189,6 +218,21 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   bool get isActive => _phase != RestTimerPhase.idle;
 
   Duration get totalDuration => _totalDuration;
+
+  /// Asks the phone's settings again: when the sheet opens, and on the way
+  /// back to the app, which may be from those settings.
+  Future<void> refreshAlertProblem() async {
+    final problem = await _scheduler.alertProblem();
+    if (_disposed || problem == _alertProblem) return;
+    _alertProblem = problem;
+    notifyListeners();
+  }
+
+  /// Opens the setting behind [alertProblem].
+  void solveAlertProblem() {
+    final problem = _alertProblem;
+    if (problem != null) unawaited(_scheduler.solveAlertProblem(problem));
+  }
 
   /// The duration the picker should open on. Read lazily so a profile that
   /// loads after this controller is constructed is still honoured.
@@ -465,6 +509,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _isForeground = true;
       _alarmAnnouncing = false;
+      unawaited(refreshAlertProblem());
       // No tick fired while we were away, so a rest that ended in the
       // meantime is only noticed here. Silent: the notification announced it.
       if (_phase == RestTimerPhase.running && remaining <= Duration.zero) {
@@ -480,6 +525,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _stopTicking();
     _alerts.dispose();

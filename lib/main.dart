@@ -105,7 +105,12 @@ class MyApp extends StatelessWidget {
             // widget, PDF) in step with the one the app resolved.
             builder: (context, child) {
               AppLocale.update(Localizations.localeOf(context));
-              return child!;
+              // Under every screen, so the system navigation bar follows the
+              // app's theme rather than the phone's (see systemBarStyle).
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: AppTheme.systemBarStyle(Theme.of(context).colorScheme),
+                child: child!,
+              );
             },
             // Custom colours are stored per brightness, so light and dark can
             // be tuned independently — the same accent rarely works in both.
@@ -436,6 +441,27 @@ class NotificationRestTimerScheduler implements RestTimerScheduler {
   @override
   Future<void> hideOngoing() =>
       NotificationService.instance.cancelRestOngoing();
+
+  @override
+  Future<RestAlertProblem?> alertProblem() async {
+    final service = NotificationService.instance;
+    // Null is "can't be told": no reason to worry the lifter.
+    if (await service.notificationsAllowed() == false) {
+      return RestAlertProblem.blocked;
+    }
+    return await service.refreshExactAlarmCapability()
+        ? null
+        : RestAlertProblem.late;
+  }
+
+  @override
+  Future<void> solveAlertProblem(RestAlertProblem problem) =>
+      switch (problem) {
+        RestAlertProblem.blocked =>
+          NotificationService.instance.openNotificationSettings(),
+        RestAlertProblem.late =>
+          NotificationService.instance.openExactAlarmSettings(),
+      };
 }
 
 /// Turns a tapped notification button back into a timer control.

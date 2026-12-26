@@ -1617,6 +1617,17 @@ class AppLocalizationsIt extends AppLocalizations {
   String get restStart => 'Avvia';
 
   @override
+  String get restAlertBlocked =>
+      'Notifiche bloccate: nessun avviso fuori dall’app.';
+
+  @override
+  String get restAlertLate =>
+      'Fuori dall’app l’avviso può arrivare tardi o mancare.';
+
+  @override
+  String get restAlertAllow => 'Consenti';
+
+  @override
   String get restCloseKeepsRunning => 'Chiudi (il timer continua)';
 
   @override

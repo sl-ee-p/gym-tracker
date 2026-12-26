@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:google_fonts/google_fonts.dart';
 import '../utils/app_spacing.dart';
 
@@ -88,6 +89,22 @@ class AppTheme {
   static ThemeData dark({Color? accent, Color? highlight}) =>
       _build(Brightness.dark, accent: accent, highlight: highlight);
 
+  /// The system navigation bar for a screen in [scheme].
+  ///
+  /// Edge-to-edge (Android 15+) puts a "contrast" scrim behind a 3-button bar,
+  /// light or dark after the *phone's* theme when the app says nothing: a dark
+  /// PlateLog on a light phone got a pale strip across the bottom. The screens
+  /// paint their own background there, so the scrim goes. Android 14 and older
+  /// take the colour instead.
+  static SystemUiOverlayStyle systemBarStyle(ColorScheme scheme) =>
+      SystemUiOverlayStyle(
+        systemNavigationBarColor: scheme.surface,
+        systemNavigationBarContrastEnforced: false,
+        systemNavigationBarIconBrightness: scheme.brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+      );
+
   static ThemeData _build(
     Brightness brightness, {
     Color? accent,
@@ -171,6 +188,16 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         surfaceTintColor: Colors.transparent,
         indicatorColor: colorScheme.secondaryContainer,
+        // Material's 12 pt label with its letter spacing broke "Allenamento"
+        // onto a second line on a 360 dp phone.
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => textTheme.labelSmall?.copyWith(
+            letterSpacing: 0,
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.onSurface
+                : colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primaryContainer,

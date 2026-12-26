@@ -10,6 +10,7 @@ import '../utils/weight_format.dart';
 import 'measurements_tab.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
+import '../widgets/system_nav_bar_spacer.dart';
 
 class WeightTrackingScreen extends StatefulWidget {
   const WeightTrackingScreen({super.key});
@@ -70,6 +71,8 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        // Zero as a tab, where the shell's bar has taken the inset.
+        bottomNavigationBar: const SystemNavBarSpacer(),
         appBar: AppBar(
           title: Text(AppLocalizations.of(context).weightTitle),
           bottom: TabBar(

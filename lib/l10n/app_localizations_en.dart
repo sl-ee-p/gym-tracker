@@ -1606,6 +1606,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restStart => 'Start Timer';
 
   @override
+  String get restAlertBlocked =>
+      'Notifications are off: no alert outside the app.';
+
+  @override
+  String get restAlertLate =>
+      'Outside the app, the alert can come late or be missed.';
+
+  @override
+  String get restAlertAllow => 'Allow';
+
+  @override
   String get restCloseKeepsRunning => 'Close (timer keeps running)';
 
   @override

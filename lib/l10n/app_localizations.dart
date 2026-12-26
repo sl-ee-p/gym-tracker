@@ -2213,6 +2213,24 @@ abstract class AppLocalizations {
   /// **'Start Timer'**
   String get restStart;
 
+  /// Rest timer sheet: the notification permission is off. Next to restAlertAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off: no alert outside the app.'**
+  String get restAlertBlocked;
+
+  /// Rest timer sheet: the exact alarm permission (Alarms & reminders) is off. Next to restAlertAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the app, the alert can come late or be missed.'**
+  String get restAlertLate;
+
+  /// Rest timer sheet: button that opens the system setting which fixes the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get restAlertAllow;
+
   /// Tooltip.
   ///
   /// In en, this message translates to:

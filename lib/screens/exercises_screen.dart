@@ -11,6 +11,7 @@ import '../l10n/data_labels.dart';
 import '../l10n/enum_labels.dart';
 import '../models/exercise.dart';
 import '../widgets/exercise_picker_sheet.dart';
+import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
 
 class ExercisesScreen extends StatefulWidget {
@@ -41,6 +42,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Zero as a tab, where the shell's bar has taken the inset.
+      bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).navExercises),
         actions: [

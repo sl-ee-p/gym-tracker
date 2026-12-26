@@ -88,6 +88,16 @@ class _FakeScheduler implements RestTimerScheduler {
     ongoingRemaining = null;
     ongoingHides++;
   }
+
+  RestAlertProblem? problem;
+  final List<RestAlertProblem> solved = [];
+
+  @override
+  Future<RestAlertProblem?> alertProblem() async => problem;
+
+  @override
+  Future<void> solveAlertProblem(RestAlertProblem problem) async =>
+      solved.add(problem);
 }
 
 void main() {
@@ -153,6 +163,23 @@ void main() {
       controller.start(const Duration(hours: 1));
       expect(controller.totalDuration, RestTimerController.maxDuration);
     });
+  });
+
+  test('what keeps the alert from coming is asked again on the way back',
+      () async {
+    scheduler.problem = RestAlertProblem.late;
+    await controller.refreshAlertProblem();
+    expect(controller.alertProblem, RestAlertProblem.late);
+
+    controller.solveAlertProblem();
+    expect(scheduler.solved, [RestAlertProblem.late]);
+
+    // Allowed in the system's settings, then back to the app.
+    scheduler.problem = null;
+    controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+    controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await pumpEventQueue();
+    expect(controller.alertProblem, isNull);
   });
 
   group('pause and resume', () {

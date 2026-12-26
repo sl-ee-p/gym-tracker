@@ -28,6 +28,7 @@ import '../widgets/warmup_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/backup_errors.dart';
 import '../l10n/l10n_format.dart';
+import '../widgets/system_nav_bar_spacer.dart';
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
@@ -47,6 +48,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Zero as a tab, where the shell's bar has taken the inset.
+      bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(
         // The name moved up here when the in-body header gave its place to
         // the clock. It still matters — a workout started from a template

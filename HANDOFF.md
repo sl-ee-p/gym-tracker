@@ -1,3 +1,18 @@
+# Handoff: PlateLog, 1.26.1+63 visual glitches and the late rest alert (2026-12-26)
+
+## Current state
+- **Branch** `fix/visual-glitch` (from `main` 0b5d60f, pushed, not merged). From three screen recordings by the owner (phone in light mode, app in dark, 3-button navigation).
+- **Pale strip behind the navigation buttons:** Android 15+ judges the app by its window background, which was light on a light phone. `NormalTheme` now uses the splash teal, and `AppTheme.systemBarStyle` says the rest. 1.2.1+18 shows the same strip on the Android 16 emulator, so it is not new in 1.26.0.
+- **Content under the buttons:** Workout, Exercises, Progress and Weight, when pushed, now have `SystemNavBarSpacer`.
+- **Set rows nearly invisible, then popping in:** they faded in while the page transition showed a still picture of them. Only a set logged while the card is open animates now.
+- **Rest timer:** the picker overflowed by 20 px at 360 dp; the ring started with a blob of its end colour. "Allenamento" broke over two lines in the tab bar at 360 dp.
+- **"Rest done" missing outside the app:** with "Alarms & reminders" off (the default on Android 14+), a 30 s rest alerted after 50 s on the emulator; with it on, after 30 s. The timer sheet now says so, with a button to the setting.
+- **Checks:** analyze `--fatal-infos` clean, 1427/1427 tests, debug APK on the Android 16 (360 and 393 dp, EN + IT, light and dark) and Android 11 emulators.
+- **Not verified:** the owner's phone (unavailable), so neither the Vulkan renderer nor its battery management; which permission is off there. Text still settles by up to 1 px while scrolling: Impeller does that in both releases, and nothing here changes it.
+- **Next:** the owner tries it on the phone. If something still glitches there, compare a build on Flutter 3.47.9.
+
+---
+
 # Handoff: PlateLog, 1.26.0+62 AAB built (2026-12-25)
 
 ## Current state

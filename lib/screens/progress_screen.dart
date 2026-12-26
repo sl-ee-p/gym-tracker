@@ -10,6 +10,7 @@ import '../widgets/app_overflow_menu.dart';
 import 'analytics_tab.dart';
 import 'workout_history_screen.dart';
 import '../l10n/enum_labels.dart';
+import '../widgets/system_nav_bar_spacer.dart';
 import 'progress/exercise_progress_tab.dart';
 import 'progress/body_weight_tab.dart';
 
@@ -97,6 +98,8 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
       canPop: _tabIndex == 0,
       onPopInvokedWithResult: _handleSystemBack,
       child: Scaffold(
+        // Zero as a tab, where the shell's bar has taken the inset.
+        bottomNavigationBar: const SystemNavBarSpacer(),
         appBar: AppBar(
           title: Row(
             mainAxisSize: MainAxisSize.min,

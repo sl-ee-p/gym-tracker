@@ -16,6 +16,10 @@
          
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <!-- Never a light colour: Android 15+ takes a light window background
+             as a light app, and forces a pale strip and dark buttons on the
+             3-button navigation bar, whatever PlateLog's own theme is
+             (AppTheme.systemBarStyle). This is the splash's colour. -->
+        <item name="android:windowBackground">#0B6E77</item>
     </style>
 </resources>

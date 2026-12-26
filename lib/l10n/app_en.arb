@@ -2220,6 +2220,18 @@
   "@restStart": {
     "description": "Starts the rest timer."
   },
+  "restAlertBlocked": "Notifications are off: no alert outside the app.",
+  "@restAlertBlocked": {
+    "description": "Rest timer sheet: the notification permission is off. Next to restAlertAllow."
+  },
+  "restAlertLate": "Outside the app, the alert can come late or be missed.",
+  "@restAlertLate": {
+    "description": "Rest timer sheet: the exact alarm permission (Alarms & reminders) is off. Next to restAlertAllow."
+  },
+  "restAlertAllow": "Allow",
+  "@restAlertAllow": {
+    "description": "Rest timer sheet: button that opens the system setting which fixes the alert."
+  },
   "restCloseKeepsRunning": "Close (timer keeps running)",
   "@restCloseKeepsRunning": {
     "description": "Tooltip."

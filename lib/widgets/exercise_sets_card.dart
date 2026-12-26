@@ -239,23 +239,6 @@ class ExerciseSetsCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-
-              // Sets List — each row settles in with a brief fade/scale on
-              // first appearance (keyed by set id, so existing rows that
-              // rebuild for an unrelated reason don't re-animate). Explicitly
-              // not: a bounce/elastic overshoot or any celebratory flourish —
-              // just enough to read as "this one just dropped in."
-              ...sets.map((set) => TweenAnimationBuilder<double>(
-                    key: ValueKey(set.id),
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                    builder: (context, t, child) => Opacity(
-                      opacity: t,
-                      child: Transform.scale(scale: 0.98 + 0.02 * t, child: child),
-                    ),
-                    child: _buildSetRow(context, set, weightUnit),
-                  )),
             ] else ...[
               const SizedBox(height: 16),
               Center(
@@ -277,6 +260,14 @@ class ExerciseSetsCard extends StatelessWidget {
                 ),
               ),
             ],
+
+            // Outside the branches above, so it is already there when the
+            // first set is logged and that one settles in too.
+            _SetRows(
+              key: const ValueKey('set-rows'),
+              sets: sets,
+              rowBuilder: (set) => _buildSetRow(context, set, weightUnit),
+            ),
           ],
         ),
         ),
@@ -598,6 +589,55 @@ class _Tag extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
         ),
+      ],
+    );
+  }
+}
+
+/// The set rows. One logged while the card is on screen settles in with a
+/// brief fade/scale: just enough to read as "this one just dropped in", never
+/// a bounce or a celebratory flourish.
+///
+/// The rows the card opens with don't. The page transition shows a picture of
+/// the new screen taken as it starts, so rows still fading in stayed nearly
+/// invisible until it ended, then popped in; and they faded again each time
+/// the card scrolled back into view.
+class _SetRows extends StatefulWidget {
+  const _SetRows({super.key, required this.sets, required this.rowBuilder});
+
+  final List<ExerciseSet> sets;
+  final Widget Function(ExerciseSet set) rowBuilder;
+
+  @override
+  State<_SetRows> createState() => _SetRowsState();
+}
+
+class _SetRowsState extends State<_SetRows> {
+  late final Set<int?> _openedWith;
+
+  @override
+  void initState() {
+    super.initState();
+    _openedWith = {for (final set in widget.sets) set.id};
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final set in widget.sets)
+          TweenAnimationBuilder<double>(
+            key: ValueKey(set.id),
+            tween: Tween(begin: _openedWith.contains(set.id) ? 1 : 0, end: 1),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            builder: (context, t, child) => Opacity(
+              opacity: t,
+              child: Transform.scale(scale: 0.98 + 0.02 * t, child: child),
+            ),
+            child: widget.rowBuilder(set),
+          ),
       ],
     );
   }
