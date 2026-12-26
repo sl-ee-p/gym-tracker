@@ -1,3 +1,20 @@
+# Handoff: PlateLog, 1.26.3+65 pages that arrive with their content, and a smoother app (2026-12-26, night)
+
+## Current state
+- **main** = 1.26.3+65: `perf/smooth-app` merged by fast-forward.
+- **The app-wide glitch that was new since 1.2.1:** `material_ui` 1.13 slides a still picture of each page, taken as the 450 ms transition starts (its changelog calls it "snapshotting"). Anything a page loads after its first frame appeared only when the slide was over. Flutter's own Material library, 3.47.9 and 3.50.3 alike, doesn't do that; PlateLog moved to `material_ui` after 1.2.1. The set rows fixed in 1.26.1 were one symptom. Now `SteadyPageTransitionsBuilder`: live pages, on whole pixels.
+- **Not seen before because** the `a16` emulator had `animator_duration_scale` at 0, which cuts every Flutter animation to 5%. It is at 1 now: check it before judging anything that moves.
+- **Spinners for a frame or two** on every load (Progress went "Select an exercise", spinner, chart, then the rep maxes pushed the chart down). Screens keep their content, `LoadingIndicator` waits 0.3 s, and Progress fills in once.
+- **A regression of 1.26.1, never released:** the tab label style used a closure, so two equal themes differed and starting a rest animated the theme: 25,308 widget rebuilds in the test workout, 1,464 in 1.26.0, 683 now.
+- **Stutter while scrolling a workout** (it shows in the owner's two recordings, both with a rest running): cards were thrown away off screen and built again. They stay built, each exercise follows its own sets, and the timer sheet no longer touches them.
+- **Also:** coach reports shown a few at a time, backups encoded and checked on another isolate, home-screen widget redrawn only when it would change, timer ring repainted only when it has moved, "Rest done!" as tall as the countdown.
+- **Measured** (`integration_test/perf_test.dart`, profile, a16 at 540x1200, best of two runs, build time in ms, before → after): scrolling six lifts 287 → 109 in all, worst frame 20.8 → 5.5, frames over 8 ms 5 → 0; starting a rest 129 → 29; the open timer sheet 80 → 35; opening Coach 89 → 62; longest stall during a backup of 600 workouts 262 → 148. Switching tabs and logging a set are about the same. Raster times there come from a software GPU and say nothing about a phone.
+- **Checks:** analyze `--fatal-infos` clean, 1448/1448 tests, debug APK on the a16 emulator in EN and IT: a workout with the timer, a set logged, the "Rest complete" alert outside the app on time, the workout finished with its backup written, all five tabs, History and a past workout, the exercise picker.
+- **Not verified:** any real phone (the Redmi was off the network and still has 1.26.2, with the theme regression); GPU cost on a phone.
+- **Next:** the owner tries the release build on the phone.
+
+---
+
 # Handoff: PlateLog, 1.26.2+64 the shaking text, fixed at its cause (2026-12-26)
 
 ## Current state
