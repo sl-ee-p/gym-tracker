@@ -5,6 +5,7 @@ import '../utils/app_spacing.dart';
 import '../utils/plate_calculator.dart';
 import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
+import 'app_sheet.dart';
 
 /// Opens a modal plate-loading calculator.
 ///
@@ -23,10 +24,8 @@ Future<double?> showPlateCalculatorSheet(
   double? initialTargetWeightKg,
   required double barWeightKg,
 }) {
-  return showModalBottomSheet<double>(
+  return showAppSheet<double>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (context) => PlateCalculatorSheet(
       initialTargetWeightKg: initialTargetWeightKg,
       barWeightKg: barWeightKg,

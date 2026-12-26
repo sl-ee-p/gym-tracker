@@ -9,6 +9,7 @@ import '../../utils/app_spacing.dart';
 import 'coach_goal_picker.dart';
 import 'coach_sparkline.dart';
 import 'coach_text.dart';
+import '../app_sheet.dart';
 
 /// "Why this suggestion": every reason the engine gave, the trend with its
 /// axis, and where the rep range and weight step come from. With [live],
@@ -23,10 +24,8 @@ Future<void> showCoachWhySheet(
   int? restSeconds,
   VoidCallback? onReset,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (context) => CoachWhySheet(
       report: report,
       plateLoaded: plateLoaded,

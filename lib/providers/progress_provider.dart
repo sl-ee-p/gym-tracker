@@ -40,6 +40,11 @@ class ProgressProvider extends ChangeNotifier {
 
   bool _isExerciseLoading = false;
   bool _isWeightLoading = false;
+
+  int? _loadedExerciseId;
+  Map<String, dynamic>? _exerciseRecords;
+  List<RepMax> _exerciseRepMaxes = const [];
+  bool _weightLoaded = false;
   int _statsLoadingCount = 0;
 
   /// The latest load of each chart. A slower, older one (another exercise or
@@ -73,6 +78,19 @@ class ProgressProvider extends ChangeNotifier {
   /// Whether a body weight was known for the bodyweight lift's sessions,
   /// i.e. whether its volume and e1RM could be counted.
   bool get exerciseHasBodyWeight => _exerciseHasBodyWeight;
+  /// The exercise [exerciseProgressData] is of, null before the first load.
+  /// While it is loaded again, the figures from before stay.
+  int? get loadedExerciseId => _loadedExerciseId;
+
+  /// The all-time bests of [loadedExerciseId], whatever the date range. They
+  /// come with [exerciseProgressData]: a card of its own a moment later would
+  /// push the chart down.
+  Map<String, dynamic>? get exerciseRecords => _exerciseRecords;
+  List<RepMax> get exerciseRepMaxes => _exerciseRepMaxes;
+
+  /// Whether [weightProgressData] has been read at all.
+  bool get weightLoaded => _weightLoaded;
+
   bool get isExerciseLoading => _isExerciseLoading;
   bool get isWeightLoading => _isWeightLoading;
   bool get isStatsLoading => _statsLoadingCount > 0;
@@ -123,7 +141,11 @@ class ProgressProvider extends ChangeNotifier {
       final profileKg = loadType == LoadType.external
           ? null
           : (await _weightRepository.getUserProfile())?.currentWeight;
+      final records = await getPersonalRecords(exerciseId);
+      final repMaxes = await getRepMaxes(exerciseId);
       if (load != _exerciseLoad) return;
+      _exerciseRecords = records;
+      _exerciseRepMaxes = repMaxes;
       _exerciseLoadType = loadType;
       _exerciseHasBodyWeight = false;
 
@@ -218,11 +240,13 @@ class ProgressProvider extends ChangeNotifier {
       // Sort by date
       _exerciseProgressData.sort((a, b) => 
           (a['date'] as DateTime).compareTo(b['date'] as DateTime));
+      _loadedExerciseId = exerciseId;
       
     } catch (e) {
       debugPrint('Error loading exercise progress: $e');
       if (load != _exerciseLoad) return;
       _exerciseProgressData = [];
+      _loadedExerciseId = null;
       _exerciseError = AppLocale.l10n.progressExerciseLoadError;
     } finally {
       if (load == _exerciseLoad) {
@@ -262,11 +286,13 @@ class ProgressProvider extends ChangeNotifier {
       // Sort by date (should already be sorted, but just in case)
       _weightProgressData.sort((a, b) => 
           (a['date'] as DateTime).compareTo(b['date'] as DateTime));
+      _weightLoaded = true;
       
     } catch (e) {
       debugPrint('Error loading weight progress: $e');
       if (load != _weightLoad) return;
       _weightProgressData = [];
+      _weightLoaded = false;
       _weightError = AppLocale.l10n.progressWeightLoadError;
     } finally {
       if (load == _weightLoad) {
@@ -655,6 +681,7 @@ class ProgressProvider extends ChangeNotifier {
     _exerciseLoad++;
     _isExerciseLoading = false;
     _selectedExerciseId = null;
+    _loadedExerciseId = null;
     _exerciseProgressData = [];
     final range = ProgressDateRange.fromName(savedDateRange);
     range.applyTo(this);

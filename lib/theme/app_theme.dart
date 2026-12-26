@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:google_fonts/google_fonts.dart';
 import '../utils/app_spacing.dart';
+import '../widgets/pixel_aligned.dart';
 
 /// Material's [ColorScheme] has no "success" role, and this app needs
 /// exactly one — used consistently for every "something good happened"
@@ -84,10 +85,25 @@ class AppTheme {
   /// every surface and on-colour from the seed with guaranteed contrast, so no
   /// colour the user can pick makes the app unreadable.
   static ThemeData light({Color? accent, Color? highlight}) =>
-      _build(Brightness.light, accent: accent, highlight: highlight);
+      _kept(Brightness.light, accent, highlight);
 
   static ThemeData dark({Color? accent, Color? highlight}) =>
-      _build(Brightness.dark, accent: accent, highlight: highlight);
+      _kept(Brightness.dark, accent, highlight);
+
+  /// The last theme built for each brightness. Deriving the colours from a
+  /// seed takes a few milliseconds, too long for the middle of an animation.
+  static final _last = <Brightness, (Color?, Color?, ThemeData)>{};
+
+  static ThemeData _kept(
+      Brightness brightness, Color? accent, Color? highlight) {
+    final last = _last[brightness];
+    if (last != null && last.$1 == accent && last.$2 == highlight) {
+      return last.$3;
+    }
+    final theme = _build(brightness, accent: accent, highlight: highlight);
+    _last[brightness] = (accent, highlight, theme);
+    return theme;
+  }
 
   /// The system navigation bar for a screen in [scheme].
   ///
@@ -169,6 +185,9 @@ class AppTheme {
       textTheme: textTheme,
       extensions: [isDark ? AppSemanticColors.dark : AppSemanticColors.light],
       scaffoldBackgroundColor: colorScheme.surface,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: SteadyPageTransitionsBuilder(),
+      }),
       appBarTheme: AppBarTheme(
         centerTitle: true,
         elevation: 0,
@@ -190,14 +209,16 @@ class AppTheme {
         indicatorColor: colorScheme.secondaryContainer,
         // Material's 12 pt label with its letter spacing broke "Allenamento"
         // onto a second line on a 360 dp phone.
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => textTheme.labelSmall?.copyWith(
-            letterSpacing: 0,
-            color: states.contains(WidgetState.selected)
-                ? colorScheme.onSurface
-                : colorScheme.onSurfaceVariant,
-          ),
-        ),
+        // A map, not resolveWith: a closure is never equal to another, so two
+        // equal themes would differ and every rebuild of the app would start
+        // a theme animation.
+        labelTextStyle: WidgetStateProperty.fromMap({
+          for (final (state, color) in [
+            (WidgetState.selected, colorScheme.onSurface),
+            (WidgetState.any, colorScheme.onSurfaceVariant),
+          ])
+            state: textTheme.labelSmall?.copyWith(letterSpacing: 0, color: color),
+        }),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colorScheme.primaryContainer,

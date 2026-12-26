@@ -749,17 +749,38 @@ class CoachProvider extends ChangeNotifier {
       if (generation == _generation) {
         _analyses[key] = analysis;
         _loadedGeneration[key] = generation;
-        notifyListeners();
+        _reportsUnseen = true;
       }
     } catch (e) {
       debugPrint('Coach: could not analyse ${exercise.name}: $e');
     } finally {
       _loading.remove(key);
+      _showReports();
     }
     final current = _exercises[key];
     if (generation != _generation && _enabled && current != null) {
       await _load(key, current);
     }
+  }
+
+  bool _reportsUnseen = false;
+  final _sinceShown = Stopwatch();
+
+  /// Tells the screens about new reports: a few at a time while more are on
+  /// their way. The Coach tab asks for one per lift, and showing each by
+  /// itself rebuilt the whole tab that many times in a row.
+  void _showReports() {
+    if (!_reportsUnseen || _disposed) return;
+    if (_loading.isNotEmpty &&
+        _sinceShown.isRunning &&
+        _sinceShown.elapsedMilliseconds < 120) {
+      return;
+    }
+    _reportsUnseen = false;
+    _sinceShown
+      ..reset()
+      ..start();
+    notifyListeners();
   }
 
   // The key covers everything about the exercise that changes the maths, so

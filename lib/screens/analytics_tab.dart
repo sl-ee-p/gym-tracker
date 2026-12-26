@@ -17,6 +17,7 @@ import 'analytics/muscle_group_balance_card.dart';
 import 'analytics/rep_range_card.dart';
 import 'analytics/category_breakdown_card.dart';
 import 'analytics/personal_records_card.dart';
+import '../widgets/loading_indicator.dart';
 
 /// The Progress screen's fourth tab: figures that need more than one exercise
 /// to be meaningful — week-over-week, volume by muscle group, and the full
@@ -142,8 +143,10 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     return FutureBuilder<AnalyticsSnapshot>(
       future: _snapshot,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+        // The last figures stay up while new ones load.
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const LoadingIndicator();
         }
         if (snapshot.hasError) {
           return AnalyticsError(onRetry: _reload);

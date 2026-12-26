@@ -78,7 +78,8 @@ class ExerciseSetsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weightUnit = context.watch<UserProvider>().weightUnit;
+    final weightUnit =
+        context.select<UserProvider, String>((user) => user.weightUnit);
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: isSelected
@@ -598,10 +599,8 @@ class _Tag extends StatelessWidget {
 /// brief fade/scale: just enough to read as "this one just dropped in", never
 /// a bounce or a celebratory flourish.
 ///
-/// The rows the card opens with don't. The page transition shows a picture of
-/// the new screen taken as it starts, so rows still fading in stayed nearly
-/// invisible until it ended, then popped in; and they faded again each time
-/// the card scrolled back into view.
+/// The rows the card opens with don't: the page is moving already, and rows
+/// that fade in behind it look like a late load.
 class _SetRows extends StatefulWidget {
   const _SetRows({super.key, required this.sets, required this.rowBuilder});
 

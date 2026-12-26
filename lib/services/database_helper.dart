@@ -1188,7 +1188,11 @@ class DatabaseHelper {
       LEFT JOIN exercises e ON es.exerciseId = e.id
       ORDER BY ws.date ASC, es.id ASC
     ''');
+    // On another isolate: a backup writes this after every workout.
+    return compute(_setsAsCsv, rows);
+  }
 
+  static String _setsAsCsv(List<Map<String, Object?>> rows) {
     final buffer = StringBuffer();
     // loadType (v17, last so older column positions hold): what weight
     // means, the load, the added load (bodyweight) or the assistance.
@@ -1299,10 +1303,12 @@ class DatabaseHelper {
     return buffer.toString();
   }
 
+  static final _csvSpecial = RegExp('[,"\r\n]');
+
   static String _csvField(Object? value) {
     if (value == null) return '';
     final text = value.toString();
-    if (text.contains(RegExp('[,"\r\n]'))) {
+    if (text.contains(_csvSpecial)) {
       return '"${text.replaceAll('"', '""')}"';
     }
     return text;

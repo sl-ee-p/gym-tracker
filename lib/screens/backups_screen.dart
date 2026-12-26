@@ -13,6 +13,7 @@ import '../services/database_helper.dart';
 import '../services/db_snapshots.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
+import '../widgets/loading_indicator.dart';
 
 /// Settings → Backups (plan 2): the last automatic backup and whether it
 /// passed its check, "Back up now", and the dated copies in `Download/PlateLog/auto/`, each restorable.
@@ -245,7 +246,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
           Text(l10n.backupsDatedBody, style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
           if (dated == null)
-            const Center(child: CircularProgressIndicator())
+            const LoadingIndicator()
           else if (dated.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),

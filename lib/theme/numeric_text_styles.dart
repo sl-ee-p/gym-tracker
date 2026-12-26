@@ -9,24 +9,30 @@ class NumericTextStyles {
 
   static const _tabular = [FontFeature.tabularFigures()];
 
-  static TextStyle display({Color? color}) => GoogleFonts.inter(
-        fontSize: 44,
-        fontWeight: FontWeight.w700,
-        fontFeatures: _tabular,
-        color: color,
-      );
+  // Looked up once: every row of every set asks for these on each build, and
+  // GoogleFonts goes through its list of files each time.
 
-  static TextStyle title({Color? color}) => GoogleFonts.inter(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
-        fontFeatures: _tabular,
-        color: color,
-      );
+  static final _display = GoogleFonts.inter(
+    fontSize: 44,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tabular,
+  );
 
-  static TextStyle body({Color? color}) => GoogleFonts.inter(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        fontFeatures: _tabular,
-        color: color,
-      );
+  static TextStyle display({Color? color}) => _display.copyWith(color: color);
+
+  static final _title = GoogleFonts.inter(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tabular,
+  );
+
+  static TextStyle title({Color? color}) => _title.copyWith(color: color);
+
+  static final _body = GoogleFonts.inter(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    fontFeatures: _tabular,
+  );
+
+  static TextStyle body({Color? color}) => _body.copyWith(color: color);
 }

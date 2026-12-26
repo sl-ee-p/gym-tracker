@@ -11,6 +11,7 @@ import 'measurements_tab.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../widgets/system_nav_bar_spacer.dart';
+import '../widgets/loading_indicator.dart';
 
 class WeightTrackingScreen extends StatefulWidget {
   const WeightTrackingScreen({super.key});
@@ -151,8 +152,8 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
           // Weight History
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+            child: _isLoading && _weightEntries.isEmpty
+                ? const LoadingIndicator()
                 : _weightEntries.isEmpty
                     ? Center(
                         child: Column(

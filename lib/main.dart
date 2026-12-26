@@ -39,6 +39,16 @@ void main() {
   runApp(const MyApp());
 }
 
+/// The settings [MaterialApp] is built from.
+typedef _Look = ({
+  Locale? locale,
+  ThemeMode themeMode,
+  int? accentLight,
+  int? accentDark,
+  int? highlightLight,
+  int? highlightDark,
+});
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -93,8 +103,18 @@ class MyApp extends StatelessWidget {
           },
         ),
       ],
-      child: Consumer<UserProvider>(
-        builder: (context, userProvider, child) {
+      // Only what the app as a whole depends on. The profile also changes when
+      // a rest starts or a weight is logged, and every widget is under here.
+      child: Selector<UserProvider, _Look>(
+        selector: (_, user) => (
+          locale: user.locale,
+          themeMode: user.themeMode,
+          accentLight: user.accentColorLight,
+          accentDark: user.accentColorDark,
+          highlightLight: user.highlightColorLight,
+          highlightDark: user.highlightColorDark,
+        ),
+        builder: (context, look, child) {
           return MaterialApp(
             title: 'PlateLog',
             scrollBehavior: const PixelSnappedScrollBehavior(),
@@ -102,7 +122,7 @@ class MyApp extends StatelessWidget {
             // locale follows the system, falling back to English.
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            locale: userProvider.locale,
+            locale: look.locale,
             // Keeps the context-free locale (number format, notifications,
             // widget, PDF) in step with the one the app resolved.
             builder: (context, child) {
@@ -118,14 +138,14 @@ class MyApp extends StatelessWidget {
             // be tuned independently — the same accent rarely works in both.
             // Null values fall through to AppTheme's built-in palette.
             theme: AppTheme.light(
-              accent: _colorOrNull(userProvider.accentColorLight),
-              highlight: _colorOrNull(userProvider.highlightColorLight),
+              accent: _colorOrNull(look.accentLight),
+              highlight: _colorOrNull(look.highlightLight),
             ),
             darkTheme: AppTheme.dark(
-              accent: _colorOrNull(userProvider.accentColorDark),
-              highlight: _colorOrNull(userProvider.highlightColorDark),
+              accent: _colorOrNull(look.accentDark),
+              highlight: _colorOrNull(look.highlightDark),
             ),
-            themeMode: userProvider.themeMode,
+            themeMode: look.themeMode,
             home: const AppInitializer(),
             debugShowCheckedModeBanner: false,
           );

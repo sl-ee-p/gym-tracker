@@ -13,6 +13,7 @@ import '../models/exercise.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
+import '../widgets/loading_indicator.dart';
 
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
@@ -164,8 +165,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       ),
       body: Consumer<ExerciseProvider>(
         builder: (context, exerciseProvider, child) {
-          if (exerciseProvider.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+          if (exerciseProvider.isLoading && exerciseProvider.exercises.isEmpty) {
+            return const LoadingIndicator();
           }
 
           final exercises = exerciseProvider.filteredExercises;

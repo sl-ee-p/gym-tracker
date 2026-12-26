@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/exercise_set.dart';
 import '../utils/app_spacing.dart';
 import '../l10n/app_localizations.dart';
+import 'app_sheet.dart';
 
 /// Every selectable RPE: 6 to 10 in half steps. Below 6 is a warm-up by any
 /// practical definition, and the scale tops out at 10.
@@ -15,9 +16,9 @@ Future<({double? rpe})?> showRpePicker(
   BuildContext context, {
   double? current,
 }) {
-  return showModalBottomSheet<({double? rpe})>(
+  return showAppSheet<({double? rpe})>(
     context: context,
-    showDragHandle: true,
+    isScrollControlled: false,
     builder: (context) {
       final theme = Theme.of(context);
       return SafeArea(

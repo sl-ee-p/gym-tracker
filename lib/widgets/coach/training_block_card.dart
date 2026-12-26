@@ -10,6 +10,7 @@ import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
 import 'coach_goal_picker.dart';
 import 'coach_today.dart';
+import '../app_sheet.dart';
 
 /// The Coach tab's training block (docs/COACH.md § 15). While a block is
 /// building: its week, a strip of its weeks with the deload week last, and
@@ -244,10 +245,8 @@ class BlockWeekStrip extends StatelessWidget {
 /// "Plan a training block": goal, length, a preview, Start block. Saves the
 /// goal if it changed, then starts the block today.
 Future<void> showTrainingBlockSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (_) => const _PlanSheet(),
   );
 }

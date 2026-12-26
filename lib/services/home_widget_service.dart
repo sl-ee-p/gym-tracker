@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:home_widget/home_widget.dart';
 
+import '../l10n/app_locale.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_date.dart';
@@ -34,7 +35,12 @@ class HomeWidgetService {
 
   static final WorkoutRepository _workoutRepository = WorkoutRepository();
 
-  /// Renders the heatmap and pushes it to any placed widget.
+  /// What the image now in place was drawn from.
+  static Object? _drawn;
+
+  /// Renders the heatmap and pushes it to any placed widget, unless that
+  /// would draw what is there already: this runs on every return to the app,
+  /// and the drawing took that moment's first frames.
   ///
   /// [workoutDays] is the same set the dashboard card draws — callers that
   /// already have ProgressProvider loaded should pass it rather than making
@@ -52,6 +58,20 @@ class HomeWidgetService {
     // defaultTargetPlatform rather than dart:io, so `flutter test` on any
     // desktop short-circuits cleanly instead of reaching for a channel.
     if (defaultTargetPlatform != TargetPlatform.android) return;
+
+    final days = workoutDays.map(epochDay).toList()..sort();
+    final from = (
+      days.join(','),
+      epochDay(DateTime.now()),
+      workoutsThisWeek,
+      weeklyGoal,
+      themeMode == ThemeMode.system ? _platformBrightness() : themeMode,
+      (accentLight, accentDark, highlightLight, highlightDark),
+      AppLocale.l10n.localeName,
+      _devicePixelRatio(),
+    );
+    if (from == _drawn) return;
+    _drawn = null;
 
     try {
       final theme = themeFor(
@@ -84,6 +104,7 @@ class HomeWidgetService {
       );
 
       await HomeWidget.updateWidget(qualifiedAndroidName: androidProvider);
+      _drawn = from;
     } catch (e) {
       debugPrint('Error refreshing home widget: $e');
     }

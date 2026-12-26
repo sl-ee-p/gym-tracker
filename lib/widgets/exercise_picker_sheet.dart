@@ -10,6 +10,7 @@ import '../providers/exercise_provider.dart';
 import '../utils/exercise_search.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
+import 'app_sheet.dart';
 
 /// Opens a modal bottom sheet that lets the user search for and pick an
 /// [Exercise] from the catalog (typo-tolerant, via [ExerciseSearch]).
@@ -20,10 +21,8 @@ Future<Exercise?> showExercisePickerSheet(
   Set<int> excludeExerciseIds = const {},
   bool allowCreateNew = false,
 }) {
-  return showModalBottomSheet<Exercise>(
+  return showAppSheet<Exercise>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (context) => ExercisePickerSheet(
       title: title,
       excludeExerciseIds: excludeExerciseIds,
@@ -50,10 +49,8 @@ Future<List<Exercise>?> showMultiExercisePickerSheet(
   int minSelection = 2,
   bool allowCreateNew = false,
 }) {
-  return showModalBottomSheet<List<Exercise>>(
+  return showAppSheet<List<Exercise>>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (context) => ExercisePickerSheet(
       title: title,
       excludeExerciseIds: excludeExerciseIds,

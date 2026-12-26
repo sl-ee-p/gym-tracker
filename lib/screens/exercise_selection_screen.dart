@@ -5,6 +5,7 @@ import '../providers/exercise_provider.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
+import '../widgets/loading_indicator.dart';
 
 class ExerciseSelectionScreen extends StatefulWidget {
   final List<int> excludeExerciseIds; // Exercises already in workout
@@ -172,10 +173,8 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
       ),
       body: Consumer<ExerciseProvider>(
         builder: (context, exerciseProvider, child) {
-          if (exerciseProvider.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+          if (exerciseProvider.isLoading && exerciseProvider.exercises.isEmpty) {
+            return const LoadingIndicator();
           }
 
           if (_filteredExercises.isEmpty) {
@@ -326,4 +325,4 @@ class _ExerciseSelectionScreenState extends State<ExerciseSelectionScreen> {
   void _selectExercise(Exercise exercise) {
     Navigator.pop(context, exercise);
   }
-}
+}

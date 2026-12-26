@@ -42,8 +42,25 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// in RestTimerController, so this no longer says anything about whether a
   /// timer is running. Kept per-instance rather than in the controller
   /// because two WorkoutScreens can be mounted at once (the nav tab and a
-  /// pushed route); a shared flag would render the overlay on both.
-  bool _showRestTimer = false;
+  /// pushed route); a shared flag would render the overlay on both. A
+  /// notifier, not setState: the whole screen is no part of opening a sheet.
+  final _restTimerOpen = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _restTimerOpen.dispose();
+    super.dispose();
+  }
+
+  /// The exercise the set-input form targets. The first one when nothing is
+  /// selected (or the selection was removed), so there is always exactly one
+  /// active input form.
+  static int? _selectedIn(WorkoutProvider workout) {
+    final exercises = workout.getCurrentWorkoutExercises();
+    return exercises.contains(workout.selectedExerciseId)
+        ? workout.selectedExerciseId
+        : exercises.firstOrNull;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +104,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           ),
         ],
       ),
-      body: Consumer<WorkoutProvider>(
-        builder: (context, workoutProvider, child) {
+      // Built from the workout's outline alone: which exercises, in which
+      // groups. Each exercise follows its own sets, so that logging one
+      // doesn't rebuild the others.
+      body: Selector<WorkoutProvider, List<Object?>>(
+        selector: (_, workout) => [
+          workout.activeWorkout?.id,
+          workout.hasActiveWorkout,
+          workout.workoutStartTime,
+          workout.backfillStart,
+          workout.groupedWorkoutRows(),
+        ],
+        builder: (context, _, child) {
+          final workoutProvider = context.read<WorkoutProvider>();
           if (!workoutProvider.hasActiveWorkout) {
             return Center(
               child: Column(
@@ -144,16 +172,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           // Standalone exercises as their own single-item row, grouped
           // exercises (supersets/circuits) as one contiguous multi-item row.
           final groupedRows = workoutProvider.groupedWorkoutRows();
-
-          // Resolve which exercise the set-input form targets. Fall back to the
-          // first exercise when nothing is selected (or the selection was
-          // removed), so there is always exactly one active input form.
-          final int? selectedExerciseId = currentWorkoutExercises
-                  .contains(workoutProvider.selectedExerciseId)
-              ? workoutProvider.selectedExerciseId
-              : (currentWorkoutExercises.isNotEmpty
-                  ? currentWorkoutExercises.first
-                  : null);
 
           return Stack(
             children: [
@@ -244,9 +262,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          AppLocalizations.of(context).workoutSetCount(workoutProvider.currentSets.length),
-                          style: Theme.of(context).textTheme.bodyMedium,
+                        Selector<WorkoutProvider, int>(
+                          selector: (_, workout) => workout.currentSets.length,
+                          builder: (context, count, _) => Text(
+                            AppLocalizations.of(context).workoutSetCount(count),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
                         ),
                       ],
                     ),
@@ -260,11 +281,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ? ListView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                         children: [
-                          if (!workoutProvider.isBackfill)
-                            ReadinessCheckInCard(
-                              workoutId: workoutProvider.activeWorkout?.id,
-                              hasSets: workoutProvider.currentSets.isNotEmpty,
-                            ),
+                          if (!workoutProvider.isBackfill) const _CheckIn(),
                           const SizedBox(height: 48),
                           Center(
                         child: Column(
@@ -313,21 +330,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                             if (workoutProvider.isBackfill) {
                               return const SizedBox.shrink();
                             }
-                            return ReadinessCheckInCard(
-                              workoutId: workoutProvider.activeWorkout?.id,
-                              hasSets: workoutProvider.currentSets.isNotEmpty,
-                            );
+                            return const _CheckIn();
                           }
                           final row = groupedRows[index == 0 ? 0 : index - 1];
 
                           if (row.length == 1) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 24),
-                              child: _buildExerciseEntry(
-                                context,
-                                workoutProvider,
-                                row.first,
-                                selectedExerciseId,
+                            return _KeptAlive(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 24),
+                                child: _buildExerciseEntry(row.first),
                               ),
                             );
                           }
@@ -336,7 +347,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           // block with its members contiguous and closer
                           // together than the gap between unrelated
                           // exercises, so the group reads as a single unit.
-                          return Padding(
+                          return _KeptAlive(
+                            child: Padding(
                             padding: const EdgeInsets.only(bottom: 24),
                             child: Container(
                               padding: const EdgeInsets.all(8),
@@ -385,16 +397,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                                       padding: EdgeInsets.only(
                                           bottom: i == row.length - 1 ? 0 : 8),
                                       child: _buildExerciseEntry(
-                                        context,
-                                        workoutProvider,
                                         row[i],
-                                        selectedExerciseId,
                                         groupPosition: i + 1,
                                         groupSize: row.length,
                                       ),
                                     ),
                                 ],
                               ),
+                            ),
                             ),
                           );
                         },
@@ -403,8 +413,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             ],
           ),
           // Rest Timer Overlay
-          if (_showRestTimer)
-            Positioned.fill(
+          Positioned.fill(
+            child: ValueListenableBuilder(
+              valueListenable: _restTimerOpen,
+              builder: (context, open, child) => open ? child! : const SizedBox.shrink(),
               child: Container(
                 color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.5),
                 child: Center(
@@ -412,13 +424,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: SingleChildScrollView(
-                        child: RestTimerWidget(
-                          onDismiss: () {
-                            setState(() {
-                              _showRestTimer = false;
-                            });
-                          },
+                      child: RepaintBoundary(
+                        child: SingleChildScrollView(
+                          child: RestTimerWidget(
+                            onDismiss: () => _restTimerOpen.value = false,
+                          ),
                         ),
                       ),
                     ),
@@ -426,6 +436,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
               ),
             ),
+          ),
           ],
         );
         },
@@ -437,7 +448,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       // A nested Consumer, not a watch at the top of build: the timer notifies
       // once a second, and the body above is a ListView of exercise cards
       // that must not rebuild at that rate.
-      floatingActionButton: Consumer2<WorkoutProvider, RestTimerController>(
+      floatingActionButton: ListenableBuilder(
+        listenable: _restTimerOpen,
+        builder: (context, _) => Consumer2<WorkoutProvider, RestTimerController>(
         builder: (context, workoutProvider, restTimer, child) {
           final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
           // Hidden while a timer is active: the header pill is then both the
@@ -446,7 +459,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           // keyboard too: it floats up with it, over the field being typed in.
           if (!workoutProvider.hasActiveWorkout ||
               workoutProvider.isBackfill ||
-              _showRestTimer ||
+              _restTimerOpen.value ||
               keyboardOpen ||
               restTimer.isActive) {
             return const SizedBox.shrink();
@@ -457,6 +470,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             label: Text(AppLocalizations.of(context).restTimerTitle),
           );
         },
+        ),
       ),
     );
   }
@@ -469,9 +483,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     // top of the timer. FocusManager rather than FocusScope.of(context)
     // because the SnackBar action fires from a different subtree.
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _showRestTimer = true;
-    });
+    _restTimerOpen.value = true;
   }
 
   Future<void> _editSet(Exercise exercise, ExerciseSet set) async {
@@ -825,16 +837,27 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// rendering in the exercise list, differing only in the group badge
   /// ([groupPosition]/[groupSize]) passed through to [ExerciseSetsCard].
   Widget _buildExerciseEntry(
-    BuildContext context,
-    WorkoutProvider workoutProvider,
-    int exerciseId,
-    int? selectedExerciseId, {
+    int exerciseId, {
     int? groupPosition,
     int? groupSize,
   }) {
-    final isSelected = exerciseId == selectedExerciseId;
-    return Consumer<ExerciseProvider>(
+    return Selector<WorkoutProvider, List<Object?>>(
+      // What this exercise shows. The selected one shows the coach's next
+      // set, and that depends on every set of the workout.
+      selector: (_, workout) {
+        final selected = _selectedIn(workout) == exerciseId;
+        return [
+          selected,
+          workout.plannedSetsFor(exerciseId),
+          ...selected
+              ? workout.currentSets
+              : workout.getSetsForExercise(exerciseId),
+        ];
+      },
+      builder: (context, _, child) => Consumer<ExerciseProvider>(
       builder: (context, exerciseProvider, child) {
+        final workoutProvider = context.read<WorkoutProvider>();
+        final isSelected = _selectedIn(workoutProvider) == exerciseId;
         final exercise = exerciseProvider.getExerciseById(exerciseId);
         if (exercise == null) return const SizedBox.shrink();
 
@@ -965,7 +988,45 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           ],
         );
       },
+      ),
     );
+  }
+}
+
+/// Keeps a row of the workout built while it is scrolled out of sight. There
+/// are only a few, and building one again (the set form above all) took
+/// several frames in the middle of a scroll.
+class _KeptAlive extends StatefulWidget {
+  const _KeptAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeptAlive> createState() => _KeptAliveState();
+}
+
+class _KeptAliveState extends State<_KeptAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}
+
+/// The readiness check-in of the running workout, gone after its first set.
+class _CheckIn extends StatelessWidget {
+  const _CheckIn();
+
+  @override
+  Widget build(BuildContext context) {
+    final (id, hasSets) = context.select<WorkoutProvider, (int?, bool)>(
+      (workout) => (workout.activeWorkout?.id, workout.currentSets.isNotEmpty),
+    );
+    return ReadinessCheckInCard(workoutId: id, hasSets: hasSets);
   }
 }
 

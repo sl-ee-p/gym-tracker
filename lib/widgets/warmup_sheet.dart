@@ -10,6 +10,7 @@ import '../utils/plate_calculator.dart';
 import '../utils/warmup_generator.dart';
 import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
+import 'app_sheet.dart';
 
 /// Works out a warm-up ramp for a working weight and previews it. Resolves
 /// to the sets to log — weights in kg — or null if dismissed.
@@ -21,10 +22,8 @@ Future<List<({double weightKg, int reps})>?> showWarmupSheet(
   required Exercise exercise,
   double? initialWorkingWeightKg,
 }) {
-  return showModalBottomSheet<List<({double weightKg, int reps})>>(
+  return showAppSheet<List<({double weightKg, int reps})>>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (_) => _WarmupSheet(
       exercise: exercise,
       initialWorkingWeightKg: initialWorkingWeightKg,

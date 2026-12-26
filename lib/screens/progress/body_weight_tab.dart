@@ -11,6 +11,7 @@ import '../../widgets/chart_axis.dart';
 import '../../widgets/weight_goal_card.dart';
 import '../../l10n/l10n_format.dart';
 import 'progress_charts.dart';
+import '../../widgets/loading_indicator.dart';
 
 class WeightProgressTab extends StatefulWidget {
   const WeightProgressTab({super.key});
@@ -67,16 +68,15 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
   Widget _buildContent(BuildContext context) {
     return Consumer<ProgressProvider>(
       builder: (context, progressProvider, child) {
-        if (progressProvider.isWeightLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
         if (progressProvider.weightError != null) {
           return ChartLoadError(
             message: progressProvider.weightError!,
             onRetry: progressProvider.loadWeightProgress,
           );
         }
+
+        // Loaded once, what is there stays up while it loads again.
+        if (!progressProvider.weightLoaded) return const LoadingIndicator();
 
         final weightData = progressProvider.weightProgressData;
 

@@ -16,6 +16,7 @@ import '../../services/system_health.dart';
 import '../../widgets/coach/coach_goal_picker.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
 import 'restore_flow.dart';
+import '../../widgets/loading_indicator.dart';
 
 /// Settings → About → System health (roadmap P2-M9): whether the database,
 /// the backups and the permissions are in order, and a text about them to
@@ -106,7 +107,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
       appBar: AppBar(title: Text(l10n.healthTitle)),
       bottomNavigationBar: const SystemNavBarSpacer(),
       body: health == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingIndicator()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [

@@ -185,10 +185,11 @@ class _SetInputFormState extends State<SetInputForm>
 
   @override
   Widget build(BuildContext context) {
-    final userProvider = context.watch<UserProvider>();
-    final unit = userProvider.weightUnit;
-    final showPartials =
-        userProvider.partialRepsEnabled && widget.exercise.isRepsBased;
+    final (unit, partialsEnabled, rpeEnabled) =
+        context.select<UserProvider, (String, bool, bool)>(
+      (user) => (user.weightUnit, user.partialRepsEnabled, user.rpeEnabled),
+    );
+    final showPartials = partialsEnabled && widget.exercise.isRepsBased;
     // Weight gets the wider share when a third field joins the row: it
     // carries the unit suffix and the plate-calculator button.
     final weightFlex = showPartials ? 3 : 2;
@@ -211,7 +212,7 @@ class _SetInputFormState extends State<SetInputForm>
                   ),
                   // In the header, not the field row: the row already holds
                   // up to three inputs, and a chip is one tap either way.
-                  if (userProvider.rpeEnabled) ...[
+                  if (rpeEnabled) ...[
                     ActionChip(
                       label: Text(
                           _rpe == null ? AppLocalizations.of(context).setRpe : AppLocalizations.of(context).setRpeValue(formatRpe(_rpe!))),

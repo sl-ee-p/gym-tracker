@@ -29,6 +29,9 @@ typedef ReadableBackup = ({
   List<BackupIssue> warnings,
 });
 
+/// An export ready to be written ([BackupService._prepare]).
+typedef _PreparedExport = ({String json, List<BackupIssue> errors});
+
 /// What a backup attempt did, so the caller can record it and say so.
 class BackupOutcome {
   const BackupOutcome({
@@ -168,16 +171,34 @@ class BackupService {
   static Future<Map<String, dynamic>> exportAll() async {
     final data = await DatabaseHelper().exportAllTables();
     data['prefs'] = await currentPrefs();
-    data['integrity'] = BackupInspector.integrityOf(
+    data['integrity'] = await compute(
+      _integrityOf,
       data['tables'] as Map<String, dynamic>,
-      appVersion: '$appVersion+$appBuildNumber',
-      commit: gitSha,
     );
     return data;
   }
 
+  static Map<String, dynamic> _integrityOf(Map<String, dynamic> tables) =>
+      BackupInspector.integrityOf(
+        tables,
+        appVersion: '$appVersion+$appBuildNumber',
+        commit: gitSha,
+      );
+
   static Future<String> exportAllAsJson() async =>
-      const JsonEncoder.withIndent('  ').convert(await exportAll());
+      (await _prepare(await exportAll())).json;
+
+  /// The text of [data] as it goes into a file, and what a restore would
+  /// refuse in it. On another isolate, like the checksum above: a backup runs
+  /// after every workout, and on a long history each of these held the screen
+  /// up for several frames.
+  static Future<_PreparedExport> _prepare(Map<String, dynamic> data) =>
+      compute(_prepared, data);
+
+  static _PreparedExport _prepared(Map<String, dynamic> data) => (
+        json: const JsonEncoder.withIndent('  ').convert(data),
+        errors: BackupInspector.inspect(data).errors,
+      );
 
   /// The [backedUpPrefs] that are set, by key.
   static Future<Map<String, Object>> currentPrefs() async {
@@ -339,13 +360,12 @@ class BackupService {
 
   static String _nameIn(String location) => location.split('/').last;
 
-  /// Throws a [BackupFailure] if a restore would refuse [data]. Inspecting
+  /// Throws a [BackupFailure] if a restore would refuse [export]. Inspecting
   /// the export covers the files too, once they are known to equal it.
-  static void _checkRestorable(Map<String, dynamic> data, String fileName) {
-    final errors = BackupInspector.inspect(data).errors;
-    if (errors.isEmpty) return;
+  static void _checkRestorable(_PreparedExport export, String fileName) {
+    if (export.errors.isEmpty) return;
     throw BackupFailure(BackupProblem.notRestorable,
-        fileName: fileName, detail: errors.join('; '));
+        fileName: fileName, detail: export.errors.join('; '));
   }
 
   /// Never throws. A backup failing must not be able to fail the workout that
@@ -358,14 +378,14 @@ class BackupService {
     BackupSummary? summary;
     try {
       final data = await exportAll();
-      final json = const JsonEncoder.withIndent('  ').convert(data);
+      final export = await _prepare(data);
       summary = DatabaseHelper.validateBackup(data);
       String? location;
       BackupFailure? failure;
       if (writeFixedFiles) {
         // A problem here must not cost the dated copy too.
         try {
-          location = await writeVerified(rootStore, jsonFileName, json);
+          location = await writeVerified(rootStore, jsonFileName, export.json);
           final csv = await DatabaseHelper().exportAllSetsAsCsv();
           await _write(rootStore, csvFileName, csv);
         } catch (e) {
@@ -373,7 +393,7 @@ class BackupService {
         }
       }
 
-      final dated = await _writeDatedCopy(data, json, summary);
+      final dated = await _writeDatedCopy(export, summary);
       if (failure != null) throw failure;
       await _recordVerification(summary, fileName: dated.fileName);
       return BackupOutcome(
@@ -392,10 +412,10 @@ class BackupService {
     BackupSummary? summary;
     try {
       final data = await exportAll();
-      final json = const JsonEncoder.withIndent('  ').convert(data);
+      final export = await _prepare(data);
       summary = DatabaseHelper.validateBackup(data);
-      final location = await writeVerified(rootStore, fileName, json);
-      _checkRestorable(data, _nameIn(location));
+      final location = await writeVerified(rootStore, fileName, export.json);
+      _checkRestorable(export, _nameIn(location));
       await _recordVerification(summary, fileName: _nameIn(location));
       return location;
     } catch (e) {
@@ -410,8 +430,7 @@ class BackupService {
   /// (if any) is kept under its own name and nothing is pruned. A copy that
   /// doesn't pass its check isn't put on record, and prunes nothing either.
   static Future<({String fileName, bool shrank})> _writeDatedCopy(
-    Map<String, dynamic> data,
-    String json,
+    _PreparedExport export,
     BackupSummary summary,
   ) async {
     final when = now();
@@ -428,8 +447,8 @@ class BackupService {
     // On record under the name it got, so Restore and pruning find it.
     final String saved;
     try {
-      saved = _nameIn(await writeVerified(store, fileName, json));
-      _checkRestorable(data, saved);
+      saved = _nameIn(await writeVerified(store, fileName, export.json));
+      _checkRestorable(export, saved);
     } on BackupFailure catch (e) {
       // It replaced today's earlier copy: that one is no longer there.
       if (e.problem.fileIsLost) {

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import '../providers/rest_timer_controller.dart';
 import '../theme/app_theme.dart';
@@ -30,6 +29,9 @@ class RestTimerWidget extends StatefulWidget {
 
 class _RestTimerWidgetState extends State<RestTimerWidget>
     with TickerProviderStateMixin {
+  static const _ringSize = 220.0;
+  static const _ringStroke = 12.0;
+
   static const _presets = [
     Duration(seconds: 30),
     Duration(seconds: 60),
@@ -44,14 +46,13 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
   Duration _selectedDuration = RestTimerController.defaultDuration;
   bool _seededSelection = false;
 
-  /// Drives the ring. A frame ticker, not a Timer.periodic: the ring used to
-  /// be repainted from a 200 ms timer, so it advanced in five visible jumps a
-  /// second. It reads the controller's wall clock rather than owning any
-  /// countdown, and only runs while this widget is mounted and the timer is
-  /// running — exactly when a 60 fps repaint is worth paying for.
-  Ticker? _frameTicker;
+  /// Drives the ring. It reads the controller's wall clock rather than owning
+  /// any countdown, and only runs while this widget is mounted and the timer
+  /// is running.
+  Timer? _ringTimer;
+  Duration? _ringStep;
 
-  /// The ring's 0..1 fill, updated every frame. Kept in a ValueNotifier so
+  /// The ring's 0..1 fill, updated at [_ringStep]. In a ValueNotifier so
   /// only the CustomPaint listening to it repaints.
   final ValueNotifier<double> _ringProgress = ValueNotifier<double>(0);
 
@@ -100,7 +101,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
   @override
   void dispose() {
     _controller?.removeListener(_onControllerChanged);
-    _stopFrameTicker();
+    _stopRingTimer();
     _ringProgress.dispose();
     _pulseController.dispose();
     _completeController.dispose();
@@ -127,9 +128,9 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     if (controller == null) return;
 
     if (controller.isRunning) {
-      _startFrameTicker();
+      _startRingTimer(controller);
     } else {
-      _stopFrameTicker();
+      _stopRingTimer();
       _ringProgress.value = controller.progress;
     }
 
@@ -145,20 +146,28 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     _updateUrgency();
   }
 
-  void _startFrameTicker() {
-    if (_frameTicker != null) return;
-    _frameTicker = createTicker(_onFrame)..start();
+  /// Repaints the ring each time its end has moved by about half a pixel,
+  /// the least that can be seen: on every frame for a short rest, a dozen
+  /// times a second for five minutes. More often only warms the phone up.
+  void _startRingTimer(RestTimerController controller) {
+    final steps = math.pi * (_ringSize - _ringStroke) *
+        MediaQuery.devicePixelRatioOf(context) * 2;
+    final step = Duration(
+      microseconds: (controller.totalDuration.inMicroseconds / steps)
+          .clamp(8000, 100000)
+          .round(),
+    );
+    if (_ringTimer != null && step == _ringStep) return;
+    _ringTimer?.cancel();
+    _ringStep = step;
+    _ringTimer = Timer.periodic(step, (_) {
+      _ringProgress.value = controller.progressAt(DateTime.now());
+    });
   }
 
-  void _stopFrameTicker() {
-    _frameTicker?.dispose();
-    _frameTicker = null;
-  }
-
-  void _onFrame(Duration _) {
-    final controller = _controller;
-    if (controller == null) return;
-    _ringProgress.value = controller.progressAt(DateTime.now());
+  void _stopRingTimer() {
+    _ringTimer?.cancel();
+    _ringTimer = null;
   }
 
   void _updateUrgency() {
@@ -355,24 +364,26 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         ),
         const SizedBox(height: AppSpacing.lg),
         SizedBox(
-          width: 220,
-          height: 220,
+          width: _ringSize,
+          height: _ringSize,
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Only this subtree rebuilds per frame, and _TimerRingPainter's
-              // shouldRepaint compares progress, so a frame costs one arc
-              // repaint rather than a full subtree rebuild.
-              ValueListenableBuilder<double>(
-                valueListenable: _ringProgress,
-                builder: (context, progress, _) => CustomPaint(
-                  size: const Size(220, 220),
-                  painter: _TimerRingPainter(
-                    progress: progress,
-                    trackColor: colorScheme.outline.withValues(alpha: 0.15),
-                    startColor: colorScheme.primary,
-                    endColor: colorScheme.secondary,
-                    strokeWidth: 12,
+              // Only this subtree rebuilds as the ring moves, and the
+              // boundary keeps the workout behind the sheet out of the
+              // repaint: a step costs one arc.
+              RepaintBoundary(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _ringProgress,
+                  builder: (context, progress, _) => CustomPaint(
+                    size: const Size.square(_ringSize),
+                    painter: _TimerRingPainter(
+                      progress: progress,
+                      trackColor: colorScheme.outline.withValues(alpha: 0.15),
+                      startColor: colorScheme.primary,
+                      endColor: colorScheme.secondary,
+                      strokeWidth: _ringStroke,
+                    ),
                   ),
                 ),
               ),

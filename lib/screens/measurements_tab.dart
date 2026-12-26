@@ -13,6 +13,8 @@ import '../widgets/chart_axis.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../l10n/enum_labels.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/loading_indicator.dart';
 
 /// Body measurements: the latest value of each type, with the change since
 /// the entry before it, plus a per-type history. Lives next to body weight
@@ -62,7 +64,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
     final lengthUnit = lengthUnitFor(context.watch<UserProvider>().weightUnit);
     final theme = Theme.of(context);
 
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_isLoading) return const LoadingIndicator();
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -126,10 +128,8 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
   }
 
   Future<void> _openHistory(MeasurementType type) async {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (_) => _MeasurementHistorySheet(
         type: type,
         repository: _repository,
@@ -355,7 +355,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
       maxChildSize: 0.95,
       builder: (context, scrollController) {
         if (_isLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingIndicator();
         }
         return ListView(
           controller: scrollController,

@@ -22,6 +22,7 @@ import '../../l10n/app_locale.dart';
 import '../analytics/analytics_common.dart' show LegendChip;
 import '../progress_screen.dart';
 import 'progress_charts.dart';
+import '../../widgets/loading_indicator.dart';
 
 /// Best weight at each rep count — the numbers the rep-PR rule compares
 /// against, so "New best" on a 100 kg × 8 is explained by the 8-rep row.
@@ -114,8 +115,10 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   String get weightUnit => context.watch<UserProvider>().weightUnit;
 
   int? _selectedExerciseId;
-  Map<String, dynamic>? _personalRecords;
-  List<RepMax> _repMaxes = const [];
+
+  /// Whether an exercise to open on has been looked for. Until then nothing
+  /// asks the lifter to choose one.
+  bool _looked = false;
 
   /// What the chart plots and how it draws it. Local rather than persisted:
   /// this is a "how do I want to look at it right now" choice, not a setting.
@@ -125,7 +128,22 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _selectInitialExercise());
+    // The likely pick is in from the first frame; _selectInitialExercise
+    // settles it, and loads.
+    final exercises = context.read<ExerciseProvider>();
+    for (final id in [
+      widget.initialExerciseId,
+      context.read<UserProvider>().lastProgressExerciseId,
+    ]) {
+      if (id != null && exercises.exercises.any((e) => e.id == id)) {
+        _selectedExerciseId = id;
+        break;
+      }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _selectInitialExercise();
+      if (mounted) setState(() => _looked = true);
+    });
   }
 
   /// Opens on the exercise passed in via [ProgressScreen.initialExerciseId]
@@ -181,20 +199,12 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     if (id == null) return;
 
     setState(() => _selectedExerciseId = id);
-    await progressProvider.loadExerciseProgress(id);
-    _fitMetricToLoadType();
-    await _loadPersonalRecords(id);
+    await _loadFigures(id);
   }
 
-  Future<void> _loadPersonalRecords(int exerciseId) async {
-    final progressProvider = context.read<ProgressProvider>();
-    final records = await progressProvider.getPersonalRecords(exerciseId);
-    final repMaxes = await progressProvider.getRepMaxes(exerciseId);
-    if (!mounted) return;
-    setState(() {
-      _personalRecords = records;
-      _repMaxes = repMaxes;
-    });
+  Future<void> _loadFigures(int exerciseId) async {
+    await context.read<ProgressProvider>().loadExerciseProgress(exerciseId);
+    _fitMetricToLoadType();
   }
 
   Future<void> _pickExercise() async {
@@ -203,7 +213,6 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
 
     final id = selected!.id!;
     final userProvider = context.read<UserProvider>();
-    final progressProvider = context.read<ProgressProvider>();
     setState(() {
       _selectedExerciseId = id;
     });
@@ -211,9 +220,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     // default keeps working until the user actually chooses something.
     await userProvider.updateLastProgressExercise(id);
     if (!mounted) return;
-    await progressProvider.loadExerciseProgress(id);
-    _fitMetricToLoadType();
-    await _loadPersonalRecords(id);
+    await _loadFigures(id);
   }
 
   /// A bodyweight lift's top set is mostly "nothing added", a flat line at
@@ -290,6 +297,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
           child: Consumer<ProgressProvider>(
             builder: (context, progressProvider, child) {
               if (_selectedExerciseId == null) {
+                if (!_looked) return const LoadingIndicator();
                 return Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -317,16 +325,16 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                 );
               }
 
-              if (progressProvider.isExerciseLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
               if (progressProvider.exerciseError != null) {
                 return ChartLoadError(
                   message: progressProvider.exerciseError!,
                   onRetry: () => progressProvider
                       .loadExerciseProgress(_selectedExerciseId!),
                 );
+              }
+
+              if (progressProvider.loadedExerciseId != _selectedExerciseId) {
+                return const LoadingIndicator();
               }
 
               final progressData = progressProvider.exerciseProgressData;
@@ -379,7 +387,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                     .reduce((a, b) =>
                                         (assisted ? a < b : a > b) ? a : b);
                                 final allTimeMaxWeight =
-                                    (_personalRecords?['maxWeight'] as num?)?.toDouble();
+                                    (progressProvider.exerciseRecords?['maxWeight'] as num?)
+                                        ?.toDouble();
                                 final loadType = progressProvider.exerciseLoadType;
                                 // The stored all-time max is the heaviest
                                 // logged number: most assistance on an
@@ -485,9 +494,9 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
 
                     // All-time, like the "All-time" caption above — records
                     // don't reset because the date range is narrower.
-                    if (_repMaxes.isNotEmpty) ...[
+                    if (progressProvider.exerciseRepMaxes.isNotEmpty) ...[
                       RepMaxCard(
-                        repMaxes: _repMaxes,
+                        repMaxes: progressProvider.exerciseRepMaxes,
                         weightUnit: weightUnit,
                         loadType: progressProvider.exerciseLoadType,
                       ),
@@ -782,7 +791,6 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     final selectedId = _selectedExerciseId;
     if (selectedId != null) {
       await progressProvider.loadExerciseProgress(selectedId);
-      if (mounted) await _loadPersonalRecords(selectedId);
     }
   }
 

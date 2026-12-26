@@ -22,6 +22,7 @@ import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../l10n/workout_title.dart';
+import '../widgets/loading_indicator.dart';
 
 class WorkoutDetailScreen extends StatefulWidget {
   final WorkoutSession workout;
@@ -135,7 +136,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingIndicator()
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(

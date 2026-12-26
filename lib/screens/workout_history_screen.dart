@@ -23,6 +23,7 @@ import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../l10n/workout_title.dart';
+import '../widgets/loading_indicator.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
@@ -154,31 +155,33 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
 
   Future<void> _reload() async {
     final generation = ++_generation;
-    setState(() {
-      _loading = true;
-      _workouts.clear();
-      _sets.clear();
-      _hasMore = false;
-    });
+    // The old results stay up until the new ones are here.
+    setState(() => _loading = true);
     final provider = context.read<WorkoutProvider>();
     final counts = await provider.historyMonthCounts(_query());
     if (!mounted || generation != _generation) return;
-    _monthCounts = counts;
-    await _loadPage(generation: generation);
+    await _loadPage(generation: generation, counts: counts);
   }
 
-  Future<void> _loadPage({int? generation}) async {
+  /// The next page, or with [counts] the first one of a new search.
+  Future<void> _loadPage({int? generation, Map<String, int>? counts}) async {
     final current = generation ?? _generation;
     if (generation == null) setState(() => _loading = true);
     final provider = context.read<WorkoutProvider>();
     final page = await provider.searchHistory(
       _query(),
       limit: _pageSize,
-      offset: _workouts.length,
+      offset: counts == null ? _workouts.length : 0,
     );
     final sets = await provider.setsForWorkouts([for (final w in page) w.id!]);
     if (!mounted || current != _generation) return;
     setState(() {
+      if (counts != null) {
+        _monthCounts = counts;
+        _workouts.clear();
+        _sets.clear();
+        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      }
       _addPage(page, sets);
       _hasMore = page.length == _pageSize;
       _loading = false;
@@ -399,7 +402,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
 
   Widget _buildResults(AppLocalizations l10n) {
     if (_loading && _workouts.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingIndicator();
     }
     if (_workouts.isEmpty) {
       return _filtered ? _buildNoMatches(l10n) : _buildEmpty(l10n);

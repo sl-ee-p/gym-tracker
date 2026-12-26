@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Draws every scroll view in the app on whole screen pixels.
@@ -13,7 +15,11 @@ import 'package:material_ui/material_ui.dart';
 /// Only the drawing moves, by half a pixel at most: the scroll position itself
 /// is untouched, so a slow drag still adds up.
 class PixelSnappedScrollBehavior extends MaterialScrollBehavior {
-  const PixelSnappedScrollBehavior();
+  const PixelSnappedScrollBehavior() : _overscroll = true;
+
+  const PixelSnappedScrollBehavior._withoutOverscroll() : _overscroll = false;
+
+  final bool _overscroll;
 
   @override
   Widget buildOverscrollIndicator(
@@ -22,19 +28,58 @@ class PixelSnappedScrollBehavior extends MaterialScrollBehavior {
     ScrollableDetails details,
   ) {
     final controller = details.controller;
-    return super.buildOverscrollIndicator(
-      context,
-      controller == null
-          ? child
-          : _PixelSnap(
-              controller: controller,
-              direction: details.direction,
-              devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-              child: child,
-            ),
-      details,
+    final snapped = controller == null
+        ? child
+        : _PixelSnap(
+            controller: controller,
+            direction: details.direction,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+            child: child,
+          );
+    return _overscroll
+        ? super.buildOverscrollIndicator(context, snapped, details)
+        : snapped;
+  }
+
+  /// A copy without the overscroll effect never calls
+  /// [buildOverscrollIndicator], and tab bars, menus and text fields all ask
+  /// for one. So that much is decided here, and the copy left to call it.
+  @override
+  ScrollBehavior copyWith({
+    bool? scrollbars,
+    bool? overscroll,
+    Set<PointerDeviceKind>? dragDevices,
+    MultitouchDragStrategy? multitouchDragStrategy,
+    Set<LogicalKeyboardKey>? pointerAxisModifiers,
+    ScrollPhysics? physics,
+    TargetPlatform? platform,
+    ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
+  }) {
+    if (overscroll == false && _overscroll) {
+      return const PixelSnappedScrollBehavior._withoutOverscroll().copyWith(
+        scrollbars: scrollbars,
+        dragDevices: dragDevices,
+        multitouchDragStrategy: multitouchDragStrategy,
+        pointerAxisModifiers: pointerAxisModifiers,
+        physics: physics,
+        platform: platform,
+        keyboardDismissBehavior: keyboardDismissBehavior,
+      );
+    }
+    return super.copyWith(
+      scrollbars: scrollbars,
+      dragDevices: dragDevices,
+      multitouchDragStrategy: multitouchDragStrategy,
+      pointerAxisModifiers: pointerAxisModifiers,
+      physics: physics,
+      platform: platform,
+      keyboardDismissBehavior: keyboardDismissBehavior,
     );
   }
+
+  @override
+  bool shouldNotify(PixelSnappedScrollBehavior oldDelegate) =>
+      oldDelegate._overscroll != _overscroll;
 }
 
 class _PixelSnap extends SingleChildRenderObjectWidget {
