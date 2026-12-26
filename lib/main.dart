@@ -24,6 +24,7 @@ import 'services/notification_service.dart';
 import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
 import 'utils/app_date.dart';
+import 'widgets/pixel_snapped_scrolling.dart';
 
 void main() {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -96,6 +97,7 @@ class MyApp extends StatelessWidget {
         builder: (context, userProvider, child) {
           return MaterialApp(
             title: 'PlateLog',
+            scrollBehavior: const PixelSnappedScrollBehavior(),
             // Generated from lib/l10n/*.arb (English and Italian). A null
             // locale follows the system, falling back to English.
             localizationsDelegates: AppLocalizations.localizationsDelegates,

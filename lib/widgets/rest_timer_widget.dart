@@ -380,7 +380,14 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
                 animation: _pulseController,
                 builder: (context, child) {
                   final scale = 1.0 + 0.06 * _pulseController.value;
-                  return Transform.scale(scale: scale, child: child);
+                  // With a filterQuality the text is scaled as one picture.
+                  // Without, each letter is rounded to a pixel by itself and
+                  // the digits wobble.
+                  return Transform.scale(
+                    scale: scale,
+                    filterQuality: scale > 1 ? FilterQuality.medium : null,
+                    child: child,
+                  );
                 },
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

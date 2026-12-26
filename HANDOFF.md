@@ -1,3 +1,17 @@
+# Handoff: PlateLog, 1.26.2+64 the shaking text, fixed at its cause (2026-12-26)
+
+## Current state
+- **Branch** `fix/visual-glitch`, pushed, not merged. On top of 1.26.1+63 (below).
+- **Cause:** Impeller rounds each line of text to a whole pixel, but not boxes, borders or icons. Scroll offsets are fractions of a pixel, so lines rounded up or down independently on each frame. In the owner's two scroll recordings 70 of 80 and 136 of 164 moving frames are uneven.
+- **Fix:** `PixelSnappedScrollBehavior` on `MaterialApp` draws every scroll view on whole pixels. The pulsing countdown, the "Rest done!" pill and a new set row scale as one picture (`filterQuality`), since scaled text is rounded letter by letter.
+- **Measured** on the Android 16 emulator at 440 dpi, same scroll on Settings: 66-87% of moving frames uneven before, 0-2% after. Countdown digits: up to 0.43 px out of place while pulsing before, 0.02 px after. On the tabs a few frames still read as uneven (flings beyond the script's search range, flat cards); the Coach ones checked by eye were identical.
+- **Not new:** 1.2.1+18 measures 81% in the same test. The 3.47.9 to 3.50.3 engine diff has no change to text rounding, and the pointer dispatcher it removed was iOS only.
+- **Checks:** analyze `--fatal-infos` clean, 1434/1434 tests, debug APK on the Android 16 emulator (Home, Exercises, Progress, Coach, Settings, rest timer; IT, dark).
+- **Not verified:** the owner's phone (Vulkan; the emulator runs Impeller on OpenGLES), and frame pacing there, which a 25 fps recording can't show.
+- **Next:** the owner tries it on the phone.
+
+---
+
 # Handoff: PlateLog, 1.26.1+63 visual glitches and the late rest alert (2026-12-26)
 
 ## Current state

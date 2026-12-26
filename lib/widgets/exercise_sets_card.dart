@@ -634,7 +634,12 @@ class _SetRowsState extends State<_SetRows> {
             curve: Curves.easeOut,
             builder: (context, t, child) => Opacity(
               opacity: t,
-              child: Transform.scale(scale: 0.98 + 0.02 * t, child: child),
+              child: Transform.scale(
+                scale: 0.98 + 0.02 * t,
+                // As one picture, or the letters wobble (see RestTimerWidget).
+                filterQuality: t < 1 ? FilterQuality.medium : null,
+                child: child,
+              ),
             ),
             child: widget.rowBuilder(set),
           ),

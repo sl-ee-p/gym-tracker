@@ -206,6 +206,8 @@ class _RestDonePillState extends State<_RestDonePill>
       animation: _pulse,
       builder: (context, child) => Transform.scale(
         scale: 1.0 + 0.05 * _pulse.value,
+        // As one picture, or the letters wobble (see RestTimerWidget).
+        filterQuality: _pulse.value > 0 ? FilterQuality.medium : null,
         child: child,
       ),
       child: _Pill(
