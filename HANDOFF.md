@@ -11,7 +11,7 @@
 - **Measured** (`integration_test/perf_test.dart`, profile, a16 at 540x1200, best of two runs, build time in ms, before → after): scrolling six lifts 287 → 109 in all, worst frame 20.8 → 5.5, frames over 8 ms 5 → 0; starting a rest 129 → 29; the open timer sheet 80 → 35; opening Coach 89 → 62; longest stall during a backup of 600 workouts 262 → 148. Switching tabs and logging a set are about the same. Raster times there come from a software GPU and say nothing about a phone.
 - **Checks:** analyze `--fatal-infos` clean, 1448/1448 tests, debug APK on the a16 emulator in EN and IT: a workout with the timer, a set logged, the "Rest complete" alert outside the app on time, the workout finished with its backup written, all five tabs, History and a past workout, the exercise picker.
 - **Not verified:** any real phone (the Redmi was off the network and still has 1.26.2, with the theme regression); GPU cost on a phone.
-- **Next:** the owner tries the release build on the phone.
+- **Next:** a release build (`tool/build_release.sh` on `main`), then the owner tries it on the phone. Not built yet: the signing key is only in `~/projects/gym-tracker/android/`, and linking it into another worktree needs the owner's go.
 
 ---
 
