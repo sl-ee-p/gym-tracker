@@ -1,3 +1,12 @@
+# Handoff: PlateLog, 1.26.3+65 AAB built (2026-12-27)
+
+## Current state
+- **Release build** 1.26.3+65 from f02d05a by `tool/build_release.sh`: `~/platelog-release/1.26.3+65/` (AAB, mapping, symbols), copy at `~/platelog-1.26.3-65.aab`. Row in `docs/RELEASES.md`. Not uploaded, not tagged.
+- **Checks:** analyze `--fatal-infos` clean, 1448/1448 tests, synthetic and ten real-data coach reports identical, 8 permissions and no INTERNET, upload key.
+- **Not verified:** the release build has not been run on any device; the full `docs/device-checks.md` run and the upgrade from schema v10.
+
+---
+
 # Handoff: PlateLog, 1.26.3+65 pages that arrive with their content, and a smoother app (2026-12-26, night)
 
 ## Current state
