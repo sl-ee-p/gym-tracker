@@ -131,8 +131,10 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
       _startRingTimer(controller);
     } else {
       _stopRingTimer();
-      _ringProgress.value = controller.progress;
     }
+    // Now, not at the ring's next step: after ±30 s the digits would jump
+    // first and the ring up to a tenth of a second later.
+    _ringProgress.value = controller.progress;
 
     if (controller.isCompleted) {
       if (!_burstPlayed) {

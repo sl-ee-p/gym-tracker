@@ -278,33 +278,37 @@ class ExerciseSetsCard extends StatelessWidget {
 
   Widget _buildSetRow(BuildContext context, ExerciseSet set, String weightUnit) {
     final colorScheme = Theme.of(context).colorScheme;
-    // A Border object (not shorthand Border.all) so the warm-up accent below
-    // can override just the left side without restructuring this decoration.
-    final rowBorderSide = BorderSide(color: colorScheme.outlineVariant);
     // Warm-ups are excluded from volume, PRs and every progress aggregate, so
     // they need to read as a different kind of row at a glance — otherwise a
     // logged warm-up looks like a working set you failed to beat.
     final warmupSide = BorderSide(color: colorScheme.tertiary, width: 3);
-    // Flutter can't paint a borderRadius on a Border whose sides differ (the
-    // warm-up's left accent): it asserts in debug and the row came out blank.
-    // So the corners are clipped instead.
+    // Flutter can't paint a borderRadius on a Border whose sides differ: it
+    // asserts in debug and the row came out blank. So the warm-up's accent is
+    // a layer of its own over a uniform outline, with its corners clipped off.
+    // (Clipping a square outline instead cuts its corners away.)
+    final radius = BorderRadius.circular(6);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: radius,
         child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+      padding: EdgeInsets.fromLTRB(
+        // The accent is 2 wider than the outline.
+        set.isWarmup ? 14 : 12,
+        8,
+        12,
+        8,
+      ),
       decoration: BoxDecoration(
         color: set.isWarmup
             ? colorScheme.surfaceContainerLowest
             : colorScheme.surfaceContainerLow,
-        border: Border(
-          top: rowBorderSide,
-          bottom: rowBorderSide,
-          left: set.isWarmup ? warmupSide : rowBorderSide,
-          right: rowBorderSide,
-        ),
+        borderRadius: radius,
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
+      foregroundDecoration: set.isWarmup
+          ? BoxDecoration(border: Border(left: warmupSide))
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

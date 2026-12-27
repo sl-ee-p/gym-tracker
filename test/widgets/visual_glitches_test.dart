@@ -5,6 +5,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
@@ -79,6 +80,85 @@ void main() {
     expect(opacity(1), 1);
   });
 
+  testWidgets('a set row has all its corners, warm-up accent included', (
+    tester,
+  ) async {
+    ExerciseSet set(int id, {bool warmup = false}) => ExerciseSet(
+      id: id,
+      workoutSessionId: 1,
+      exerciseId: 1,
+      setNumber: id,
+      weight: 80,
+      reps: 8,
+      isWarmup: warmup,
+      timestamp: DateTime(2026, 12, 27, 3, id),
+    );
+    await tester.pumpWidget(
+      _app(
+        ChangeNotifierProvider(
+          create: (_) => UserProvider(),
+          child: RepaintBoundary(
+            child: ExerciseSetsCard(
+              exercise: Exercise(id: 1, name: 'Chest Press', categoryId: 1),
+              sets: [set(1, warmup: true), set(2)],
+            ),
+          ),
+        ),
+      ),
+    );
+    final colors = AppTheme.dark().colorScheme;
+    Rect row(int id) => tester.getRect(
+      find.descendant(
+        of: find.byKey(ValueKey<int?>(id)),
+        matching: find.byType(ClipRRect),
+      ),
+    );
+    final finder = find
+        .ancestor(
+          of: find.byType(ExerciseSetsCard),
+          matching: find.byType(RepaintBoundary),
+        )
+        .first;
+    final origin = tester.getTopLeft(finder);
+    const scale = 4.0;
+    late ui.Image image;
+    late ByteData data;
+    await tester.runAsync(() async {
+      image = await tester
+          .renderObject<RenderRepaintBoundary>(finder)
+          .toImage(pixelRatio: scale);
+      data = (await image.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      ))!;
+    });
+    addTearDown(image.dispose);
+    void expectColor(Offset at, Color want) {
+      final px = (at - origin) * scale;
+      final i = (px.dy.floor() * image.width + px.dx.floor()) * 4;
+      final got = [for (var c = 0; c < 3; c++) data.getUint8(i + c)];
+      final channels = [want.r, want.g, want.b];
+      for (var c = 0; c < 3; c++) {
+        expect(got[c], closeTo(channels[c] * 255, 10), reason: '$at: $got');
+      }
+    }
+
+    // The middle of the 1 wide line where the arc of radius 6 is at 45°.
+    const arc = 6 - 5.5 * 0.70710678;
+    final work = row(2);
+    for (final at in [
+      work.topLeft + const Offset(arc, arc),
+      work.topRight + const Offset(-arc, arc),
+      work.bottomLeft + const Offset(arc, -arc),
+      work.bottomRight + const Offset(-arc, -arc),
+    ]) {
+      expectColor(at, colors.outlineVariant);
+    }
+    final warm = row(1);
+    expectColor(warm.topRight + const Offset(-arc, arc), colors.outlineVariant);
+    expectColor(warm.centerLeft + const Offset(0.5, 0), colors.tertiary);
+    expectColor(warm.centerLeft + const Offset(2.5, 0), colors.tertiary);
+  });
+
   group('rest timer', () {
     Future<RestTimerController> open(
       WidgetTester tester, {
@@ -132,6 +212,32 @@ void main() {
       await tester.tap(find.text(it.restAlertAllow));
       expect(scheduler.solved, RestAlertProblem.late);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the ring moves in the same frame as the digits', (
+      tester,
+    ) async {
+      double drawn() {
+        final paint = tester.widget<CustomPaint>(
+          find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.size == const Size(220, 220),
+          ),
+        );
+        return (paint.painter! as dynamic).progress as double;
+      }
+
+      final timer = await open(tester);
+      timer.start(const Duration(minutes: 4));
+      await tester.pump();
+      final before = drawn();
+
+      timer.adjust(const Duration(seconds: -30));
+      // One frame and no time for the ring's own steps.
+      await tester.pump();
+      expect(find.text('03:30'), findsOneWidget);
+      expect(drawn(), closeTo(timer.progress, 0.005));
+      expect(drawn(), greaterThan(before + 0.1));
+      timer.stop();
     });
 
     testWidgets('the ring starts in its first colour, cap included', (
