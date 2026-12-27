@@ -1,3 +1,19 @@
+# Handoff: PlateLog, 1.26.4+66 the blocks and tearing, fixed at the cause (2026-12-27)
+
+## Current state
+- **main** = 1.26.4+66: `fix/scanout-glitch` merged by fast-forward.
+- **Cause:** 1.26.0 to 1.26.3 shipped with `io.flutter.embedding.android.EnableHcpp=true`, which nobody had asked for. The dev box has Flutter checked out at a tag, so the tool reports channel `[user-branch]`, takes it for master (`features.dart`: `'master' || _ => master`), where `enable-hcpp` is on by default, and Gradle writes it into the manifest. On Vulkan, Impeller then hands its own buffers to the display (`ImpellerSurface`) instead of going through Android's queue. 1.2.1 and before have no such entry.
+- **Proof, on the owner's phone** (Redmi Note 13 Pro 4G, Helio G99, Mali-G57, Vulkan, HyperOS 3): two debug builds of f0b297e side by side, only the switch different. The owner sees the blocks and tearing only with it on.
+- **Why three sessions missed it:** the artifacts don't show in recordings (owner), the a16 emulator and the spare Redmi (Adreno 618) render with OpenGL and never use that path, and `release_check.sh` runs Gradle directly, without the injection.
+- **Fix:** an explicit `false` in `AndroidManifest.xml`, held by `test/android_manifest_test.dart` and `tool/check_release_manifest.py`. No native views in the app, so nothing is lost.
+- **Also, seen in the owner's clips:** set rows had no corners (a square outline clipped round); after ±30 s the timer's ring moved up to 0.1 s after the digits.
+- **Checks:** analyze `--fatal-infos` clean, 1451/1451 tests, the new tests fail on the old code, debug APK on both phones: set rows and a warm-up row, five -30 s taps with ring and digits in the same frame (spare Redmi, IT), `SurfaceView (BLAST)` and no `ImpellerSurface` on the owner's phone.
+- **Not verified:** a release build of 1.26.4; what exactly goes wrong in Impeller's own path on this GPU (fences or buffer layout); why a recording hides it.
+- **Left as is:** the timer sheet still opens, closes and changes height in one frame, by design so far.
+- **Next:** a release build when the owner asks (signing files: see 1.26.3 below). Until then the phone's PlateLog, 1.26.3 from Play, still glitches. Other apps built on this box with Flutter 3.50 get the same switch: add the manifest line, or run `flutter config --no-enable-hcpp`.
+
+---
+
 # Handoff: PlateLog, 1.26.3+65 AAB built (2026-12-27)
 
 ## Current state
