@@ -9,6 +9,7 @@ Every Play build, traced to the commit it was built from (roadmap P1-M6).
 | Version | Built | Commit | AAB SHA-256 | Mapping SHA-256 | Status |
 |---|---|---|---|---|---|
 | 1.26.0+62 | 2026-12-25 | `0b8557c4233a40829b00e3bb4cd4a034f78293e1` | `3d58cf9b22d69d69433fae912fe88b3d8fa26c2c9c85eb2322596470d480734e` | `5223c26e3d2f2c577173b652aa48d12a89c3d5ccd287665e4b0d0583914b533c` | built, not verified |
+| 1.26.3+65 | 2026-12-27 | `f02d05abb23630f42b6642ae43e79fe00a949882` | `23bf5027021208cd58a5f1818f900a286f4c97bb30e729b377fb1efa429f5578` | `5223c26e3d2f2c577173b652aa48d12a89c3d5ccd287665e4b0d0583914b533c` | built, not verified |
 
 ## Before provenance
 
