@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the merged release manifest against the permission allowlist.
+"""Checks the merged release manifest: permissions and the HCPP switch.
 
 PlateLog promises to work offline: the privacy policy says it has no Internet
 permission, and Play Billing's datatransport adds one that the main manifest
@@ -7,6 +7,10 @@ strips (tools:node="remove"). This fails if INTERNET comes back, or if any
 permission appears that isn't listed below, so a new plugin can't add one
 unnoticed. A permission added on purpose goes in ALLOWED in the same commit,
 after the privacy policy and the Play Data safety form are checked.
+
+It also fails unless the manifest turns HCPP off in so many words. Left out,
+`flutter build` may turn it on (it did from 1.26.0 to 1.26.3), after this check
+has run: Gradle alone doesn't add it. See the comment in AndroidManifest.xml.
 
 Run after `./gradlew :app:processReleaseManifest` (tool/release_check.sh and
 CI do both):
@@ -38,6 +42,8 @@ ALLOWED = {
 # Never allowed, whatever ALLOWED says.
 FORBIDDEN = {"android.permission.INTERNET"}
 
+HCPP = "io.flutter.embedding.android.EnableHcpp"
+
 
 def main() -> int:
     path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
@@ -59,6 +65,12 @@ def main() -> int:
               "manifest (tool/check_release_manifest.py)")
         return 1
     print(f"OK   {len(found)} permissions, all allowed, no INTERNET")
+    hcpp = [m.get(ANDROID + "value") for m in root.iter("meta-data")
+            if m.get(ANDROID + "name") == HCPP]
+    if hcpp != ["false"]:
+        print(f'FAIL {HCPP} must be there and "false", found {hcpp}')
+        return 1
+    print("OK   HCPP off")
     return 0
 
 
