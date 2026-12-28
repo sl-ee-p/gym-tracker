@@ -1,34 +1,28 @@
-# Handoff: PlateLog, Body screen in progress (2026-12-28)
-
-## HIGHEST PRIORITY: the 3D body doesn't look good enough
-The owner's words: "it kinda looks like shit". Fix this before anything else on this branch. Use high effort.
-- **Why:** the figure is about fifty ellipsoids and capsules melted together (`_parts` in `lib/body/body_mesh.dart`), the method of the owner's old page. It gives lumpy muscles, a blank head, mitten hands, sock feet, pauldron shoulders, side "handles" at the obliques and tube-like lats. More tuning of the ellipsoids will not get there.
-- **Recommended:** start from a real, sculpted human mesh, male and female (MakeHuman's base mesh is a candidate: check its licence first), under 32,767 vertices, bundled as an asset. Paint the 17 `BodyRegion`s on it, and shape it to the lifter's girths by scaling the sections of torso and limbs.
-- **Keep:** the renderer, the metal and glow (`MetalAtlas`, `BodyFigure`), the weight plate and the light. They only need what `BodyMesh` gives: positions, normals, indices, regions, heatWeights, cores, occlusion, fibres, rings, fitted. `test/body/body_mesh_test.dart` holds the girth fit under 1.5%: the new mesh must pass it too.
-- **Show the owner pictures early**, front, side and back, plain and glowing, before wiring it in.
+# Handoff: PlateLog, Body screen: a new figure from Blender (2026-12-28, evening)
 
 ## Current state
-- **Branch** `feature/body`, worktree `~/projects/gym-tracker-body`, from `main` 1.26.4+66. Pushed, not merged, version NOT bumped. Plan: `docs/plans/09-body.md`; maths: `docs/BODY.md`.
-- **Asked for:** every function of the owner's old page (https://coruscating-entremet-6cd1e4.netlify.app, their own, code may be reused), better looking, in PlateLog's style; the design is ours.
-- **Built:** Home card and Body screen with Today (habits, score, energy, today's sets), Shape (girths, forecast, reading), Photos (points, girths, before and after), Plan (week from the lifter's library, saved as templates, calories), Progress. Schema v18: `daily_habits` and eight columns in `user_profiles`. English and Italian.
-- **Maths checked:** girth estimates refitted on ANSUR II (6,068 people); Navy body fat agrees with the inch form; a woman's waist is measured at the narrowest point, not the navel as the page said; forecast halved for lifters with a year of training.
+- **Branch** `feature/body`, worktree `~/projects/gym-tracker-body`, from `main` 1.26.4+66. Pushed, not merged, version NOT bumped. Plan: `docs/plans/09-body.md`; the figure and how to rebuild it: `docs/BODY.md` § 1.
+- **The figure is new.** The owner disliked the ellipsoid body, then the metal look ("use Blender"). It is now Blender Studio's CC0 sculpt, man and woman, posed, in training clothes, with muscle fibres and tendons lit in Cycles and baked into a texture. Worked muscles turn red; the molten glow, the blur layers and the sparks are gone, and the plate is rubber.
+- **Fit:** the tape reads the lifter's girths within 0.10% over 280 bodies (0.84% before).
+- **Fixed on the way:** the 129 assertion errors in Photos (the before-and-after slider's semantics), photos with the same time overwriting each other, the editor's widths in Italian, the Home card at half width, and the "Clear all data" test, which didn't wait for the new look for photos.
+- **Checks:** analyze `--fatal-infos` clean, 1527/1527 tests, debug APK builds (`~/scratch/body/platelog-body-debug.apk`).
+- **Pictures:** `~/scratch/body/body_new.png`.
 
-## Next, after the body
-1. `BodyPhotoStore.add` names files by timestamp: two photos with the same one overwrite each other. Make the name unique.
-2. One screenshot run in the dark theme logged 129 assertion errors by the end of the Photos tab; the cause is unknown. It was being reproduced when the session ended.
-3. Photo editor: the widths wrap badly in Italian; show them as three figures.
-4. Widget tests for the Body screen, and its tabs in `italian_smoke_test`.
-5. Docs: `CLAUDE.md`, `DATA_SAFETY.md`, `CALCULATIONS.md`, the roadmap; the privacy policy needs the photos before a release. Then the version, 1.27.0.
+## Next
+1. **The owner's eye on the new look.** Cheap to change: colours (`material()` in `tool/body_figure/studio.py`) and exposure mean a re-bake of 30 to 60 minutes; the lamps (`lib/body/body_lighting.dart`) take seconds.
+2. **A phone:** the new "Body screen" group in `docs/device-checks.md`. Smoothness first: 23,842 vertices are lit and sorted in Dart every frame.
+3. The privacy policy needs the body photos before a release (owner publishes).
+4. Then version 1.27.0 and the merge.
 
 ## Not verified
-- **Any phone or emulator.** No phone answered over adb. Smoothness is unmeasured: about 25,000 vertices sorted in Dart per frame plus two blurs. Camera and gallery were never opened.
-- **The full suite since Photos.** Last full run, before the Photos tab: 1,494 passed, 7 failed on expected values (Home blocks, schema number). Those are updated and pass; only affected files were re-run. Analyze was clean.
+- **Any phone or emulator.** None answered over adb. So neither smoothness nor Impeller's drawing of the texture is known; camera and gallery were never opened.
+- `make.sh` as one run: every step ran, but by hand and from the scratch copies; only the mesh step was compared with the repo's scripts (identical).
 - The release manifest check with `image_picker`, the coach guard on real data, CI on this branch.
 
 ## Tools
-- `~/scratch/body/shots.sh [dark_en|light_it]` photographs every tab with made-up data into `~/scratch/body/shots`; `sheet.sh` joins pictures. In the last session it began returning empty output: run the test directly if so. It copies `zz_shots_test.dart` into `test/body`: never commit that file.
-- `~/scratch/body/preview_test.dart` draws the figure alone; written for an older renderer, so it needs updating.
-- Strings: edit `~/scratch/body/strings.py`, then run `arb.py` on it.
+- `~/scratch/body/preview.sh` draws the figure alone into `preview.png` in seconds (`SEX=male,female`, `BODIES=1` for five body types). `shots.sh [dark_en|light_it]` photographs every tab, with `HOMEPAGE=1` Home. Both copy a test into the project for the run and delete it.
+- `~/scratch/body/tools/` are the working copies of `tool/body_figure/`; the official Blender 4.5 is in `~/scratch/body/src/blender-app`, the sculpts next to it. The baked arrays were deleted for space, so any texture change starts with a bake.
+- **The dev box's disk is at 98% (3 GB free).**
 
 ---
 
