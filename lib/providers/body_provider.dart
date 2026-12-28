@@ -29,7 +29,7 @@ class BodyProvider extends ChangeNotifier {
   static DateTime Function() clock = DateTime.now;
   static DateTime now() => clock();
 
-  /// How far back the workouts go: twelve weeks, for the active weeks.
+  /// How far back the workouts with their sets go: twelve weeks.
   static const historyDays = 84;
 
   bool _wanted = false;
@@ -44,7 +44,7 @@ class BodyProvider extends ChangeNotifier {
   List<BodyMeasurement> _measured = const [];
   List<WeightEntry> _weighIns = const [];
   Map<String, DailyHabits> _habits = const {};
-  DateTime? _firstWorkout;
+  List<DateTime> _workoutDates = const [];
 
   /// The habits being written, if any.
   Future<void>? _writing;
@@ -61,8 +61,11 @@ class BodyProvider extends ChangeNotifier {
   /// Every weigh-in, oldest first.
   List<WeightEntry> get weighIns => _weighIns;
 
+  /// Every distinct calendar date with a completed workout, oldest first.
+  List<DateTime> get workoutDates => _workoutDates;
+
   /// The first workout ever completed.
-  DateTime? get firstWorkout => _firstWorkout;
+  DateTime? get firstWorkout => _workoutDates.firstOrNull;
 
   DailyHabits habitsOn(DateTime day) {
     final key = DailyHabits.keyOf(day);
@@ -112,7 +115,7 @@ class BodyProvider extends ChangeNotifier {
         _measurements.getAll(),
         _weights.getWeightEntriesByDateRange(null, null),
         _habitRows.getSince(DailyHabits.keyOf(addDays(today, -34))),
-        _workouts.getNthWorkoutDate(1),
+        _workouts.getWorkoutDates(),
       ]);
       // A newer call has overtaken this one.
       if (_disposed || generation != _generation) return;
@@ -122,7 +125,7 @@ class BodyProvider extends ChangeNotifier {
       _habits = {
         for (final day in results[3]! as List<DailyHabits>) day.day: day,
       };
-      _firstWorkout = results[4] as DateTime?;
+      _workoutDates = results[4]! as List<DateTime>;
       _loaded = true;
       notifyListeners();
     } catch (e) {

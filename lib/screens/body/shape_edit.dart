@@ -53,7 +53,7 @@ Future<void> editGirth(
   try {
     for (final (i, value) in typed.indexed) {
       if (value == null) continue;
-      final cm = unitToCm(value, unit);
+      final cm = unitToCm(value, unit).clamp(girth.min, girth.max).toDouble();
       final old = body.latest(types[i])?.value;
       // Left as it was: not a new measurement.
       if (old != null && (old - cm).abs() < .005) continue;
@@ -92,7 +92,10 @@ Future<void> editWeight(BuildContext context, BodyState state) async {
   final value = typed?.single;
   if (value == null) return;
   try {
-    final typedKg = unitToKg(value, unit);
+    final typedKg = unitToKg(
+      value,
+      unit,
+    ).clamp(BodyShape.minWeight, BodyShape.maxWeight).toDouble();
     await body.logWeight(typedKg);
     await user.updateCurrentWeight(typedKg);
   } catch (e) {
@@ -124,7 +127,12 @@ Future<void> editHeight(BuildContext context, BodyState state) async {
   final value = typed.single;
   await user.updateBody(
     (b) => b.copyWith(
-      heightCm: () => value == null ? null : unitToCm(value, unit),
+      heightCm: () => value == null
+          ? null
+          : unitToCm(
+              value,
+              unit,
+            ).clamp(BodyShape.minHeight, BodyShape.maxHeight).toDouble(),
     ),
   );
 }

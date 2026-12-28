@@ -122,7 +122,7 @@ class BodyState {
   BodyShape get inTwelveWeeks =>
       forecast(shape, goal: forecastGoal, experienced: isExperienced);
 
-  EnergyNeeds? get energy => !isComplete
+  EnergyNeeds? get energy => !isComplete || isMinor
       ? null
       : EnergyNeeds.estimate(
           sex: shape.sex,
@@ -262,7 +262,7 @@ class BodyState {
       ),
       isRestDay:
           !running && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
-      activeWeeks: _activeWeeks(body.sessions, now, running: running),
+      activeWeeks: _activeWeeks(body.workoutDates, now, running: running),
       isExperienced: first != null && daysBetween(first, now) >= 365,
       library: library,
       lastDone: lastDone,
@@ -273,14 +273,14 @@ class BodyState {
   /// Seven-day spans back from today, each with a workout. The current one
   /// may still be empty.
   static int _activeWeeks(
-    List<TrainedSession> sessions,
+    List<DateTime> workoutDates,
     DateTime now, {
     required bool running,
   }) {
     final weeks = {
       if (running) 0,
-      for (final s in sessions)
-        if (daysBetween(s.date, now) case final days when days >= 0) days ~/ 7,
+      for (final date in workoutDates)
+        if (daysBetween(date, now) case final days when days >= 0) days ~/ 7,
     };
     var count = weeks.contains(0) ? 1 : 0;
     for (var week = 1; weeks.contains(week); week++) {

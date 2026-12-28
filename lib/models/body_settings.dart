@@ -72,8 +72,15 @@ class BodySettings {
   }
 
   /// Whether the lifter is, or may still be, under 18: only the year of birth
-  /// is known, so the year someone turns 18 counts as under.
-  bool isMinorIn(int year) => (ageIn(year) ?? maxAge) <= 18;
+  /// is known, so the year someone turns 18 counts as under. Ages under
+  /// [minAge] (e.g. from imported data) still count as minor rather than
+  /// falling back to adult.
+  bool isMinorIn(int year) {
+    final born = birthYear;
+    if (born == null) return false;
+    final age = year - born;
+    return age >= 0 && age <= 18;
+  }
 
   BodySettings copyWith({
     BodySex? sex,

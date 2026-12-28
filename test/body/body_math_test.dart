@@ -37,12 +37,21 @@ void main() {
       expect(next.bodyFat, lessThan(man.bodyFat));
     });
 
-    test('never aims under BMI 21', () {
+    test('never aims under BMI 21, and transitions smoothly across it', () {
       final lean = BodyShape.resolve(heightCm: 180, weightKg: 69);
       final next = forecast(lean, goal: ForecastGoal.leaner);
       expect(next.bodyMassIndex, greaterThanOrEqualTo(20.9));
       final leaner = BodyShape.resolve(heightCm: 180, weightKg: 60);
       expect(forecast(leaner, goal: ForecastGoal.leaner).weightKg, 60);
+
+      // No cliff right across BMI 21 (65.05 kg at 176 cm).
+      final justUnder = BodyShape.resolve(heightCm: 176, weightKg: 65.0);
+      final justOver = BodyShape.resolve(heightCm: 176, weightKg: 65.1);
+      final a = forecast(justUnder, goal: ForecastGoal.leaner);
+      final b = forecast(justOver, goal: ForecastGoal.leaner);
+      for (final girth in BodyGirth.values) {
+        expect((a[girth] - b[girth]).abs(), lessThanOrEqualTo(.5));
+      }
     });
 
     test('muscle: half as much for someone who has trained for a year', () {
@@ -220,6 +229,11 @@ void main() {
       final one = PhotoGirths.from(front: front);
       expect(one.hasDepth, isFalse);
       expect(one.isPlausible, isTrue);
+      final partialSide = PhotoGirths.from(
+        front: front,
+        side: const {PhotoLevel.chest: 24, PhotoLevel.waist: 22},
+      );
+      expect(partialSide.hasDepth, isFalse);
       expect(
         PhotoGirths.from(
           front: const {

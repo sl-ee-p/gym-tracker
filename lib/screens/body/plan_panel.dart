@@ -160,7 +160,7 @@ class PlanPanel extends StatelessWidget {
   /// The muscles some movement trains first: only they can get the extra set.
   static final _choosable = [
     for (final region in BodyRegion.values)
-      if (Movement.values.any((m) => m.works.first == region)) region,
+      if (prioritizableRegions.contains(region)) region,
   ];
 
   /// Adds the week to the templates, and to the library what it lacks.

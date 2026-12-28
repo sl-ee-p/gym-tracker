@@ -86,6 +86,22 @@ void main() {
     expect(press(base.copyWith(equipment: Equipment.none)).repsMin, isNull);
   });
 
+  test('prioritizableRegions matches the muscles that can gain a set', () {
+    const base = BodySettings(trainingDays: 6, goal: BodyGoal.muscle);
+    int totalSets(BodySettings settings) =>
+        trainingWeek(settings: settings)
+            .fold(0, (sum, day) => sum + day.$2.fold(0, (s, l) => s + l.sets));
+    final baseline = totalSets(base);
+    for (final region in BodyRegion.values) {
+      final boosted = totalSets(base.copyWith(priorities: {region}));
+      expect(
+        boosted > baseline,
+        prioritizableRegions.contains(region),
+        reason: region.name,
+      );
+    }
+  });
+
   test('a tired day drops one set, never under two', () {
     expect(setsForEnergy(4, null), 4);
     expect(setsForEnergy(4, 3), 4);

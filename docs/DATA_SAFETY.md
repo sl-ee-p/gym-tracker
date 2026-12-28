@@ -86,4 +86,4 @@ Until 1.21.0, Clear All Data brought the default exercises back pointing at cate
 
 ## Android's own backup
 
-The manifest sets no `allowBackup` or `dataExtractionRules`, so Android's device backup takes the database and the preferences with the platform defaults. The privacy policy already describes this.
+The manifest sets no `allowBackup` (leaving Android's device backup on for the database and preferences), and sets `fullBackupContent` (`backup_rules.xml`) and `dataExtractionRules` (`data_extraction_rules.xml`) solely to exclude `app_flutter/body_photos/` from cloud backup. The privacy policy already describes Android's backup.

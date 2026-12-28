@@ -36,13 +36,19 @@ BodyShape forecast(
   final change = <BodyGirth, double>{};
   final leanest = 21 * math.pow(now.heightCm / 100, 2).toDouble();
   if (goal == ForecastGoal.leaner && weight > leanest) {
-    final lost = math.min(weight * .06, weight - leanest);
+    final maxLoss = weight * .06;
+    final lost = math.min(maxLoss, weight - leanest);
     weight -= lost;
+    // If BMI 21 is reached before twelve weeks are up, spend the remaining
+    // share of the window at maintenance so the forecast stays continuous.
+    final recomp = maxLoss > 0 ? (1 - lost / maxLoss).clamp(0.0, 1.0) : 0.0;
     change.addAll({
-      BodyGirth.waist: -.9 * lost,
+      BodyGirth.waist:
+          -.9 * lost + (now.waistToHeight >= .45 ? -1.5 * recomp : 0),
       BodyGirth.hips: -.6 * lost,
-      BodyGirth.chest: -.35 * lost,
-      BodyGirth.thigh: -.3 * lost,
+      BodyGirth.chest: -.35 * lost + 1 * gain * recomp,
+      if (recomp > 0) BodyGirth.arm: .5 * gain * recomp,
+      BodyGirth.thigh: -.3 * lost + .8 * gain * recomp,
       BodyGirth.neck: -.15 * lost,
     });
   } else if (goal == ForecastGoal.muscle) {
@@ -71,7 +77,11 @@ BodyShape forecast(
                 .clamp(girth.min, girth.max)
                 .toDouble(),
   };
-  final next = now.copyWith(weightKg: half(weight), girths: girths);
+  final next = now.copyWith(
+    weightKg: half(weight),
+    girths: girths,
+    clearBodyFat: true,
+  );
   final logged = now.bodyFatPercent;
   if (logged == null) return next;
   // A logged body fat moves by as much as the tape formula does.

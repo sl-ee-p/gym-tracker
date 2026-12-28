@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../body/body_math.dart';
 import '../../body/body_region.dart';
+import '../../body/training_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
@@ -123,28 +124,30 @@ class _MuscleSheet extends StatelessWidget {
                     ),
                 ],
               ),
-            const SizedBox(height: AppSpacing.xl),
-            SizedBox(
-              width: double.infinity,
-              child: priority
-                  ? OutlinedButton.icon(
-                      onPressed: () => _toggle(context, priority),
-                      icon: const Icon(Icons.star),
-                      label: Text(l10n.bodyMusclePriorityOn),
-                    )
-                  : FilledButton.icon(
-                      onPressed: () => _toggle(context, priority),
-                      icon: const Icon(Icons.star_border),
-                      label: Text(l10n.bodyMusclePriority),
-                    ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.bodyMusclePriorityHint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            if (prioritizableRegions.contains(region) || priority) ...[
+              const SizedBox(height: AppSpacing.xl),
+              SizedBox(
+                width: double.infinity,
+                child: priority
+                    ? OutlinedButton.icon(
+                        onPressed: () => _toggle(context, priority),
+                        icon: const Icon(Icons.star),
+                        label: Text(l10n.bodyMusclePriorityOn),
+                      )
+                    : FilledButton.icon(
+                        onPressed: () => _toggle(context, priority),
+                        icon: const Icon(Icons.star_border),
+                        label: Text(l10n.bodyMusclePriority),
+                      ),
               ),
-            ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.bodyMusclePriorityHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
       ),

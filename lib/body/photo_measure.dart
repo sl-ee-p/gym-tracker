@@ -173,18 +173,21 @@ class PhotoGirths {
   factory PhotoGirths.from({
     required Map<PhotoLevel, double> front,
     Map<PhotoLevel, double>? side,
-  }) => PhotoGirths({
-    for (final MapEntry(key: level, value: girth) in _girthOf.entries)
-      if (front[level] case final width?)
-        girth:
-            (ellipsePerimeter(
-                      width,
-                      side?[level] ?? width * _usualDepth[level]!,
-                    ) *
-                    2)
-                .roundToDouble() /
-            2,
-  }, hasDepth: side != null);
+  }) {
+    final girths = <BodyGirth, double>{};
+    var hasDepth = side != null && front.isNotEmpty;
+    for (final MapEntry(key: level, value: girth) in _girthOf.entries) {
+      final width = front[level];
+      if (width == null) continue;
+      final depth = side?[level];
+      if (depth == null) hasDepth = false;
+      girths[girth] =
+          (ellipsePerimeter(width, depth ?? width * _usualDepth[level]!) * 2)
+              .roundToDouble() /
+          2;
+    }
+    return PhotoGirths(girths, hasDepth: hasDepth && girths.isNotEmpty);
+  }
 
   /// Whether they could be a person's: points left in the wrong place give
   /// numbers that can't.

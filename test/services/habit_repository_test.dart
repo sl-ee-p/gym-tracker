@@ -111,7 +111,10 @@ void main() {
     const born2008 = BodySettings(birthYear: 2008);
     expect(born2008.isMinorIn(2026), isTrue);
     expect(born2008.isMinorIn(2027), isFalse);
+    expect(const BodySettings(birthYear: 2016).isMinorIn(2026), isTrue);
+    expect(const BodySettings(birthYear: 2030).isMinorIn(2026), isFalse);
     expect(const BodySettings().isMinorIn(2026), isFalse);
     expect(const BodySettings(birthYear: 1800).ageIn(2026), isNull);
+    expect(const BodySettings(birthYear: 1800).isMinorIn(2026), isFalse);
   });
 }

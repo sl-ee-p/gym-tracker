@@ -137,9 +137,11 @@ void main() {
     expect(shape.measured, isEmpty);
   });
 
-  test('a logged body fat wins over the tape', () {
+  test('a logged body fat wins over the tape and survives copyWith', () {
     final shape = BodyShape.resolve(bodyFatPercent: 12);
     expect(shape.bodyFat, 12);
+    expect(shape.copyWith(weightKg: 76).bodyFatPercent, 12);
+    expect(shape.copyWith(clearBodyFat: true).bodyFatPercent, isNull);
   });
 
   test('women need the hips for the tape formula', () {

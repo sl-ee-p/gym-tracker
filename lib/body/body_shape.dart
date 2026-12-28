@@ -182,13 +182,16 @@ class BodyShape {
     double? weightKg,
     Map<BodyGirth, double>? girths,
     double? bodyFatPercent,
+    bool clearBodyFat = false,
   }) => BodyShape(
     sex: sex,
     heightCm: heightCm,
     weightKg: weightKg ?? this.weightKg,
     girths: girths ?? this.girths,
     measured: measured,
-    bodyFatPercent: bodyFatPercent,
+    bodyFatPercent: clearBodyFat
+        ? null
+        : (bodyFatPercent ?? this.bodyFatPercent),
   );
 
   @override

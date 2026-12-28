@@ -28,7 +28,11 @@ class NumberField {
 
   double? parse(String text) {
     final value = double.tryParse(text.trim().replaceAll(',', '.'));
-    if (value == null || value < min || value > max) return null;
+    // Match formatDecimal's 2-decimal display precision so a pre-filled
+    // boundary value in imperial units (e.g. 120 cm -> 47.24 in) round-trips.
+    final lo = decimals ? (min * 100).floorToDouble() / 100 : min;
+    final hi = decimals ? (max * 100).ceilToDouble() / 100 : max;
+    if (value == null || value < lo || value > hi) return null;
     return decimals || value == value.roundToDouble() ? value : null;
   }
 

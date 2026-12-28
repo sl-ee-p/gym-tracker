@@ -271,7 +271,7 @@ enum PlanDay {
     Movement.lateralRaise,
     Movement.pushdown,
   ]),
-  pull([Movement.pulldown, Movement.row, Movement.curl, Movement.antiRotation]),
+  pull([Movement.pulldown, Movement.row, Movement.curl, Movement.crunch]),
   legs([
     Movement.squat,
     Movement.hinge,
@@ -398,6 +398,12 @@ List<(PlanDay, List<PlannedLift>)> trainingWeek({
       ),
   ];
 }
+
+/// The muscles some movement trains first: only they can get the extra set
+/// when marked as a priority.
+final Set<BodyRegion> prioritizableRegions = {
+  for (final movement in Movement.values) movement.works.first,
+};
 
 /// The sets to aim for on a day of low [energy] (1 to 5): one fewer when
 /// tired, never under two.
