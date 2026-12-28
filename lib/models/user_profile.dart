@@ -1,4 +1,5 @@
 import '../coach/coach_goal.dart';
+import 'body_settings.dart';
 
 class UserProfile {
   int? id;
@@ -99,6 +100,9 @@ class UserProfile {
   /// Time of day for the weigh-in reminder, minutes after midnight.
   int weighInReminderMinutes;
 
+  /// The Body screen's part of the profile (schema v18).
+  BodySettings body;
+
   UserProfile({
     this.id,
     required this.name,
@@ -132,6 +136,7 @@ class UserProfile {
     this.workoutReminderMinutes = 18 * 60,
     this.weighInReminderDays,
     this.weighInReminderMinutes = 7 * 60 + 30,
+    this.body = const BodySettings(),
   });
 
   Map<String, dynamic> toMap() {
@@ -168,6 +173,7 @@ class UserProfile {
       'workoutReminderMinutes': workoutReminderMinutes,
       'weighInReminderDays': weighInReminderDays,
       'weighInReminderMinutes': weighInReminderMinutes,
+      ...body.toMap(),
     };
   }
 
@@ -214,6 +220,7 @@ class UserProfile {
       weighInReminderDays: map['weighInReminderDays'],
       weighInReminderMinutes:
           map['weighInReminderMinutes']?.toInt() ?? 7 * 60 + 30,
+      body: BodySettings.fromMap(map),
     );
   }
 
@@ -253,6 +260,7 @@ class UserProfile {
     int? workoutReminderMinutes,
     String? weighInReminderDays,
     int? weighInReminderMinutes,
+    BodySettings? body,
     bool clearCurrentWeight = false,
     bool clearThemeColors = false,
     bool clearHomeLayout = false,
@@ -321,6 +329,7 @@ class UserProfile {
           : (weighInReminderDays ?? this.weighInReminderDays),
       weighInReminderMinutes:
           weighInReminderMinutes ?? this.weighInReminderMinutes,
+      body: body ?? this.body,
     );
   }
 }

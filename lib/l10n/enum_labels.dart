@@ -82,6 +82,7 @@ extension MeasurementTypeL10n on MeasurementType {
 extension HomeBlockL10n on HomeBlock {
   String localizedLabel(AppLocalizations l) => switch (this) {
     HomeBlock.workout => l.homeBlockWorkout,
+    HomeBlock.body => l.homeBlockBody,
     HomeBlock.welcome => l.homeBlockWelcome,
     HomeBlock.quickActions => l.homeBlockQuickActions,
     HomeBlock.heatmap => l.homeBlockHeatmap,

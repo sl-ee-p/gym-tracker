@@ -96,9 +96,10 @@ void main() {
     await saved(tester);
 
     expect(stored(), [
+      HomeBlock.body,
       HomeBlock.welcome,
-      HomeBlock.quickActions,
       HomeBlock.workout,
+      HomeBlock.quickActions,
       HomeBlock.heatmap,
       HomeBlock.recent,
       HomeBlock.weightGoal,
@@ -112,10 +113,11 @@ void main() {
 
     expect(stored(), [
       HomeBlock.workout,
-      HomeBlock.welcome,
-      HomeBlock.recent,
-      HomeBlock.quickActions,
+      HomeBlock.body,
       HomeBlock.heatmap,
+      HomeBlock.welcome,
+      HomeBlock.quickActions,
+      HomeBlock.recent,
       HomeBlock.weightGoal,
     ]);
   });

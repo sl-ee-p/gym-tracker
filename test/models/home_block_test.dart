@@ -27,6 +27,7 @@ void main() {
         HomeBlock.quickActions,
         HomeBlock.heatmap,
         // Added after this value was written, so appended visible.
+        HomeBlock.body,
         HomeBlock.weightGoal,
       ]);
       expect(layout.hidden, {HomeBlock.welcome});
@@ -35,6 +36,7 @@ void main() {
         HomeBlock.workout,
         HomeBlock.quickActions,
         HomeBlock.heatmap,
+        HomeBlock.body,
         HomeBlock.weightGoal,
       ]);
     });

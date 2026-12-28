@@ -1,0 +1,244 @@
+/// The Body screen's numbers besides the figure itself. Pure Dart; every
+/// formula and its source is in `docs/BODY.md`.
+library;
+
+import 'dart:math' as math;
+
+import 'body_region.dart';
+import 'body_shape.dart';
+
+/// Around an ellipse [width] wide and [depth] deep (Ramanujan's first
+/// approximation, better than 0.1% for a body's proportions).
+double ellipsePerimeter(double width, double depth) {
+  final a = width / 2, b = depth / 2;
+  return math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b)));
+}
+
+/// What the figure is heading for. Mirrors `BodyGoal`, which the pure code
+/// can't import without the database model.
+enum ForecastGoal { muscle, leaner, steady }
+
+/// The body after twelve weeks of sticking to the plan: a careful guess, not
+/// a promise.
+///
+/// - Leaner: half a percent of body weight a week, never below BMI 21; about
+///   a centimetre off the waist per kilo.
+/// - Muscle: what beginners gain in studies. [experienced] lifters get half.
+/// - Steady: small gains, and a slimmer waist only where there is one to
+///   lose.
+BodyShape forecast(
+  BodyShape now, {
+  required ForecastGoal goal,
+  bool experienced = false,
+}) {
+  final gain = experienced ? .5 : 1.0;
+  var weight = now.weightKg;
+  final change = <BodyGirth, double>{};
+  final leanest = 21 * math.pow(now.heightCm / 100, 2).toDouble();
+  if (goal == ForecastGoal.leaner && weight > leanest) {
+    final lost = math.min(weight * .06, weight - leanest);
+    weight -= lost;
+    change.addAll({
+      BodyGirth.waist: -.9 * lost,
+      BodyGirth.hips: -.6 * lost,
+      BodyGirth.chest: -.35 * lost,
+      BodyGirth.thigh: -.3 * lost,
+      BodyGirth.neck: -.15 * lost,
+    });
+  } else if (goal == ForecastGoal.muscle) {
+    weight *= 1 + .025 * gain;
+    change.addAll({
+      BodyGirth.chest: 2 * gain,
+      BodyGirth.arm: 1 * gain,
+      BodyGirth.thigh: 1.5 * gain,
+      BodyGirth.calf: .4 * gain,
+      BodyGirth.waist: .5 * gain,
+    });
+  } else {
+    change.addAll({
+      if (now.waistToHeight >= .45) BodyGirth.waist: -1.5,
+      BodyGirth.chest: 1 * gain,
+      BodyGirth.arm: .5 * gain,
+      BodyGirth.thigh: .8 * gain,
+    });
+  }
+  double half(double v) => (v * 2).roundToDouble() / 2;
+  final girths = {
+    for (final girth in BodyGirth.values)
+      girth: change[girth] == null
+          ? now[girth]
+          : half(now[girth] + change[girth]!)
+                .clamp(girth.min, girth.max)
+                .toDouble(),
+  };
+  final next = now.copyWith(weightKg: half(weight), girths: girths);
+  final logged = now.bodyFatPercent;
+  if (logged == null) return next;
+  // A logged body fat moves by as much as the tape formula does.
+  final moved = next.bodyFat - now.withoutLoggedFat.bodyFat;
+  return next.copyWith(bodyFatPercent: (logged + moved).clamp(3, 60));
+}
+
+/// Daily energy and protein to start from (Mifflin-St Jeor).
+class EnergyNeeds {
+  const EnergyNeeds({
+    required this.basal,
+    required this.maintenance,
+    required this.target,
+    required this.protein,
+  });
+
+  /// kcal at complete rest, rounded to 10.
+  final int basal;
+
+  /// kcal used on an average day, rounded to 50.
+  final int maintenance;
+
+  /// kcal to eat for the goal, rounded to 50.
+  final int target;
+
+  /// Grams a day, rounded to 5.
+  final int protein;
+
+  /// Null for under 18s: the formula and a diet are not for them.
+  static EnergyNeeds? estimate({
+    required BodySex sex,
+    required double heightCm,
+    required double weightKg,
+    required int age,
+    required int trainingDays,
+    required ForecastGoal goal,
+  }) {
+    if (age < 18) return null;
+    final basal =
+        10 * weightKg +
+        6.25 * heightCm -
+        5 * age +
+        (sex == BodySex.female ? -161 : 5);
+    // 1.45 for two sessions a week to 1.65 for six: between the usual
+    // "lightly" and "very active".
+    final total = basal * (1.35 + .05 * trainingDays);
+    final bmi = BodyShape.bmi(heightCm: heightCm, weightKg: weightKg);
+    final target = goal == ForecastGoal.leaner && bmi >= 21
+        ? math.max(basal, total * .85)
+        : goal == ForecastGoal.muscle || bmi < 18.5
+        ? total * 1.08
+        : total;
+    int round(double v, int to) => (v / to).round() * to;
+    return EnergyNeeds(
+      basal: round(basal, 10),
+      maintenance: round(total, 50),
+      target: round(target, 50),
+      protein: proteinTarget(heightCm: heightCm, weightKg: weightKg),
+    );
+  }
+
+  /// 1.6 g per kg, counting no more than the weight at BMI 25: fat needs
+  /// no protein.
+  static int proteinTarget({
+    required double heightCm,
+    required double weightKg,
+  }) {
+    final counted = math.min(
+      weightKg,
+      25 * math.pow(heightCm / 100, 2).toDouble(),
+    );
+    return (1.6 * counted / 5).round() * 5;
+  }
+}
+
+/// The day out of 100: 60 for the workout's sets, 40 for the habits. On a
+/// rest day (the week's workouts are done) the habits are all of it.
+class DayScore {
+  const DayScore({
+    required this.setsDone,
+    required this.setsPlanned,
+    required this.habits,
+    this.isRestDay = false,
+  });
+
+  final int setsDone;
+  final int setsPlanned;
+
+  /// Each habit's progress, 0 to 1.
+  final List<double> habits;
+  final bool isRestDay;
+
+  int get setsLeft => math.max(0, setsPlanned - setsDone);
+
+  int get points {
+    final habit = habits.isEmpty
+        ? 0.0
+        : habits.reduce((a, b) => a + b) / habits.length;
+    if (isRestDay || setsPlanned == 0) return (habit * 100).round();
+    final sets = math.min(1, setsDone / setsPlanned);
+    return (60 * sets + 40 * habit).round();
+  }
+}
+
+/// The sets a window counts as "fully worked", for the glow.
+enum GlowPeriod {
+  today(1, 6),
+  week(7, 14),
+  month(30, 56);
+
+  const GlowPeriod(this.days, this.full);
+
+  final int days;
+
+  /// Sets at which a muscle glows at its brightest.
+  final int full;
+
+  /// 0 for an untouched muscle; a single set already shows.
+  double heat(num sets) => sets <= 0 ? 0 : .3 + .7 * math.min(1, sets / full);
+}
+
+/// The sets a muscle needs in a week to grow, roughly.
+const int solidWeeklySets = 10;
+
+/// What the figures say, as codes for the screen to put into words.
+enum BodyReading {
+  /// BMI under 18.5: eat first, and see a doctor before training hard.
+  underweight,
+
+  /// Waist over half the height.
+  waistOverHalf,
+  waistFine,
+
+  /// Neck, waist (and hips) not measured: the body fat is a guess.
+  measureForBodyFat;
+
+  static List<BodyReading> of(BodyShape shape) => [
+    if (shape.bodyMassIndex < 18.5)
+      underweight
+    else if (shape.waistToHeight >= .5)
+      waistOverHalf
+    else
+      waistFine,
+    if (!shape.hasTapeBodyFat && shape.bodyFatPercent == null)
+      measureForBodyFat,
+  ];
+}
+
+/// The muscles under half of [solidWeeklySets] this week, most behind first.
+List<BodyRegion> behindThisWeek(Map<BodyRegion, int> sets, {int most = 4}) {
+  if (sets.values.every((count) => count == 0)) return const [];
+  // Nobody plans sets for these on their own.
+  const minor = {BodyRegion.shins, BodyRegion.adductors, BodyRegion.traps};
+  final behind = [
+    for (final region in BodyRegion.values)
+      if (!minor.contains(region) && (sets[region] ?? 0) < solidWeeklySets / 2)
+        region,
+  ];
+  mergeSortBy(behind, (region) => sets[region] ?? 0);
+  return behind.take(most).toList();
+}
+
+/// A stable sort: ties keep the body's order.
+void mergeSortBy<T>(List<T> list, int Function(T) key) {
+  final indexed = [for (final (i, item) in list.indexed) (key(item), i, item)]
+    ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  for (final (i, entry) in indexed.indexed) {
+    list[i] = entry.$3;
+  }
+}

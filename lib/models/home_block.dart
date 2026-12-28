@@ -1,6 +1,7 @@
 /// The dashboard's sections, in their default order.
 enum HomeBlock {
   workout('workout', 'Start / resume workout'),
+  body('body', 'Body and habits'),
   welcome('welcome', 'Welcome card'),
   quickActions('quickActions', 'Quick actions'),
   heatmap('heatmap', 'Consistency & achievements'),

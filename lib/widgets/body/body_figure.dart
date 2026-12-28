@@ -10,7 +10,7 @@ import '../../body/metal_shading.dart';
 /// Where the camera stands, for one size of the view: a 20° lens in front
 /// of the figure, a little above its middle and looking slightly down.
 class BodyCamera {
-  BodyCamera({required this.size, required double heightScale})
+  BodyCamera({required this.size, required this.heightScale})
     : _tall = 176 * heightScale {
     final aspect = size.width / size.height;
     _distance = math.max(_tall * 1.16, 86 / aspect) / 2 / math.tan(_halfLens);
@@ -23,6 +23,9 @@ class BodyCamera {
   static const _halfLens = 10 * math.pi / 180;
 
   final ui.Size size;
+
+  /// The figure's height over the base figure's.
+  final double heightScale;
   final double _tall;
   late final double _distance;
   late final double _cos;

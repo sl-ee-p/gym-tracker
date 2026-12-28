@@ -1,0 +1,349 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../body/body_light.dart';
+import '../../body/body_math.dart';
+import '../../body/body_region.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/daily_habits.dart';
+import '../../providers/body_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../utils/app_spacing.dart';
+import '../../utils/length_format.dart';
+import '../../widgets/app_overflow_menu.dart';
+import '../../widgets/body/body_scene.dart';
+import '../../widgets/body/body_state.dart';
+import '../../widgets/body/girth_callouts.dart';
+import '../../widgets/body/habit_tile.dart';
+import '../../widgets/body/stage_pills.dart';
+import '../../widgets/system_nav_bar_spacer.dart';
+import 'body_labels.dart';
+import 'muscle_sheet.dart';
+import 'plan_panel.dart';
+import 'progress_panel.dart';
+import 'shape_edit.dart';
+import 'shape_panel.dart';
+import 'today_panel.dart';
+
+enum BodyTab { today, shape, plan, progress }
+
+/// The 3D body with everything around it: today's sets and habits, the
+/// lifter's shape, their plan and their progress (docs/plans/09-body.md).
+class BodyScreen extends StatefulWidget {
+  const BodyScreen({super.key, this.initialTab = BodyTab.today});
+
+  final BodyTab initialTab;
+
+  @override
+  State<BodyScreen> createState() => _BodyScreenState();
+}
+
+class _BodyScreenState extends State<BodyScreen>
+    with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(
+    length: BodyTab.values.length,
+    initialIndex: widget.initialTab.index,
+    vsync: this,
+  )..addListener(_onTab);
+  late BodyTab _tab = widget.initialTab;
+  final _scene = BodySceneController();
+  final _scroll = ScrollController();
+  final _tapes = ValueNotifier<TapeEnds>(const {});
+
+  GlowPeriod _period = GlowPeriod.today;
+  bool _forecast = false;
+  Map<BodyRegion, int>? _setsBefore;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(context.read<BodyProvider>().refresh());
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    _scene.dispose();
+    _scroll.dispose();
+    _tapes.dispose();
+    super.dispose();
+  }
+
+  void _onTab() {
+    final tab = BodyTab.values[_tabs.index];
+    if (tab == _tab) return;
+    setState(() {
+      _tab = tab;
+      _forecast = false;
+      _period = tab == BodyTab.today ? GlowPeriod.today : GlowPeriod.week;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// New sets since the last look flare up, each on its muscle.
+  void _flashNew(BodyState state) {
+    final sets = state.setsIn(GlowPeriod.today);
+    final before = _setsBefore;
+    _setsBefore = sets;
+    if (before == null) return;
+    BodyRegion? most;
+    for (final region in BodyRegion.values) {
+      final added = (sets[region] ?? 0) - (before[region] ?? 0);
+      if (added <= 0) continue;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scene.flash(region);
+      });
+      most ??= region;
+    }
+    if (most case final region?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scene.show(region);
+      });
+    }
+  }
+
+  Future<void> _openMuscle(BodyRegion region) async {
+    _scene
+      ..show(region)
+      ..flash(region);
+    await showMuscleSheet(context, region);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = BodyState.of(context);
+    if (context.select<BodyProvider, bool>((body) => body.isLoaded)) {
+      _flashNew(state);
+    }
+    return PopScope(
+      canPop: _tab == BodyTab.today,
+      // Back steps to the first tab before leaving, as in Progress.
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _tabs.animateTo(0);
+      },
+      child: Scaffold(
+        bottomNavigationBar: const SystemNavBarSpacer(),
+        appBar: AppBar(
+          title: Text(l10n.bodyTitle),
+          actions: [_LightMenu(chosen: state.settings.light)],
+          bottom: TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              for (final tab in BodyTab.values)
+                Tab(
+                  text: switch (tab) {
+                    BodyTab.today => l10n.bodyTabToday,
+                    BodyTab.shape => l10n.bodyTabShape,
+                    BodyTab.plan => l10n.bodyTabPlan,
+                    BodyTab.progress => l10n.bodyTabProgress,
+                  },
+                ),
+            ],
+          ),
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+            children: [
+              SizedBox(
+                height: _stageHeight(constraints.biggest),
+                child: _stage(context, state),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: KeyedSubtree(
+                      key: ValueKey(_tab),
+                      child: _panel(state),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Most of the screen on Today, where the figure is the page; enough to
+  /// see it change on the others. Never less than the tiles need.
+  double _stageHeight(Size room) => switch (_tab) {
+    BodyTab.today => (room.height - 72).clamp(540.0, 760.0),
+    BodyTab.shape => (room.height * .74).clamp(480.0, 640.0),
+    _ => (room.height * .58).clamp(380.0, 560.0),
+  };
+
+  Widget _panel(BodyState state) => switch (_tab) {
+    BodyTab.today => TodayPanel(state: state),
+    BodyTab.shape => ShapePanel(
+      state: state,
+      forecast: _forecast,
+      onForecast: (on) => setState(() => _forecast = on),
+    ),
+    BodyTab.plan => PlanPanel(state: state),
+    BodyTab.progress => ProgressPanel(state: state, onMuscle: _openMuscle),
+  };
+
+  Widget _stage(BuildContext context, BodyState state) {
+    final l10n = AppLocalizations.of(context);
+    final shape = _tab == BodyTab.shape && _forecast
+        ? state.inTwelveWeeks
+        : state.shape;
+    final header = _tab == BodyTab.today;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: BodyScene(
+            shape: shape,
+            controller: _scene,
+            light: state.settings.light ?? BodyLight.at(state.now),
+            heat: switch (_tab) {
+              BodyTab.shape => List.filled(BodyRegion.values.length, 0),
+              BodyTab.plan => PlanPanel.heatOf(state),
+              _ => state.heat(_period),
+            },
+            score: state.score.points / 100,
+            showTapes: _tab == BodyTab.shape,
+            onTapes: _tab == BodyTab.shape ? _onTapes : null,
+            lively: true,
+            onTapRegion: _openMuscle,
+            semanticLabel: l10n.bodyFigureLabel,
+            padding: EdgeInsets.only(top: header ? 58 : 4, bottom: 50),
+          ),
+        ),
+        if (header) ...[
+          Positioned(
+            top: AppSpacing.md,
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            child: TodayHeader(state: state),
+          ),
+          Positioned(
+            top: 74,
+            bottom: 122,
+            left: AppSpacing.md,
+            child: _tiles(state, const [Habit.water, Habit.protein]),
+          ),
+          Positioned(
+            top: 74,
+            bottom: 122,
+            right: AppSpacing.md,
+            child: _tiles(state, const [Habit.sleep, Habit.steps]),
+          ),
+        ],
+        if (_tab == BodyTab.shape)
+          Positioned.fill(
+            bottom: 60,
+            child: GirthCallouts(
+              tapes: _tapes,
+              shape: shape,
+              before: _forecast ? state.shape : null,
+              lengthUnit: lengthUnitFor(
+                context.select<UserProvider, String>((u) => u.weightUnit),
+              ),
+              onEdit: (girth) => editGirth(context, state, girth),
+            ),
+          ),
+        Positioned(
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          bottom: AppSpacing.xs,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_tab == BodyTab.today || _tab == BodyTab.progress) ...[
+                  StagePills(
+                    choices: {
+                      for (final period in GlowPeriod.values)
+                        period: period.label(l10n),
+                    },
+                    selected: _period,
+                    onSelected: (period) => setState(() => _period = period),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                ListenableBuilder(
+                  listenable: _scene,
+                  builder: (context, _) => StagePills(
+                    choices: {
+                      BodySceneController.front: l10n.bodyViewFront,
+                      BodySceneController.side: l10n.bodyViewSide,
+                      BodySceneController.back: l10n.bodyViewBack,
+                    },
+                    selected: _scene.facing,
+                    onSelected: _scene.turnTo,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Beside the head and beside the legs, where the figure is narrow.
+  Widget _tiles(BodyState state, List<Habit> habits) => LayoutBuilder(
+    builder: (context, constraints) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final habit in habits)
+              if (state.scoredHabits.contains(habit))
+                HabitTile(habit: habit, state: state),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  void _onTapes(TapeEnds ends) {
+    if (!mounted || mapEquals(ends, _tapes.value)) return;
+    _tapes.value = ends;
+  }
+}
+
+/// Picks the studio's light, or lets the clock do it.
+class _LightMenu extends StatelessWidget {
+  const _LightMenu({required this.chosen});
+
+  final BodyLight? chosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final user = context.read<UserProvider>();
+    AppMenuItem item(BodyLight? light, String label, IconData icon) =>
+        AppMenuItem(
+          label: label,
+          icon: icon,
+          isSelected: light == chosen,
+          onSelected: () =>
+              user.updateBody((b) => b.copyWith(light: () => light)),
+        );
+    return AppOverflowMenu(
+      icon: chosen?.icon ?? Icons.brightness_auto_outlined,
+      tooltip: l10n.bodyLight,
+      items: [
+        item(null, l10n.bodyLightAuto, Icons.schedule),
+        for (final light in BodyLight.values)
+          item(light, light.label(l10n), light.icon),
+      ],
+    );
+  }
+}

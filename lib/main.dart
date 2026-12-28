@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'providers/body_provider.dart';
 import 'providers/coach_provider.dart';
 import 'providers/user_provider.dart';
 import 'providers/exercise_provider.dart';
@@ -80,6 +81,17 @@ class MyApp extends StatelessWidget {
               activeWorkoutId: workouts.activeWorkout?.id,
               activeSets: workouts.currentSets,
               exercises: exercises.exercises,
+            ),
+        ),
+        // The Body screen's data. Nothing is read until it or its Home card
+        // is on screen.
+        ChangeNotifierProxyProvider2<UserProvider, WorkoutProvider,
+            BodyProvider>(
+          create: (_) => BodyProvider(),
+          update: (_, user, workouts, body) => body!
+            ..update(
+              historyVersion: workouts.historyVersion,
+              weighInVersion: user.weighInVersion,
             ),
         ),
         // Lazy, but AppInitializer reads it at startup (to clear what a killed

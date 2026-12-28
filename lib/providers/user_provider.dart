@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../coach/coach_goal.dart';
 import '../models/exercise.dart';
 import '../models/reminder_schedule.dart';
+import '../models/body_settings.dart';
 import '../models/user_profile.dart';
 import '../models/weight_goal.dart';
 import '../services/notification_service.dart';
@@ -298,6 +299,12 @@ class UserProvider extends ChangeNotifier {
       'template rotation',
     );
   }
+
+  BodySettings get body => _userProfile?.body ?? const BodySettings();
+
+  /// Changes the Body screen's part of the profile.
+  Future<void> updateBody(BodySettings Function(BodySettings) change) =>
+      _change((p) => p.copyWith(body: change(p.body)), 'body profile');
 
   Future<void> updateCoachGoal(CoachGoal goal) async {
     await _change((p) => p.copyWith(coachGoal: goal), 'training goal');

@@ -134,6 +134,7 @@ class BackupInspector {
     'body_measurements': 8,
     'coach_feedback': 10,
     'readiness': 12,
+    'daily_habits': 18,
   };
 
   /// The current schema's columns, held to the real one by
@@ -172,6 +173,14 @@ class BackupInspector {
       'readinessPrompt': _intDefault,
       'coachGoal': _textDefault,
       'templateRotation': _intDefault,
+      'sex': _textOrNull,
+      'birthYear': _intOrNull,
+      'heightCm': _realOrNull,
+      'bodyGoal': _textOrNull,
+      'trainingDays': _intOrNull,
+      'equipment': _textOrNull,
+      'priorityMuscles': _textOrNull,
+      'bodyLight': _textOrNull,
     },
     'exercise_categories': {
       'id': _id,
@@ -271,6 +280,15 @@ class BackupInspector {
       'energy': _int,
       'score': _int,
     },
+    'daily_habits': {
+      'id': _id,
+      'day': _text,
+      'water': _realOrNull,
+      'sleep': _realOrNull,
+      'protein': _realOrNull,
+      'steps': _realOrNull,
+      'energy': _intOrNull,
+    },
   };
 
   /// The columns the schema keeps unique besides `id`: a second row with the
@@ -280,6 +298,7 @@ class BackupInspector {
     'workout_exercise_groups': ['workoutSessionId', 'exerciseId'],
     'coach_feedback': ['workoutSessionId', 'exerciseId'],
     'readiness': ['workoutSessionId'],
+    'daily_habits': ['day'],
   };
 
   /// The `"integrity"` block of an export of [tables]: what wrote it, how

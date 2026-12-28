@@ -19,24 +19,22 @@ class BodyStage {
   static const double plateRadius = 44;
   static const double _plateDepth = 5.5;
 
-  ui.Size get _size => camera.size;
-
-  /// The wall and floor. They end in the app's own background at every edge,
-  /// so the stage has no frame.
-  void paintBackdrop(ui.Canvas canvas) {
-    final size = _size;
+  /// The wall and floor, over the whole [size]; the figure's own frame
+  /// starts at [origin]. They end in the app's background at every edge, so
+  /// the stage has no border.
+  void paintBackdrop(ui.Canvas canvas, ui.Size size, ui.Offset origin) {
     final all = ui.Offset.zero & size;
-    final feet = camera.feet;
-    final surface = _colour(palette.surface);
-    canvas.drawRect(all, ui.Paint()..color = surface);
-
-    // The light on the wall, taller than wide.
-    final centre = ui.Offset(size.width / 2, size.height * .4);
-    final reach = size.height * .62;
+    final feet = camera.feet + origin;
+    canvas.drawRect(all, ui.Paint()..color = _colour(palette.surface));
     canvas.save();
     canvas.clipRect(all);
+
+    // The light on the wall, taller than wide.
+    final centre = ui.Offset(feet.dx, origin.dy + camera.size.height * .42);
+    final reach = camera.size.height * .62;
+    canvas.save();
     canvas.translate(centre.dx, centre.dy);
-    canvas.scale(math.min(1, size.width * .62 / reach), 1);
+    canvas.scale(math.min(1, size.width * .56 / reach), 1);
     canvas.drawCircle(
       ui.Offset.zero,
       reach,
@@ -58,12 +56,12 @@ class BodyStage {
     );
     canvas.restore();
 
-    // The pool of light on the floor.
-    canvas.save();
-    canvas.clipRect(all);
-    canvas.translate(feet.dx, feet.dy);
+    // The pool of light on the floor, cut off by nothing: it fades before
+    // the bottom edge.
     final pool = plateRadius * camera.scale * 2.1;
-    canvas.scale(1, .24);
+    final flat = math.min(.24, (size.height - feet.dy) / pool);
+    canvas.translate(feet.dx, feet.dy);
+    canvas.scale(1, flat);
     canvas.drawCircle(
       ui.Offset.zero,
       pool,
@@ -110,8 +108,8 @@ class BodyStage {
     return path;
   }
 
-  /// The plate, with [score] (0 to 1) of its rim lit.
-  void paintPlate(ui.Canvas canvas, {double score = 0}) {
+  /// The plate, its rim unlit.
+  void paintPlate(ui.Canvas canvas) {
     final dark = palette.dark;
     final feet = camera.feet;
     final r = plateRadius * camera.scale;
@@ -181,26 +179,36 @@ class BodyStage {
     canvas.drawPath(_ring(35.4, 0), face(.08));
     canvas.drawPath(_ring(15, 0), face(.22));
     canvas.drawPath(_ring(14, 0), face(.06));
+  }
 
-    if (score > 0) {
-      final sweep = -2 * math.pi * score.clamp(0, 1);
-      final lit = _ring(40, 0, inner: 37, from: math.pi, sweep: sweep);
-      canvas.drawPath(
-        lit,
-        ui.Paint()
-          ..color = _colour(palette.embers[1], .7)
-          ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, r * .05),
-      );
-      canvas.drawPath(
-        lit,
-        ui.Paint()
-          ..shader = ui.Gradient.linear(left, right, [
-            _colour(palette.embers[2]),
-            _colour(palette.embers[1]),
-          ]),
-      );
-    }
+  /// The lit part of the rim, [score] from 0 to 1, starting at the back and
+  /// running clockwise.
+  void paintScore(ui.Canvas canvas, double score) {
+    if (score <= 0) return;
+    final feet = camera.feet;
+    final r = plateRadius * camera.scale;
+    final left = ui.Offset(feet.dx - r, 0), right = ui.Offset(feet.dx + r, 0);
+    final sweep = -2 * math.pi * score.clamp(0, 1);
+    final lit = _ring(40, 0, inner: 37, from: math.pi, sweep: sweep);
+    canvas.drawPath(
+      lit,
+      ui.Paint()
+        ..color = _colour(palette.embers[1], .7)
+        ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, r * .05),
+    );
+    canvas.drawPath(
+      lit,
+      ui.Paint()
+        ..shader = ui.Gradient.linear(left, right, [
+          _colour(palette.embers[2]),
+          _colour(palette.embers[1]),
+        ]),
+    );
+  }
 
+  /// The shadow of the feet on the plate, over the lit rim.
+  void paintFeet(ui.Canvas canvas) {
+    final dark = palette.dark;
     // Where the feet press on it.
     for (final x in [-12.0, 12.0]) {
       final at = camera.project(x, 0, 4);

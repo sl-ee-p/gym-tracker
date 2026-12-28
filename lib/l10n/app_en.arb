@@ -6166,7 +6166,7 @@
       }
     }
   },
-  "backupTableName": "{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} other{other data}}",
+  "backupTableName": "{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} other{other data}}",
   "@backupTableName": {
     "description": "What a database table holds, lower case, for lists in the restore errors.",
     "placeholders": {
@@ -6220,5 +6220,1048 @@
         "type": "int"
       }
     }
+  },
+  "regionChest": "Chest",
+  "@regionChest": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionChestRole": "Pushes the arms forward and draws them together.",
+  "@regionChestRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionChestCue": "Keep your shoulder blades back and down: if the shoulders slide forward, they take over the work.",
+  "@regionChestCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionShoulders": "Shoulders",
+  "@regionShoulders": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionShouldersRole": "Raise the arm in every direction and steady the body’s most mobile joint.",
+  "@regionShouldersRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionShouldersCue": "Raise the weights slightly in front of you, not straight out to the side.",
+  "@regionShouldersCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionRearDelts": "Rear delts",
+  "@regionRearDelts": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionRearDeltsRole": "Pull the arm backwards and keep the shoulder open.",
+  "@regionRearDeltsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionRearDeltsCue": "Lead with the elbows, going wide, and leave the shoulder blades almost still.",
+  "@regionRearDeltsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionTraps": "Traps",
+  "@regionTraps": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionTrapsRole": "Move and steady the shoulder blades; hold up the neck and your posture.",
+  "@regionTrapsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionTrapsCue": "When you pull, think of squeezing the shoulder blades together, not of shrugging.",
+  "@regionTrapsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionLats": "Lats",
+  "@regionLats": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionLatsRole": "Bring the arms from overhead down to the body: they give the back its width.",
+  "@regionLatsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionLatsCue": "Pull with your elbows, as if your hands were only hooks.",
+  "@regionLatsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionLowerBack": "Lower back",
+  "@regionLowerBack": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionLowerBackRole": "Keeps the spine straight when you bend or lift.",
+  "@regionLowerBackRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionLowerBackCue": "Deadlifts and squats already work it: a neutral back comes before more weight.",
+  "@regionLowerBackCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionAbs": "Abs",
+  "@regionAbs": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionAbsRole": "Link the chest to the pelvis and stop the back from arching.",
+  "@regionAbsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionAbsCue": "Breathe all the way out at the end of the movement: you will feel it far more.",
+  "@regionAbsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionObliques": "Obliques",
+  "@regionObliques": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionObliquesRole": "Turn the torso and stop it from bending sideways.",
+  "@regionObliquesRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionObliquesCue": "Slow and controlled, with no swing.",
+  "@regionObliquesCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionBiceps": "Biceps",
+  "@regionBiceps": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionBicepsRole": "Bend the elbow and turn the palm up.",
+  "@regionBicepsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionBicepsCue": "Elbows still beside your body, two or three seconds on the way down.",
+  "@regionBicepsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionTriceps": "Triceps",
+  "@regionTriceps": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionTricepsRole": "Straighten the elbow: they are the largest part of the arm.",
+  "@regionTricepsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionTricepsCue": "Go to full extension without snapping into it.",
+  "@regionTricepsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionForearms": "Forearms",
+  "@regionForearms": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionForearmsRole": "Move the wrist and fingers, and decide how strong your grip is.",
+  "@regionForearmsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionForearmsCue": "They grow with pulls and deadlifts if you don’t always use straps.",
+  "@regionForearmsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionGlutes": "Glutes",
+  "@regionGlutes": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionGlutesRole": "Extend the hip: walking, climbing, jumping, standing up.",
+  "@regionGlutesRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionGlutesCue": "Pause for a second at the top with your pelvis tucked, without arching your back.",
+  "@regionGlutesCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionQuads": "Quads",
+  "@regionQuads": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionQuadsRole": "Straighten the knee and brake you on the way down.",
+  "@regionQuadsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionQuadsCue": "Go as low as your pelvis stays still; knees follow the toes.",
+  "@regionQuadsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionHamstrings": "Hamstrings",
+  "@regionHamstrings": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionHamstringsRole": "Bend the knee and extend the hip.",
+  "@regionHamstringsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionHamstringsCue": "In Romanian deadlifts push your hips back; don’t just lower your torso.",
+  "@regionHamstringsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionAdductors": "Inner thighs",
+  "@regionAdductors": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionAdductorsRole": "Close the legs and steady the pelvis.",
+  "@regionAdductorsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionAdductorsCue": "Deep squats and lunges already train them well.",
+  "@regionAdductorsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionCalves": "Calves",
+  "@regionCalves": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionCalvesRole": "Push you off the ground at every step.",
+  "@regionCalvesRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionCalvesCue": "Pause at the bottom, in the stretch, and come all the way up.",
+  "@regionCalvesCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "regionShins": "Shins",
+  "@regionShins": {
+    "description": "Name of a muscle area on the 3D body."
+  },
+  "regionShinsRole": "Lift the foot and cushion every step.",
+  "@regionShinsRole": {
+    "description": "What the muscle does, in its sheet on the Body screen."
+  },
+  "regionShinsCue": "Walk on your heels or raise your toes against a wall.",
+  "@regionShinsCue": {
+    "description": "How to feel the muscle work, in its sheet on the Body screen."
+  },
+  "bodyTitle": "Body",
+  "@bodyTitle": {
+    "description": "Title of the Body screen and its Home card."
+  },
+  "homeBlockBody": "Body and habits",
+  "@homeBlockBody": {
+    "description": "Customise home: the Body card."
+  },
+  "bodyTabToday": "Today",
+  "@bodyTabToday": {
+    "description": "Body screen tab."
+  },
+  "bodyTabShape": "Shape",
+  "@bodyTabShape": {
+    "description": "Body screen tab: measurements and the figure."
+  },
+  "bodyTabPhotos": "Photos",
+  "@bodyTabPhotos": {
+    "description": "Body screen tab."
+  },
+  "bodyTabPlan": "Plan",
+  "@bodyTabPlan": {
+    "description": "Body screen tab."
+  },
+  "bodyTabProgress": "Progress",
+  "@bodyTabProgress": {
+    "description": "Body screen tab."
+  },
+  "bodyLight": "Studio light",
+  "@bodyLight": {
+    "description": "Menu on the Body screen."
+  },
+  "bodyLightAuto": "Time of day",
+  "@bodyLightAuto": {
+    "description": "Studio light: follows the clock."
+  },
+  "bodyLightDawn": "Dawn",
+  "@bodyLightDawn": {
+    "description": "Studio light."
+  },
+  "bodyLightDay": "Day",
+  "@bodyLightDay": {
+    "description": "Studio light."
+  },
+  "bodyLightSunset": "Sunset",
+  "@bodyLightSunset": {
+    "description": "Studio light."
+  },
+  "bodyLightNight": "Night",
+  "@bodyLightNight": {
+    "description": "Studio light."
+  },
+  "bodyFigureLabel": "Your 3D figure. Drag to turn it, tap a muscle to learn about it.",
+  "@bodyFigureLabel": {
+    "description": "Screen reader label of the 3D body."
+  },
+  "bodyViewFront": "Front",
+  "@bodyViewFront": {
+    "description": "Turns the 3D body."
+  },
+  "bodyViewSide": "Side",
+  "@bodyViewSide": {
+    "description": "Turns the 3D body."
+  },
+  "bodyViewBack": "Back",
+  "@bodyViewBack": {
+    "description": "Turns the 3D body."
+  },
+  "bodyPeriodToday": "Today",
+  "@bodyPeriodToday": {
+    "description": "Which sets light up the 3D body."
+  },
+  "bodyPeriodDays": "{days} d",
+  "@bodyPeriodDays": {
+    "description": "Which sets light up the 3D body: the last 7 or 30 days, very short.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyScoreOf": "of 100",
+  "@bodyScoreOf": {
+    "description": "Under the day’s score."
+  },
+  "bodyScoreLabel": "Today’s score: {points} of 100",
+  "@bodyScoreLabel": {
+    "description": "Screen reader label.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyTodayDone": "Workout done",
+  "@bodyTodayDone": {
+    "description": "Title when today’s unnamed workout is finished."
+  },
+  "bodyAllDone": "All done",
+  "@bodyAllDone": {
+    "description": "Title when every planned set of today is done."
+  },
+  "bodyRestDay": "Rest day",
+  "@bodyRestDay": {
+    "description": "Title when the week’s workouts are done."
+  },
+  "bodyRestDayBody": "This week’s workouts are done. Today only habits count.",
+  "@bodyRestDayBody": {
+    "description": "Under Rest day."
+  },
+  "bodyNoWorkout": "No workout planned",
+  "@bodyNoWorkout": {
+    "description": "Title when there is no template to suggest."
+  },
+  "bodyNoWorkoutBody": "Build a week in the Plan tab, or start an empty workout.",
+  "@bodyNoWorkoutBody": {
+    "description": "Under No workout planned."
+  },
+  "bodySetsLeft": "{count, plural, =1{1 set to go} other{{count} sets to go}}",
+  "@bodySetsLeft": {
+    "description": "Under today’s workout.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodySetsDone": "{count, plural, =1{1 set done} other{{count} sets done}}",
+  "@bodySetsDone": {
+    "description": "Under today’s workout when it is finished.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyActiveWeeks": "{count, plural, =1{1 active week} other{{count} active weeks}}",
+  "@bodyActiveWeeks": {
+    "description": "Weeks in a row with a workout.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyFeelTitle": "How do you feel?",
+  "@bodyFeelTitle": {
+    "description": "Energy slider."
+  },
+  "bodyFeelUnset": "Not set",
+  "@bodyFeelUnset": {
+    "description": "Energy not chosen yet."
+  },
+  "bodyFeel1": "Drained",
+  "@bodyFeel1": {
+    "description": "Energy 1 of 5."
+  },
+  "bodyFeel2": "Tired",
+  "@bodyFeel2": {
+    "description": "Energy 2 of 5."
+  },
+  "bodyFeel3": "Normal",
+  "@bodyFeel3": {
+    "description": "Energy 3 of 5."
+  },
+  "bodyFeel4": "Good",
+  "@bodyFeel4": {
+    "description": "Energy 4 of 5."
+  },
+  "bodyFeel5": "At my best",
+  "@bodyFeel5": {
+    "description": "Energy 5 of 5."
+  },
+  "bodyFeelHint": "If you’re tired, move it down: today’s plan gets lighter.",
+  "@bodyFeelHint": {
+    "description": "Under the energy slider."
+  },
+  "bodyFeelLight": "One set fewer per exercise today. Showing up is what counts.",
+  "@bodyFeelLight": {
+    "description": "Under the energy slider when it is low."
+  },
+  "bodySetsTitle": "Today’s sets",
+  "@bodySetsTitle": {
+    "description": "Card on the Body screen."
+  },
+  "bodySetsNext": "Next workout",
+  "@bodySetsNext": {
+    "description": "Card on the Body screen before a workout starts."
+  },
+  "bodySetsOf": "{done} of {planned}",
+  "@bodySetsOf": {
+    "description": "Sets done of an exercise.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyHabitWater": "Water",
+  "@bodyHabitWater": {
+    "description": "Habit tile."
+  },
+  "bodyHabitSleep": "Sleep",
+  "@bodyHabitSleep": {
+    "description": "Habit tile."
+  },
+  "bodyHabitProtein": "Protein",
+  "@bodyHabitProtein": {
+    "description": "Habit tile."
+  },
+  "bodyHabitSteps": "Steps",
+  "@bodyHabitSteps": {
+    "description": "Habit tile."
+  },
+  "bodyHabitWaterUnit": "{count, plural, =1{glass} other{glasses}}",
+  "@bodyHabitWaterUnit": {
+    "description": "After the number of glasses; keep it short.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyHabitMore": "More: {habit}",
+  "@bodyHabitMore": {
+    "description": "Tooltip of a habit’s plus button.",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyHabitLess": "Less: {habit}",
+  "@bodyHabitLess": {
+    "description": "Tooltip of a habit’s minus button.",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyHabitProgress": "{value} of {target}",
+  "@bodyHabitProgress": {
+    "description": "Screen reader: a habit’s progress.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyMuscleSets": "{count, plural, =0{No sets in the last 7 days.} =1{1 set in the last 7 days.} other{{count} sets in the last 7 days.}}",
+  "@bodyMuscleSets": {
+    "description": "Muscle sheet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyMuscleSetsLow": "About {sets} a week is a solid base.",
+  "@bodyMuscleSetsLow": {
+    "description": "Muscle sheet, after the week’s sets.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyMuscleSetsGood": "A good weekly volume.",
+  "@bodyMuscleSetsGood": {
+    "description": "Muscle sheet, after the week’s sets."
+  },
+  "bodyMuscleFeel": "To feel it work",
+  "@bodyMuscleFeel": {
+    "description": "Heading in the muscle sheet."
+  },
+  "bodyMuscleExercises": "Your exercises for it",
+  "@bodyMuscleExercises": {
+    "description": "Heading in the muscle sheet."
+  },
+  "bodyMuscleNoExercises": "No exercise in your library lists this muscle.",
+  "@bodyMuscleNoExercises": {
+    "description": "Muscle sheet."
+  },
+  "bodyMusclePriority": "Make it a priority",
+  "@bodyMusclePriority": {
+    "description": "Muscle sheet button: an extra set in the plan."
+  },
+  "bodyMusclePriorityOn": "Remove from priorities",
+  "@bodyMusclePriorityOn": {
+    "description": "Muscle sheet button."
+  },
+  "bodyMusclePriorityHint": "Priority muscles get one more set in every exercise of the plan that trains them first.",
+  "@bodyMusclePriorityHint": {
+    "description": "Muscle sheet and plan."
+  },
+  "bodyNumberRange": "Between {range}",
+  "@bodyNumberRange": {
+    "description": "Number field: value outside the range, e.g. \"Between 45–190\".",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyHabitWaterHint": "Glasses of about 250 ml.",
+  "@bodyHabitWaterHint": {
+    "description": "Sheet to type a habit’s value."
+  },
+  "bodyHabitProteinHint": "Your target: {grams} g, 1.6 g per kg of body weight.",
+  "@bodyHabitProteinHint": {
+    "description": "Sheet to type the protein.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyShapeTitle": "Your figure",
+  "@bodyShapeTitle": {
+    "description": "Shape tab heading."
+  },
+  "bodyShapeIntro": "It takes your measurements: a tape around the model reads the same. What you haven’t measured is estimated and marked ≈. Tap a value to change it.",
+  "@bodyShapeIntro": {
+    "description": "Shape tab, under the heading."
+  },
+  "bodyNow": "Now",
+  "@bodyNow": {
+    "description": "Shape tab: the body today."
+  },
+  "bodyIn12Weeks": "In 12 weeks",
+  "@bodyIn12Weeks": {
+    "description": "Shape tab: the forecast."
+  },
+  "bodyForecastNote": "A careful simulation for “{goal}”, not a promise.",
+  "@bodyForecastNote": {
+    "description": "Shape tab, forecast on.",
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyBasics": "Basics",
+  "@bodyBasics": {
+    "description": "Shape tab card."
+  },
+  "bodySex": "Figure",
+  "@bodySex": {
+    "description": "Which base figure the body starts from; before Male and Female."
+  },
+  "bodySexMale": "Male",
+  "@bodySexMale": {
+    "description": "Base figure."
+  },
+  "bodySexFemale": "Female",
+  "@bodySexFemale": {
+    "description": "Base figure."
+  },
+  "bodyBirthYear": "Year of birth",
+  "@bodyBirthYear": {
+    "description": "Profile field."
+  },
+  "bodyBirthYearHint": "For the calories in your plan. Only the year is kept.",
+  "@bodyBirthYearHint": {
+    "description": "Under the year of birth field."
+  },
+  "bodyHeight": "Height",
+  "@bodyHeight": {
+    "description": "Profile field."
+  },
+  "bodyWeight": "Weight",
+  "@bodyWeight": {
+    "description": "Profile field."
+  },
+  "bodyWeightHint": "Saved as today’s weigh-in.",
+  "@bodyWeightHint": {
+    "description": "Under the weight field."
+  },
+  "bodyAge": "{years, plural, =1{1 year} other{{years} years}}",
+  "@bodyAge": {
+    "description": "Age next to the year of birth.",
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyTape": "Tape measurements",
+  "@bodyTape": {
+    "description": "Shape tab card."
+  },
+  "bodyTapeHint": "Snug, not tight. New values are saved with today’s date.",
+  "@bodyTapeHint": {
+    "description": "Under the tape measurements."
+  },
+  "bodyEstimated": "estimate",
+  "@bodyEstimated": {
+    "description": "After a girth that was not measured."
+  },
+  "bodyGirthArm": "Arm",
+  "@bodyGirthArm": {
+    "description": "Callout on the figure."
+  },
+  "bodyGirthThigh": "Thigh",
+  "@bodyGirthThigh": {
+    "description": "Callout on the figure."
+  },
+  "bodyGirthCalf": "Calf",
+  "@bodyGirthCalf": {
+    "description": "Callout on the figure."
+  },
+  "bodyLeft": "Left",
+  "@bodyLeft": {
+    "description": "Left arm."
+  },
+  "bodyRight": "Right",
+  "@bodyRight": {
+    "description": "Right arm."
+  },
+  "bodyLeftThigh": "Left",
+  "@bodyLeftThigh": {
+    "description": "Left thigh."
+  },
+  "bodyRightThigh": "Right",
+  "@bodyRightThigh": {
+    "description": "Right thigh."
+  },
+  "bodyHowNeck": "Just below the larynx, sloping slightly down at the front.",
+  "@bodyHowNeck": {
+    "description": "How to measure."
+  },
+  "bodyHowChest": "At nipple height, arms down, after breathing out.",
+  "@bodyHowChest": {
+    "description": "How to measure."
+  },
+  "bodyHowWaistMale": "At the navel, belly relaxed.",
+  "@bodyHowWaistMale": {
+    "description": "How to measure, male base."
+  },
+  "bodyHowWaistFemale": "At the narrowest point, above the navel. The body fat formula needs it there.",
+  "@bodyHowWaistFemale": {
+    "description": "How to measure, female base."
+  },
+  "bodyHowHips": "At the widest point of the buttocks, feet together.",
+  "@bodyHowHips": {
+    "description": "How to measure."
+  },
+  "bodyHowArm": "Halfway between shoulder and elbow, arm relaxed.",
+  "@bodyHowArm": {
+    "description": "How to measure."
+  },
+  "bodyHowThigh": "Just below the buttock, weight on both legs.",
+  "@bodyHowThigh": {
+    "description": "How to measure."
+  },
+  "bodyHowCalf": "At the widest point, standing.",
+  "@bodyHowCalf": {
+    "description": "How to measure."
+  },
+  "bodyReadingTitle": "What your body says",
+  "@bodyReadingTitle": {
+    "description": "Shape tab card."
+  },
+  "bodyFat": "body fat",
+  "@bodyFat": {
+    "description": "Under a percentage."
+  },
+  "bodyFatLogged": "body fat, logged",
+  "@bodyFatLogged": {
+    "description": "Under a percentage the lifter logged."
+  },
+  "bodyFatTape": "body fat, from the tape",
+  "@bodyFatTape": {
+    "description": "Under a percentage from the Navy formula."
+  },
+  "bodyFatGuess": "body fat, rough guess",
+  "@bodyFatGuess": {
+    "description": "Under a percentage from estimated girths."
+  },
+  "bodyWaistToHeight": "waist ÷ height",
+  "@bodyWaistToHeight": {
+    "description": "Under a ratio."
+  },
+  "bodyChestToWaist": "chest ÷ waist",
+  "@bodyChestToWaist": {
+    "description": "Under a ratio."
+  },
+  "bodyReadUnderweight": "Your weight is under the reference range for your height. See a doctor before training hard: eating enough comes first.",
+  "@bodyReadUnderweight": {
+    "description": "Shape tab advice."
+  },
+  "bodyReadWaistOver": "Your waist is over half your height. Weights two to four times a week, steps every day and regular sleep work well together.",
+  "@bodyReadWaistOver": {
+    "description": "Shape tab advice."
+  },
+  "bodyReadWaistFine": "Your waist is under half your height, the reference used for health: you can focus on strength and muscle.",
+  "@bodyReadWaistFine": {
+    "description": "Shape tab advice."
+  },
+  "bodyReadMeasure": "Measure neck, waist and hips to make the body fat estimate more reliable.",
+  "@bodyReadMeasure": {
+    "description": "Shape tab advice."
+  },
+  "bodyReadBehind": "Worked little this week: {muscles}.",
+  "@bodyReadBehind": {
+    "description": "Shape tab advice; a list of muscles in lower case.",
+    "placeholders": {
+      "muscles": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyReadNote": "Body fat uses the US Navy formula, which can be several points off. PlateLog guides training; it doesn’t diagnose.",
+  "@bodyReadNote": {
+    "description": "Shape tab, small print."
+  },
+  "bodyReadIncomplete": "Add your height and weight for a reading of your numbers.",
+  "@bodyReadIncomplete": {
+    "description": "Shape tab, nothing to read yet."
+  },
+  "bodyCardSets": "{done} of {planned} sets",
+  "@bodyCardSets": {
+    "description": "Home card: today’s sets.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "planned": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyCardOpen": "Open",
+  "@bodyCardOpen": {
+    "description": "Home card button."
+  },
+  "bodyPlanTitle": "Your plan",
+  "@bodyPlanTitle": {
+    "description": "Plan tab heading."
+  },
+  "bodyPlanIntro": "The figure shows what this week trains.",
+  "@bodyPlanIntro": {
+    "description": "Plan tab, under the heading."
+  },
+  "bodyGoalTitle": "Goal",
+  "@bodyGoalTitle": {
+    "description": "Plan tab."
+  },
+  "bodyGoalMuscle": "More muscle",
+  "@bodyGoalMuscle": {
+    "description": "Plan goal."
+  },
+  "bodyGoalLeaner": "Less fat",
+  "@bodyGoalLeaner": {
+    "description": "Plan goal."
+  },
+  "bodyGoalStrength": "More strength",
+  "@bodyGoalStrength": {
+    "description": "Plan goal."
+  },
+  "bodyGoalHealth": "Feel well",
+  "@bodyGoalHealth": {
+    "description": "Plan goal."
+  },
+  "bodyGoalLeanEnough": "At your weight there’s no need to eat less: calories stay level and the plan aims at strength.",
+  "@bodyGoalLeanEnough": {
+    "description": "Plan tab, goal Less fat with a low BMI."
+  },
+  "bodyDaysTitle": "Days a week",
+  "@bodyDaysTitle": {
+    "description": "Plan tab."
+  },
+  "bodyEquipmentTitle": "Equipment",
+  "@bodyEquipmentTitle": {
+    "description": "Plan tab."
+  },
+  "bodyEquipmentGym": "Gym",
+  "@bodyEquipmentGym": {
+    "description": "Equipment."
+  },
+  "bodyEquipmentDumbbells": "Dumbbells",
+  "@bodyEquipmentDumbbells": {
+    "description": "Equipment."
+  },
+  "bodyEquipmentBands": "Bands",
+  "@bodyEquipmentBands": {
+    "description": "Equipment."
+  },
+  "bodyEquipmentNone": "None",
+  "@bodyEquipmentNone": {
+    "description": "Equipment."
+  },
+  "bodyPriorityTitle": "Muscles to push",
+  "@bodyPriorityTitle": {
+    "description": "Plan tab."
+  },
+  "bodyWeekTitle": "The week",
+  "@bodyWeekTitle": {
+    "description": "Plan tab."
+  },
+  "bodyWeekProgress": "When you hit the top of the range in every set, add weight. In a workout the coach does this for you.",
+  "@bodyWeekProgress": {
+    "description": "Plan tab, under the week."
+  },
+  "bodyDayFullA": "Full body A",
+  "@bodyDayFullA": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayFullB": "Full body B",
+  "@bodyDayFullB": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayFullC": "Full body C",
+  "@bodyDayFullC": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayUpperA": "Upper body A",
+  "@bodyDayUpperA": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayUpperB": "Upper body B",
+  "@bodyDayUpperB": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayLowerA": "Lower body A",
+  "@bodyDayLowerA": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayLowerB": "Lower body B",
+  "@bodyDayLowerB": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayPush": "Push day",
+  "@bodyDayPush": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayPull": "Pull day",
+  "@bodyDayPull": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyDayLegs": "Leg day",
+  "@bodyDayLegs": {
+    "description": "Plan day; also the template’s name."
+  },
+  "bodyLiftReps": "{sets} × {min}–{max}",
+  "@bodyLiftReps": {
+    "description": "Sets by reps.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyLiftToLimit": "{sets} × near your limit",
+  "@bodyLiftToLimit": {
+    "description": "Sets with no weight to choose.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyLiftRest": "rest {time}",
+  "@bodyLiftRest": {
+    "description": "Rest between sets, e.g. \"rest 2:00\".",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyLiftNew": "new",
+  "@bodyLiftNew": {
+    "description": "Marks an exercise that isn’t in the library yet."
+  },
+  "bodySavePlan": "Save as templates",
+  "@bodySavePlan": {
+    "description": "Plan tab button."
+  },
+  "bodySavePlanTitle": "Save the week?",
+  "@bodySavePlanTitle": {
+    "description": "Dialog title."
+  },
+  "bodySavePlanBody": "{count, plural, =1{1 template} other{{count} templates}} will be added to yours. Nothing is replaced.",
+  "@bodySavePlanBody": {
+    "description": "Dialog text.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodySavePlanNew": "{count, plural, =1{1 exercise isn’t in your library and will be added: {names}.} other{{count} exercises aren’t in your library and will be added: {names}.}}",
+  "@bodySavePlanNew": {
+    "description": "Dialog text.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPlanSaved": "{count, plural, =1{1 template saved} other{{count} templates saved}}",
+  "@bodyPlanSaved": {
+    "description": "SnackBar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyEatTitle": "How much to eat",
+  "@bodyEatTitle": {
+    "description": "Plan tab."
+  },
+  "bodyEatTarget": "kcal a day to start from",
+  "@bodyEatTarget": {
+    "description": "Under a number."
+  },
+  "bodyEatProtein": "protein a day",
+  "@bodyEatProtein": {
+    "description": "Under a number of grams."
+  },
+  "bodyEatUsed": "kcal you use, estimated",
+  "@bodyEatUsed": {
+    "description": "Under a number."
+  },
+  "bodyEatNote": "Estimates from the Mifflin-St Jeor formula and 1.6 g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.",
+  "@bodyEatNote": {
+    "description": "Plan tab, small print."
+  },
+  "bodyEatIncomplete": "Add your base figure, year of birth, height and weight in the Shape tab to see it.",
+  "@bodyEatIncomplete": {
+    "description": "Plan tab, calories not computable."
+  },
+  "bodyEatMinor": "Calorie targets are for adults only.",
+  "@bodyEatMinor": {
+    "description": "Plan tab, under 18."
+  },
+  "bodyProgressSince": "{change} since {date}",
+  "@bodyProgressSince": {
+    "description": "Progress tab heading, e.g. \"−2.4 kg since 5 Oct\".",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyProgressSteady": "Steady weight since {date}",
+  "@bodyProgressSteady": {
+    "description": "Progress tab heading.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyProgressTitle": "Your progress",
+  "@bodyProgressTitle": {
+    "description": "Progress tab heading without weigh-ins."
+  },
+  "bodyWeightEmpty": "Log your weight once a week and the curve appears here.",
+  "@bodyWeightEmpty": {
+    "description": "Progress tab, too few weigh-ins."
+  },
+  "bodyFiveWeeks": "Last five weeks",
+  "@bodyFiveWeeks": {
+    "description": "Progress tab."
+  },
+  "bodyFiveWeeksHint": "Each square is a day: the brighter it is, the more sets you did.",
+  "@bodyFiveWeeksHint": {
+    "description": "Progress tab."
+  },
+  "bodyDaySets": "{date}: {count, plural, =0{no sets} =1{1 set} other{{count} sets}}",
+  "@bodyDaySets": {
+    "description": "Tooltip of a day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodySetsPerMuscle": "Sets per muscle, last 7 days",
+  "@bodySetsPerMuscle": {
+    "description": "Progress tab."
+  },
+  "bodySetsPerMuscleHint": "A set counts for every muscle its exercise lists. Tap one to learn about it.",
+  "@bodySetsPerMuscleHint": {
+    "description": "Progress tab."
+  },
+  "bodyMeasuresTitle": "Logged measurements",
+  "@bodyMeasuresTitle": {
+    "description": "Progress tab table."
+  },
+  "bodyMeasuresDate": "Date",
+  "@bodyMeasuresDate": {
+    "description": "Table column."
+  },
+  "bodyMeasuresEmpty": "Nothing measured yet.",
+  "@bodyMeasuresEmpty": {
+    "description": "Progress tab table."
+  },
+  "bodyDeleteData": "Delete habits and photos",
+  "@bodyDeleteData": {
+    "description": "Progress tab button."
+  },
+  "bodyDeleteDataTitle": "Delete habits and photos?",
+  "@bodyDeleteDataTitle": {
+    "description": "Dialog title."
+  },
+  "bodyDeleteDataBody": "Every habit logged, every photo and your body profile are deleted for good. Workouts, weigh-ins and measurements stay.",
+  "@bodyDeleteDataBody": {
+    "description": "Dialog text."
+  },
+  "bodyDataDeleted": "Habits and photos deleted",
+  "@bodyDataDeleted": {
+    "description": "SnackBar."
   }
 }

@@ -1,0 +1,399 @@
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+
+import '../../body/body_math.dart';
+import '../../body/body_region.dart';
+import '../../body/body_shape.dart';
+import '../../body/training_plan.dart';
+import '../../coach/today_plan.dart';
+import '../../l10n/app_localizations.dart';
+import '../../l10n/workout_title.dart';
+import '../../models/body_measurement.dart';
+import '../../models/body_settings.dart';
+import '../../models/daily_habits.dart';
+import '../../models/exercise.dart';
+import '../../providers/body_provider.dart';
+import '../../providers/exercise_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../providers/workout_provider.dart';
+import '../../utils/app_date.dart';
+import '../../utils/body_regions.dart';
+import '../../utils/workout_naming.dart';
+
+/// One lift of today's list: what is planned and what is done.
+typedef TodayLift = ({Exercise exercise, int planned, int done});
+
+/// Today's workout as the Body screen lists it.
+class TodayWorkout {
+  const TodayWorkout({
+    required this.title,
+    required this.lifts,
+    this.templateId,
+    this.isRunning = false,
+    this.isDone = false,
+  });
+
+  /// The workout's or the template's name.
+  final String title;
+  final List<TodayLift> lifts;
+
+  /// The template to start, when none is running yet.
+  final int? templateId;
+  final bool isRunning;
+
+  /// Finished today.
+  final bool isDone;
+
+  int get planned => lifts.fold(0, (sum, lift) => sum + lift.planned);
+
+  /// Sets beyond the plan of a lift don't stand in for another's.
+  int get done => lifts.fold(
+    0,
+    (sum, lift) => sum + (lift.done > lift.planned ? lift.planned : lift.done),
+  );
+}
+
+/// Everything the Body screen shows, worked out from the providers on every
+/// build (the maths is cheap), so it can't disagree with the rest of the app.
+class BodyState {
+  BodyState._({
+    required this.settings,
+    required this.now,
+    required this.shape,
+    required this.weightKg,
+    required this.habits,
+    required this.workout,
+    required this.isRestDay,
+    required this.activeWeeks,
+    required this.isExperienced,
+    required this.library,
+    required this.lastDone,
+    required this._sets,
+  });
+
+  final BodySettings settings;
+  final DateTime now;
+  final BodyShape shape;
+
+  /// The latest weigh-in; null when there is none.
+  final double? weightKg;
+  final DailyHabits habits;
+
+  /// Null with nothing running, done today or to suggest.
+  final TodayWorkout? workout;
+
+  /// The week's workouts are done and none was started today.
+  final bool isRestDay;
+
+  /// Weeks in a row, counted back from today, with a workout.
+  final int activeWeeks;
+
+  /// A year of logged training or more.
+  final bool isExperienced;
+  final Map<int, Exercise> library;
+
+  /// When each exercise was last done, within the loaded weeks.
+  final Map<int, DateTime> lastDone;
+  final Map<GlowPeriod, Map<BodyRegion, int>> _sets;
+
+  Map<BodyRegion, int> setsIn(GlowPeriod period) => _sets[period]!;
+
+  /// The glow of every region, for the figure.
+  List<double> heat(GlowPeriod period) => [
+    for (final region in BodyRegion.values)
+      period.heat(setsIn(period)[region] ?? 0),
+  ];
+
+  bool get isMinor => settings.isMinorIn(now.year);
+
+  /// Whether sex, height, weight and age are all known.
+  bool get isComplete =>
+      settings.sex != null &&
+      BodyShape.acceptsHeight(settings.heightCm) &&
+      BodyShape.acceptsWeight(weightKg) &&
+      settings.ageIn(now.year) != null;
+
+  ForecastGoal get forecastGoal => switch (settings.goal) {
+    BodyGoal.muscle => ForecastGoal.muscle,
+    BodyGoal.leaner => ForecastGoal.leaner,
+    BodyGoal.strength || BodyGoal.health => ForecastGoal.steady,
+  };
+
+  BodyShape get inTwelveWeeks =>
+      forecast(shape, goal: forecastGoal, experienced: isExperienced);
+
+  EnergyNeeds? get energy => !isComplete
+      ? null
+      : EnergyNeeds.estimate(
+          sex: shape.sex,
+          heightCm: shape.heightCm,
+          weightKg: shape.weightKg,
+          age: settings.ageIn(now.year)!,
+          trainingDays: settings.trainingDays,
+          goal: forecastGoal,
+        );
+
+  /// The habits the day is scored on: no protein target under 18.
+  List<Habit> get scoredHabits => [
+    for (final habit in Habit.values)
+      if (habit != Habit.protein || !isMinor) habit,
+  ];
+
+  double targetOf(Habit habit) => habit != Habit.protein || weightKg == null
+      ? habit.target
+      : EnergyNeeds.proteinTarget(
+          heightCm: shape.heightCm,
+          weightKg: shape.weightKg,
+        ).toDouble();
+
+  double progressOf(Habit habit) =>
+      habits.progress(habit, target: targetOf(habit));
+
+  DayScore get score => DayScore(
+    setsDone: workout?.done ?? 0,
+    setsPlanned: workout?.planned ?? 0,
+    habits: [for (final habit in scoredHabits) progressOf(habit)],
+    isRestDay: isRestDay,
+  );
+
+  static const _girthTypes = {
+    BodyGirth.neck: [MeasurementType.neck],
+    BodyGirth.chest: [MeasurementType.chest],
+    BodyGirth.waist: [MeasurementType.waist],
+    BodyGirth.hips: [MeasurementType.hips],
+    BodyGirth.arm: [MeasurementType.leftArm, MeasurementType.rightArm],
+    BodyGirth.thigh: [MeasurementType.leftThigh, MeasurementType.rightThigh],
+    BodyGirth.calf: [MeasurementType.calves],
+  };
+
+  /// The measurement types a girth is read from: the figure is symmetric, so
+  /// left and right are averaged.
+  static List<MeasurementType> typesOf(BodyGirth girth) => _girthTypes[girth]!;
+
+  static double? _girth(BodyProvider body, BodyGirth girth) {
+    final values = [
+      for (final type in typesOf(girth))
+        if (body.latest(type) case final entry?) entry.value,
+    ];
+    return values.isEmpty
+        ? null
+        : values.reduce((a, b) => a + b) / values.length;
+  }
+
+  static BodyState of(BuildContext context) {
+    final body = context.watch<BodyProvider>();
+    final user = context.watch<UserProvider>();
+    final workouts = context.watch<WorkoutProvider>();
+    final exercises = context.watch<ExerciseProvider>().exercises;
+    final l10n = AppLocalizations.of(context);
+    final now = BodyProvider.now();
+    final settings = user.body;
+
+    final library = {
+      for (final e in exercises)
+        if (e.id != null) e.id!: e,
+    };
+
+    // A workout logged for a past day isn't today's.
+    final running = workouts.hasActiveWorkout && !workouts.isBackfill;
+    final active = <int, int>{};
+    if (running) {
+      for (final set in workouts.currentSets) {
+        if (set.isWarmup) continue;
+        active[set.exerciseId] = (active[set.exerciseId] ?? 0) + 1;
+      }
+    }
+
+    final sets = <GlowPeriod, Map<BodyRegion, int>>{};
+    for (final period in GlowPeriod.values) {
+      final byExercise = {...active};
+      for (final session in body.sessions) {
+        final age = daysBetween(session.date, now);
+        if (age < 0 || age >= period.days) continue;
+        session.workingSets.forEach(
+          (id, count) => byExercise[id] = (byExercise[id] ?? 0) + count,
+        );
+      }
+      sets[period] = setsPerRegion(byExercise, library);
+    }
+
+    final lastDone = <int, DateTime>{};
+    for (final session in body.sessions) {
+      for (final id in session.exerciseIds) {
+        lastDone[id] = session.date;
+      }
+    }
+
+    final today = [
+      for (final session in body.sessions)
+        if (isSameDay(session.date, now)) session,
+    ];
+    final monday = startOfWeek(now);
+    final thisWeek = body.sessions
+        .where((s) => !s.date.isBefore(monday))
+        .length;
+    final first = body.firstWorkout;
+
+    return BodyState._(
+      settings: settings,
+      now: now,
+      shape: BodyShape.resolve(
+        sex: settings.sex ?? BodySex.male,
+        heightCm: settings.heightCm,
+        weightKg: user.currentWeight,
+        girths: {
+          for (final girth in BodyGirth.values) girth: ?_girth(body, girth),
+        },
+        bodyFatPercent: body.latest(MeasurementType.bodyFat)?.value,
+      ),
+      weightKg: user.currentWeight,
+      habits: body.today,
+      workout: _workout(
+        l10n: l10n,
+        namer: workoutNamerOf(context),
+        body: body,
+        workouts: workouts,
+        library: library,
+        running: running,
+        active: active,
+        today: today,
+        rotation: user.templateRotation,
+        now: now,
+      ),
+      isRestDay:
+          !running && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
+      activeWeeks: _activeWeeks(body.sessions, now, running: running),
+      isExperienced: first != null && daysBetween(first, now) >= 365,
+      library: library,
+      lastDone: lastDone,
+      sets: sets,
+    );
+  }
+
+  /// Seven-day spans back from today, each with a workout. The current one
+  /// may still be empty.
+  static int _activeWeeks(
+    List<TrainedSession> sessions,
+    DateTime now, {
+    required bool running,
+  }) {
+    final weeks = {
+      if (running) 0,
+      for (final s in sessions)
+        if (daysBetween(s.date, now) case final days when days >= 0) days ~/ 7,
+    };
+    var count = weeks.contains(0) ? 1 : 0;
+    for (var week = 1; weeks.contains(week); week++) {
+      count++;
+    }
+    return count;
+  }
+
+  /// The running workout, else today's finished one, else the template to do
+  /// next (the Coach tab's rule).
+  static TodayWorkout? _workout({
+    required AppLocalizations l10n,
+    required WorkoutNamer namer,
+    required BodyProvider body,
+    required WorkoutProvider workouts,
+    required Map<int, Exercise> library,
+    required bool running,
+    required Map<int, int> active,
+    required List<TrainedSession> today,
+    required bool rotation,
+    required DateTime now,
+  }) {
+    final energy = body.today.energy;
+    int planned(int id, int? count) {
+      final usual = count ?? _usualSets(body.sessions, id) ?? 3;
+      return setsForEnergy(usual, energy);
+    }
+
+    if (running) {
+      final workout = workouts.activeWorkout!;
+      return TodayWorkout(
+        title: workout.name ?? l10n.homeWorkoutInProgress,
+        isRunning: true,
+        lifts: [
+          for (final id in workouts.getCurrentWorkoutExercises())
+            if (library[id] case final exercise?)
+              (
+                exercise: exercise,
+                planned: planned(id, workouts.plannedSetsFor(id)),
+                done: active[id] ?? 0,
+              ),
+        ],
+      );
+    }
+
+    if (today.isNotEmpty) {
+      final sets = <int, int>{};
+      for (final session in today) {
+        session.workingSets.forEach(
+          (id, count) => sets[id] = (sets[id] ?? 0) + count,
+        );
+      }
+      return TodayWorkout(
+        title: workoutTitleText(
+          l10n,
+          namer.titleFor(
+            name: today.last.name,
+            workingSets: today.last.workingSets,
+            templateId: today.last.templateId,
+          ),
+        ),
+        isDone: true,
+        lifts: [
+          for (final MapEntry(key: id, value: count) in sets.entries)
+            if (library[id] case final exercise?)
+              (exercise: exercise, planned: count, done: count),
+        ],
+      );
+    }
+
+    final templates = [
+      for (final t in workouts.templates)
+        if (t.id != null)
+          PlanTemplate(
+            id: t.id!,
+            name: t.name,
+            exerciseIds: [
+              for (final id in t.exerciseIds)
+                if (library[id] case final e? when !e.isArchived) id,
+            ],
+            setCounts: {for (final id in t.exerciseIds) id: ?t.setCountFor(id)},
+          ),
+    ];
+    final pick = const TodayPlanner().pick(
+      templates: templates,
+      sessions: body.sessions,
+      muscleGroups: {for (final e in library.values) e.id!: e.muscleGroups},
+      now: now,
+      rotation: rotation,
+    );
+    if (pick == null) return null;
+    final template = templates.firstWhere((t) => t.id == pick.templateId);
+    return TodayWorkout(
+      title: template.name,
+      templateId: template.id,
+      lifts: [
+        for (final id in template.exerciseIds)
+          (
+            exercise: library[id]!,
+            planned: planned(id, template.setCounts[id]),
+            done: 0,
+          ),
+      ],
+    );
+  }
+
+  /// The working sets the lifter did of an exercise the last few times.
+  static int? _usualSets(List<TrainedSession> sessions, int id) {
+    final counts = [
+      for (final session in sessions.reversed) ?session.workingSets[id],
+    ].take(4).toList();
+    return counts.isEmpty
+        ? null
+        : (counts.reduce((a, b) => a + b) / counts.length).round();
+  }
+}

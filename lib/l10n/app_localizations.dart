@@ -6729,7 +6729,7 @@ abstract class AppLocalizations {
   /// What a database table holds, lower case, for lists in the restore errors.
   ///
   /// In en, this message translates to:
-  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} other{other data}}'**
+  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} other{other data}}'**
   String backupTableName(String table);
 
   /// Restore dialog warning: the checksum differs.
@@ -6762,6 +6762,1332 @@ abstract class AppLocalizations {
     int sideMax,
     int usual,
   );
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get regionChest;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pushes the arms forward and draws them together.'**
+  String get regionChestRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your shoulder blades back and down: if the shoulders slide forward, they take over the work.'**
+  String get regionChestCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get regionShoulders;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the arm in every direction and steady the body’s most mobile joint.'**
+  String get regionShouldersRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise the weights slightly in front of you, not straight out to the side.'**
+  String get regionShouldersCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Rear delts'**
+  String get regionRearDelts;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull the arm backwards and keep the shoulder open.'**
+  String get regionRearDeltsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead with the elbows, going wide, and leave the shoulder blades almost still.'**
+  String get regionRearDeltsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Traps'**
+  String get regionTraps;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and steady the shoulder blades; hold up the neck and your posture.'**
+  String get regionTrapsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'When you pull, think of squeezing the shoulder blades together, not of shrugging.'**
+  String get regionTrapsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Lats'**
+  String get regionLats;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring the arms from overhead down to the body: they give the back its width.'**
+  String get regionLatsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull with your elbows, as if your hands were only hooks.'**
+  String get regionLatsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower back'**
+  String get regionLowerBack;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the spine straight when you bend or lift.'**
+  String get regionLowerBackRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadlifts and squats already work it: a neutral back comes before more weight.'**
+  String get regionLowerBackCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Abs'**
+  String get regionAbs;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Link the chest to the pelvis and stop the back from arching.'**
+  String get regionAbsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe all the way out at the end of the movement: you will feel it far more.'**
+  String get regionAbsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Obliques'**
+  String get regionObliques;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the torso and stop it from bending sideways.'**
+  String get regionObliquesRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow and controlled, with no swing.'**
+  String get regionObliquesCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps'**
+  String get regionBiceps;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Bend the elbow and turn the palm up.'**
+  String get regionBicepsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Elbows still beside your body, two or three seconds on the way down.'**
+  String get regionBicepsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps'**
+  String get regionTriceps;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Straighten the elbow: they are the largest part of the arm.'**
+  String get regionTricepsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to full extension without snapping into it.'**
+  String get regionTricepsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Forearms'**
+  String get regionForearms;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the wrist and fingers, and decide how strong your grip is.'**
+  String get regionForearmsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'They grow with pulls and deadlifts if you don’t always use straps.'**
+  String get regionForearmsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Glutes'**
+  String get regionGlutes;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend the hip: walking, climbing, jumping, standing up.'**
+  String get regionGlutesRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause for a second at the top with your pelvis tucked, without arching your back.'**
+  String get regionGlutesCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Quads'**
+  String get regionQuads;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Straighten the knee and brake you on the way down.'**
+  String get regionQuadsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go as low as your pelvis stays still; knees follow the toes.'**
+  String get regionQuadsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Hamstrings'**
+  String get regionHamstrings;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Bend the knee and extend the hip.'**
+  String get regionHamstringsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'In Romanian deadlifts push your hips back; don’t just lower your torso.'**
+  String get regionHamstringsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Inner thighs'**
+  String get regionAdductors;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the legs and steady the pelvis.'**
+  String get regionAdductorsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep squats and lunges already train them well.'**
+  String get regionAdductorsCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Calves'**
+  String get regionCalves;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Push you off the ground at every step.'**
+  String get regionCalvesRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause at the bottom, in the stretch, and come all the way up.'**
+  String get regionCalvesCue;
+
+  /// Name of a muscle area on the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Shins'**
+  String get regionShins;
+
+  /// What the muscle does, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift the foot and cushion every step.'**
+  String get regionShinsRole;
+
+  /// How to feel the muscle work, in its sheet on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk on your heels or raise your toes against a wall.'**
+  String get regionShinsCue;
+
+  /// Title of the Body screen and its Home card.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get bodyTitle;
+
+  /// Customise home: the Body card.
+  ///
+  /// In en, this message translates to:
+  /// **'Body and habits'**
+  String get homeBlockBody;
+
+  /// Body screen tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get bodyTabToday;
+
+  /// Body screen tab: measurements and the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get bodyTabShape;
+
+  /// Body screen tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get bodyTabPhotos;
+
+  /// Body screen tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get bodyTabPlan;
+
+  /// Body screen tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get bodyTabProgress;
+
+  /// Menu on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio light'**
+  String get bodyLight;
+
+  /// Studio light: follows the clock.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get bodyLightAuto;
+
+  /// Studio light.
+  ///
+  /// In en, this message translates to:
+  /// **'Dawn'**
+  String get bodyLightDawn;
+
+  /// Studio light.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get bodyLightDay;
+
+  /// Studio light.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get bodyLightSunset;
+
+  /// Studio light.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get bodyLightNight;
+
+  /// Screen reader label of the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your 3D figure. Drag to turn it, tap a muscle to learn about it.'**
+  String get bodyFigureLabel;
+
+  /// Turns the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get bodyViewFront;
+
+  /// Turns the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Side'**
+  String get bodyViewSide;
+
+  /// Turns the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get bodyViewBack;
+
+  /// Which sets light up the 3D body.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get bodyPeriodToday;
+
+  /// Which sets light up the 3D body: the last 7 or 30 days, very short.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d'**
+  String bodyPeriodDays(int days);
+
+  /// Under the day’s score.
+  ///
+  /// In en, this message translates to:
+  /// **'of 100'**
+  String get bodyScoreOf;
+
+  /// Screen reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s score: {points} of 100'**
+  String bodyScoreLabel(int points);
+
+  /// Title when today’s unnamed workout is finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout done'**
+  String get bodyTodayDone;
+
+  /// Title when every planned set of today is done.
+  ///
+  /// In en, this message translates to:
+  /// **'All done'**
+  String get bodyAllDone;
+
+  /// Title when the week’s workouts are done.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest day'**
+  String get bodyRestDay;
+
+  /// Under Rest day.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s workouts are done. Today only habits count.'**
+  String get bodyRestDayBody;
+
+  /// Title when there is no template to suggest.
+  ///
+  /// In en, this message translates to:
+  /// **'No workout planned'**
+  String get bodyNoWorkout;
+
+  /// Under No workout planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a week in the Plan tab, or start an empty workout.'**
+  String get bodyNoWorkoutBody;
+
+  /// Under today’s workout.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set to go} other{{count} sets to go}}'**
+  String bodySetsLeft(int count);
+
+  /// Under today’s workout when it is finished.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set done} other{{count} sets done}}'**
+  String bodySetsDone(int count);
+
+  /// Weeks in a row with a workout.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 active week} other{{count} active weeks}}'**
+  String bodyActiveWeeks(int count);
+
+  /// Energy slider.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you feel?'**
+  String get bodyFeelTitle;
+
+  /// Energy not chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get bodyFeelUnset;
+
+  /// Energy 1 of 5.
+  ///
+  /// In en, this message translates to:
+  /// **'Drained'**
+  String get bodyFeel1;
+
+  /// Energy 2 of 5.
+  ///
+  /// In en, this message translates to:
+  /// **'Tired'**
+  String get bodyFeel2;
+
+  /// Energy 3 of 5.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get bodyFeel3;
+
+  /// Energy 4 of 5.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get bodyFeel4;
+
+  /// Energy 5 of 5.
+  ///
+  /// In en, this message translates to:
+  /// **'At my best'**
+  String get bodyFeel5;
+
+  /// Under the energy slider.
+  ///
+  /// In en, this message translates to:
+  /// **'If you’re tired, move it down: today’s plan gets lighter.'**
+  String get bodyFeelHint;
+
+  /// Under the energy slider when it is low.
+  ///
+  /// In en, this message translates to:
+  /// **'One set fewer per exercise today. Showing up is what counts.'**
+  String get bodyFeelLight;
+
+  /// Card on the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s sets'**
+  String get bodySetsTitle;
+
+  /// Card on the Body screen before a workout starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Next workout'**
+  String get bodySetsNext;
+
+  /// Sets done of an exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {planned}'**
+  String bodySetsOf(int done, int planned);
+
+  /// Habit tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get bodyHabitWater;
+
+  /// Habit tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get bodyHabitSleep;
+
+  /// Habit tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get bodyHabitProtein;
+
+  /// Habit tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get bodyHabitSteps;
+
+  /// After the number of glasses; keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{glass} other{glasses}}'**
+  String bodyHabitWaterUnit(int count);
+
+  /// Tooltip of a habit’s plus button.
+  ///
+  /// In en, this message translates to:
+  /// **'More: {habit}'**
+  String bodyHabitMore(String habit);
+
+  /// Tooltip of a habit’s minus button.
+  ///
+  /// In en, this message translates to:
+  /// **'Less: {habit}'**
+  String bodyHabitLess(String habit);
+
+  /// Screen reader: a habit’s progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of {target}'**
+  String bodyHabitProgress(String value, String target);
+
+  /// Muscle sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No sets in the last 7 days.} =1{1 set in the last 7 days.} other{{count} sets in the last 7 days.}}'**
+  String bodyMuscleSets(int count);
+
+  /// Muscle sheet, after the week’s sets.
+  ///
+  /// In en, this message translates to:
+  /// **'About {sets} a week is a solid base.'**
+  String bodyMuscleSetsLow(int sets);
+
+  /// Muscle sheet, after the week’s sets.
+  ///
+  /// In en, this message translates to:
+  /// **'A good weekly volume.'**
+  String get bodyMuscleSetsGood;
+
+  /// Heading in the muscle sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'To feel it work'**
+  String get bodyMuscleFeel;
+
+  /// Heading in the muscle sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your exercises for it'**
+  String get bodyMuscleExercises;
+
+  /// Muscle sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercise in your library lists this muscle.'**
+  String get bodyMuscleNoExercises;
+
+  /// Muscle sheet button: an extra set in the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a priority'**
+  String get bodyMusclePriority;
+
+  /// Muscle sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from priorities'**
+  String get bodyMusclePriorityOn;
+
+  /// Muscle sheet and plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority muscles get one more set in every exercise of the plan that trains them first.'**
+  String get bodyMusclePriorityHint;
+
+  /// Number field: value outside the range, e.g. "Between 45–190".
+  ///
+  /// In en, this message translates to:
+  /// **'Between {range}'**
+  String bodyNumberRange(String range);
+
+  /// Sheet to type a habit’s value.
+  ///
+  /// In en, this message translates to:
+  /// **'Glasses of about 250 ml.'**
+  String get bodyHabitWaterHint;
+
+  /// Sheet to type the protein.
+  ///
+  /// In en, this message translates to:
+  /// **'Your target: {grams} g, 1.6 g per kg of body weight.'**
+  String bodyHabitProteinHint(int grams);
+
+  /// Shape tab heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your figure'**
+  String get bodyShapeTitle;
+
+  /// Shape tab, under the heading.
+  ///
+  /// In en, this message translates to:
+  /// **'It takes your measurements: a tape around the model reads the same. What you haven’t measured is estimated and marked ≈. Tap a value to change it.'**
+  String get bodyShapeIntro;
+
+  /// Shape tab: the body today.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get bodyNow;
+
+  /// Shape tab: the forecast.
+  ///
+  /// In en, this message translates to:
+  /// **'In 12 weeks'**
+  String get bodyIn12Weeks;
+
+  /// Shape tab, forecast on.
+  ///
+  /// In en, this message translates to:
+  /// **'A careful simulation for “{goal}”, not a promise.'**
+  String bodyForecastNote(String goal);
+
+  /// Shape tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Basics'**
+  String get bodyBasics;
+
+  /// Which base figure the body starts from; before Male and Female.
+  ///
+  /// In en, this message translates to:
+  /// **'Figure'**
+  String get bodySex;
+
+  /// Base figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get bodySexMale;
+
+  /// Base figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get bodySexFemale;
+
+  /// Profile field.
+  ///
+  /// In en, this message translates to:
+  /// **'Year of birth'**
+  String get bodyBirthYear;
+
+  /// Under the year of birth field.
+  ///
+  /// In en, this message translates to:
+  /// **'For the calories in your plan. Only the year is kept.'**
+  String get bodyBirthYearHint;
+
+  /// Profile field.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get bodyHeight;
+
+  /// Profile field.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get bodyWeight;
+
+  /// Under the weight field.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as today’s weigh-in.'**
+  String get bodyWeightHint;
+
+  /// Age next to the year of birth.
+  ///
+  /// In en, this message translates to:
+  /// **'{years, plural, =1{1 year} other{{years} years}}'**
+  String bodyAge(int years);
+
+  /// Shape tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Tape measurements'**
+  String get bodyTape;
+
+  /// Under the tape measurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Snug, not tight. New values are saved with today’s date.'**
+  String get bodyTapeHint;
+
+  /// After a girth that was not measured.
+  ///
+  /// In en, this message translates to:
+  /// **'estimate'**
+  String get bodyEstimated;
+
+  /// Callout on the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm'**
+  String get bodyGirthArm;
+
+  /// Callout on the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Thigh'**
+  String get bodyGirthThigh;
+
+  /// Callout on the figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Calf'**
+  String get bodyGirthCalf;
+
+  /// Left arm.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get bodyLeft;
+
+  /// Right arm.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get bodyRight;
+
+  /// Left thigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get bodyLeftThigh;
+
+  /// Right thigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get bodyRightThigh;
+
+  /// How to measure.
+  ///
+  /// In en, this message translates to:
+  /// **'Just below the larynx, sloping slightly down at the front.'**
+  String get bodyHowNeck;
+
+  /// How to measure.
+  ///
+  /// In en, this message translates to:
+  /// **'At nipple height, arms down, after breathing out.'**
+  String get bodyHowChest;
+
+  /// How to measure, male base.
+  ///
+  /// In en, this message translates to:
+  /// **'At the navel, belly relaxed.'**
+  String get bodyHowWaistMale;
+
+  /// How to measure, female base.
+  ///
+  /// In en, this message translates to:
+  /// **'At the narrowest point, above the navel. The body fat formula needs it there.'**
+  String get bodyHowWaistFemale;
+
+  /// How to measure.
+  ///
+  /// In en, this message translates to:
+  /// **'At the widest point of the buttocks, feet together.'**
+  String get bodyHowHips;
+
+  /// How to measure.
+  ///
+  /// In en, this message translates to:
+  /// **'Halfway between shoulder and elbow, arm relaxed.'**
+  String get bodyHowArm;
+
+  /// How to measure.
+  ///
+  /// In en, this message translates to:
+  /// **'Just below the buttock, weight on both legs.'**
+  String get bodyHowThigh;
+
+  /// How to measure.
+  ///
+  /// In en, this message translates to:
+  /// **'At the widest point, standing.'**
+  String get bodyHowCalf;
+
+  /// Shape tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'What your body says'**
+  String get bodyReadingTitle;
+
+  /// Under a percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'body fat'**
+  String get bodyFat;
+
+  /// Under a percentage the lifter logged.
+  ///
+  /// In en, this message translates to:
+  /// **'body fat, logged'**
+  String get bodyFatLogged;
+
+  /// Under a percentage from the Navy formula.
+  ///
+  /// In en, this message translates to:
+  /// **'body fat, from the tape'**
+  String get bodyFatTape;
+
+  /// Under a percentage from estimated girths.
+  ///
+  /// In en, this message translates to:
+  /// **'body fat, rough guess'**
+  String get bodyFatGuess;
+
+  /// Under a ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'waist ÷ height'**
+  String get bodyWaistToHeight;
+
+  /// Under a ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'chest ÷ waist'**
+  String get bodyChestToWaist;
+
+  /// Shape tab advice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weight is under the reference range for your height. See a doctor before training hard: eating enough comes first.'**
+  String get bodyReadUnderweight;
+
+  /// Shape tab advice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your waist is over half your height. Weights two to four times a week, steps every day and regular sleep work well together.'**
+  String get bodyReadWaistOver;
+
+  /// Shape tab advice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your waist is under half your height, the reference used for health: you can focus on strength and muscle.'**
+  String get bodyReadWaistFine;
+
+  /// Shape tab advice.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure neck, waist and hips to make the body fat estimate more reliable.'**
+  String get bodyReadMeasure;
+
+  /// Shape tab advice; a list of muscles in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked little this week: {muscles}.'**
+  String bodyReadBehind(String muscles);
+
+  /// Shape tab, small print.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat uses the US Navy formula, which can be several points off. PlateLog guides training; it doesn’t diagnose.'**
+  String get bodyReadNote;
+
+  /// Shape tab, nothing to read yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your height and weight for a reading of your numbers.'**
+  String get bodyReadIncomplete;
+
+  /// Home card: today’s sets.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {planned} sets'**
+  String bodyCardSets(int done, int planned);
+
+  /// Home card button.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get bodyCardOpen;
+
+  /// Plan tab heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get bodyPlanTitle;
+
+  /// Plan tab, under the heading.
+  ///
+  /// In en, this message translates to:
+  /// **'The figure shows what this week trains.'**
+  String get bodyPlanIntro;
+
+  /// Plan tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get bodyGoalTitle;
+
+  /// Plan goal.
+  ///
+  /// In en, this message translates to:
+  /// **'More muscle'**
+  String get bodyGoalMuscle;
+
+  /// Plan goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Less fat'**
+  String get bodyGoalLeaner;
+
+  /// Plan goal.
+  ///
+  /// In en, this message translates to:
+  /// **'More strength'**
+  String get bodyGoalStrength;
+
+  /// Plan goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Feel well'**
+  String get bodyGoalHealth;
+
+  /// Plan tab, goal Less fat with a low BMI.
+  ///
+  /// In en, this message translates to:
+  /// **'At your weight there’s no need to eat less: calories stay level and the plan aims at strength.'**
+  String get bodyGoalLeanEnough;
+
+  /// Plan tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Days a week'**
+  String get bodyDaysTitle;
+
+  /// Plan tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get bodyEquipmentTitle;
+
+  /// Equipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get bodyEquipmentGym;
+
+  /// Equipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Dumbbells'**
+  String get bodyEquipmentDumbbells;
+
+  /// Equipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Bands'**
+  String get bodyEquipmentBands;
+
+  /// Equipment.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get bodyEquipmentNone;
+
+  /// Plan tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles to push'**
+  String get bodyPriorityTitle;
+
+  /// Plan tab.
+  ///
+  /// In en, this message translates to:
+  /// **'The week'**
+  String get bodyWeekTitle;
+
+  /// Plan tab, under the week.
+  ///
+  /// In en, this message translates to:
+  /// **'When you hit the top of the range in every set, add weight. In a workout the coach does this for you.'**
+  String get bodyWeekProgress;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Full body A'**
+  String get bodyDayFullA;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Full body B'**
+  String get bodyDayFullB;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Full body C'**
+  String get bodyDayFullC;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper body A'**
+  String get bodyDayUpperA;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper body B'**
+  String get bodyDayUpperB;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower body A'**
+  String get bodyDayLowerA;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower body B'**
+  String get bodyDayLowerB;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Push day'**
+  String get bodyDayPush;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull day'**
+  String get bodyDayPull;
+
+  /// Plan day; also the template’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Leg day'**
+  String get bodyDayLegs;
+
+  /// Sets by reps.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} × {min}–{max}'**
+  String bodyLiftReps(int sets, int min, int max);
+
+  /// Sets with no weight to choose.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} × near your limit'**
+  String bodyLiftToLimit(int sets);
+
+  /// Rest between sets, e.g. "rest 2:00".
+  ///
+  /// In en, this message translates to:
+  /// **'rest {time}'**
+  String bodyLiftRest(String time);
+
+  /// Marks an exercise that isn’t in the library yet.
+  ///
+  /// In en, this message translates to:
+  /// **'new'**
+  String get bodyLiftNew;
+
+  /// Plan tab button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as templates'**
+  String get bodySavePlan;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the week?'**
+  String get bodySavePlanTitle;
+
+  /// Dialog text.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 template} other{{count} templates}} will be added to yours. Nothing is replaced.'**
+  String bodySavePlanBody(int count);
+
+  /// Dialog text.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exercise isn’t in your library and will be added: {names}.} other{{count} exercises aren’t in your library and will be added: {names}.}}'**
+  String bodySavePlanNew(int count, String names);
+
+  /// SnackBar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 template saved} other{{count} templates saved}}'**
+  String bodyPlanSaved(int count);
+
+  /// Plan tab.
+  ///
+  /// In en, this message translates to:
+  /// **'How much to eat'**
+  String get bodyEatTitle;
+
+  /// Under a number.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal a day to start from'**
+  String get bodyEatTarget;
+
+  /// Under a number of grams.
+  ///
+  /// In en, this message translates to:
+  /// **'protein a day'**
+  String get bodyEatProtein;
+
+  /// Under a number.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal you use, estimated'**
+  String get bodyEatUsed;
+
+  /// Plan tab, small print.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimates from the Mifflin-St Jeor formula and 1.6 g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.'**
+  String get bodyEatNote;
+
+  /// Plan tab, calories not computable.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your base figure, year of birth, height and weight in the Shape tab to see it.'**
+  String get bodyEatIncomplete;
+
+  /// Plan tab, under 18.
+  ///
+  /// In en, this message translates to:
+  /// **'Calorie targets are for adults only.'**
+  String get bodyEatMinor;
+
+  /// Progress tab heading, e.g. "−2.4 kg since 5 Oct".
+  ///
+  /// In en, this message translates to:
+  /// **'{change} since {date}'**
+  String bodyProgressSince(String change, String date);
+
+  /// Progress tab heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady weight since {date}'**
+  String bodyProgressSteady(String date);
+
+  /// Progress tab heading without weigh-ins.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress'**
+  String get bodyProgressTitle;
+
+  /// Progress tab, too few weigh-ins.
+  ///
+  /// In en, this message translates to:
+  /// **'Log your weight once a week and the curve appears here.'**
+  String get bodyWeightEmpty;
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Last five weeks'**
+  String get bodyFiveWeeks;
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Each square is a day: the brighter it is, the more sets you did.'**
+  String get bodyFiveWeeksHint;
+
+  /// Tooltip of a day.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: {count, plural, =0{no sets} =1{1 set} other{{count} sets}}'**
+  String bodyDaySets(String date, int count);
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets per muscle, last 7 days'**
+  String get bodySetsPerMuscle;
+
+  /// Progress tab.
+  ///
+  /// In en, this message translates to:
+  /// **'A set counts for every muscle its exercise lists. Tap one to learn about it.'**
+  String get bodySetsPerMuscleHint;
+
+  /// Progress tab table.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged measurements'**
+  String get bodyMeasuresTitle;
+
+  /// Table column.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get bodyMeasuresDate;
+
+  /// Progress tab table.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing measured yet.'**
+  String get bodyMeasuresEmpty;
+
+  /// Progress tab button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete habits and photos'**
+  String get bodyDeleteData;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete habits and photos?'**
+  String get bodyDeleteDataTitle;
+
+  /// Dialog text.
+  ///
+  /// In en, this message translates to:
+  /// **'Every habit logged, every photo and your body profile are deleted for good. Workouts, weigh-ins and measurements stay.'**
+  String get bodyDeleteDataBody;
+
+  /// SnackBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits and photos deleted'**
+  String get bodyDataDeleted;
 }
 
 class _AppLocalizationsDelegate

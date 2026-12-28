@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
@@ -103,6 +104,7 @@ void main() {
           ChangeNotifierProvider.value(value: exercises),
           ChangeNotifierProvider.value(value: workouts),
           ChangeNotifierProvider.value(value: progress),
+          ChangeNotifierProvider(create: (_) => BodyProvider()),
           ChangeNotifierProvider.value(
             value: coach
               ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: true),

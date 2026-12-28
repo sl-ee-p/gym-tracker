@@ -114,7 +114,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 17;
+  static const int _databaseVersion = 18;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -375,8 +375,46 @@ class DatabaseHelper {
     if (oldVersion < 17) {
       await _upgradeToV17(db);
     }
+    if (oldVersion < 18) {
+      await _upgradeToV18(db);
+    }
     await upgradeFaultForTesting?.call(db);
   }
+
+  /// Plan 9: the Body screen's profile and plan, and the daily habits. All
+  /// nullable, so nothing is assumed about an existing lifter.
+  Future<void> _upgradeToV18(Database db) async {
+    for (final column in const [
+      'sex TEXT',
+      'birthYear INTEGER',
+      'heightCm REAL',
+      'bodyGoal TEXT',
+      'trainingDays INTEGER',
+      'equipment TEXT',
+      'priorityMuscles TEXT',
+      'bodyLight TEXT',
+    ]) {
+      await db.execute('ALTER TABLE user_profiles ADD COLUMN $column');
+    }
+    await db.execute(_dailyHabitsTable);
+    await db.execute(_dailyHabitsIndex);
+  }
+
+  /// One row per local calendar day (`2026-12-28`): glasses of water, hours
+  /// of sleep, grams of protein, steps, and energy from 1 to 5. New in v18.
+  static const String _dailyHabitsTable = '''
+      CREATE TABLE daily_habits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        water REAL,
+        sleep REAL,
+        protein REAL,
+        steps REAL,
+        energy INTEGER
+      )
+    ''';
+  static const String _dailyHabitsIndex =
+      'CREATE UNIQUE INDEX idx_daily_habits_day ON daily_habits (day)';
 
   /// Plan 5 B1: what an exercise's logged weight means (external,
   /// bodyweight or assisted). Every existing exercise stays external and no
@@ -820,7 +858,15 @@ class DatabaseHelper {
         languageCode TEXT,
         readinessPrompt INTEGER NOT NULL DEFAULT 0,
         coachGoal TEXT NOT NULL DEFAULT 'balanced',
-        templateRotation INTEGER NOT NULL DEFAULT 0
+        templateRotation INTEGER NOT NULL DEFAULT 0,
+        sex TEXT,
+        birthYear INTEGER,
+        heightCm REAL,
+        bodyGoal TEXT,
+        trainingDays INTEGER,
+        equipment TEXT,
+        priorityMuscles TEXT,
+        bodyLight TEXT
       )
     ''');
 
@@ -971,6 +1017,9 @@ class DatabaseHelper {
 
     await db.execute(_readinessTable);
     await db.execute(_readinessIndex);
+
+    await db.execute(_dailyHabitsTable);
+    await db.execute(_dailyHabitsIndex);
   }
 
   Future<void> _seedDefaultData(DatabaseExecutor db) async {
@@ -1048,6 +1097,7 @@ class DatabaseHelper {
     'body_measurements',
     'coach_feedback',
     'readiness',
+    'daily_habits',
   ];
 
   Future<Map<String, dynamic>> exportAllTables() async {
@@ -1329,6 +1379,7 @@ class DatabaseHelper {
       await txn.delete('body_measurements');
       await txn.delete('coach_feedback');
       await txn.delete('readiness');
+      await txn.delete('daily_habits');
 
       if (reseedDefaults) {
         await _seedDefaultData(txn);

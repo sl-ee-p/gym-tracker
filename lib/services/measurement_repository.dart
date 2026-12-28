@@ -25,6 +25,15 @@ class MeasurementRepository {
     );
   }
 
+  /// Every entry of every type, oldest first.
+  Future<List<BodyMeasurement>> getAll() async {
+    final rows = await _dbHelper.query(
+      'body_measurements',
+      orderBy: 'date ASC, id ASC',
+    );
+    return rows.map(BodyMeasurement.fromMap).whereType<BodyMeasurement>().toList();
+  }
+
   /// Every entry of [type], oldest first — the order a chart plots them in.
   Future<List<BodyMeasurement>> getEntries(MeasurementType type) async {
     final rows = await _dbHelper.query(

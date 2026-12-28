@@ -169,14 +169,45 @@ class BodyShape {
   double get waistToHeight => this[BodyGirth.waist] / heightCm;
   double get chestToWaist => this[BodyGirth.chest] / this[BodyGirth.waist];
 
-  BodyShape copyWith({double? weightKg, Map<BodyGirth, double>? girths}) =>
-      BodyShape(
-        sex: sex,
-        heightCm: heightCm,
-        weightKg: weightKg ?? this.weightKg,
-        girths: girths ?? this.girths,
-        measured: measured,
-      );
+  /// The same body judged by the tape alone.
+  BodyShape get withoutLoggedFat => BodyShape(
+    sex: sex,
+    heightCm: heightCm,
+    weightKg: weightKg,
+    girths: girths,
+    measured: measured,
+  );
+
+  BodyShape copyWith({
+    double? weightKg,
+    Map<BodyGirth, double>? girths,
+    double? bodyFatPercent,
+  }) => BodyShape(
+    sex: sex,
+    heightCm: heightCm,
+    weightKg: weightKg ?? this.weightKg,
+    girths: girths ?? this.girths,
+    measured: measured,
+    bodyFatPercent: bodyFatPercent,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is BodyShape &&
+      other.sex == sex &&
+      other.heightCm == heightCm &&
+      other.weightKg == weightKg &&
+      other.bodyFatPercent == bodyFatPercent &&
+      BodyGirth.values.every((girth) => other[girth] == this[girth]);
+
+  @override
+  int get hashCode => Object.hash(
+    sex,
+    heightCm,
+    weightKg,
+    bodyFatPercent,
+    Object.hashAll([for (final girth in BodyGirth.values) this[girth]]),
+  );
 }
 
 /// Body fat from the tape (US Navy: Hodgdon and Beckett 1984), metric form.

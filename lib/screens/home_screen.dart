@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/home_block.dart';
+import '../providers/body_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import 'customize_home_screen.dart';
@@ -16,6 +17,7 @@ import 'templates_screen.dart';
 import '../widgets/workout_elapsed_clock.dart';
 import '../widgets/workout_heatmap_card.dart';
 import '../widgets/weight_goal_card.dart';
+import '../widgets/body/body_home_card.dart';
 import '../utils/app_date.dart';
 import '../l10n/app_locale.dart';
 import '../l10n/l10n_format.dart';
@@ -125,6 +127,10 @@ class DashboardTab extends StatelessWidget {
         // doesn't leave a gap between its neighbours.
         .where((block) =>
             block != HomeBlock.weightGoal || userProvider.targetWeight != null)
+        // Some screens' tests run without the body data.
+        .where((block) =>
+            block != HomeBlock.body ||
+            Provider.of<BodyProvider?>(context, listen: false) != null)
         .toList();
 
     return Scaffold(
@@ -173,6 +179,8 @@ class DashboardTab extends StatelessWidget {
         return _welcomeBlock(context);
       case HomeBlock.workout:
         return _workoutBlock(context);
+      case HomeBlock.body:
+        return const BodyHomeCard();
       case HomeBlock.quickActions:
         return _quickActionsBlock(context);
       case HomeBlock.heatmap:

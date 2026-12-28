@@ -1,0 +1,183 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../body/body_light.dart';
+import '../../body/body_math.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/daily_habits.dart';
+import '../../providers/body_provider.dart';
+import '../../screens/body/body_labels.dart';
+import '../../screens/body/body_screen.dart';
+import '../../utils/app_spacing.dart';
+import 'body_scene.dart';
+import 'body_state.dart';
+import 'habit_icon.dart';
+
+/// Home's way into the Body screen: the figure with today's glow, the day's
+/// score and the habits so far.
+class BodyHomeCard extends StatefulWidget {
+  const BodyHomeCard({super.key});
+
+  @override
+  State<BodyHomeCard> createState() => _BodyHomeCardState();
+}
+
+class _BodyHomeCardState extends State<BodyHomeCard> {
+  @override
+  void initState() {
+    super.initState();
+    // Again each time Home is shown: measurements change without a notify.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<BodyProvider>().refresh());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final state = BodyState.of(context);
+    final score = state.score;
+    final workout = state.workout;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const BodyScreen())),
+        child: SizedBox(
+          height: 232,
+          child: Stack(
+            children: [
+              // Behind the whole card, so its light isn't cut off anywhere.
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => BodyScene(
+                        shape: state.shape,
+                        heat: state.heat(GlowPeriod.today),
+                        light: state.settings.light ?? BodyLight.at(state.now),
+                        score: score.points / 100,
+                        background: scheme.surfaceContainerLow,
+                        padding: EdgeInsets.fromLTRB(
+                          4,
+                          10,
+                          constraints.maxWidth * .53,
+                          6,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              FractionallySizedBox(
+                alignment: Alignment.centerRight,
+                widthFactor: .53,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.bodyTitle,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      Semantics(
+                        label: l10n.bodyScoreLabel(score.points),
+                        excludeSemantics: true,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              '${score.points}',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontSize: 32,
+                                color: scheme.secondary,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(l10n.bodyScoreOf, style: muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        state.isRestDay
+                            ? l10n.bodyRestDay
+                            : workout == null || workout.planned == 0
+                            ? l10n.bodyNoWorkout
+                            : l10n.bodyCardSets(workout.done, workout.planned),
+                        maxLines: 2,
+                        style: muted,
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          for (final (i, habit)
+                              in state.scoredHabits.indexed) ...[
+                            if (i > 0) const SizedBox(width: AppSpacing.sm),
+                            _Habit(habit: habit, state: state),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Habit extends StatelessWidget {
+  const _Habit({required this.habit, required this.state});
+
+  final Habit habit;
+  final BodyState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final unit = habit.unit(l10n, state.habits[habit]);
+    return Semantics(
+      label: habit.label(l10n),
+      value: l10n.bodyHabitProgress(
+        '${formatHabit(context, habit, state.habits[habit])} $unit',
+        '${formatHabit(context, habit, state.targetOf(habit))} $unit',
+      ),
+      child: HabitIcon(
+        habit: habit,
+        progress: state.progressOf(habit),
+        size: 28,
+      ),
+    );
+  }
+}

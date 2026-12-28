@@ -13,7 +13,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/user_profile.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -740,7 +742,7 @@ void main() {
     // Opening always migrates to the current _databaseVersion, not to 2
     // specifically — this asserts the full chain still lands correctly,
     // not that the app is pinned at v2.
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final exercises = await upgraded.query('exercises');
     expect(exercises, hasLength(1));
@@ -777,7 +779,7 @@ void main() {
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
 
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profiles = await upgraded.query('user_profiles');
     expect(profiles, hasLength(1));
@@ -841,7 +843,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profiles = await upgraded.query('user_profiles');
     expect(profiles, hasLength(1));
@@ -1022,7 +1024,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1139,7 +1141,7 @@ void main() {
       await legacyDb.close();
 
       final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-      expect(await upgraded.getVersion(), 17);
+      expect(await upgraded.getVersion(), 18);
 
       // Old rows survive untouched, and the new template column defaults to
       // null — "no groups", exactly matching what a template created before
@@ -1221,7 +1223,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1276,7 +1278,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1374,7 +1376,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1454,7 +1456,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1564,7 +1566,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final profile = (await upgraded.query('user_profiles')).single;
     expect(profile['name'], 'Sam');
@@ -1663,7 +1665,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     expect((await upgraded.query('user_profiles')).single['coachGoal'],
         'strength');
@@ -1768,7 +1770,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final template = (await upgraded.query(
       'workout_templates',
@@ -1914,7 +1916,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final row = (await upgraded.query(
       'exercises',
@@ -2040,7 +2042,7 @@ void main() {
     await legacyDb.close();
 
     final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-    expect(await upgraded.getVersion(), 17);
+    expect(await upgraded.getVersion(), 18);
 
     final row = (await upgraded.query(
       'exercises',
@@ -2117,7 +2119,7 @@ void main() {
       await legacyDb.close();
 
       final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
-      expect(await upgraded.getVersion(), 17);
+      expect(await upgraded.getVersion(), 18);
 
       final profile = (await upgraded.query('user_profiles')).single;
       expect(profile['name'], 'Sam');
@@ -2180,6 +2182,71 @@ void main() {
 
       await upgraded.close();
     });
+  });
+
+  test('upgrading v17 to v18 adds the body profile and the habits, and keeps '
+      'every row', () async {
+    final sql = File('test/fixtures/schema_v17.sql')
+        .readAsLinesSync()
+        .where((line) => !line.startsWith('--'))
+        .join('\n');
+    final legacy = await databaseFactoryFfi.openDatabase(
+      dbPath,
+      options: OpenDatabaseOptions(
+        version: 17,
+        onCreate: (db, _) async {
+          for (final statement in sql.split(';')) {
+            if (statement.trim().isNotEmpty) await db.execute(statement);
+          }
+        },
+      ),
+    );
+    await legacy.insert('user_profiles', {
+      'name': 'Zoë',
+      'createdDate': DateTime(2026, 1, 1).toIso8601String(),
+      'currentWeight': 71.5,
+      'coachGoal': 'strength',
+      'templateRotation': 1,
+    });
+    await legacy.insert('body_measurements', {
+      'type': 'waist',
+      'value': 82,
+      'date': DateTime(2026, 5, 1).toIso8601String(),
+    });
+    await legacy.close();
+
+    final upgraded = await DatabaseHelper().openDatabaseAt(dbPath);
+    expect(await upgraded.getVersion(), 18);
+    final row = (await upgraded.query('user_profiles')).single;
+    expect(row['name'], 'Zoë');
+    expect(row['currentWeight'], 71.5);
+    expect(row['coachGoal'], 'strength');
+    for (final column in [
+      'sex',
+      'birthYear',
+      'heightCm',
+      'bodyGoal',
+      'trainingDays',
+      'equipment',
+      'priorityMuscles',
+      'bodyLight',
+    ]) {
+      expect(row.containsKey(column), isTrue, reason: column);
+      expect(row[column], isNull, reason: column);
+    }
+    final body = UserProfile.fromMap(row).body;
+    expect(body.sex, isNull);
+    expect(body.goal, BodyGoal.health);
+    expect(body.trainingDays, 3);
+    expect(await upgraded.query('body_measurements'), hasLength(1));
+
+    // One row a day.
+    await upgraded.insert('daily_habits', {'day': '2026-12-28', 'water': 3});
+    expect(
+      () => upgraded.insert('daily_habits', {'day': '2026-12-28'}),
+      throwsA(isA<DatabaseException>()),
+    );
+    await upgraded.close();
   });
 
   test('opening a newer-than-supported database file fails loudly instead '

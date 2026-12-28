@@ -4584,6 +4584,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'body_measurements': 'measurements',
       'coach_feedback': 'coach ratings',
       'readiness': 'check-ins',
+      'daily_habits': 'habits',
       'other': 'other data',
     });
     return '$_temp0';
@@ -4628,4 +4629,840 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Rep range $min–$max for your goal ($goal), $sideMin–$sideMax a side, your usual top is $usual';
   }
+
+  @override
+  String get regionChest => 'Chest';
+
+  @override
+  String get regionChestRole =>
+      'Pushes the arms forward and draws them together.';
+
+  @override
+  String get regionChestCue =>
+      'Keep your shoulder blades back and down: if the shoulders slide forward, they take over the work.';
+
+  @override
+  String get regionShoulders => 'Shoulders';
+
+  @override
+  String get regionShouldersRole =>
+      'Raise the arm in every direction and steady the body’s most mobile joint.';
+
+  @override
+  String get regionShouldersCue =>
+      'Raise the weights slightly in front of you, not straight out to the side.';
+
+  @override
+  String get regionRearDelts => 'Rear delts';
+
+  @override
+  String get regionRearDeltsRole =>
+      'Pull the arm backwards and keep the shoulder open.';
+
+  @override
+  String get regionRearDeltsCue =>
+      'Lead with the elbows, going wide, and leave the shoulder blades almost still.';
+
+  @override
+  String get regionTraps => 'Traps';
+
+  @override
+  String get regionTrapsRole =>
+      'Move and steady the shoulder blades; hold up the neck and your posture.';
+
+  @override
+  String get regionTrapsCue =>
+      'When you pull, think of squeezing the shoulder blades together, not of shrugging.';
+
+  @override
+  String get regionLats => 'Lats';
+
+  @override
+  String get regionLatsRole =>
+      'Bring the arms from overhead down to the body: they give the back its width.';
+
+  @override
+  String get regionLatsCue =>
+      'Pull with your elbows, as if your hands were only hooks.';
+
+  @override
+  String get regionLowerBack => 'Lower back';
+
+  @override
+  String get regionLowerBackRole =>
+      'Keeps the spine straight when you bend or lift.';
+
+  @override
+  String get regionLowerBackCue =>
+      'Deadlifts and squats already work it: a neutral back comes before more weight.';
+
+  @override
+  String get regionAbs => 'Abs';
+
+  @override
+  String get regionAbsRole =>
+      'Link the chest to the pelvis and stop the back from arching.';
+
+  @override
+  String get regionAbsCue =>
+      'Breathe all the way out at the end of the movement: you will feel it far more.';
+
+  @override
+  String get regionObliques => 'Obliques';
+
+  @override
+  String get regionObliquesRole =>
+      'Turn the torso and stop it from bending sideways.';
+
+  @override
+  String get regionObliquesCue => 'Slow and controlled, with no swing.';
+
+  @override
+  String get regionBiceps => 'Biceps';
+
+  @override
+  String get regionBicepsRole => 'Bend the elbow and turn the palm up.';
+
+  @override
+  String get regionBicepsCue =>
+      'Elbows still beside your body, two or three seconds on the way down.';
+
+  @override
+  String get regionTriceps => 'Triceps';
+
+  @override
+  String get regionTricepsRole =>
+      'Straighten the elbow: they are the largest part of the arm.';
+
+  @override
+  String get regionTricepsCue =>
+      'Go to full extension without snapping into it.';
+
+  @override
+  String get regionForearms => 'Forearms';
+
+  @override
+  String get regionForearmsRole =>
+      'Move the wrist and fingers, and decide how strong your grip is.';
+
+  @override
+  String get regionForearmsCue =>
+      'They grow with pulls and deadlifts if you don’t always use straps.';
+
+  @override
+  String get regionGlutes => 'Glutes';
+
+  @override
+  String get regionGlutesRole =>
+      'Extend the hip: walking, climbing, jumping, standing up.';
+
+  @override
+  String get regionGlutesCue =>
+      'Pause for a second at the top with your pelvis tucked, without arching your back.';
+
+  @override
+  String get regionQuads => 'Quads';
+
+  @override
+  String get regionQuadsRole =>
+      'Straighten the knee and brake you on the way down.';
+
+  @override
+  String get regionQuadsCue =>
+      'Go as low as your pelvis stays still; knees follow the toes.';
+
+  @override
+  String get regionHamstrings => 'Hamstrings';
+
+  @override
+  String get regionHamstringsRole => 'Bend the knee and extend the hip.';
+
+  @override
+  String get regionHamstringsCue =>
+      'In Romanian deadlifts push your hips back; don’t just lower your torso.';
+
+  @override
+  String get regionAdductors => 'Inner thighs';
+
+  @override
+  String get regionAdductorsRole => 'Close the legs and steady the pelvis.';
+
+  @override
+  String get regionAdductorsCue =>
+      'Deep squats and lunges already train them well.';
+
+  @override
+  String get regionCalves => 'Calves';
+
+  @override
+  String get regionCalvesRole => 'Push you off the ground at every step.';
+
+  @override
+  String get regionCalvesCue =>
+      'Pause at the bottom, in the stretch, and come all the way up.';
+
+  @override
+  String get regionShins => 'Shins';
+
+  @override
+  String get regionShinsRole => 'Lift the foot and cushion every step.';
+
+  @override
+  String get regionShinsCue =>
+      'Walk on your heels or raise your toes against a wall.';
+
+  @override
+  String get bodyTitle => 'Body';
+
+  @override
+  String get homeBlockBody => 'Body and habits';
+
+  @override
+  String get bodyTabToday => 'Today';
+
+  @override
+  String get bodyTabShape => 'Shape';
+
+  @override
+  String get bodyTabPhotos => 'Photos';
+
+  @override
+  String get bodyTabPlan => 'Plan';
+
+  @override
+  String get bodyTabProgress => 'Progress';
+
+  @override
+  String get bodyLight => 'Studio light';
+
+  @override
+  String get bodyLightAuto => 'Time of day';
+
+  @override
+  String get bodyLightDawn => 'Dawn';
+
+  @override
+  String get bodyLightDay => 'Day';
+
+  @override
+  String get bodyLightSunset => 'Sunset';
+
+  @override
+  String get bodyLightNight => 'Night';
+
+  @override
+  String get bodyFigureLabel =>
+      'Your 3D figure. Drag to turn it, tap a muscle to learn about it.';
+
+  @override
+  String get bodyViewFront => 'Front';
+
+  @override
+  String get bodyViewSide => 'Side';
+
+  @override
+  String get bodyViewBack => 'Back';
+
+  @override
+  String get bodyPeriodToday => 'Today';
+
+  @override
+  String bodyPeriodDays(int days) {
+    return '$days d';
+  }
+
+  @override
+  String get bodyScoreOf => 'of 100';
+
+  @override
+  String bodyScoreLabel(int points) {
+    return 'Today’s score: $points of 100';
+  }
+
+  @override
+  String get bodyTodayDone => 'Workout done';
+
+  @override
+  String get bodyAllDone => 'All done';
+
+  @override
+  String get bodyRestDay => 'Rest day';
+
+  @override
+  String get bodyRestDayBody =>
+      'This week’s workouts are done. Today only habits count.';
+
+  @override
+  String get bodyNoWorkout => 'No workout planned';
+
+  @override
+  String get bodyNoWorkoutBody =>
+      'Build a week in the Plan tab, or start an empty workout.';
+
+  @override
+  String bodySetsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets to go',
+      one: '1 set to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodySetsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets done',
+      one: '1 set done',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyActiveWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active weeks',
+      one: '1 active week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyFeelTitle => 'How do you feel?';
+
+  @override
+  String get bodyFeelUnset => 'Not set';
+
+  @override
+  String get bodyFeel1 => 'Drained';
+
+  @override
+  String get bodyFeel2 => 'Tired';
+
+  @override
+  String get bodyFeel3 => 'Normal';
+
+  @override
+  String get bodyFeel4 => 'Good';
+
+  @override
+  String get bodyFeel5 => 'At my best';
+
+  @override
+  String get bodyFeelHint =>
+      'If you’re tired, move it down: today’s plan gets lighter.';
+
+  @override
+  String get bodyFeelLight =>
+      'One set fewer per exercise today. Showing up is what counts.';
+
+  @override
+  String get bodySetsTitle => 'Today’s sets';
+
+  @override
+  String get bodySetsNext => 'Next workout';
+
+  @override
+  String bodySetsOf(int done, int planned) {
+    return '$done of $planned';
+  }
+
+  @override
+  String get bodyHabitWater => 'Water';
+
+  @override
+  String get bodyHabitSleep => 'Sleep';
+
+  @override
+  String get bodyHabitProtein => 'Protein';
+
+  @override
+  String get bodyHabitSteps => 'Steps';
+
+  @override
+  String bodyHabitWaterUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'glasses',
+      one: 'glass',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyHabitMore(String habit) {
+    return 'More: $habit';
+  }
+
+  @override
+  String bodyHabitLess(String habit) {
+    return 'Less: $habit';
+  }
+
+  @override
+  String bodyHabitProgress(String value, String target) {
+    return '$value of $target';
+  }
+
+  @override
+  String bodyMuscleSets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets in the last 7 days.',
+      one: '1 set in the last 7 days.',
+      zero: 'No sets in the last 7 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyMuscleSetsLow(int sets) {
+    return 'About $sets a week is a solid base.';
+  }
+
+  @override
+  String get bodyMuscleSetsGood => 'A good weekly volume.';
+
+  @override
+  String get bodyMuscleFeel => 'To feel it work';
+
+  @override
+  String get bodyMuscleExercises => 'Your exercises for it';
+
+  @override
+  String get bodyMuscleNoExercises =>
+      'No exercise in your library lists this muscle.';
+
+  @override
+  String get bodyMusclePriority => 'Make it a priority';
+
+  @override
+  String get bodyMusclePriorityOn => 'Remove from priorities';
+
+  @override
+  String get bodyMusclePriorityHint =>
+      'Priority muscles get one more set in every exercise of the plan that trains them first.';
+
+  @override
+  String bodyNumberRange(String range) {
+    return 'Between $range';
+  }
+
+  @override
+  String get bodyHabitWaterHint => 'Glasses of about 250 ml.';
+
+  @override
+  String bodyHabitProteinHint(int grams) {
+    return 'Your target: $grams g, 1.6 g per kg of body weight.';
+  }
+
+  @override
+  String get bodyShapeTitle => 'Your figure';
+
+  @override
+  String get bodyShapeIntro =>
+      'It takes your measurements: a tape around the model reads the same. What you haven’t measured is estimated and marked ≈. Tap a value to change it.';
+
+  @override
+  String get bodyNow => 'Now';
+
+  @override
+  String get bodyIn12Weeks => 'In 12 weeks';
+
+  @override
+  String bodyForecastNote(String goal) {
+    return 'A careful simulation for “$goal”, not a promise.';
+  }
+
+  @override
+  String get bodyBasics => 'Basics';
+
+  @override
+  String get bodySex => 'Figure';
+
+  @override
+  String get bodySexMale => 'Male';
+
+  @override
+  String get bodySexFemale => 'Female';
+
+  @override
+  String get bodyBirthYear => 'Year of birth';
+
+  @override
+  String get bodyBirthYearHint =>
+      'For the calories in your plan. Only the year is kept.';
+
+  @override
+  String get bodyHeight => 'Height';
+
+  @override
+  String get bodyWeight => 'Weight';
+
+  @override
+  String get bodyWeightHint => 'Saved as today’s weigh-in.';
+
+  @override
+  String bodyAge(int years) {
+    String _temp0 = intl.Intl.pluralLogic(
+      years,
+      locale: localeName,
+      other: '$years years',
+      one: '1 year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyTape => 'Tape measurements';
+
+  @override
+  String get bodyTapeHint =>
+      'Snug, not tight. New values are saved with today’s date.';
+
+  @override
+  String get bodyEstimated => 'estimate';
+
+  @override
+  String get bodyGirthArm => 'Arm';
+
+  @override
+  String get bodyGirthThigh => 'Thigh';
+
+  @override
+  String get bodyGirthCalf => 'Calf';
+
+  @override
+  String get bodyLeft => 'Left';
+
+  @override
+  String get bodyRight => 'Right';
+
+  @override
+  String get bodyLeftThigh => 'Left';
+
+  @override
+  String get bodyRightThigh => 'Right';
+
+  @override
+  String get bodyHowNeck =>
+      'Just below the larynx, sloping slightly down at the front.';
+
+  @override
+  String get bodyHowChest =>
+      'At nipple height, arms down, after breathing out.';
+
+  @override
+  String get bodyHowWaistMale => 'At the navel, belly relaxed.';
+
+  @override
+  String get bodyHowWaistFemale =>
+      'At the narrowest point, above the navel. The body fat formula needs it there.';
+
+  @override
+  String get bodyHowHips =>
+      'At the widest point of the buttocks, feet together.';
+
+  @override
+  String get bodyHowArm => 'Halfway between shoulder and elbow, arm relaxed.';
+
+  @override
+  String get bodyHowThigh => 'Just below the buttock, weight on both legs.';
+
+  @override
+  String get bodyHowCalf => 'At the widest point, standing.';
+
+  @override
+  String get bodyReadingTitle => 'What your body says';
+
+  @override
+  String get bodyFat => 'body fat';
+
+  @override
+  String get bodyFatLogged => 'body fat, logged';
+
+  @override
+  String get bodyFatTape => 'body fat, from the tape';
+
+  @override
+  String get bodyFatGuess => 'body fat, rough guess';
+
+  @override
+  String get bodyWaistToHeight => 'waist ÷ height';
+
+  @override
+  String get bodyChestToWaist => 'chest ÷ waist';
+
+  @override
+  String get bodyReadUnderweight =>
+      'Your weight is under the reference range for your height. See a doctor before training hard: eating enough comes first.';
+
+  @override
+  String get bodyReadWaistOver =>
+      'Your waist is over half your height. Weights two to four times a week, steps every day and regular sleep work well together.';
+
+  @override
+  String get bodyReadWaistFine =>
+      'Your waist is under half your height, the reference used for health: you can focus on strength and muscle.';
+
+  @override
+  String get bodyReadMeasure =>
+      'Measure neck, waist and hips to make the body fat estimate more reliable.';
+
+  @override
+  String bodyReadBehind(String muscles) {
+    return 'Worked little this week: $muscles.';
+  }
+
+  @override
+  String get bodyReadNote =>
+      'Body fat uses the US Navy formula, which can be several points off. PlateLog guides training; it doesn’t diagnose.';
+
+  @override
+  String get bodyReadIncomplete =>
+      'Add your height and weight for a reading of your numbers.';
+
+  @override
+  String bodyCardSets(int done, int planned) {
+    return '$done of $planned sets';
+  }
+
+  @override
+  String get bodyCardOpen => 'Open';
+
+  @override
+  String get bodyPlanTitle => 'Your plan';
+
+  @override
+  String get bodyPlanIntro => 'The figure shows what this week trains.';
+
+  @override
+  String get bodyGoalTitle => 'Goal';
+
+  @override
+  String get bodyGoalMuscle => 'More muscle';
+
+  @override
+  String get bodyGoalLeaner => 'Less fat';
+
+  @override
+  String get bodyGoalStrength => 'More strength';
+
+  @override
+  String get bodyGoalHealth => 'Feel well';
+
+  @override
+  String get bodyGoalLeanEnough =>
+      'At your weight there’s no need to eat less: calories stay level and the plan aims at strength.';
+
+  @override
+  String get bodyDaysTitle => 'Days a week';
+
+  @override
+  String get bodyEquipmentTitle => 'Equipment';
+
+  @override
+  String get bodyEquipmentGym => 'Gym';
+
+  @override
+  String get bodyEquipmentDumbbells => 'Dumbbells';
+
+  @override
+  String get bodyEquipmentBands => 'Bands';
+
+  @override
+  String get bodyEquipmentNone => 'None';
+
+  @override
+  String get bodyPriorityTitle => 'Muscles to push';
+
+  @override
+  String get bodyWeekTitle => 'The week';
+
+  @override
+  String get bodyWeekProgress =>
+      'When you hit the top of the range in every set, add weight. In a workout the coach does this for you.';
+
+  @override
+  String get bodyDayFullA => 'Full body A';
+
+  @override
+  String get bodyDayFullB => 'Full body B';
+
+  @override
+  String get bodyDayFullC => 'Full body C';
+
+  @override
+  String get bodyDayUpperA => 'Upper body A';
+
+  @override
+  String get bodyDayUpperB => 'Upper body B';
+
+  @override
+  String get bodyDayLowerA => 'Lower body A';
+
+  @override
+  String get bodyDayLowerB => 'Lower body B';
+
+  @override
+  String get bodyDayPush => 'Push day';
+
+  @override
+  String get bodyDayPull => 'Pull day';
+
+  @override
+  String get bodyDayLegs => 'Leg day';
+
+  @override
+  String bodyLiftReps(int sets, int min, int max) {
+    return '$sets × $min–$max';
+  }
+
+  @override
+  String bodyLiftToLimit(int sets) {
+    return '$sets × near your limit';
+  }
+
+  @override
+  String bodyLiftRest(String time) {
+    return 'rest $time';
+  }
+
+  @override
+  String get bodyLiftNew => 'new';
+
+  @override
+  String get bodySavePlan => 'Save as templates';
+
+  @override
+  String get bodySavePlanTitle => 'Save the week?';
+
+  @override
+  String bodySavePlanBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count templates',
+      one: '1 template',
+    );
+    return '$_temp0 will be added to yours. Nothing is replaced.';
+  }
+
+  @override
+  String bodySavePlanNew(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count exercises aren’t in your library and will be added: $names.',
+      one: '1 exercise isn’t in your library and will be added: $names.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyPlanSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count templates saved',
+      one: '1 template saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bodyEatTitle => 'How much to eat';
+
+  @override
+  String get bodyEatTarget => 'kcal a day to start from';
+
+  @override
+  String get bodyEatProtein => 'protein a day';
+
+  @override
+  String get bodyEatUsed => 'kcal you use, estimated';
+
+  @override
+  String get bodyEatNote =>
+      'Estimates from the Mifflin-St Jeor formula and 1.6 g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.';
+
+  @override
+  String get bodyEatIncomplete =>
+      'Add your base figure, year of birth, height and weight in the Shape tab to see it.';
+
+  @override
+  String get bodyEatMinor => 'Calorie targets are for adults only.';
+
+  @override
+  String bodyProgressSince(String change, String date) {
+    return '$change since $date';
+  }
+
+  @override
+  String bodyProgressSteady(String date) {
+    return 'Steady weight since $date';
+  }
+
+  @override
+  String get bodyProgressTitle => 'Your progress';
+
+  @override
+  String get bodyWeightEmpty =>
+      'Log your weight once a week and the curve appears here.';
+
+  @override
+  String get bodyFiveWeeks => 'Last five weeks';
+
+  @override
+  String get bodyFiveWeeksHint =>
+      'Each square is a day: the brighter it is, the more sets you did.';
+
+  @override
+  String bodyDaySets(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets',
+      one: '1 set',
+      zero: 'no sets',
+    );
+    return '$date: $_temp0';
+  }
+
+  @override
+  String get bodySetsPerMuscle => 'Sets per muscle, last 7 days';
+
+  @override
+  String get bodySetsPerMuscleHint =>
+      'A set counts for every muscle its exercise lists. Tap one to learn about it.';
+
+  @override
+  String get bodyMeasuresTitle => 'Logged measurements';
+
+  @override
+  String get bodyMeasuresDate => 'Date';
+
+  @override
+  String get bodyMeasuresEmpty => 'Nothing measured yet.';
+
+  @override
+  String get bodyDeleteData => 'Delete habits and photos';
+
+  @override
+  String get bodyDeleteDataTitle => 'Delete habits and photos?';
+
+  @override
+  String get bodyDeleteDataBody =>
+      'Every habit logged, every photo and your body profile are deleted for good. Workouts, weigh-ins and measurements stay.';
+
+  @override
+  String get bodyDataDeleted => 'Habits and photos deleted';
 }
