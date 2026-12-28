@@ -5454,15 +5454,160 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bodyMeasuresEmpty => 'Nothing measured yet.';
 
   @override
-  String get bodyDeleteData => 'Delete habits and photos';
+  String get bodyPhotosTitle => 'From photos to figure';
 
   @override
-  String get bodyDeleteDataTitle => 'Delete habits and photos?';
+  String get bodyPhotosIntro =>
+      'Add one photo from the front and one from the side, put the points on the edges of your body, and PlateLog works out the girths.';
 
   @override
-  String get bodyDeleteDataBody =>
-      'Every habit logged, every photo and your body profile are deleted for good. Workouts, weigh-ins and measurements stay.';
+  String get bodyPhotosPrivate =>
+      'Photos stay in this app on this phone. They are never uploaded and no backup or export contains them, so uninstalling PlateLog deletes them.';
 
   @override
-  String get bodyDataDeleted => 'Habits and photos deleted';
+  String get bodyPhotosTips =>
+      'Phone at navel height, 2.5 to 3 metres away, whole body in the picture, fitted clothes, arms slightly away from your sides.';
+
+  @override
+  String get bodyPhotosMinor =>
+      'Body photos are for adults only. The figure and the workouts work from the measurements all the same.';
+
+  @override
+  String get bodyPhotoFront => 'Front';
+
+  @override
+  String get bodyPhotoSide => 'Side';
+
+  @override
+  String get bodyPhotoBack => 'Back';
+
+  @override
+  String get bodyPhotoForMeasures => 'for the girths';
+
+  @override
+  String get bodyPhotoForCompare => 'to compare';
+
+  @override
+  String get bodyPhotoCamera => 'Take a photo';
+
+  @override
+  String get bodyPhotoGallery => 'Choose from gallery';
+
+  @override
+  String get bodyPhotoFailed =>
+      'This picture can’t be opened. Try a JPG or a PNG.';
+
+  @override
+  String get bodyPhotoSaving => 'Preparing the photo…';
+
+  @override
+  String get bodyPhotoEditFront =>
+      'Drag each point onto the edge of your body. Head and feet give the scale; then shoulders, chest, waist and hips.';
+
+  @override
+  String get bodyPhotoEditSide =>
+      'Drag each point onto the edge of your body. Head and feet give the scale; then chest, waist and hips.';
+
+  @override
+  String get bodyPhotoEditBack =>
+      'Drag each point onto the edge of your body. Head and feet give the scale; then shoulders and hips.';
+
+  @override
+  String bodyPhotoWidths(String chest, String waist, String hips) {
+    return 'Width: chest $chest, waist $waist, hips $hips';
+  }
+
+  @override
+  String bodyPhotoDepths(String chest, String waist, String hips) {
+    return 'Depth: chest $chest, waist $waist, hips $hips';
+  }
+
+  @override
+  String get bodyPhotoNeedsHeight =>
+      'Add your height in the Shape tab to turn the photo into measurements.';
+
+  @override
+  String bodyPhotoTilt(String shoulders, String hips) {
+    return 'Shoulders $shoulders, hips $hips. A few degrees are common and depend on the pose too.';
+  }
+
+  @override
+  String get bodyTiltLevel => 'level';
+
+  @override
+  String bodyTiltLeft(String degrees) {
+    return '$degrees° higher on the left of the photo';
+  }
+
+  @override
+  String bodyTiltRight(String degrees) {
+    return '$degrees° higher on the right of the photo';
+  }
+
+  @override
+  String get bodyPointHead => 'Top of the head';
+
+  @override
+  String get bodyPointFeet => 'Soles of the feet';
+
+  @override
+  String get bodyPointShoulders => 'Shoulders';
+
+  @override
+  String get bodyPhotoDelete => 'Delete photo';
+
+  @override
+  String get bodyPhotoDeleteBody => 'This photo is deleted for good.';
+
+  @override
+  String get bodyPhotoDeleteAll => 'Delete all photos';
+
+  @override
+  String bodyPhotoDeleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos are',
+      one: '1 photo is',
+    );
+    return '$_temp0 deleted for good. No backup contains them.';
+  }
+
+  @override
+  String get bodyPhotoResult => 'Girths from your photos';
+
+  @override
+  String get bodyPhotoResultBoth => 'From the front and side photos.';
+
+  @override
+  String get bodyPhotoResultFront =>
+      'Without a side photo the depth is assumed: add one for a better result.';
+
+  @override
+  String get bodyPhotoResultNote =>
+      'Clothes, perspective and points out of place can move the result by 5 to 10 cm. Check it with a tape.';
+
+  @override
+  String get bodyPhotoImplausible =>
+      'At least one of these can’t be right. Open the photo again and check that the points are on the edges of your body.';
+
+  @override
+  String get bodyPhotoUse => 'Use them for the figure';
+
+  @override
+  String get bodyPhotoUseNote => 'From photos';
+
+  @override
+  String get bodyPhotoMine => 'Your photos';
+
+  @override
+  String get bodyPhotoCompare => 'Before and after';
+
+  @override
+  String get bodyPhotoCompareHint =>
+      'Drag across the picture. Both are lined up at the head and the feet.';
+
+  @override
+  String get bodyClearKeepsPhotos =>
+      'Body photos are not touched: delete them from Body → Photos.';
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11: Google's automatic backup takes everything but the body
+     photos, which never leave the phone (lib/services/body_photo_store.dart).
+     Android 12 and later read data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/body_photos/" />
+</full-backup-content>

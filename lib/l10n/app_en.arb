@@ -7248,20 +7248,217 @@
   "@bodyMeasuresEmpty": {
     "description": "Progress tab table."
   },
-  "bodyDeleteData": "Delete habits and photos",
-  "@bodyDeleteData": {
-    "description": "Progress tab button."
+  "bodyPhotosTitle": "From photos to figure",
+  "@bodyPhotosTitle": {
+    "description": "Photos tab heading."
   },
-  "bodyDeleteDataTitle": "Delete habits and photos?",
-  "@bodyDeleteDataTitle": {
-    "description": "Dialog title."
+  "bodyPhotosIntro": "Add one photo from the front and one from the side, put the points on the edges of your body, and PlateLog works out the girths.",
+  "@bodyPhotosIntro": {
+    "description": "Photos tab."
   },
-  "bodyDeleteDataBody": "Every habit logged, every photo and your body profile are deleted for good. Workouts, weigh-ins and measurements stay.",
-  "@bodyDeleteDataBody": {
-    "description": "Dialog text."
+  "bodyPhotosPrivate": "Photos stay in this app on this phone. They are never uploaded and no backup or export contains them, so uninstalling PlateLog deletes them.",
+  "@bodyPhotosPrivate": {
+    "description": "Photos tab, privacy note."
   },
-  "bodyDataDeleted": "Habits and photos deleted",
-  "@bodyDataDeleted": {
+  "bodyPhotosTips": "Phone at navel height, 2.5 to 3 metres away, whole body in the picture, fitted clothes, arms slightly away from your sides.",
+  "@bodyPhotosTips": {
+    "description": "Photos tab: how to take them."
+  },
+  "bodyPhotosMinor": "Body photos are for adults only. The figure and the workouts work from the measurements all the same.",
+  "@bodyPhotosMinor": {
+    "description": "Photos tab, under 18."
+  },
+  "bodyPhotoFront": "Front",
+  "@bodyPhotoFront": {
+    "description": "A photo’s view."
+  },
+  "bodyPhotoSide": "Side",
+  "@bodyPhotoSide": {
+    "description": "A photo’s view."
+  },
+  "bodyPhotoBack": "Back",
+  "@bodyPhotoBack": {
+    "description": "A photo’s view."
+  },
+  "bodyPhotoForMeasures": "for the girths",
+  "@bodyPhotoForMeasures": {
+    "description": "Under Front and Side when adding a photo."
+  },
+  "bodyPhotoForCompare": "to compare",
+  "@bodyPhotoForCompare": {
+    "description": "Under Back when adding a photo."
+  },
+  "bodyPhotoCamera": "Take a photo",
+  "@bodyPhotoCamera": {
+    "description": "Source of a photo."
+  },
+  "bodyPhotoGallery": "Choose from gallery",
+  "@bodyPhotoGallery": {
+    "description": "Source of a photo."
+  },
+  "bodyPhotoFailed": "This picture can’t be opened. Try a JPG or a PNG.",
+  "@bodyPhotoFailed": {
     "description": "SnackBar."
+  },
+  "bodyPhotoSaving": "Preparing the photo…",
+  "@bodyPhotoSaving": {
+    "description": "While a photo is imported."
+  },
+  "bodyPhotoEditFront": "Drag each point onto the edge of your body. Head and feet give the scale; then shoulders, chest, waist and hips.",
+  "@bodyPhotoEditFront": {
+    "description": "Photo editor, front."
+  },
+  "bodyPhotoEditSide": "Drag each point onto the edge of your body. Head and feet give the scale; then chest, waist and hips.",
+  "@bodyPhotoEditSide": {
+    "description": "Photo editor, side."
+  },
+  "bodyPhotoEditBack": "Drag each point onto the edge of your body. Head and feet give the scale; then shoulders and hips.",
+  "@bodyPhotoEditBack": {
+    "description": "Photo editor, back."
+  },
+  "bodyPhotoWidths": "Width: chest {chest}, waist {waist}, hips {hips}",
+  "@bodyPhotoWidths": {
+    "description": "Photo editor, front; the values carry their unit.",
+    "placeholders": {
+      "chest": {
+        "type": "String"
+      },
+      "waist": {
+        "type": "String"
+      },
+      "hips": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPhotoDepths": "Depth: chest {chest}, waist {waist}, hips {hips}",
+  "@bodyPhotoDepths": {
+    "description": "Photo editor, side; the values carry their unit.",
+    "placeholders": {
+      "chest": {
+        "type": "String"
+      },
+      "waist": {
+        "type": "String"
+      },
+      "hips": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPhotoNeedsHeight": "Add your height in the Shape tab to turn the photo into measurements.",
+  "@bodyPhotoNeedsHeight": {
+    "description": "Photo editor and result."
+  },
+  "bodyPhotoTilt": "Shoulders {shoulders}, hips {hips}. A few degrees are common and depend on the pose too.",
+  "@bodyPhotoTilt": {
+    "description": "Photo editor; each value is one of the bodyTilt strings.",
+    "placeholders": {
+      "shoulders": {
+        "type": "String"
+      },
+      "hips": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyTiltLevel": "level",
+  "@bodyTiltLevel": {
+    "description": "Shoulders or hips, in a photo."
+  },
+  "bodyTiltLeft": "{degrees}° higher on the left of the photo",
+  "@bodyTiltLeft": {
+    "description": "Shoulders or hips, in a photo.",
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyTiltRight": "{degrees}° higher on the right of the photo",
+  "@bodyTiltRight": {
+    "description": "Shoulders or hips, in a photo.",
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPointHead": "Top of the head",
+  "@bodyPointHead": {
+    "description": "A point in the photo editor."
+  },
+  "bodyPointFeet": "Soles of the feet",
+  "@bodyPointFeet": {
+    "description": "A point in the photo editor."
+  },
+  "bodyPointShoulders": "Shoulders",
+  "@bodyPointShoulders": {
+    "description": "A point in the photo editor."
+  },
+  "bodyPhotoDelete": "Delete photo",
+  "@bodyPhotoDelete": {
+    "description": "Photo editor."
+  },
+  "bodyPhotoDeleteBody": "This photo is deleted for good.",
+  "@bodyPhotoDeleteBody": {
+    "description": "Dialog."
+  },
+  "bodyPhotoDeleteAll": "Delete all photos",
+  "@bodyPhotoDeleteAll": {
+    "description": "Photos tab."
+  },
+  "bodyPhotoDeleteAllBody": "{count, plural, =1{1 photo is} other{{count} photos are}} deleted for good. No backup contains them.",
+  "@bodyPhotoDeleteAllBody": {
+    "description": "Dialog.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyPhotoResult": "Girths from your photos",
+  "@bodyPhotoResult": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoResultBoth": "From the front and side photos.",
+  "@bodyPhotoResultBoth": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoResultFront": "Without a side photo the depth is assumed: add one for a better result.",
+  "@bodyPhotoResultFront": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoResultNote": "Clothes, perspective and points out of place can move the result by 5 to 10 cm. Check it with a tape.",
+  "@bodyPhotoResultNote": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoImplausible": "At least one of these can’t be right. Open the photo again and check that the points are on the edges of your body.",
+  "@bodyPhotoImplausible": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoUse": "Use them for the figure",
+  "@bodyPhotoUse": {
+    "description": "Photos tab button: logs the girths."
+  },
+  "bodyPhotoUseNote": "From photos",
+  "@bodyPhotoUseNote": {
+    "description": "Note stored with a measurement worked out from photos."
+  },
+  "bodyPhotoMine": "Your photos",
+  "@bodyPhotoMine": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoCompare": "Before and after",
+  "@bodyPhotoCompare": {
+    "description": "Photos tab card."
+  },
+  "bodyPhotoCompareHint": "Drag across the picture. Both are lined up at the head and the feet.",
+  "@bodyPhotoCompareHint": {
+    "description": "Photos tab card."
+  },
+  "bodyClearKeepsPhotos": "Body photos are not touched: delete them from Body → Photos.",
+  "@bodyClearKeepsPhotos": {
+    "description": "Added to the Clear all data dialog when there are photos."
   }
 }

@@ -22,13 +22,14 @@ import '../../widgets/body/stage_pills.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
 import 'body_labels.dart';
 import 'muscle_sheet.dart';
+import 'photos_panel.dart';
 import 'plan_panel.dart';
 import 'progress_panel.dart';
 import 'shape_edit.dart';
 import 'shape_panel.dart';
 import 'today_panel.dart';
 
-enum BodyTab { today, shape, plan, progress }
+enum BodyTab { today, shape, photos, plan, progress }
 
 /// The 3D body with everything around it: today's sets and habits, the
 /// lifter's shape, their plan and their progress (docs/plans/09-body.md).
@@ -140,6 +141,7 @@ class _BodyScreenState extends State<BodyScreen>
                   text: switch (tab) {
                     BodyTab.today => l10n.bodyTabToday,
                     BodyTab.shape => l10n.bodyTabShape,
+                    BodyTab.photos => l10n.bodyTabPhotos,
                     BodyTab.plan => l10n.bodyTabPlan,
                     BodyTab.progress => l10n.bodyTabProgress,
                   },
@@ -190,6 +192,10 @@ class _BodyScreenState extends State<BodyScreen>
       forecast: _forecast,
       onForecast: (on) => setState(() => _forecast = on),
     ),
+    BodyTab.photos => PhotosPanel(
+      state: state,
+      onShaped: () => _tabs.animateTo(BodyTab.shape.index),
+    ),
     BodyTab.plan => PlanPanel(state: state),
     BodyTab.progress => ProgressPanel(state: state, onMuscle: _openMuscle),
   };
@@ -208,12 +214,13 @@ class _BodyScreenState extends State<BodyScreen>
             controller: _scene,
             light: state.settings.light ?? BodyLight.at(state.now),
             heat: switch (_tab) {
-              BodyTab.shape => List.filled(BodyRegion.values.length, 0),
+              BodyTab.shape ||
+              BodyTab.photos => List.filled(BodyRegion.values.length, 0),
               BodyTab.plan => PlanPanel.heatOf(state),
               _ => state.heat(_period),
             },
             score: state.score.points / 100,
-            showTapes: _tab == BodyTab.shape,
+            showTapes: _tab == BodyTab.shape || _tab == BodyTab.photos,
             onTapes: _tab == BodyTab.shape ? _onTapes : null,
             lively: true,
             onTapRegion: _openMuscle,

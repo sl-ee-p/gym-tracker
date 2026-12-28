@@ -8065,29 +8065,257 @@ abstract class AppLocalizations {
   /// **'Nothing measured yet.'**
   String get bodyMeasuresEmpty;
 
-  /// Progress tab button.
+  /// Photos tab heading.
   ///
   /// In en, this message translates to:
-  /// **'Delete habits and photos'**
-  String get bodyDeleteData;
+  /// **'From photos to figure'**
+  String get bodyPhotosTitle;
 
-  /// Dialog title.
+  /// Photos tab.
   ///
   /// In en, this message translates to:
-  /// **'Delete habits and photos?'**
-  String get bodyDeleteDataTitle;
+  /// **'Add one photo from the front and one from the side, put the points on the edges of your body, and PlateLog works out the girths.'**
+  String get bodyPhotosIntro;
 
-  /// Dialog text.
+  /// Photos tab, privacy note.
   ///
   /// In en, this message translates to:
-  /// **'Every habit logged, every photo and your body profile are deleted for good. Workouts, weigh-ins and measurements stay.'**
-  String get bodyDeleteDataBody;
+  /// **'Photos stay in this app on this phone. They are never uploaded and no backup or export contains them, so uninstalling PlateLog deletes them.'**
+  String get bodyPhotosPrivate;
+
+  /// Photos tab: how to take them.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone at navel height, 2.5 to 3 metres away, whole body in the picture, fitted clothes, arms slightly away from your sides.'**
+  String get bodyPhotosTips;
+
+  /// Photos tab, under 18.
+  ///
+  /// In en, this message translates to:
+  /// **'Body photos are for adults only. The figure and the workouts work from the measurements all the same.'**
+  String get bodyPhotosMinor;
+
+  /// A photo’s view.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get bodyPhotoFront;
+
+  /// A photo’s view.
+  ///
+  /// In en, this message translates to:
+  /// **'Side'**
+  String get bodyPhotoSide;
+
+  /// A photo’s view.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get bodyPhotoBack;
+
+  /// Under Front and Side when adding a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'for the girths'**
+  String get bodyPhotoForMeasures;
+
+  /// Under Back when adding a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'to compare'**
+  String get bodyPhotoForCompare;
+
+  /// Source of a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get bodyPhotoCamera;
+
+  /// Source of a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get bodyPhotoGallery;
 
   /// SnackBar.
   ///
   /// In en, this message translates to:
-  /// **'Habits and photos deleted'**
-  String get bodyDataDeleted;
+  /// **'This picture can’t be opened. Try a JPG or a PNG.'**
+  String get bodyPhotoFailed;
+
+  /// While a photo is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the photo…'**
+  String get bodyPhotoSaving;
+
+  /// Photo editor, front.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag each point onto the edge of your body. Head and feet give the scale; then shoulders, chest, waist and hips.'**
+  String get bodyPhotoEditFront;
+
+  /// Photo editor, side.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag each point onto the edge of your body. Head and feet give the scale; then chest, waist and hips.'**
+  String get bodyPhotoEditSide;
+
+  /// Photo editor, back.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag each point onto the edge of your body. Head and feet give the scale; then shoulders and hips.'**
+  String get bodyPhotoEditBack;
+
+  /// Photo editor, front; the values carry their unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Width: chest {chest}, waist {waist}, hips {hips}'**
+  String bodyPhotoWidths(String chest, String waist, String hips);
+
+  /// Photo editor, side; the values carry their unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth: chest {chest}, waist {waist}, hips {hips}'**
+  String bodyPhotoDepths(String chest, String waist, String hips);
+
+  /// Photo editor and result.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your height in the Shape tab to turn the photo into measurements.'**
+  String get bodyPhotoNeedsHeight;
+
+  /// Photo editor; each value is one of the bodyTilt strings.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders {shoulders}, hips {hips}. A few degrees are common and depend on the pose too.'**
+  String bodyPhotoTilt(String shoulders, String hips);
+
+  /// Shoulders or hips, in a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'level'**
+  String get bodyTiltLevel;
+
+  /// Shoulders or hips, in a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'{degrees}° higher on the left of the photo'**
+  String bodyTiltLeft(String degrees);
+
+  /// Shoulders or hips, in a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'{degrees}° higher on the right of the photo'**
+  String bodyTiltRight(String degrees);
+
+  /// A point in the photo editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Top of the head'**
+  String get bodyPointHead;
+
+  /// A point in the photo editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Soles of the feet'**
+  String get bodyPointFeet;
+
+  /// A point in the photo editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get bodyPointShoulders;
+
+  /// Photo editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get bodyPhotoDelete;
+
+  /// Dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is deleted for good.'**
+  String get bodyPhotoDeleteBody;
+
+  /// Photos tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all photos'**
+  String get bodyPhotoDeleteAll;
+
+  /// Dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo is} other{{count} photos are}} deleted for good. No backup contains them.'**
+  String bodyPhotoDeleteAllBody(int count);
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Girths from your photos'**
+  String get bodyPhotoResult;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'From the front and side photos.'**
+  String get bodyPhotoResultBoth;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a side photo the depth is assumed: add one for a better result.'**
+  String get bodyPhotoResultFront;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Clothes, perspective and points out of place can move the result by 5 to 10 cm. Check it with a tape.'**
+  String get bodyPhotoResultNote;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one of these can’t be right. Open the photo again and check that the points are on the edges of your body.'**
+  String get bodyPhotoImplausible;
+
+  /// Photos tab button: logs the girths.
+  ///
+  /// In en, this message translates to:
+  /// **'Use them for the figure'**
+  String get bodyPhotoUse;
+
+  /// Note stored with a measurement worked out from photos.
+  ///
+  /// In en, this message translates to:
+  /// **'From photos'**
+  String get bodyPhotoUseNote;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photos'**
+  String get bodyPhotoMine;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Before and after'**
+  String get bodyPhotoCompare;
+
+  /// Photos tab card.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag across the picture. Both are lined up at the head and the feet.'**
+  String get bodyPhotoCompareHint;
+
+  /// Added to the Clear all data dialog when there are photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Body photos are not touched: delete them from Body → Photos.'**
+  String get bodyClearKeepsPhotos;
 }
 
 class _AppLocalizationsDelegate

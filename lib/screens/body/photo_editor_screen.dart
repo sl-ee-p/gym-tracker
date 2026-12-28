@@ -1,0 +1,378 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../body/photo_measure.dart';
+import '../../l10n/app_localizations.dart';
+import '../../services/body_photo_store.dart';
+import '../../utils/app_spacing.dart';
+import '../../utils/length_format.dart';
+import '../../utils/weight_format.dart';
+import '../../widgets/system_nav_bar_spacer.dart';
+import 'photos_panel.dart';
+
+/// A photo with its points to drag onto the edges of the body. A loupe shows
+/// what is under the finger.
+class PhotoEditorScreen extends StatefulWidget {
+  const PhotoEditorScreen({
+    super.key,
+    required this.photo,
+    required this.store,
+    required this.heightCm,
+    required this.lengthUnit,
+  });
+
+  final BodyPhoto photo;
+  final BodyPhotoStore store;
+
+  /// Null when it isn't known: then there are no centimetres to show.
+  final double? heightCm;
+  final String lengthUnit;
+
+  @override
+  State<PhotoEditorScreen> createState() => _PhotoEditorScreenState();
+}
+
+/// A point that can be dragged.
+typedef _Handle = ({PhotoLevel? level, bool first});
+
+class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
+  late PhotoPoints _points = widget.photo.points;
+  _Handle? _held;
+
+  static const _head = (level: null, first: true);
+  static const _feet = (level: null, first: false);
+
+  List<_Handle> get _handles => [
+    _head,
+    _feet,
+    for (final level in _points.levels.keys) ...[
+      (level: level, first: true),
+      (level: level, first: false),
+    ],
+  ];
+
+  PhotoPoint _at(_Handle handle) {
+    final level = handle.level;
+    if (level == null) return handle.first ? _points.head : _points.feet;
+    final (a, b) = _points.levels[level]!;
+    return handle.first ? a : b;
+  }
+
+  void _move(_Handle handle, PhotoPoint to) {
+    final at = (x: to.x.clamp(0.0, 1.0), y: to.y.clamp(0.0, 1.0));
+    final level = handle.level;
+    setState(() {
+      _points = switch (handle) {
+        _head => _points.withHead(at),
+        _feet => _points.withFeet(at),
+        _ => _points.withLevel(
+          level!,
+          left: handle.first ? at : null,
+          right: handle.first ? null : at,
+        ),
+      };
+    });
+  }
+
+  /// The point nearest to a touch, within reach of a finger.
+  _Handle? _nearest(Offset touch, Size size) {
+    _Handle? best;
+    var reach = 44.0;
+    for (final handle in _handles) {
+      final at = _at(handle);
+      final d =
+          (touch - Offset(at.x * size.width, at.y * size.height)).distance;
+      if (d < reach) {
+        reach = d;
+        best = handle;
+      }
+    }
+    return best;
+  }
+
+  Future<void> _save() => widget.store.save(widget.photo.withPoints(_points));
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final confirmed = await confirmPhotoDelete(
+      context,
+      title: l10n.bodyPhotoDelete,
+      body: l10n.bodyPhotoDeleteBody,
+    );
+    if (!confirmed) return;
+    await widget.store.delete(widget.photo);
+    navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final view = widget.photo.view;
+    return Scaffold(
+      bottomNavigationBar: const SystemNavBarSpacer(),
+      appBar: AppBar(
+        title: Text(view.label(l10n)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: l10n.bodyPhotoDelete,
+            onPressed: _delete,
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Text(
+              switch (view) {
+                PhotoView.front => l10n.bodyPhotoEditFront,
+                PhotoView.side => l10n.bodyPhotoEditSide,
+                PhotoView.back => l10n.bodyPhotoEditBack,
+              },
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: widget.photo.aspect,
+                child: LayoutBuilder(
+                  builder: (context, constraints) =>
+                      _picture(context, constraints.biggest),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _reading(l10n),
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.commonDone),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _picture(BuildContext context, Size size) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final held = _held;
+    Offset place(PhotoPoint at) =>
+        Offset(at.x * size.width, at.y * size.height);
+    const loupe = 116.0;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanDown: (details) =>
+          setState(() => _held = _nearest(details.localPosition, size)),
+      onPanUpdate: (details) {
+        if (_held case final handle?) {
+          // By how far the finger moved, not to where it is: the point
+          // doesn't jump under it, and stays visible.
+          final at = _at(handle);
+          _move(handle, (
+            x: at.x + details.delta.dx / size.width,
+            y: at.y + details.delta.dy / size.height,
+          ));
+        }
+      },
+      onPanEnd: (_) {
+        if (_held != null) _save();
+        setState(() => _held = null);
+      },
+      onPanCancel: () => setState(() => _held = null),
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Image.file(widget.photo.file, fit: BoxFit.fill),
+          ),
+          CustomPaint(
+            painter: _PointsPainter(points: _points, line: scheme.secondary),
+          ),
+          for (final handle in _handles)
+            Positioned(
+              left: place(_at(handle)).dx - 24,
+              top: place(_at(handle)).dy - 24,
+              child: Semantics(
+                label: _name(l10n, handle),
+                // A step a time for a screen reader, sideways for the edges
+                // and up or down for the scale.
+                onIncrease: () => _nudge(handle, 1),
+                onDecrease: () => _nudge(handle, -1),
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                    child: Container(
+                      width: handle == held ? 10 : 16,
+                      height: handle == held ? 10 : 16,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.secondary,
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black54, blurRadius: 4),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (held != null)
+            () {
+              final at = place(_at(held));
+              // Above the finger, or below it near the top.
+              final above = at.dy > loupe + 30;
+              final centre = Offset(
+                at.dx.clamp(loupe / 2, size.width - loupe / 2),
+                at.dy + (above ? -1 : 1) * (loupe / 2 + 44),
+              );
+              return Positioned(
+                left: centre.dx - loupe / 2,
+                top: centre.dy - loupe / 2,
+                child: IgnorePointer(
+                  child: RawMagnifier(
+                    size: const Size.square(loupe),
+                    magnificationScale: 2.2,
+                    focalPointOffset: at - centre,
+                    decoration: MagnifierDecoration(
+                      shape: CircleBorder(
+                        side: BorderSide(color: scheme.secondary, width: 3),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+
+  void _nudge(_Handle handle, int by) {
+    final at = _at(handle);
+    _move(
+      handle,
+      handle.level == null
+          ? (x: at.x, y: at.y - by * .005)
+          : (x: at.x + by * .005, y: at.y),
+    );
+    _save();
+  }
+
+  String _name(AppLocalizations l10n, _Handle handle) => switch (handle.level) {
+    null => handle.first ? l10n.bodyPointHead : l10n.bodyPointFeet,
+    PhotoLevel.shoulders => l10n.bodyPointShoulders,
+    PhotoLevel.chest => l10n.measureChest,
+    PhotoLevel.waist => l10n.measureWaist,
+    PhotoLevel.hips => l10n.measureHips,
+  };
+
+  /// The widths, or how level the shoulders and hips are.
+  String _reading(AppLocalizations l10n) {
+    final aspect = widget.photo.aspect;
+    final lines = <String>[];
+    if (widget.photo.view != PhotoView.back) {
+      final height = widget.heightCm;
+      if (height == null) {
+        lines.add(l10n.bodyPhotoNeedsHeight);
+      } else {
+        final widths = _points.widths(heightCm: height, aspect: aspect);
+        String cm(PhotoLevel level) => formatLength(
+          (widths[level]! * 2).roundToDouble() / 2,
+          lengthUnit: widget.lengthUnit,
+        );
+        final (chest, waist, hips) = (
+          cm(PhotoLevel.chest),
+          cm(PhotoLevel.waist),
+          cm(PhotoLevel.hips),
+        );
+        lines.add(
+          widget.photo.view == PhotoView.front
+              ? l10n.bodyPhotoWidths(chest, waist, hips)
+              : l10n.bodyPhotoDepths(chest, waist, hips),
+        );
+      }
+    }
+    if (widget.photo.view != PhotoView.side) {
+      String tilt(PhotoLevel level) {
+        final degrees = _points.tilt(level, aspect: aspect) ?? 0;
+        if (degrees.abs() < 1) return l10n.bodyTiltLevel;
+        final shown = formatDecimal((degrees.abs() * 10).roundToDouble() / 10);
+        return degrees > 0
+            ? l10n.bodyTiltLeft(shown)
+            : l10n.bodyTiltRight(shown);
+      }
+
+      lines.add(
+        l10n.bodyPhotoTilt(tilt(PhotoLevel.shoulders), tilt(PhotoLevel.hips)),
+      );
+    }
+    return lines.join('\n');
+  }
+}
+
+class _PointsPainter extends CustomPainter {
+  const _PointsPainter({required this.points, required this.line});
+
+  final PhotoPoints points;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset place(PhotoPoint at) =>
+        Offset(at.x * size.width, at.y * size.height);
+    void stroke(Offset a, Offset b, Color color) => canvas
+      ..drawLine(
+        a,
+        b,
+        Paint()
+          ..color = Colors.black38
+          ..strokeWidth = 4,
+      )
+      ..drawLine(
+        a,
+        b,
+        Paint()
+          ..color = color
+          ..strokeWidth = 2,
+      );
+    for (final point in [points.head, points.feet]) {
+      final y = point.y * size.height;
+      stroke(Offset(0, y), Offset(size.width, y), Colors.white);
+    }
+    for (final (a, b) in points.levels.values) {
+      stroke(place(a), place(b), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PointsPainter old) =>
+      old.points != points || old.line != line;
+}

@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/backup_errors.dart';
 import '../../providers/user_provider.dart';
 import '../../services/backup_service.dart';
+import '../../services/body_photo_store.dart';
 import '../../services/backup_verification.dart';
 import '../../services/database_helper.dart';
 import '../../services/export_service.dart';
@@ -307,12 +308,23 @@ class _DataSectionState extends State<DataSection> {
       showRestoreError(context, message);
 
   Future<void> _clearAllData() async {
+    // The one thing it leaves alone: photos have no copy to undo from.
+    var hasPhotos = false;
+    try {
+      hasPhotos = (await BodyPhotoStore().load()).isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not look for body photos: $e');
+    }
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).settingsClearAll),
         content: Text(
-          AppLocalizations.of(context).settingsClearAllConfirm,
+          [
+            AppLocalizations.of(context).settingsClearAllConfirm,
+            if (hasPhotos) AppLocalizations.of(context).bodyClearKeepsPhotos,
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(

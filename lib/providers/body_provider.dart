@@ -155,7 +155,11 @@ class BodyProvider extends ChangeNotifier {
 
   /// Logs [value] (cm or percent) for today, over today's own entry if there
   /// is one, so correcting a typo doesn't leave two.
-  Future<void> logMeasurement(MeasurementType type, double value) async {
+  Future<void> logMeasurement(
+    MeasurementType type,
+    double value, {
+    String? notes,
+  }) async {
     final at = now();
     final last = latest(type);
     if (last != null && isSameDay(last.date, at)) {
@@ -165,12 +169,12 @@ class BodyProvider extends ChangeNotifier {
           type: type,
           value: value,
           date: last.date,
-          notes: last.notes,
+          notes: notes ?? last.notes,
         ),
       );
     } else {
       await _measurements.insertMeasurement(
-        BodyMeasurement(type: type, value: value, date: at),
+        BodyMeasurement(type: type, value: value, date: at, notes: notes),
       );
     }
     await refresh();

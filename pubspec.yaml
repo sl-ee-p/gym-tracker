@@ -126,6 +126,12 @@ dependencies:
   # no storage permission.
   file_picker: ^13.1.0
 
+  # Body photos: the system photo picker and camera app, so neither photos nor
+  # the camera need a permission. `image` (already here through pdf) writes
+  # them again smaller and without their metadata, the location first of all.
+  image_picker: ^1.2.4
+  image: ^4.5.2
+
   # Small per-device UI state that must never travel in a backup: which
   # weekly-review suggestions were dismissed this week. Same constraint as
   # feature/pro-unlock, which also needs it.

@@ -20,10 +20,10 @@ The owner's old web page ("Forma"), rebuilt inside PlateLog with every function 
 
 | | What | Status |
 |---|---|---|
-| B1 | The figure: shape, fit, metal, glow, plate | done |
-| B2 | Data: schema v18 (`daily_habits`, body and plan columns), backups, provider | |
-| B3 | The Body screen and Home card: rotate, tap a muscle, periods, Today with habits and score | |
-| B4 | Body tab: labels on the figure, now and in 12 weeks, the reading | |
-| B5 | Plan: goal, days, equipment, priorities, the week, calories | |
-| B6 | Photos: points, measurements, tilt, before and after | |
-| B7 | Progress tab, device pass, docs, version 1.27.0 | |
+| B1 | The figure: shape, fit, metal, glow, plate | **reopened, highest priority**: fit, metal, glow and plate are done, but the body itself doesn't look good enough (owner, 28 Dec). Replace the ellipsoids with a sculpted mesh: see `HANDOFF.md` |
+| B2 | Data: schema v18 (`daily_habits`, body and plan columns), backups, provider | built, not checked on a phone |
+| B3 | The Body screen and Home card: rotate, tap a muscle, periods, Today with habits and score | built, not checked on a phone |
+| B4 | Body tab: labels on the figure, now and in 12 weeks, the reading | built, not checked on a phone |
+| B5 | Plan: goal, days, equipment, priorities, the week, calories | built, not checked on a phone |
+| B6 | Photos: points, measurements, tilt, before and after | built, open issues in `HANDOFF.md` |
+| B7 | Progress tab, device pass, docs, version 1.27.0 | tab built; the rest to do |

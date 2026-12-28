@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. The body photos stay out of Google's cloud backup.
+     A cable or Wi-Fi transfer to a new phone (device-transfer, not limited
+     here) does take them along: nothing is uploaded, and there is no other
+     way to move them. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_flutter/body_photos/" />
+    </cloud-backup>
+</data-extraction-rules>

@@ -1,3 +1,37 @@
+# Handoff: PlateLog, Body screen in progress (2026-12-28)
+
+## HIGHEST PRIORITY: the 3D body doesn't look good enough
+The owner's words: "it kinda looks like shit". Fix this before anything else on this branch. Use high effort.
+- **Why:** the figure is about fifty ellipsoids and capsules melted together (`_parts` in `lib/body/body_mesh.dart`), the method of the owner's old page. It gives lumpy muscles, a blank head, mitten hands, sock feet, pauldron shoulders, side "handles" at the obliques and tube-like lats. More tuning of the ellipsoids will not get there.
+- **Recommended:** start from a real, sculpted human mesh, male and female (MakeHuman's base mesh is a candidate: check its licence first), under 32,767 vertices, bundled as an asset. Paint the 17 `BodyRegion`s on it, and shape it to the lifter's girths by scaling the sections of torso and limbs.
+- **Keep:** the renderer, the metal and glow (`MetalAtlas`, `BodyFigure`), the weight plate and the light. They only need what `BodyMesh` gives: positions, normals, indices, regions, heatWeights, cores, occlusion, fibres, rings, fitted. `test/body/body_mesh_test.dart` holds the girth fit under 1.5%: the new mesh must pass it too.
+- **Show the owner pictures early**, front, side and back, plain and glowing, before wiring it in.
+
+## Current state
+- **Branch** `feature/body`, worktree `~/projects/gym-tracker-body`, from `main` 1.26.4+66. Pushed, not merged, version NOT bumped. Plan: `docs/plans/09-body.md`; maths: `docs/BODY.md`.
+- **Asked for:** every function of the owner's old page (https://coruscating-entremet-6cd1e4.netlify.app, their own, code may be reused), better looking, in PlateLog's style; the design is ours.
+- **Built:** Home card and Body screen with Today (habits, score, energy, today's sets), Shape (girths, forecast, reading), Photos (points, girths, before and after), Plan (week from the lifter's library, saved as templates, calories), Progress. Schema v18: `daily_habits` and eight columns in `user_profiles`. English and Italian.
+- **Maths checked:** girth estimates refitted on ANSUR II (6,068 people); Navy body fat agrees with the inch form; a woman's waist is measured at the narrowest point, not the navel as the page said; forecast halved for lifters with a year of training.
+
+## Next, after the body
+1. `BodyPhotoStore.add` names files by timestamp: two photos with the same one overwrite each other. Make the name unique.
+2. One screenshot run in the dark theme logged 129 assertion errors by the end of the Photos tab; the cause is unknown. It was being reproduced when the session ended.
+3. Photo editor: the widths wrap badly in Italian; show them as three figures.
+4. Widget tests for the Body screen, and its tabs in `italian_smoke_test`.
+5. Docs: `CLAUDE.md`, `DATA_SAFETY.md`, `CALCULATIONS.md`, the roadmap; the privacy policy needs the photos before a release. Then the version, 1.27.0.
+
+## Not verified
+- **Any phone or emulator.** No phone answered over adb. Smoothness is unmeasured: about 25,000 vertices sorted in Dart per frame plus two blurs. Camera and gallery were never opened.
+- **The full suite since Photos.** Last full run, before the Photos tab: 1,494 passed, 7 failed on expected values (Home blocks, schema number). Those are updated and pass; only affected files were re-run. Analyze was clean.
+- The release manifest check with `image_picker`, the coach guard on real data, CI on this branch.
+
+## Tools
+- `~/scratch/body/shots.sh [dark_en|light_it]` photographs every tab with made-up data into `~/scratch/body/shots`; `sheet.sh` joins pictures. In the last session it began returning empty output: run the test directly if so. It copies `zz_shots_test.dart` into `test/body`: never commit that file.
+- `~/scratch/body/preview_test.dart` draws the figure alone; written for an older renderer, so it needs updating.
+- Strings: edit `~/scratch/body/strings.py`, then run `arb.py` on it.
+
+---
+
 # Handoff: PlateLog, 1.26.4+66 the blocks and tearing, fixed at the cause (2026-12-27)
 
 ## Current state

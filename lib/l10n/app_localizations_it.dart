@@ -5490,15 +5490,160 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bodyMeasuresEmpty => 'Ancora nessuna misura.';
 
   @override
-  String get bodyDeleteData => 'Elimina abitudini e foto';
+  String get bodyPhotosTitle => 'Dalle foto alla figura';
 
   @override
-  String get bodyDeleteDataTitle => 'Eliminare abitudini e foto?';
+  String get bodyPhotosIntro =>
+      'Aggiungi una foto di fronte e una di lato, metti i punti sui bordi del corpo e PlateLog calcola i giri.';
 
   @override
-  String get bodyDeleteDataBody =>
-      'Tutte le abitudini, le foto e il tuo profilo corporeo vengono eliminati per sempre. Allenamenti, pesate e misure restano.';
+  String get bodyPhotosPrivate =>
+      'Le foto restano in questa app, su questo telefono. Non vengono mai caricate online e nessun backup o esportazione le contiene: se disinstalli PlateLog vengono eliminate.';
 
   @override
-  String get bodyDataDeleted => 'Abitudini e foto eliminate';
+  String get bodyPhotosTips =>
+      'Telefono all’altezza dell’ombelico, a 2,5-3 metri, corpo intero, vestiti aderenti, braccia un po’ staccate.';
+
+  @override
+  String get bodyPhotosMinor =>
+      'Le foto del corpo sono solo per adulti. La figura e gli allenamenti funzionano comunque dalle misure.';
+
+  @override
+  String get bodyPhotoFront => 'Di fronte';
+
+  @override
+  String get bodyPhotoSide => 'Di lato';
+
+  @override
+  String get bodyPhotoBack => 'Di spalle';
+
+  @override
+  String get bodyPhotoForMeasures => 'per i giri';
+
+  @override
+  String get bodyPhotoForCompare => 'per confrontare';
+
+  @override
+  String get bodyPhotoCamera => 'Scatta una foto';
+
+  @override
+  String get bodyPhotoGallery => 'Scegli dalla galleria';
+
+  @override
+  String get bodyPhotoFailed =>
+      'Non riesco ad aprire questa immagine. Prova con un JPG o un PNG.';
+
+  @override
+  String get bodyPhotoSaving => 'Preparo la foto…';
+
+  @override
+  String get bodyPhotoEditFront =>
+      'Trascina ogni punto sul bordo del corpo. Testa e piedi danno la scala; poi spalle, petto, vita e fianchi.';
+
+  @override
+  String get bodyPhotoEditSide =>
+      'Trascina ogni punto sul bordo del corpo. Testa e piedi danno la scala; poi petto, vita e fianchi.';
+
+  @override
+  String get bodyPhotoEditBack =>
+      'Trascina ogni punto sul bordo del corpo. Testa e piedi danno la scala; poi spalle e fianchi.';
+
+  @override
+  String bodyPhotoWidths(String chest, String waist, String hips) {
+    return 'Larghezza: petto $chest, vita $waist, fianchi $hips';
+  }
+
+  @override
+  String bodyPhotoDepths(String chest, String waist, String hips) {
+    return 'Profondità: petto $chest, vita $waist, fianchi $hips';
+  }
+
+  @override
+  String get bodyPhotoNeedsHeight =>
+      'Inserisci l’altezza nella scheda Figura per trasformare la foto in misure.';
+
+  @override
+  String bodyPhotoTilt(String shoulders, String hips) {
+    return 'Spalle $shoulders, fianchi $hips. Pochi gradi sono comuni e dipendono anche dalla posa.';
+  }
+
+  @override
+  String get bodyTiltLevel => 'in linea';
+
+  @override
+  String bodyTiltLeft(String degrees) {
+    return '$degrees° più in alto a sinistra nella foto';
+  }
+
+  @override
+  String bodyTiltRight(String degrees) {
+    return '$degrees° più in alto a destra nella foto';
+  }
+
+  @override
+  String get bodyPointHead => 'Cima della testa';
+
+  @override
+  String get bodyPointFeet => 'Pianta dei piedi';
+
+  @override
+  String get bodyPointShoulders => 'Spalle';
+
+  @override
+  String get bodyPhotoDelete => 'Elimina foto';
+
+  @override
+  String get bodyPhotoDeleteBody => 'Questa foto viene eliminata per sempre.';
+
+  @override
+  String get bodyPhotoDeleteAll => 'Elimina tutte le foto';
+
+  @override
+  String bodyPhotoDeleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foto vengono eliminate',
+      one: '1 foto viene eliminata',
+    );
+    return '$_temp0 per sempre. Nessun backup le contiene.';
+  }
+
+  @override
+  String get bodyPhotoResult => 'Giri ricavati dalle foto';
+
+  @override
+  String get bodyPhotoResultBoth => 'Calcolati da fronte e lato.';
+
+  @override
+  String get bodyPhotoResultFront =>
+      'Senza la foto di lato la profondità è ipotizzata: aggiungila per un risultato migliore.';
+
+  @override
+  String get bodyPhotoResultNote =>
+      'Vestiti, prospettiva e punti messi male possono spostare il risultato anche di 5-10 cm: verifica col metro.';
+
+  @override
+  String get bodyPhotoImplausible =>
+      'Almeno una misura non è plausibile. Riapri la foto e controlla che i punti siano sui bordi del corpo.';
+
+  @override
+  String get bodyPhotoUse => 'Usali per la figura';
+
+  @override
+  String get bodyPhotoUseNote => 'Dalle foto';
+
+  @override
+  String get bodyPhotoMine => 'Le tue foto';
+
+  @override
+  String get bodyPhotoCompare => 'Prima e dopo';
+
+  @override
+  String get bodyPhotoCompareHint =>
+      'Trascina sull’immagine. Le due foto sono allineate a testa e piedi.';
+
+  @override
+  String get bodyClearKeepsPhotos =>
+      'Le foto del corpo non vengono toccate: eliminale da Corpo → Foto.';
 }
