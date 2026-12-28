@@ -6,7 +6,7 @@
 - **Phone pass** on the spare Redmi (OpenGL, IT and EN, dark and light): 117 fps in a debug build on its 120 Hz screen, no frames at rest, every tab, camera and gallery. What it covered is marked in `docs/device-checks.md`.
 - **Gemini's review** (d5ffb9e): each fix was checked, the new tests fail on the old code.
 - **Then fixed** (89f2875 and after): a photo recovered after a kill keeps its view; an old open workout isn't today's; sets past the plan are counted; no duplicate girths in inches; saving a plan offers to move the weekly goal; the dark blotch on the shorts (a mask in `figure.py`, no bake needed).
-- **Checks:** analyze `--fatal-infos` clean, 1540/1540 tests; the fixes were repeated on the spare Redmi, except the one for inches (tests only).
+- **Checks:** analyze `--fatal-infos` clean, 1540/1540 tests; the fixes were repeated on the spare Redmi, except inches and sets past the plan (tests only).
 
 ## Next
 1. **The owner's eye on the look.** Colours and exposure mean a re-bake of 30 to 60 minutes; the lamps (`lib/body/body_lighting.dart`) take seconds.
