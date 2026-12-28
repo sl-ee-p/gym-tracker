@@ -5549,14 +5549,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Trascina ogni punto sul bordo del corpo. Testa e piedi danno la scala; poi spalle e fianchi.';
 
   @override
-  String bodyPhotoWidths(String chest, String waist, String hips) {
-    return 'Larghezza: petto $chest, vita $waist, fianchi $hips';
-  }
+  String get bodyPhotoWidths => 'Larghezza';
 
   @override
-  String bodyPhotoDepths(String chest, String waist, String hips) {
-    return 'Profondità: petto $chest, vita $waist, fianchi $hips';
-  }
+  String get bodyPhotoDepths => 'Profondità';
 
   @override
   String get bodyPhotoNeedsHeight =>

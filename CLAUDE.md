@@ -100,6 +100,14 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 - The coach runs these on effective load through `BodyLoad` (`lib/coach/body_load.dart`, `docs/COACH.md` § 16): `CoachAnalysis.report` is in logged numbers, `engineReport` and `history` in effective load; anything that feeds the engine (readiness shift, `nextSet`, ratings) goes through the engine side and back. External lifts never touch it, so the coach guard can't move.
 - Records on an assisted lift compare on the negated weight (less help is the harder set); volume counts bodyweight and assisted lifts by sets everywhere. The shared calculations live in `lib/metrics/metrics.dart` (pure Dart, `docs/CALCULATIONS.md`): `volumeWeightSql` in SQL (Analytics, the workouts CSV) and `setVolume` / `ExerciseSet.volumeFor(loadType)` in Dart (History, Workout Details, the PDF). Never sum `ExerciseSet.volume` for a total, and never write a calculation a second time. `test/services/metrics_golden_test.dart` pins every derived figure on the synthetic history: a change that moves a number on purpose regenerates `test/fixtures/metrics_golden.json` (`UPDATE_GOLDENS=1`) in the same commit.
 
+### Body screen (plan 9, `docs/plans/09-body.md`, `docs/BODY.md`)
+
+- The figure is `assets/body/`: a mesh (`BodyTemplate`) and a texture baked in Blender per sex, both written by `tool/body_figure/make.sh`. Never edit them by hand, and rebuild both when the mesh's layout or texture coordinates change. The order of `BodyRegion` is part of the file format.
+- `lib/body/` is pure Dart: `BodyMesh.build` shapes the template to the girths on another isolate, and `test/body/body_mesh_test.dart` holds the fit under 0.3%. Vertices are numbered in 16 bits, the muscles' patches included.
+- `BodyFigure` draws with one `drawVertices` per frame: no blur or save layers there (they cost a full-screen pass per frame). Light that must stay right while the figure turns goes into the texture only if it is the same from every side; anything else goes into `BodyLighting`.
+- `BodyAssets` keeps figures app-wide. A widget test that shows a `BodyScene` calls `BodyAssets.reset()` in `tearDown`, or the next test waits for a figure that never comes.
+- Body photos (`BodyPhotoStore`) never enter the database, a backup, an export or a log.
+
 ## Existing documentation
 
 - `docs/roadmap-2026-12.md` is the plan of record (phases P1–P4, status in section H). `docs/quality-bar.md` is the gate for every milestone and release; `docs/device-checks.md` is the one device checklist (smoke set + groups).
@@ -107,6 +115,7 @@ Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclu
 - `docs/COACH.md` is the coach's rules as built; `docs/COACH_V2.md` the finished coach v2 plan (N0–N9).
 - `docs/FLUTTER_UPGRADE.md` covers the 3.50 upgrade and the Kotlin/plugin watch.
 - `docs/CALCULATIONS.md` defines every number the app shows (volume, e1RM, records, effective load) and lists the known divergences.
+- `docs/BODY.md` is the 3D figure (source, licence, how to rebuild it) and the body's formulas.
 - `docs/DATA_SAFETY.md` is what the app keeps, where, for how long, and how to undo.
 - `HANDOFF.md` is the state at the end of the last working session.
 

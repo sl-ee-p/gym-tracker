@@ -1,13 +1,10 @@
-"""The mesh's layout: the left half of the sculpt, chosen faces split in four, all as triangles."""
+"""The mesh's layout: left half of the sculpt, body faces split in four, everything as triangles."""
 
-import os
-import sys
+import numpy as np, os
 
-import numpy as np
-
-D = sys.argv[1]
-r = np.load(os.path.join(D, "raw.npz"))
-fine = np.load(os.path.join(D, "fine.npz"))
+D = os.environ["BODY_BUILD"] + "/"
+r = np.load(D + "raw.npz")
+f = np.load(D + "fine.npz")
 N = int(r["N"])
 edges = r["edges"]
 E = len(edges)
@@ -19,15 +16,16 @@ cen = np.array([P["male"][q].mean(0) for q in faces])
 left = [i for i in range(len(faces)) if cen[i, 0] > 0]
 
 
-def layout(split, field=None):
-    """Splits the faces for which split(face) is true. Returns the triangles, and which vertices lie on the seam."""
-    sub = {i for i in left if split(i)}
+def layout(fine, field=None):
+    """fine(face index) -> bool. Returns triangles over level-1 ids, and which ids lie on the seam."""
+    sub = {i for i in left if fine(i)}
     mid = set()
     for i in sub:
         q = faces[i]
         for a, b in zip(q, q[1:] + q[:1]):
             mid.add(ekey[tuple(sorted((a, b)))])
     tris = []
+    face = []
     pm = P["male"]
 
     def quad(a, b, c, d):
@@ -65,6 +63,8 @@ def layout(split, field=None):
         else:
             for j in range(1, k - 1):
                 tris.append((q[0], q[j], q[j + 1]))
+        face += [i] * (len(tris) - len(face))
+    layout.face = np.array(face)
     tris = np.array(tris)
     # seam: edges used once
     cnt = {}
@@ -72,4 +72,5 @@ def layout(split, field=None):
         for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
             cnt[(min(a, b), max(a, b))] = cnt.get((min(a, b), max(a, b)), 0) + 1
     seam = sorted({v for e, c in cnt.items() if c == 1 for v in e})
+
     return tris, seam

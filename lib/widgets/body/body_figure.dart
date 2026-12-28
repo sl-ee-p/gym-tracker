@@ -2,10 +2,11 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import '../../body/body_light.dart';
+import '../../body/body_lighting.dart';
 import '../../body/body_mesh.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
-import '../../body/metal_shading.dart';
 
 /// Where the camera stands, for one size of the view: a 20° lens in front
 /// of the figure, a little above its middle and looking slightly down.
@@ -58,83 +59,60 @@ class BodyCamera {
 /// order inside one never shows.
 class BodyFigure {
   BodyFigure(this.mesh)
-    : assert(mesh.vertexCount * 2 + mesh.patches.length <= 0x10000),
-      _screen = Float32List((mesh.vertexCount * 2 + mesh.patches.length) * 2),
-      _sphere = Float32List((mesh.vertexCount * 2 + mesh.patches.length) * 2),
+    : assert(mesh.vertexCount + mesh.patches.length <= 0x10000),
+      _screen = Float32List((mesh.vertexCount + mesh.patches.length) * 2),
+      _texture = Float32List((mesh.vertexCount + mesh.patches.length) * 2),
       _depth = Float32List(mesh.vertexCount),
-      _colours = Int32List(mesh.vertexCount * 2 + mesh.patches.length) {
-    paint(List.filled(BodyRegion.values.length, 0));
+      _colours = Int32List(mesh.vertexCount + mesh.patches.length),
+      _cover = Uint8List(mesh.patches.length) {
+    final count = mesh.vertexCount, patches = mesh.patches;
+    for (var i = 0; i < mesh.texture.length; i++) {
+      _texture[i] = mesh.texture[i] * textureSide;
+    }
+    // The same place in the picture next to it, where every muscle works.
+    for (var i = 0; i < patches.length; i++) {
+      final from = patches.vertices[i] * 2, to = (count + i) * 2;
+      _texture[to] = _texture[from] + textureSide;
+      _texture[to + 1] = _texture[from + 1];
+    }
   }
+
+  /// The side in pixels of each of the two pictures in a figure's texture:
+  /// the body at rest, and to its right the same with every muscle worked.
+  static const double textureSide = 1024;
 
   final BodyMesh mesh;
 
-  // The metal's vertices, then the muscles' patches, then the whole body once
-  // more for the light that sweeps it: the same points again, drawn over the
-  // metal triangle by triangle so that nearer parts still hide them all.
+  // The body's vertices, then the muscles' patches: the same points again,
+  // drawn over the body triangle by triangle so that nearer parts still hide
+  // both.
   final Float32List _screen;
-  final Float32List _sphere;
+  final Float32List _texture;
   final Int32List _colours;
 
   final Float32List _depth;
 
-  /// The glow's tile per muscle, 0 for none.
-  final Uint8List _tiles = Uint8List(BodyRegion.values.length);
-  bool _glows = false;
-  bool _scans = false;
+  /// How much of its muscle's colour each patch vertex shows, 0 to 255.
+  final Uint8List _cover;
+  final List<bool> _works = List.filled(BodyRegion.values.length, false);
+  double? _scan;
 
-  int get _patchesAt => mesh.vertexCount;
-  int get _sweepAt => mesh.vertexCount + mesh.patches.length;
-
-  /// How many vertices are in use.
-  int get _used => _scans ? _colours.length : (_glows ? _sweepAt : _patchesAt);
-
-  /// Lights the muscles: [heat] per [BodyRegion], 0 cold to 1 (a flash goes
-  /// a little over). [scan] is the height in cm of the light that sweeps a
-  /// new figure, or null.
+  /// Colours the muscles by how much they worked: [heat] per [BodyRegion], 0
+  /// at rest to 1 (a flash goes a little over). [scan] is the height in cm of
+  /// the light that sweeps a new figure, or null.
   void paint(List<double> heat, {double? scan}) {
-    final count = mesh.vertexCount;
-    _scans = scan != null;
-    _glows = false;
-    for (var r = 0; r < _tiles.length; r++) {
-      _tiles[r] = heat[r] > .01 ? MetalAtlas.tileFor(heat[r]) : 0;
-      if (_tiles[r] != 0) _glows = true;
+    _scan = scan;
+    final share = Float64List(heat.length);
+    for (var r = 0; r < heat.length; r++) {
+      final h = heat[r];
+      _works[r] = h > .01;
+      // The first set already shows; from there it deepens.
+      share[r] = math.min(1, h * 6) * (.4 + .6 * math.min(1, h));
     }
-    for (var v = 0; v < count; v++) {
-      final open = mesh.occlusion[v];
-      final metal =
-          (.74 + .26 * mesh.heatWeights[v]) *
-          (.3 + .7 * open) *
-          (1 - .2 * (1 - mesh.fibres[v]));
-      final grey = (metal * 255).toInt();
-      _colours[v] = 0xff000000 | grey << 16 | grey << 8 | grey;
-    }
-
     final patches = mesh.patches;
     for (var i = 0; i < patches.length; i++) {
-      final h = heat[patches.regions[i]];
-      if (h <= .01) continue;
-      final v = patches.vertices[i];
-      final cover = patches.weights[i] * (h < .2 ? h * 5 : 1);
-      // Hottest in the thick of the muscle; cooler, so darker and redder,
-      // towards the edge and in the grooves.
-      final cool = 1 - (.42 + .58 * mesh.cores[v]) * (.7 + .3 * mesh.fibres[v]);
-      final shade = .6 + .4 * mesh.occlusion[v];
-      _colours[_patchesAt + i] =
-          (cover * 255).toInt() << 24 |
-          (shade * (1 - .42 * cool) * 255).toInt() << 16 |
-          (shade * (1 - .95 * cool) * 255).toInt() << 8 |
-          (shade * (1 - cool) * 255).toInt();
-    }
-
-    if (scan == null) return;
-    for (var v = 0; v < count; v++) {
-      final below = scan - mesh.positions[v * 3 + 1];
-      final s = below < -2 || below > 30
-          ? 0.0
-          : below < 0
-          ? (below + 2) / 2
-          : math.pow(1 - below / 30, 2);
-      _colours[_sweepAt + v] = (s * .9 * 255).toInt() << 24 | 0xffffff;
+      _cover[i] = (patches.weights[i] * share[patches.regions[i]] * 255)
+          .toInt();
     }
   }
 
@@ -142,9 +120,14 @@ class BodyFigure {
   late double _sin;
   late BodyCamera _camera;
 
-  /// Turns the figure by [angle] radians and projects it. [breath] (0 to 1)
-  /// fills the chest a little.
-  void pose(BodyCamera camera, double angle, {double breath = 0}) {
+  /// Turns the figure by [angle] radians, projects it and lights it.
+  /// [breath] (0 to 1) fills the chest a little.
+  void pose(
+    BodyCamera camera,
+    BodyLighting lighting,
+    double angle, {
+    double breath = 0,
+  }) {
     _camera = camera;
     _cos = math.cos(angle);
     _sin = math.sin(angle);
@@ -152,9 +135,8 @@ class BodyFigure {
     final centreX = camera.size.width / 2, centreY = camera.size.height / 2;
     final eyeY = camera._tall * .56, distance = camera._distance;
     final tilt = camera._sin, level = camera._cos, focal = camera._focal;
-    const half = MetalAtlas.tile / 2, radius = half * MetalAtlas.rim;
-    final count = mesh.vertexCount;
     final low = 100 * mesh.heightScale, high = 150 * mesh.heightScale;
+    final scan = _scan;
     for (var v = 0, i = 0, o = 0; v < _depth.length; v++, i += 3, o += 2) {
       final nx = n[i], ny = n[i + 1], nz = n[i + 2];
       var x = p[i], y = p[i + 1], z = p[i + 2];
@@ -170,50 +152,40 @@ class BodyFigure {
       final dy = y - eyeY, dz = distance - turnedZ;
       final depth = dz * level - dy * tilt;
       final k = focal / depth;
-      final sx = centreX + turnedX * k;
-      final sy = centreY - (dy * level + dz * tilt) * k;
-      _screen[o] = sx;
-      _screen[o + 1] = sy;
+      _screen[o] = centreX + turnedX * k;
+      _screen[o + 1] = centreY - (dy * level + dz * tilt) * k;
       _depth[v] = depth;
 
       var u = nx * _cos + nz * _sin;
       var w = ny;
-      final facing = nz * _cos - nx * _sin;
-      if (facing < 0) {
-        // Just past the edge: the rim's colour.
+      if (nz * _cos - nx * _sin < 0) {
+        // Just past the edge: lit like the edge.
         final l = math.sqrt(u * u + w * w);
         if (l > 0) {
           u /= l;
           w /= l;
         }
       }
-      final tx = half + u * radius, ty = half - w * radius;
-      _sphere[o] = tx;
-      _sphere[o + 1] = ty;
-    }
-    if (_glows) {
-      final patches = mesh.patches;
-      for (var i = 0; i < patches.length; i++) {
-        final tile = _tiles[patches.regions[i]];
-        if (tile != 0) _copy(patches.vertices[i], _patchesAt + i, tile);
+      var light = lighting.at(u, w);
+      if (scan != null) {
+        final below = scan - p[i + 1];
+        if (below > -2 && below < 30) {
+          final s = below < 0 ? (below + 2) / 2 : math.pow(1 - below / 30, 2);
+          light = mixRgb(light, 0xffffff, s.toDouble());
+        }
       }
+      _colours[v] = 0xff000000 | light;
     }
-    if (_scans) {
-      for (var v = 0; v < count; v++) {
-        _copy(v, _sweepAt + v, MetalAtlas.scanTile);
-      }
+    final patches = mesh.patches, count = mesh.vertexCount;
+    for (var i = 0; i < patches.length; i++) {
+      final cover = _cover[i];
+      if (!_works[patches.regions[i]]) continue;
+      final v = patches.vertices[i], to = count + i;
+      _screen[to * 2] = _screen[v * 2];
+      _screen[to * 2 + 1] = _screen[v * 2 + 1];
+      _colours[to] = cover << 24 | _colours[v] & 0xffffff;
     }
     _sort();
-  }
-
-  /// Puts the posed vertex [v] again at [to], in another of the pictures.
-  void _copy(int v, int to, int tile) {
-    _screen[to * 2] = _screen[v * 2];
-    _screen[to * 2 + 1] = _screen[v * 2 + 1];
-    _sphere[to * 2] =
-        _sphere[v * 2] + tile % MetalAtlas.columns * MetalAtlas.tile;
-    _sphere[to * 2 + 1] =
-        _sphere[v * 2 + 1] + tile ~/ MetalAtlas.columns * MetalAtlas.tile;
   }
 
   static const _buckets = 1024;
@@ -221,7 +193,7 @@ class BodyFigure {
   /// The triangles facing the viewer, farthest first.
   late final Uint16List _order = Uint16List(mesh.triangleCount);
   late final Uint16List _corners = Uint16List(
-    mesh.indices.length * 2 + mesh.patches.corners.length,
+    mesh.indices.length + mesh.patches.corners.length,
   );
   late final Uint16List _bucketOf = Uint16List(mesh.triangleCount);
   final Int32List _starts = Int32List(_buckets + 1);
@@ -264,56 +236,33 @@ class BodyFigure {
     }
   }
 
-  /// The corners to draw: for each triangle its metal, the muscles that glow
-  /// on it and the sweeping light, as asked for.
-  Uint16List _list({required bool metal, required bool glow}) {
+  /// The posed triangles, for a paint holding the figure's texture and
+  /// [blend]. The caller disposes them.
+  ui.Vertices triangles() {
     final indices = mesh.indices, patches = mesh.patches;
     final starts = patches.starts, corners = patches.corners;
-    final patchesAt = _patchesAt, sweepAt = _sweepAt;
+    final count = mesh.vertexCount;
     var out = 0;
     for (var n = 0; n < _drawn; n++) {
       final t = _order[n], i = t * 3;
-      if (metal) {
-        _corners[out++] = indices[i];
-        _corners[out++] = indices[i + 1];
-        _corners[out++] = indices[i + 2];
-      }
-      if (!glow) continue;
-      if (_glows) {
-        for (var c = starts[t]; c < starts[t + 1]; c += 3) {
-          if (_tiles[patches.regions[corners[c]]] == 0) continue;
-          _corners[out++] = patchesAt + corners[c];
-          _corners[out++] = patchesAt + corners[c + 1];
-          _corners[out++] = patchesAt + corners[c + 2];
-        }
-      }
-      if (_scans) {
-        _corners[out++] = sweepAt + indices[i];
-        _corners[out++] = sweepAt + indices[i + 1];
-        _corners[out++] = sweepAt + indices[i + 2];
+      _corners[out++] = indices[i];
+      _corners[out++] = indices[i + 1];
+      _corners[out++] = indices[i + 2];
+      for (var c = starts[t]; c < starts[t + 1]; c += 3) {
+        if (!_works[patches.regions[corners[c]]]) continue;
+        _corners[out++] = count + corners[c];
+        _corners[out++] = count + corners[c + 1];
+        _corners[out++] = count + corners[c + 2];
       }
     }
-    return Uint16List.sublistView(_corners, 0, out);
-  }
-
-  ui.Vertices _vertices(Uint16List corners) => ui.Vertices.raw(
-    ui.VertexMode.triangles,
-    Float32List.sublistView(_screen, 0, _used * 2),
-    textureCoordinates: Float32List.sublistView(_sphere, 0, _used * 2),
-    colors: Int32List.sublistView(_colours, 0, _used),
-    indices: corners,
-  );
-
-  /// The posed triangles, for a paint holding the [MetalAtlas] picture and
-  /// [blend]. The caller disposes them.
-  ui.Vertices triangles() => _vertices(_list(metal: true, glow: true));
-
-  /// The glowing triangles alone, for the halo around them. Null when
-  /// nothing glows.
-  ui.Vertices? glow() {
-    if (!_glows && !_scans) return null;
-    final corners = _list(metal: false, glow: true);
-    return corners.isEmpty ? null : _vertices(corners);
+    final used = _works.contains(true) ? _colours.length : count;
+    return ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      Float32List.sublistView(_screen, 0, used * 2),
+      textureCoordinates: Float32List.sublistView(_texture, 0, used * 2),
+      colors: Int32List.sublistView(_colours, 0, used),
+      indices: Uint16List.sublistView(_corners, 0, out),
+    );
   }
 
   /// How the vertex colours combine with the picture.
@@ -397,16 +346,4 @@ class BodyFigure {
     BodyGirth.arm || BodyGirth.thigh || BodyGirth.calf => true,
     _ => false,
   };
-
-  /// Random points on hot muscles, for the embers.
-  ui.Offset? hotPoint(List<double> heat, math.Random random) {
-    for (var attempt = 0; attempt < 14; attempt++) {
-      final v = random.nextInt(mesh.regions.length);
-      final region = mesh.regions[v];
-      if (region > 0 && heat[region - 1] > .3) {
-        return ui.Offset(_screen[v * 2], _screen[v * 2 + 1]);
-      }
-    }
-    return null;
-  }
 }

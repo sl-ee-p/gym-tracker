@@ -1,35 +1,35 @@
-"""Step 3: assets/body/<sex>.bin, read by lib/body/body_template.dart.
+"""Sculpt -> posed, painted, symmetric figure. Everything a BodyMesh needs, per sex."""
 
-The sculpts posed with their arms down, their muscles painted and brought out, only the left half
-kept. Usage: bake.py <build folder>. The other steps and the sources are in docs/BODY.md.
-"""
+import sys, os
 
-import os
-import struct
-import zlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np, layout as t2, muscles as mu
 
-import numpy as np
-
-import layout as t2
-import muscles as mu
-
-fine = t2.fine
-# In the order of BodyRegion (lib/body/body_region.dart).
-REGIONS = "chest shoulders rearDelts traps lats lowerBack abs obliques biceps triceps forearms glutes quads hamstrings adductors calves shins".split()
-# The sculpt's face sets that carry muscles: torso, pelvis and limbs without hands and feet.
+fine = np.load(t2.D + "fine.npz")
+# The sculpt's face sets that carry muscles: these faces are split in four.
 SUB = {1, 8, 11, 12, 15, 16, 18, 19, 20, 21, 23, 24}
+# In the order of BodyRegion (lib/body/body_region.dart)
+REGIONS = "chest shoulders rearDelts traps lats lowerBack abs obliques biceps triceps forearms glutes quads hamstrings adductors calves shins".split()
 ease = lambda t: (lambda u: u * u * (3 - 2 * u))(np.clip(t, 0, 1))
 
 
 class Topo:
-    def __init__(s):
+    def __init__(s, all=False):
         fld = np.clip(mu.paint(t2.P["male"].astype(float), fine["male_n"].astype(float)), -0.8, 0.8)
-        tris, seam = t2.layout(lambda i: t2.fset[i] in SUB or (t2.fset[i] == 17 and t2.cen[i, 1] < 154), fld)
+        tris, seam = t2.layout(
+            (
+                (lambda i: True)
+                if all
+                else (lambda i: t2.fset[i] in SUB or (t2.fset[i] == 17 and t2.cen[i, 1] < 154))
+            ),
+            fld,
+        )
         s.ids = np.unique(tris)
         re = -np.ones(s.ids.max() + 1, int)
         re[s.ids] = np.arange(len(s.ids))
         L = re[tris]
         s.seam = re[seam]
+        s.face = t2.layout.face
         # seam first, so that the mirrored half can leave it out
         order = np.r_[s.seam, np.setdiff1d(np.arange(len(s.ids)), s.seam)]
         inv = np.empty(len(order), int)
@@ -152,6 +152,10 @@ def bake(sex, define=1.0, posed=True):
     hands = ((lab == "arm") & (y < 91)) * 1.0
     feet = (y < 10) * 1.0
     body = np.clip(1 - ease((y - 150) / 5) - ease((92 - y) / 3) * (lab == "arm") - ease((14 - y) / 5), 0, 1)
+    # shorts close lower down than the body does
+    dn = ease((3.6 - ax) / 2.8) * ease((86 - y) / 5) * ease((y - 74.5) / 4) * (lab != "arm")
+    P[:, 1] -= 3.2 * dn
+    P = T.lap(P, P, 6, ease((4.5 - ax) / 2) * ease((84 - y) / 4) * ease((y - 70) / 3) * (lab != "arm"))
     n0 = T.normals(P)
     # the sculpt's own forms, stronger
     sm = T.lap(P, P, 22)
@@ -261,7 +265,8 @@ def bake(sex, define=1.0, posed=True):
         n_ = sp(n_, np.zeros(3))
         hi = unit(n_)
     lo = P[:, 1].min()
-    k = 175 / (P[:, 1].max() - lo)
+    top_ = P[:, 1].max()
+    k = 175 / (top_ - lo)
     P = (P - [0, lo, 0]) * k
     D = D * k
     J = {a: (b - [0, lo, 0]) * k for a, b in J.items()}
@@ -279,7 +284,7 @@ def bake(sex, define=1.0, posed=True):
     W = np.zeros_like(R)
     for r in range(17):
         o = np.delete(R, r, 1).max(1)
-        W[:, r] = ease((R[:, r] + 0.35) / 1.1) * ease((R[:, r] - o + 0.55) / 1.2)
+        W[:, r] = ease((R[:, r] + 1.25) / 0.8) * ease((R[:, r] - o + 0.55) / 1.1)
     W *= (1 - ease((ease((7 - ax) / 3) * ease((86 - y) / 3) * ease((y - 74) / 2)) * 1.6))[:, None]
     W[W < 0.02] = 0
     core = ease((s / deep) / 1.0) * (s > 0)
@@ -309,81 +314,9 @@ def bake(sex, define=1.0, posed=True):
         arm=aw,
         leg=lw,
         joints=J,
+        raw_low=lo,
+        raw_top=top_,
         own=own,
         s=s,
         hi=hi,
-    )
-
-
-# Where the tape goes round: heights in cm, the neck's tilt, and the way down the arm.
-OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "body", "")
-TAPE = dict(
-    male=dict(neck=151.5, tilt=0.3, chest=127, waist=105, hips=87, thigh=74, calf=35, arm=14),
-    female=dict(neck=151.5, tilt=0.3, chest=127, waist=111, hips=87, thigh=74.5, calf=35, arm=14.5),
-)
-for sex in ("male", "female"):
-    m = bake(sex, 1.0)
-    h = T.h
-    base = m["base"]
-    ng = T.normals(base)
-    # the normal to show on the plain body: the sculpt's own, eased where it was smoothed
-    q = m["pos"]
-    nq = T.normals(q)
-    show = unit(ng + (m["nrm"] - nq))
-    # muscle patches: for each region every triangle it touches, so it can fade out across the last one
-    g = []
-    W = m["W"]
-    for r in range(17):
-        t = T.L[(W[T.L][:, :, r] > 0).any(1)]
-        g += [(int(v), r, int(round(W[v, r] * 255))) for v in np.unique(t)]
-    f = [
-        *m["joints"]["shoulder"],
-        *m["joints"]["elbow"],
-        *m["joints"]["wrist"],
-        *m["joints"]["hip"],
-        *m["joints"]["knee"],
-        *m["joints"]["ankle"],
-        *[TAPE[sex][k] for k in ("neck", "tilt", "chest", "waist", "hips", "thigh", "calf", "arm")],
-    ]
-    u8 = lambda a: np.clip(np.round(a[:h] * 255), 0, 255).astype(np.uint8).tobytes()
-    b = (
-        struct.pack("<4sHHHHH2x", b"PLB1", h, T.ns, len(T.L), len(g), len(f))
-        + np.array(f, "<f4").tobytes()
-        + T.L.astype("<u2").tobytes()
-    )
-    b += np.round(base[:h] * 100).astype("<i2").tobytes() + np.array([x[0] for x in g], "<u2").tobytes()
-    b += (
-        np.clip(np.round(show[:h] * 127), -127, 127).astype(np.int8).tobytes()
-        + np.clip(np.round(m["define"][:h] * 80), -127, 127).astype(np.int8).tobytes()
-    )
-    b += (
-        u8(m["arm"])
-        + u8(m["leg"])
-        + u8(m["occ"])
-        + u8(m["fibre"])
-        + u8(m["core"])
-        + m["region"][:h].astype(np.uint8).tobytes()
-    )
-    b += bytes(x[1] for x in g) + bytes(x[2] for x in g)
-    open(OUT + sex + ".bin", "wb").write(b)
-    print(
-        sex,
-        "half",
-        h,
-        "seam",
-        T.ns,
-        "whole",
-        T.V,
-        "tris",
-        len(T.I),
-        "patches",
-        2 * len(g) - sum(x[0] < T.ns for x in g),
-        "bytes",
-        len(b),
-        "zipped",
-        len(zlib.compress(b, 9)),
-        "define",
-        np.abs(m["define"]).max().round(2),
-        "leg at seam",
-        m["leg"][: T.ns].max().round(2),
     )

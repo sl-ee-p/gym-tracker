@@ -7,7 +7,7 @@ The owner's old web page ("Forma"), rebuilt inside PlateLog with every function 
 | Question | Decision | Why |
 |---|---|---|
 | Where it lives | A **Body** card on Home (can be hidden), opening a full screen with five tabs: Today, Body, Photos, Plan, Progress | The bottom bar is full |
-| Look | A studio in the theme's accent, a steel figure on a weight plate, muscles glowing in the highlight colour; light and dark; the light follows the time of day | The page's lake and glass are not PlateLog's language |
+| Look | A studio in the theme's accent; a matte anatomy figure in training clothes, sculpted and lit in Blender, on a rubber weight plate; worked muscles turn red, fibres and tendons included; light and dark; the light follows the time of day | The page's lake and glass are not PlateLog's language. The first figure was steel with glowing muscles: the owner didn't like it (28 Dec) |
 | Drawing | Flutter's canvas only: no new 3D package, no web view | Offline, testable, and no native view (see `EnableHcpp` in `CLAUDE.md`) |
 | Ticking off sets | The rows show the real workout's sets and open it | A set here needs a weight and reps; a bare tick would feed the coach made-up sets |
 | How much a muscle worked | Working sets, each counted once for every muscle the exercise lists | The rule of Analytics and the weekly review |
@@ -20,10 +20,10 @@ The owner's old web page ("Forma"), rebuilt inside PlateLog with every function 
 
 | | What | Status |
 |---|---|---|
-| B1 | The figure: shape, fit, metal, glow, plate | **reopened, highest priority**: fit, metal, glow and plate are done, but the body itself doesn't look good enough (owner, 28 Dec). Replace the ellipsoids with a sculpted mesh: see `HANDOFF.md` |
+| B1 | The figure: shape, fit, material, light, plate | rebuilt on 28 Dec from a real sculpt with a baked Blender material (`docs/BODY.md` § 1); waiting for the owner's eye and a phone |
 | B2 | Data: schema v18 (`daily_habits`, body and plan columns), backups, provider | built, not checked on a phone |
 | B3 | The Body screen and Home card: rotate, tap a muscle, periods, Today with habits and score | built, not checked on a phone |
 | B4 | Body tab: labels on the figure, now and in 12 weeks, the reading | built, not checked on a phone |
 | B5 | Plan: goal, days, equipment, priorities, the week, calories | built, not checked on a phone |
-| B6 | Photos: points, measurements, tilt, before and after | built, open issues in `HANDOFF.md` |
-| B7 | Progress tab, device pass, docs, version 1.27.0 | tab built; the rest to do |
+| B6 | Photos: points, measurements, tilt, before and after | built, not checked on a phone (camera and gallery never opened) |
+| B7 | Progress tab, device pass, docs, version 1.27.0 | tab and docs done; device pass, privacy policy and version to do |

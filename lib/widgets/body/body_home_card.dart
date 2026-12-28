@@ -15,7 +15,7 @@ import 'body_scene.dart';
 import 'body_state.dart';
 import 'habit_icon.dart';
 
-/// Home's way into the Body screen: the figure with today's glow, the day's
+/// Home's way into the Body screen: the figure with today's work, the day's
 /// score and the habits so far.
 class BodyHomeCard extends StatefulWidget {
   const BodyHomeCard({super.key});
@@ -54,6 +54,8 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
         child: SizedBox(
           height: 232,
           child: Stack(
+            // As wide as the card, not as the words on its right half.
+            fit: StackFit.expand,
             children: [
               // Behind the whole card, so its light isn't cut off anywhere.
               Positioned.fill(

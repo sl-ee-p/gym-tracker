@@ -176,7 +176,7 @@ class DayScore {
   }
 }
 
-/// The sets a window counts as "fully worked", for the glow.
+/// The sets a window counts as "fully worked", for the figure's colour.
 enum GlowPeriod {
   today(1, 6),
   week(7, 14),
@@ -186,7 +186,7 @@ enum GlowPeriod {
 
   final int days;
 
-  /// Sets at which a muscle glows at its brightest.
+  /// Sets at which a muscle is at its deepest red.
   final int full;
 
   /// 0 for an untouched muscle; a single set already shows.

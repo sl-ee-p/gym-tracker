@@ -7,8 +7,8 @@ import 'body_figure.dart';
 ui.Color _colour(int rgb, [double alpha = 1]) =>
     ui.Color(0xff000000 | rgb).withValues(alpha: alpha);
 
-/// The studio around the figure: a lit wall, a dark floor and the weight
-/// plate it stands on, whose rim fills in copper with the day's score.
+/// The studio around the figure: a lit wall, a dark floor and the rubber
+/// weight plate it stands on, whose rim fills in copper with the day's score.
 class BodyStage {
   BodyStage({required this.camera, required this.palette});
 
@@ -114,7 +114,7 @@ class BodyStage {
     final feet = camera.feet;
     final r = plateRadius * camera.scale;
     final left = ui.Offset(feet.dx - r, 0), right = ui.Offset(feet.dx + r, 0);
-    final steel = palette.steel;
+    final rubber = palette.steel;
     final shade = dark ? 0x000000 : mixRgb(0x000000, palette.steel, .35);
 
     // Its shadow on the floor.
@@ -145,12 +145,12 @@ class BodyStage {
           left,
           right,
           [
-            _colour(mixRgb(steel, shade, .72)),
-            _colour(mixRgb(steel, palette.key, .3)),
-            _colour(mixRgb(steel, shade, .35)),
-            _colour(mixRgb(steel, shade, .78)),
-            _colour(mixRgb(steel, palette.rim, .45)),
-            _colour(mixRgb(steel, shade, .5)),
+            _colour(mixRgb(rubber, shade, .8)),
+            _colour(mixRgb(rubber, palette.key, .06)),
+            _colour(mixRgb(rubber, shade, .35)),
+            _colour(mixRgb(rubber, shade, .62)),
+            _colour(mixRgb(rubber, shade, .45)),
+            _colour(mixRgb(rubber, shade, .8)),
           ],
           const [0, .24, .45, .74, .93, 1],
         ),
@@ -161,24 +161,24 @@ class BodyStage {
         left,
         right,
         [
-          _colour(mixRgb(mixRgb(steel, shade, .5), palette.key, light * .5)),
-          _colour(mixRgb(mixRgb(steel, shade, .3), palette.key, light)),
-          _colour(mixRgb(mixRgb(steel, shade, .55), palette.key, light * .3)),
-          _colour(mixRgb(mixRgb(steel, shade, .45), palette.rim, light * .7)),
+          _colour(mixRgb(mixRgb(rubber, shade, .5), palette.key, light * .5)),
+          _colour(mixRgb(mixRgb(rubber, shade, .3), palette.key, light)),
+          _colour(mixRgb(mixRgb(rubber, shade, .55), palette.key, light * .3)),
+          _colour(mixRgb(mixRgb(rubber, shade, .45), palette.rim, light * .7)),
         ],
         const [0, .3, .68, 1],
       );
 
     // The top: a raised rim, a groove for the score, a dished face, a hub.
-    canvas.drawPath(_ring(plateRadius, 0), face(.34));
+    canvas.drawPath(_ring(plateRadius, 0), face(.12));
     canvas.drawPath(
       _ring(40.6, 0),
-      ui.Paint()..color = _colour(mixRgb(steel, shade, dark ? .86 : .6)),
+      ui.Paint()..color = _colour(mixRgb(rubber, shade, dark ? .86 : .6)),
     );
-    canvas.drawPath(_ring(36.4, 0), face(.16));
-    canvas.drawPath(_ring(35.4, 0), face(.08));
-    canvas.drawPath(_ring(15, 0), face(.22));
-    canvas.drawPath(_ring(14, 0), face(.06));
+    canvas.drawPath(_ring(36.4, 0), face(.07));
+    canvas.drawPath(_ring(35.4, 0), face(.04));
+    canvas.drawPath(_ring(15, 0), face(.1));
+    canvas.drawPath(_ring(14, 0), face(.03));
   }
 
   /// The lit part of the rim, [score] from 0 to 1, starting at the back and

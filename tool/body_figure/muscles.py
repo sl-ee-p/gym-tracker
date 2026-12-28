@@ -1,9 +1,5 @@
-"""The muscles, traced by eye on the male sculpt (cm), and distances to their edges.
-
-Each is a polygon per view: F front (x, y), B back (-x, y), L the figure's left (-z, y) and I the
-inner side of the left limbs (z, y). The female sculpt has the same vertices in the same places, so
-the painting holds for both.
-"""
+"""Muscles traced by eye on the male sculpt's maps (cm), and signed distances to their edges.
+Views: F (x,y), B (-x,y), L (-z,y), I (z,y), as in maps.py. Vertices keep their place on the female."""
 
 import numpy as np
 
@@ -867,8 +863,8 @@ def paint(p, n):
     out = np.zeros((len(p), len(NAMES)))
     for k, name in enumerate(NAMES):
         r, where, views = M[name]
-        num = np.zeros(len(p))
-        den = np.zeros(len(p)) + 1e-6
+        num = np.full(len(p), -4 * 0.0015)
+        den = np.full(len(p), 0.0015)  # facing straight up or down: seen by no view
         for v, (a, b, f) in V.items():
             w = np.clip(f - 0.15, 0, 1) ** 2
             s = np.clip(sdf(views[v], a, b), -4, 8) if v in views else np.full(len(p), -2.5)

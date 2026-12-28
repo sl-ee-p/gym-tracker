@@ -7,7 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../body/body_light.dart';
-import '../../body/body_mesh.dart';
+import '../../body/body_lighting.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
 import 'body_assets.dart';
@@ -120,9 +120,9 @@ typedef TapeEnds = Map<BodyGirth, (Offset left, Offset right)>;
 
 /// The figure on its plate.
 ///
-/// Draws a still picture until something moves: a turn, muscles heating up,
-/// a new figure. With [lively] it also breathes and gives off sparks for a
-/// while after the last touch, then rests to spare the battery.
+/// Draws a still picture until something moves: a turn, muscles colouring,
+/// a new figure. With [lively] it also breathes for a while after the last
+/// touch, then rests to spare the battery.
 class BodyScene extends StatefulWidget {
   const BodyScene({
     super.key,
@@ -142,7 +142,7 @@ class BodyScene extends StatefulWidget {
 
   final BodyShape shape;
 
-  /// The glow per [BodyRegion], 0 to 1.
+  /// How much each [BodyRegion] worked, 0 to 1.
   final List<double> heat;
   final BodyLight light;
   final BodySceneController? controller;
@@ -181,7 +181,6 @@ class _BodySceneState extends State<BodyScene>
   final _frame = _Frame();
   Duration _last = Duration.zero;
   double _idle = 0;
-  StagePalette? _palette;
   bool _still = false;
 
   static const _livelyFor = 40.0;
@@ -199,7 +198,7 @@ class _BodySceneState extends State<BodyScene>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _still = MediaQuery.disableAnimationsOf(context);
-    _loadMetal();
+    _light();
   }
 
   @override
@@ -211,7 +210,7 @@ class _BodySceneState extends State<BodyScene>
     }
     if (old.shape != widget.shape) _loadFigure();
     if (old.light != widget.light || old.background != widget.background) {
-      _loadMetal();
+      _light();
     }
     _wake();
   }
@@ -227,51 +226,36 @@ class _BodySceneState extends State<BodyScene>
 
   void _loadFigure({bool first = false}) {
     final shape = widget.shape;
-    final ready = BodyAssets.meshIfReady(shape);
+    final ready = BodyAssets.ifReady(shape);
     if (ready != null) {
       _setFigure(ready, sweep: !first);
       return;
     }
     unawaited(
-      BodyAssets.mesh(shape)
-          .then((mesh) {
-            if (mounted && shape == widget.shape) _setFigure(mesh, sweep: true);
+      BodyAssets.load(shape)
+          .then((body) {
+            if (mounted && shape == widget.shape) _setFigure(body, sweep: true);
           })
           .catchError((Object e) => debugPrint('Body figure failed: $e')),
     );
   }
 
-  void _setFigure(BodyMesh mesh, {required bool sweep}) {
-    _frame.figure = BodyFigure(mesh);
-    _frame.painted = null;
+  void _setFigure(BodyModel body, {required bool sweep}) {
+    _frame.setFigure(body);
     if (sweep && !_still) _frame.scan = -8;
     _wake();
   }
 
-  void _loadMetal() {
+  void _light() {
     final palette = stagePaletteOf(
       context,
       widget.light,
       background: widget.background,
     );
-    if (palette == _palette) return;
-    _palette = palette;
-    final ready = BodyAssets.metalIfReady(palette);
-    if (ready != null) {
-      _setMetal(palette, ready);
-      return;
-    }
-    unawaited(
-      BodyAssets.metal(palette)
-          .then((image) {
-            if (mounted && palette == _palette) _setMetal(palette, image);
-          })
-          .catchError((Object e) => debugPrint('Body metal failed: $e')),
-    );
-  }
-
-  void _setMetal(StagePalette palette, ui.Image image) {
-    _frame.setMetal(palette, image);
+    if (palette == _frame.palette) return;
+    _frame
+      ..palette = palette
+      ..lighting = BodyLighting(palette);
     _wake();
   }
 
@@ -326,7 +310,6 @@ class _BodySceneState extends State<BodyScene>
       final settle = math.min(1, (_livelyFor - _idle) / 3);
       frame.time += dt;
       frame.breath = (.5 - .5 * math.cos(frame.time * 1.5)) * settle;
-      frame.sparks.advance(dt, frame, rising: settle >= 1);
     }
     frame.angle = _controller.angle;
     frame.changed();
@@ -379,7 +362,8 @@ class _BodySceneState extends State<BodyScene>
 class _Frame extends ChangeNotifier {
   BodyFigure? figure;
   StagePalette? palette;
-  Paint? _metal;
+  BodyLighting? lighting;
+  Paint? _skin;
 
   Size size = Size.zero;
   Offset origin = Offset.zero;
@@ -396,7 +380,6 @@ class _Frame extends ChangeNotifier {
   /// The muscles' heat without the flashes, and with them.
   final base = List<double>.filled(BodyRegion.values.length, 0);
   final heat = List<double>.filled(BodyRegion.values.length, 0);
-  final sparks = _Sparks();
 
   /// The heat and sweep the figure's colours were made for.
   (List<double>, double?)? painted;
@@ -404,14 +387,15 @@ class _Frame extends ChangeNotifier {
   ui.Image? _stage;
   Object? _stageFor;
 
-  bool get isReady => figure != null && _metal != null;
-  Paint get metal => _metal!;
+  bool get isReady => figure != null && lighting != null;
+  Paint get skin => _skin!;
 
-  void setMetal(StagePalette palette, ui.Image image) {
-    this.palette = palette;
-    _metal = Paint()
+  void setFigure(BodyModel body) {
+    figure = BodyFigure(body.mesh);
+    painted = null;
+    _skin = Paint()
       ..shader = ui.ImageShader(
-        image,
+        body.texture,
         TileMode.clamp,
         TileMode.clamp,
         Float64List.fromList([
@@ -420,7 +404,8 @@ class _Frame extends ChangeNotifier {
           0, 0, 1, 0,
           0, 0, 0, 1,
         ]),
-        filterQuality: FilterQuality.low,
+        // Drawn smaller than it is on the Home card.
+        filterQuality: FilterQuality.medium,
       );
   }
 
@@ -456,7 +441,7 @@ class _Frame extends ChangeNotifier {
       figure.paint(heat, scan: scan);
       painted = ([...heat], scan);
     }
-    figure.pose(camera!, angle, breath: breath);
+    figure.pose(camera!, lighting!, angle, breath: breath);
   }
 
   /// The wall and the plate, which only change with the size and the light:
@@ -490,72 +475,6 @@ class _Frame extends ChangeNotifier {
   }
 }
 
-/// Sparks rising from the hottest muscles.
-class _Sparks {
-  static const _most = 36;
-  final _random = math.Random();
-  final List<_Spark> _alive = [];
-
-  void advance(double dt, _Frame frame, {required bool rising}) {
-    for (final spark in _alive) {
-      spark.life -= dt * .5;
-      spark.at += Offset(
-        math.sin(spark.at.dy * .11 + spark.phase) * dt * 9,
-        -spark.speed * dt,
-      );
-    }
-    _alive.removeWhere((spark) => spark.life <= 0);
-    final hot = frame.heat.fold(0.0, (sum, h) => sum + (h > .3 ? h : 0));
-    if (!rising || hot == 0 || _alive.length >= _most) return;
-    if (_random.nextDouble() > dt * math.min(16, 5 * hot)) return;
-    final at = frame.figure?.hotPoint(frame.heat, _random);
-    if (at == null) return;
-    _alive.add(
-      _Spark(at)
-        ..speed = 16 + _random.nextDouble() * 30
-        ..phase = _random.nextDouble() * 6
-        ..size = .45 + _random.nextDouble() * .75,
-    );
-  }
-
-  void paint(Canvas canvas, StagePalette palette) {
-    if (_alive.isEmpty) return;
-    final color = Color(
-      0xff000000 |
-          (palette.dark
-              ? mixRgb(palette.embers[1], palette.embers[2], .45)
-              : palette.embers[1]),
-    );
-    final paint = Paint()
-      ..blendMode = palette.dark ? BlendMode.plus : BlendMode.srcOver;
-    for (final spark in _alive) {
-      // In quickly, out slowly.
-      final glow = math.min(1.0, math.min(spark.life, (1 - spark.life) * 6));
-      canvas
-        ..drawCircle(
-          spark.at,
-          spark.size * 3.4,
-          paint..color = color.withValues(alpha: glow * .12),
-        )
-        ..drawCircle(
-          spark.at,
-          spark.size,
-          paint..color = color.withValues(alpha: glow * .9),
-        );
-    }
-  }
-}
-
-class _Spark {
-  _Spark(this.at);
-
-  Offset at;
-  double life = 1;
-  double speed = 0;
-  double phase = 0;
-  double size = 1;
-}
-
 class _ScenePainter extends CustomPainter {
   _ScenePainter(this.frame, {required this.surface, this.onTapes})
     : super(repaint: frame);
@@ -586,44 +505,12 @@ class _ScenePainter extends CustomPainter {
     stage.paintFeet(canvas);
     if (figure != null) {
       final triangles = figure.triangles();
-      canvas.drawVertices(triangles, BodyFigure.blend, frame.metal);
+      canvas.drawVertices(triangles, BodyFigure.blend, frame.skin);
       triangles.dispose();
-      _paintGlow(canvas, figure, palette);
       if (frame.tapes > 0) _paintTapes(canvas, figure, palette);
-      frame.sparks.paint(canvas, palette);
       _reportTapes(figure);
     }
     canvas.restore();
-  }
-
-  /// The halo around hot muscles: their own light, blurred. Added in the
-  /// dark; in a light room it only tints.
-  void _paintGlow(Canvas canvas, BodyFigure figure, StagePalette palette) {
-    final glow = figure.glow();
-    if (glow == null) return;
-    final bounds = Offset.zero & frame.camera!.size;
-    final unit = frame.camera!.scale;
-    for (final (reach, strength) in const [(1.0, .14), (4.2, .36)]) {
-      canvas.saveLayer(
-        bounds,
-        Paint()
-          ..blendMode = palette.dark ? BlendMode.plus : BlendMode.srcOver
-          ..color = Color.fromRGBO(
-            0,
-            0,
-            0,
-            palette.dark ? strength : strength * .6,
-          )
-          ..imageFilter = ui.ImageFilter.blur(
-            sigmaX: reach * unit,
-            sigmaY: reach * unit,
-            tileMode: TileMode.decal,
-          ),
-      );
-      canvas.drawVertices(glow, BodyFigure.blend, frame.metal);
-      canvas.restore();
-    }
-    glow.dispose();
   }
 
   void _paintTapes(Canvas canvas, BodyFigure figure, StagePalette palette) {

@@ -111,6 +111,15 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Open Progress → Analytics straight after a cold start with the full history: it now waits for the coach's deload weeks, with no noticeable delay. *(analytics_tab; done 23 Dec 2026, P3-M5)*
 - The same lift first, then after three sets for the same muscles: a step lighter with its reason in the row and in the Why sheet; it follows a deleted set and stays put once the lift has started. The next-workout card's note about the order. **IT** *(workout_context; done 23 Dec 2026, P3-M6, except light theme)*
 
+## Body screen
+
+- Home → Body: the figure appears in under a second and turns with the finger without stutter; it breathes, then rests. Measure frames in a profile build, with a few muscles worked. *(body_figure, body_scene; pending, plan 9)*
+- Log a set, come back: its muscle turns red and the figure turns to it. Tap a muscle: its sheet opens. 7 and 30 days; Front, Side, Back. **IT** *(pending, plan 9)*
+- The figure's edges and texture are clean on Vulkan (the owner's phone) and OpenGL (the spare Redmi), in light and dark. *(pending, plan 9)*
+- Shape: change a girth, and the figure and its label follow; "In 12 weeks"; man and woman. **IT** *(pending, plan 9)*
+- Photos: one from the camera and one from the gallery, upright and not mirrored; drag the points with the loupe; take the girths over; before and after; delete. Kill the app behind the camera: the photo still arrives. **IT** *(image_picker; pending, plan 9)*
+- A JSON export and the CSV hold habits but no photo. *(pending, plan 9)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; pending, plan 1 / N7)*

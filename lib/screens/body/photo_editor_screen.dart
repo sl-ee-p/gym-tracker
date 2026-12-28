@@ -7,6 +7,7 @@ import '../../utils/app_spacing.dart';
 import '../../utils/length_format.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
+import 'panel_parts.dart';
 import 'photos_panel.dart';
 
 /// A photo with its points to drag onto the edges of the body. A loupe shows
@@ -158,11 +159,7 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  _reading(l10n),
-                  style: theme.textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
+                ..._readings(l10n),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
@@ -294,47 +291,58 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
     PhotoLevel.hips => l10n.measureHips,
   };
 
-  /// The widths, or how level the shoulders and hips are.
-  String _reading(AppLocalizations l10n) {
+  /// The widths, and how level the shoulders and hips are.
+  List<Widget> _readings(AppLocalizations l10n) {
     final aspect = widget.photo.aspect;
-    final lines = <String>[];
-    if (widget.photo.view != PhotoView.back) {
-      final height = widget.heightCm;
-      if (height == null) {
-        lines.add(l10n.bodyPhotoNeedsHeight);
-      } else {
-        final widths = _points.widths(heightCm: height, aspect: aspect);
-        String cm(PhotoLevel level) => formatLength(
-          (widths[level]! * 2).roundToDouble() / 2,
-          lengthUnit: widget.lengthUnit,
-        );
-        final (chest, waist, hips) = (
-          cm(PhotoLevel.chest),
-          cm(PhotoLevel.waist),
-          cm(PhotoLevel.hips),
-        );
-        lines.add(
-          widget.photo.view == PhotoView.front
-              ? l10n.bodyPhotoWidths(chest, waist, hips)
-              : l10n.bodyPhotoDepths(chest, waist, hips),
-        );
-      }
-    }
-    if (widget.photo.view != PhotoView.side) {
-      String tilt(PhotoLevel level) {
-        final degrees = _points.tilt(level, aspect: aspect) ?? 0;
-        if (degrees.abs() < 1) return l10n.bodyTiltLevel;
-        final shown = formatDecimal((degrees.abs() * 10).roundToDouble() / 10);
-        return degrees > 0
-            ? l10n.bodyTiltLeft(shown)
-            : l10n.bodyTiltRight(shown);
-      }
+    final view = widget.photo.view;
+    final height = widget.heightCm;
+    return [
+      if (view != PhotoView.back)
+        if (height == null)
+          PanelNote(l10n.bodyPhotoNeedsHeight)
+        else ...[
+          PanelNote(
+            view == PhotoView.front
+                ? l10n.bodyPhotoWidths
+                : l10n.bodyPhotoDepths,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _widths(l10n, height, aspect),
+        ],
+      if (view == PhotoView.front) const SizedBox(height: AppSpacing.md),
+      if (view != PhotoView.side)
+        PanelNote(
+          l10n.bodyPhotoTilt(
+            _tilt(l10n, PhotoLevel.shoulders),
+            _tilt(l10n, PhotoLevel.hips),
+          ),
+        ),
+    ];
+  }
 
-      lines.add(
-        l10n.bodyPhotoTilt(tilt(PhotoLevel.shoulders), tilt(PhotoLevel.hips)),
-      );
-    }
-    return lines.join('\n');
+  Widget _widths(AppLocalizations l10n, double height, double aspect) {
+    final widths = _points.widths(heightCm: height, aspect: aspect);
+    return PanelFigures([
+      for (final (level, label) in [
+        (PhotoLevel.chest, l10n.measureChest),
+        (PhotoLevel.waist, l10n.measureWaist),
+        (PhotoLevel.hips, l10n.measureHips),
+      ])
+        PanelFigure(
+          value: formatLength(
+            (widths[level]! * 2).roundToDouble() / 2,
+            lengthUnit: widget.lengthUnit,
+          ),
+          label: label,
+        ),
+    ]);
+  }
+
+  String _tilt(AppLocalizations l10n, PhotoLevel level) {
+    final degrees = _points.tilt(level, aspect: widget.photo.aspect) ?? 0;
+    if (degrees.abs() < 1) return l10n.bodyTiltLevel;
+    final shown = formatDecimal((degrees.abs() * 10).roundToDouble() / 10);
+    return degrees > 0 ? l10n.bodyTiltLeft(shown) : l10n.bodyTiltRight(shown);
   }
 }
 

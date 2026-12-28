@@ -17,6 +17,14 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 - Every JSON export also carries the coach's per-device state under `"prefs"`: the weekly-review dismissals, the deload weeks and the training block. Only those three keys, from a whitelist. A restore sets them from the backup, and leaves the phone's own alone for a backup made before 1.8.0.
 - Every JSON export carries an `"integrity"` block (since 1.15.0): the app version and commit that wrote it, the number of rows in each table, and a SHA-256 of the tables. Older versions of the app ignore it.
 
+## Body photos
+
+Photos taken on the Body screen (plan 9) are the one thing with **no copy anywhere**: JPEGs in the app's private folder (`body_photos/`), without the place or the phone they were taken with.
+
+- They are in no backup and no export, and Android's own cloud backup skips them (`backup_rules.xml`, `data_extraction_rules.xml`). The Photos tab says so. Uninstalling the app deletes them.
+- "Clear all data" leaves them alone and says so, since Undo couldn't bring them back. They are deleted one by one or all together in the Photos tab, after a warning.
+- What is measured on them is an ordinary measurement and goes into backups like any other. So do the daily habits (`daily_habits`, schema v18).
+
 ## Checked after writing
 
 Since 1.16.0 every JSON backup is read back right after it is written (the latest file, the dated copy, a manual export, the safety copy). It passes only if the phone's storage returns exactly what was handed to it and a restore would accept it.

@@ -116,9 +116,7 @@ class BodyPhotoStore {
   Future<BodyPhoto> add(String path, PhotoView view, {DateTime? at}) async {
     final directory = await _directory();
     final date = at ?? DateTime.now();
-    final file = File(
-      p.join(directory.path, '${date.microsecondsSinceEpoch}.jpg'),
-    );
+    final file = await _unused(directory, '${date.microsecondsSinceEpoch}');
     final size = await compute(_import, (path, file.path));
     if (size == null) throw const FormatException('Not a readable picture');
     final photo = BodyPhoto(
@@ -131,6 +129,16 @@ class BodyPhotoStore {
     );
     await _write([...await load(), photo]);
     return photo;
+  }
+
+  /// A file that isn't there yet: two photos can carry the same time.
+  static Future<File> _unused(Directory directory, String name) async {
+    for (var i = 1; ; i++) {
+      final file = File(
+        p.join(directory.path, i == 1 ? '$name.jpg' : '${name}_$i.jpg'),
+      );
+      if (!await file.exists()) return file;
+    }
   }
 
   static (int, int)? _import((String, String) job) {

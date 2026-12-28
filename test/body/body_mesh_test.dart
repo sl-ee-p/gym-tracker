@@ -69,10 +69,22 @@ void main() {
     final mesh = build(shape);
 
     test('is closed: every edge has exactly two triangles, one each way', () {
+      // Points where the texture is cut are there twice.
+      final first = <(double, double, double), int>{};
+      final point = [
+        for (var v = 0; v < mesh.vertexCount; v++)
+          first.putIfAbsent((
+            mesh.positions[v * 3],
+            mesh.positions[v * 3 + 1],
+            mesh.positions[v * 3 + 2],
+          ), () => v),
+      ];
+      expect(first.length, lessThan(mesh.vertexCount));
       final edges = <int, int>{};
       for (var t = 0; t < mesh.indices.length; t += 3) {
         for (var e = 0; e < 3; e++) {
-          final a = mesh.indices[t + e], b = mesh.indices[t + (e + 1) % 3];
+          final a = point[mesh.indices[t + e]];
+          final b = point[mesh.indices[t + (e + 1) % 3]];
           final key = math.min(a, b) << 16 | math.max(a, b);
           edges[key] = (edges[key] ?? 0) + (a < b ? 1 : -1);
         }
@@ -110,12 +122,14 @@ void main() {
       expect(left, closeTo(-right, .01));
     });
 
-    test('shows every muscle, with a full glow somewhere on it', () {
+    test('shows every muscle, somewhere in full colour', () {
       for (final region in BodyRegion.values) {
         var best = 0.0;
-        for (var v = 0; v < mesh.vertexCount; v++) {
-          if (mesh.regions[v] == region.index + 1) {
-            best = math.max(best, mesh.heatWeights[v]);
+        final patches = mesh.patches;
+        for (var i = 0; i < patches.length; i++) {
+          if (patches.regions[i] == region.index &&
+              mesh.regions[patches.vertices[i]] == region.index + 1) {
+            best = math.max(best, patches.weights[i]);
           }
         }
         expect(best, greaterThan(.95), reason: region.name);
@@ -141,12 +155,24 @@ void main() {
       }
       expect(shared, greaterThan(100));
 
-      // A muscle's skin ends where its glow has faded: no edge of it is lit.
+      // A muscle's skin ends where its colour has faded: no edge of it shows,
+      // except where the texture is cut and the next piece takes over.
+      final first = <(double, double, double, int), int>{};
+      int point(int copy) {
+        final v = patches.vertices[copy] * 3;
+        return first.putIfAbsent((
+          mesh.positions[v],
+          mesh.positions[v + 1],
+          mesh.positions[v + 2],
+          patches.regions[copy],
+        ), () => copy);
+      }
+
       final edges = <(int, int), int>{};
       for (var i = 0; i < patches.corners.length; i += 3) {
         for (var e = 0; e < 3; e++) {
-          final a = patches.corners[i + e];
-          final b = patches.corners[i + (e + 1) % 3];
+          final a = point(patches.corners[i + e]);
+          final b = point(patches.corners[i + (e + 1) % 3]);
           final key = (math.min(a, b), math.max(a, b));
           edges[key] = (edges[key] ?? 0) + 1;
         }
@@ -158,11 +184,25 @@ void main() {
       }
     });
 
-    test('is numbered within 16 bits with its glow and the sweep', () {
+    test('is numbered within 16 bits with its muscles', () {
       expect(
-        mesh.vertexCount * 2 + mesh.patches.length,
+        mesh.vertexCount + mesh.patches.length,
         lessThanOrEqualTo(0x10000),
       );
+    });
+
+    test('lies inside its texture', () {
+      expect(mesh.texture.length, mesh.vertexCount * 2);
+      expect(mesh.texture.every((t) => t > 0 && t < 1), isTrue);
+    });
+
+    test('a lean body shows its muscles, a soft one hides them', () {
+      BodyMesh of(double fat) => build(
+        BodyShape.resolve(heightCm: 178, weightKg: 80, bodyFatPercent: fat),
+      );
+      expect(of(9).leanness, 1);
+      expect(of(16).leanness, inExclusiveRange(.6, 1));
+      expect(of(35).leanness, 0);
     });
 
     test('keeps the arms clear of the body, whatever its size', () {

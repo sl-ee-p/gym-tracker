@@ -7316,35 +7316,13 @@
   "@bodyPhotoEditBack": {
     "description": "Photo editor, back."
   },
-  "bodyPhotoWidths": "Width: chest {chest}, waist {waist}, hips {hips}",
+  "bodyPhotoWidths": "Width",
   "@bodyPhotoWidths": {
-    "description": "Photo editor, front; the values carry their unit.",
-    "placeholders": {
-      "chest": {
-        "type": "String"
-      },
-      "waist": {
-        "type": "String"
-      },
-      "hips": {
-        "type": "String"
-      }
-    }
+    "description": "Photo editor, front: above how wide the chest, waist and hips are in the photo."
   },
-  "bodyPhotoDepths": "Depth: chest {chest}, waist {waist}, hips {hips}",
+  "bodyPhotoDepths": "Depth",
   "@bodyPhotoDepths": {
-    "description": "Photo editor, side; the values carry their unit.",
-    "placeholders": {
-      "chest": {
-        "type": "String"
-      },
-      "waist": {
-        "type": "String"
-      },
-      "hips": {
-        "type": "String"
-      }
-    }
+    "description": "Photo editor, side: above how deep the chest, waist and hips are in the photo."
   },
   "bodyPhotoNeedsHeight": "Add your height in the Shape tab to turn the photo into measurements.",
   "@bodyPhotoNeedsHeight": {

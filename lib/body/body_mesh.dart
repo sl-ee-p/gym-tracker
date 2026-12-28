@@ -16,10 +16,8 @@ class BodyMesh {
     required this.normals,
     required this.indices,
     required this.regions,
-    required this.heatWeights,
-    required this.cores,
-    required this.occlusion,
-    required this.fibres,
+    required this.texture,
+    required this.leanness,
     required this.patches,
     required this.rings,
     required this.fitted,
@@ -39,20 +37,14 @@ class BodyMesh {
   /// there is none.
   final Uint8List regions;
 
-  /// How much of a muscle's heat a vertex shows at most: 1 inside it, 0
-  /// where there is none.
-  final Float32List heatWeights;
+  /// Where each vertex lies on the texture: 0 to 1, right and down.
+  final Float32List texture;
 
-  /// 1 in the thick of the muscle, 0 near its edge.
-  final Float32List cores;
+  /// How much the muscles show, 0 smoothed over by fat to 1 lean: which of
+  /// the figure's two textures it wears, or how much of each.
+  final double leanness;
 
-  /// 1 in the open, towards 0 in folds such as the armpit.
-  final Float32List occlusion;
-
-  /// 1 on the muscles, darker in the grooves around them.
-  final Float32List fibres;
-
-  /// The skin each muscle glows in.
+  /// The skin each muscle shows its work on.
   final BodyPatches patches;
 
   /// Where the tape goes: line segments (six numbers each) per girth.
@@ -78,7 +70,7 @@ class BodyMesh {
   ) => (_Sculptor(shape, template)..fit()).girths;
 }
 
-/// Each muscle's own copy of the vertices it covers.
+/// Each muscle's own copy of the vertices it covers, to colour it when worked.
 ///
 /// Where two muscles meet, both cover the triangles between them and fade
 /// out across them, so neither ends in a row of teeth.
@@ -97,18 +89,23 @@ class BodyPatches {
   /// The copy's muscle, `BodyRegion.index`.
   final Uint8List regions;
 
-  /// How much of the muscle's heat the copy shows, 0 to 1.
+  /// How much of the muscle's colour the copy shows, 0 to 1.
   final Float32List weights;
 
   /// Where each of the mesh's triangles starts in [corners], and the end.
   final Uint32List starts;
 
-  /// Three copies per glowing triangle.
+  /// Three copies per triangle of a muscle.
   final Uint16List corners;
 
   int get length => vertices.length;
 
-  factory BodyPatches._of(BodyTemplate t, Uint16List indices, int total) {
+  factory BodyPatches._of(
+    BodyTemplate t,
+    Uint16List indices,
+    int total,
+    int Function(int) twin,
+  ) {
     final half = t.patchVertices.length;
     // The copies of the right half: all but those on the seam.
     final right = [
@@ -120,7 +117,7 @@ class BodyPatches {
     final regions = Uint8List(length)..setAll(0, t.patchRegions);
     final weights = Float32List(length)..setAll(0, t.patchWeights);
     for (final (i, from) in right.indexed) {
-      vertices[half + i] = t.patchVertices[from] + t.count - t.seam;
+      vertices[half + i] = twin(t.patchVertices[from]);
       regions[half + i] = t.patchRegions[from];
       weights[half + i] = t.patchWeights[from];
     }
@@ -434,7 +431,7 @@ class _Sculptor {
   /// Which triangles each tape crosses. The shaping keeps every point at its
   /// height, so this holds for the shaped body as well.
   void _cutSections() {
-    final indices = template.indices;
+    final indices = _pointsOf(template);
     for (final girth in BodyGirth.values) {
       final above = Float64List(template.count);
       final part = girth == BodyGirth.arm;
@@ -563,7 +560,7 @@ class _Sculptor {
 
   static Float32List _normals(List<double> p, BodyTemplate template) {
     final out = Float32List(template.count * 3);
-    final indices = template.indices;
+    final indices = _pointsOf(template);
     for (var t = 0; t < indices.length; t += 3) {
       final a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
       final ux = p[b] - p[a],
@@ -590,6 +587,11 @@ class _Sculptor {
     return out;
   }
 
+  /// The triangles by point, whichever copy they are drawn with.
+  static Uint16List _pointsOf(BodyTemplate t) => Uint16List.fromList([
+    for (final v in t.indices) v < t.count ? v : t.copies[v - t.count],
+  ]);
+
   static void _normalise(Float32List n, int i) {
     final l = math.sqrt(
       n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2],
@@ -600,43 +602,50 @@ class _Sculptor {
     n[i + 2] /= l;
   }
 
+  /// The points of the left half, then their copies, then the right half's.
   BodyMesh finish() {
     final t = template;
-    final half = t.count, mirrored = half - t.seam, total = half + mirrored;
+    final points = t.count, half = points + t.copies.length;
+    final mirrored = half - t.seam, total = half + mirrored;
+    int point(int v) => v < points ? v : t.copies[v - points];
+    int twin(int v) => v < t.seam ? v : v + mirrored;
 
-    final placed = Float64List(half * 3);
-    for (var v = 0; v < half; v++) {
+    final placed = Float64List(points * 3);
+    for (var v = 0; v < points; v++) {
       placed.setAll(v * 3, _place(v));
     }
     // The shaped triangles, plus what the sculpt's fine surface adds.
     final shaped = _normals(placed, t);
     final fine = .4 + .6 * definition.clamp(0.0, 1.0);
-    for (var i = 0; i < shaped.length; i++) {
-      shaped[i] += (t.normals[i] - _plain[i]) * fine;
+    for (var v = 0; v < points; v++) {
+      final i = v * 3;
+      for (var c = 0; c < 3; c++) {
+        shaped[i + c] += (t.normals[i + c] - _plain[i + c]) * fine;
+      }
+      if (v < t.seam) shaped[i] = 0;
+      _normalise(shaped, i);
     }
 
     final positions = Float32List(total * 3);
     final normals = Float32List(total * 3);
+    final texture = Float32List(total * 2);
+    final regions = Uint8List(total);
     for (var v = 0; v < half; v++) {
-      final i = v * 3;
-      if (v < t.seam) shaped[i] = 0;
-      _normalise(shaped, i);
-      for (var c = 0; c < 3; c++) {
-        positions[i + c] = placed[i + c] * heightScale;
-        normals[i + c] = shaped[i + c];
+      final from = point(v), i = from * 3;
+      for (final (to, side) in [(twin(v), -1.0), (v, 1.0)]) {
+        positions[to * 3] = placed[i] * heightScale * side;
+        positions[to * 3 + 1] = placed[i + 1] * heightScale;
+        positions[to * 3 + 2] = placed[i + 2] * heightScale;
+        normals[to * 3] = shaped[i] * side;
+        normals[to * 3 + 1] = shaped[i + 1];
+        normals[to * 3 + 2] = shaped[i + 2];
+        texture[to * 2] = t.texture[v * 2];
+        texture[to * 2 + 1] = t.texture[v * 2 + 1];
+        regions[to] = t.regions[from];
       }
-      if (v < t.seam) continue;
-      final j = i + mirrored * 3;
-      positions[j] = -positions[i];
-      positions[j + 1] = positions[i + 1];
-      positions[j + 2] = positions[i + 2];
-      normals[j] = -normals[i];
-      normals[j + 1] = normals[i + 1];
-      normals[j + 2] = normals[i + 2];
     }
 
     final indices = Uint16List(t.indices.length * 2);
-    int twin(int v) => v < t.seam ? v : v + mirrored;
     for (var i = 0; i < t.indices.length; i += 3) {
       final j = i + t.indices.length;
       for (var c = 0; c < 3; c++) {
@@ -645,43 +654,22 @@ class _Sculptor {
       }
     }
 
-    Float32List both(Float32List of, [double Function(double)? change]) {
-      final out = Float32List(total);
-      for (var v = 0; v < half; v++) {
-        final value = change == null ? of[v] : change(of[v]);
-        out[v] = value;
-        out[twin(v)] = value;
-      }
-      return out;
-    }
-
-    final regions = Uint8List(total);
-    for (var v = 0; v < half; v++) {
-      regions[v] = regions[twin(v)] = t.regions[v];
-    }
-    final heat = Float32List(half);
-    for (var i = 0; i < t.patchVertices.length; i++) {
-      final v = t.patchVertices[i];
-      heat[v] = math.max(heat[v], t.patchWeights[i]);
-    }
-    // Grooves are as dark as they are deep.
-    final grooves = .35 + .65 * definition.clamp(0.0, 1.0);
-
     return BodyMesh._(
       positions: positions,
       normals: normals,
       indices: indices,
       regions: regions,
-      heatWeights: both(heat),
-      cores: both(t.cores),
-      occlusion: both(t.occlusion),
-      fibres: both(t.fibres, (f) => 1 - (1 - f) * grooves),
-      patches: BodyPatches._of(t, indices, total),
+      texture: texture,
+      leanness: ((definition - _softest) / (1 - _softest)).clamp(0.0, 1.0),
+      patches: BodyPatches._of(t, indices, total, twin),
       rings: {for (final girth in BodyGirth.values) girth: _ring(girth)},
       fitted: girths,
       heightScale: heightScale,
     );
   }
+
+  /// The definition the soft texture was made for; the lean one has 1.
+  static const _softest = -.45;
 
   Float32List _ring(BodyGirth girth) {
     final points = _cut(girth);

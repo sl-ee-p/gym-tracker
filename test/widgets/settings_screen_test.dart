@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/providers/coach_provider.dart';
@@ -15,8 +16,10 @@ import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/settings_screen.dart';
+import 'package:gym_app/services/body_photo_store.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +42,8 @@ void main() {
       p.join(tempDir.path, 'gym_tracker.db'),
     );
     DatabaseHelper.setDatabaseForTesting(db);
+    BodyPhotoStore.directoryOverride = () async =>
+        Directory(p.join(tempDir.path, 'photos'));
     final exercise = (await db.query('exercises', limit: 1)).single;
     final workoutId = await db.insert('workout_sessions', {
       'date': DateTime(2026, 12, 1, 18).toIso8601String(),
@@ -55,6 +60,7 @@ void main() {
   });
 
   tearDown(() async {
+    BodyPhotoStore.directoryOverride = null;
     DatabaseHelper.setDatabaseForTesting(null);
     await db.close();
     tempDir.deleteSync(recursive: true);
@@ -166,13 +172,42 @@ void main() {
     expect(find.text('Alex'), findsOneWidget);
   });
 
+  /// Opens the dialog, which looks for body photos on disk first.
+  Future<void> askToClear(WidgetTester tester) async {
+    await scrollTo(tester, find.text(it.commonClear));
+    await tester.tap(find.text(it.commonClear));
+    final confirm = find.widgetWithText(FilledButton, it.settingsClearAll);
+    for (var i = 0; i < 100 && confirm.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Clear all data says that it keeps the body photos', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final picture = File(p.join(tempDir.path, 'in.jpg'))
+        ..writeAsBytesSync(img.encodeJpg(img.Image(width: 30, height: 40)));
+      await BodyPhotoStore().add(picture.path, PhotoView.front);
+    });
+    await pumpScreen(tester);
+    await askToClear(tester);
+    expect(find.textContaining(it.bodyClearKeepsPhotos), findsOneWidget);
+    await tester.tap(find.text(it.commonCancel));
+    await tester.pumpAndSettle();
+    expect(workouts.workoutHistory, isNotEmpty);
+  });
+
   testWidgets('Clear all data reloads every provider', (tester) async {
     await pumpScreen(tester);
     expect(workouts.workoutHistory, isNotEmpty);
 
-    await scrollTo(tester, find.text(it.commonClear));
-    await tester.tap(find.text(it.commonClear));
-    await tester.pumpAndSettle();
+    await askToClear(tester);
+    expect(find.textContaining(it.bodyClearKeepsPhotos), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, it.settingsClearAll));
     // The snapshot, the clear and the reload are real database I/O, resumed
     // from this test's fake-async zone: let real time pass and pump in turns.

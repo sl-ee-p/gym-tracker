@@ -1,15 +1,8 @@
-"""Step 1, in Blender: both sculpts of the Human Base Meshes bundle as numpy arrays.
+"""Blender: both sculpts -> npz. Coordinates: cm at 175 tall, x figure's left, y up, z to the viewer."""
 
-Centimetres at 175 cm tall: x to the figure's left, y up, z to the viewer.
-"""
+import bpy, numpy as np, os
 
-import os
-import sys
-
-import bpy
-import numpy as np
-
-OUT = sys.argv[sys.argv.index("--") + 1]
+OUT = os.environ["BODY_BUILD"] + "/"
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -60,6 +53,15 @@ for name in ("male", "female"):
     face = np.empty((len(ls), 3), np.float32)
     face[fmap] = p1[N + E : N + E + len(ls)]
     c = p1[:N]
+    mid = (c[edges[:, 0]] + c[edges[:, 1]]) / 2
+    print(
+        "INFO",
+        name,
+        "edge-mid err mm",
+        1000 * np.linalg.norm(edge - mid, axis=1).mean(),
+        1000 * np.linalg.norm(edge - mid, axis=1).max(),
+    )
+    f3, _ = None, None
     k = 175 / ((c[:, 2].max() - c[:, 2].min()) * 100) * 100
     base = c[:, 2].min()
 
@@ -74,8 +76,19 @@ for name in ("male", "female"):
     ey = bpy.data.objects[f"GEO-body_{name}_realistic.eye.L"]
     w = ey.matrix_local if ey.parent else ey.matrix_world
     ep = arr(ey.data.vertices, "co", 3)
+    print(
+        "INFO eye",
+        name,
+        ey.parent and ey.parent.name,
+        list(ey.location),
+        ep.min(0),
+        ep.max(0),
+        "scale",
+        k / 100,
+    )
     M = np.array(w)
     ep = (M[:3, :3] @ ep.T).T + M[:3, 3]
     q = conv(ep)
     out[name + "_eye"] = np.r_[(q.min(0) + q.max(0)) / 2, (q.max(0) - q.min(0)).max() / 2]
-np.savez(os.path.join(OUT, "raw.npz"), **out)
+    print("INFO eye cm", out[name + "_eye"])
+np.savez(OUT + "/raw.npz", **out)

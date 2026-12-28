@@ -586,14 +586,19 @@ class _CompareCardState extends State<_CompareCard> {
               final size = constraints.biggest;
               void move(Offset at) =>
                   setState(() => _split = (at.dx / size.width).clamp(0, 1));
+              // A tenth a time for a screen reader, which wants to say where
+              // the divider would go as well.
+              final right = math.min(1.0, _split + .1);
+              final left = math.max(0.0, _split - .1);
+              String percent(double split) => '${(split * 100).round()}%';
               return Semantics(
                 slider: true,
                 label: l10n.bodyPhotoCompare,
-                value: '${(_split * 100).round()}%',
-                onIncrease: () =>
-                    setState(() => _split = math.min(1, _split + .1)),
-                onDecrease: () =>
-                    setState(() => _split = math.max(0, _split - .1)),
+                value: percent(_split),
+                increasedValue: percent(right),
+                decreasedValue: percent(left),
+                onIncrease: () => setState(() => _split = right),
+                onDecrease: () => setState(() => _split = left),
                 child: GestureDetector(
                   onTapDown: (details) => move(details.localPosition),
                   onHorizontalDragUpdate: (details) =>

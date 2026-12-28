@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/body/body_light.dart';
+import 'package:gym_app/body/body_lighting.dart';
 import 'package:gym_app/body/body_mesh.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/body/body_shape.dart';
@@ -12,6 +14,43 @@ import 'package:gym_app/widgets/body/body_figure.dart';
 void main() {
   const size = Size(300, 540);
   final cold = List<double>.filled(BodyRegion.values.length, 0);
+
+  StagePalette palette({required bool dark}) => StagePalette(
+    surface: dark ? 0x0e1415 : 0xf5fafb,
+    accent: dark ? 0x82d3de : 0x006972,
+    highlight: dark ? 0xe3b579 : 0x8a5a22,
+    dark: dark,
+    light: BodyLight.day,
+  );
+  final lighting = BodyLighting(palette(dark: true));
+
+  test('the lamps never leave a side black, and the key is brightest', () {
+    for (final dark in [true, false]) {
+      for (final light in BodyLight.values) {
+        final lamps = BodyLighting(
+          StagePalette(
+            surface: 0x0e1415,
+            accent: 0x82d3de,
+            highlight: 0xe3b579,
+            dark: dark,
+            light: light,
+          ),
+        );
+        double bright(double x, double y) {
+          final rgb = lamps.at(x, y);
+          return ((rgb >> 16) + (rgb >> 8 & 0xff) + (rgb & 0xff)) / 765;
+        }
+
+        for (var i = -10; i <= 10; i++) {
+          for (var j = -10; j <= 10; j++) {
+            if (i * i + j * j > 100) continue;
+            expect(bright(i / 10, j / 10), greaterThan(.2));
+          }
+        }
+        expect(bright(-.45, .5), greaterThan(bright(.45, -.5)));
+      }
+    }
+  });
 
   for (final sex in BodySex.values) {
     group(sex.name, () {
@@ -28,28 +67,17 @@ void main() {
         heightScale: figure.mesh.heightScale,
       );
 
-      test('only what is worked, or swept by the light, glows', () {
-        figure
-          ..paint(cold)
-          ..pose(camera, 0);
-        figure.triangles().dispose();
-        expect(figure.glow(), isNull);
-
-        figure
-          ..paint([...cold]..[BodyRegion.chest.index] = 1)
-          ..pose(camera, 0);
-        figure.triangles().dispose();
-        final glow = figure.glow();
-        expect(glow, isNotNull);
-        glow!.dispose();
-
-        figure
-          ..paint(cold, scan: 90)
-          ..pose(camera, 0);
-        figure.triangles().dispose();
-        final sweep = figure.glow();
-        expect(sweep, isNotNull);
-        sweep!.dispose();
+      test('draws at rest, worked, swept by the light and breathing', () {
+        for (final (heat, scan) in [
+          (cold, null),
+          ([...cold]..[BodyRegion.chest.index] = 1, null),
+          (List<double>.filled(cold.length, 1.7), 90.0),
+        ]) {
+          figure
+            ..paint(heat, scan: scan)
+            ..pose(camera, lighting, .4, breath: .5)
+            ..triangles().dispose();
+        }
         figure.paint(cold);
       });
 
@@ -57,7 +85,7 @@ void main() {
         for (final region in BodyRegion.values) {
           var found = false;
           for (final angle in [0.0, math.pi / 2, math.pi, -math.pi / 2]) {
-            figure.pose(camera, angle);
+            figure.pose(camera, lighting, angle);
             for (final side in [-1, 1]) {
               final at = figure.anchor(region, side);
               if (at != null && figure.regionAt(at) == region) found = true;
@@ -65,12 +93,12 @@ void main() {
           }
           expect(found, isTrue, reason: region.name);
         }
-        figure.pose(camera, 0);
+        figure.pose(camera, lighting, 0);
         expect(figure.regionAt(Offset.zero), isNull);
       });
 
       test('stands inside its view, on the plate', () {
-        figure.pose(camera, .35);
+        figure.pose(camera, lighting, .35);
         final feet = camera.feet.dy;
         expect(feet, lessThan(size.height));
         expect(camera.project(0, 176 * camera.heightScale, 0).dy, isPositive);

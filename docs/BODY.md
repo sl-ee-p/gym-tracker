@@ -1,13 +1,23 @@
 # The 3D body
 
-A figure built from the lifter's own measurements, whose muscles glow with the sets they log. The plan is in [`plans/09-body.md`](plans/09-body.md); this file holds the maths and where each number comes from. The code is pure Dart in `lib/body/`, drawn by `lib/widgets/body/`.
+A figure built from the lifter's own measurements, whose muscles turn red with the sets they log. The plan is in [`plans/09-body.md`](plans/09-body.md); this file holds the maths and where each number comes from. The code is pure Dart in `lib/body/`, drawn by `lib/widgets/body/`.
 
 ## 1. The figure
 
-- About fifty ellipsoids and capsules (bones and muscles) are blended into one surface. Each part is scaled until a tape round the model reads the lifter's own girths. The tape follows the convex hull of the section, as a real one bridges hollows.
-- **Checked** on 280 bodies (both sexes, 150 to 200 cm, BMI 17 to 44, girths mixed by ±12%): 0.01% off at the median, 0.84% at worst. `test/body/body_mesh_test.dart` holds it under 1.5%.
-- A 1 cm grid gives about 25,000 vertices. The canvas has no depth buffer, so triangles are sorted from far to near each frame.
-- Light is baked into pictures of a lit sphere (`MetalAtlas`): camera and lamps stand still while the body turns, so a vertex looks like the sphere does at the same normal.
+**Source.** Two sculpts, "Body Male - Realistic" and "Body Female - Realistic" by Dan Ulrich, from Blender Studio's Human Base Meshes 1.4.1 (`download.blender.org/demo/asset-bundles/human-base-meshes/`). The licence written in the file itself is **CC0**: free for any use, no credit needed. Both have the same vertices in the same places, so whatever is painted on one fits the other.
+
+**What is made of them** (`tool/body_figure/`, all in `assets/body/`, about 1.5 MB):
+
+- `<sex>.bin`: the left half of the body, 175 cm tall, arms at its sides; the app mirrors it (23,842 vertices drawn). 34 muscles were traced by eye on the sculpt (`muscles.py`), and each belongs to one of the 17 areas the app can colour. Each vertex also carries how far the muscles stand out on a lean body.
+- `<sex>_lean.webp` and `<sex>_soft.webp`: the body as rendered by Blender's Cycles, a matte figure in training clothes with muscle fibres and tendons. The left half of the picture is the body at rest, the right half the same with every muscle worked. The light in it is a bright ceiling and dimmer walls, **the same from every side**: the figure only turns around its own axis, so the shadows stay right.
+
+**Rebuild it** with `tool/body_figure/make.sh <bundle.blend> <build folder>`: about an hour, nearly all of it baking, and it carries on after a stop. It needs the official Blender 4.5 (Debian's lacks the denoiser). To change only the colours, edit `material()` in `studio.py`; the exposure is in `write_texture.py`.
+
+**The lifter's shape** (`body_mesh.dart`). Torso, neck, arms and legs are widened or narrowed until a tape round the finished surface reads the lifter's own girths. The tape follows the convex hull of the section, as a real one bridges hollows. A waist grows forward from the spine, thighs press against each other, and the arms open until they clear the body. Body fat decides how far the muscles stand out, and how much of the lean and of the soft picture the figure wears.
+
+- **Checked** on 280 bodies (both sexes, 150 to 200 cm, BMI 17 to 44, girths mixed by up to ±12%): 0.10% off at worst. `test/body/body_mesh_test.dart` holds it under 0.3%.
+
+**Drawing it** (`body_figure.dart`). One textured `drawVertices` call per frame. The canvas has no depth buffer, so triangles are sorted from far to near. The lamps that stand still while the body turns (key, fill, one on each edge, in the theme's colours) are a small table by surface direction (`BodyLighting`), looked up per vertex. A worked muscle is drawn once more on top from the right half of the picture, fading out across the triangles it shares with its neighbours.
 
 ## 2. Girths that weren't measured
 

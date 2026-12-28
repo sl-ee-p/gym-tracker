@@ -5513,14 +5513,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drag each point onto the edge of your body. Head and feet give the scale; then shoulders and hips.';
 
   @override
-  String bodyPhotoWidths(String chest, String waist, String hips) {
-    return 'Width: chest $chest, waist $waist, hips $hips';
-  }
+  String get bodyPhotoWidths => 'Width';
 
   @override
-  String bodyPhotoDepths(String chest, String waist, String hips) {
-    return 'Depth: chest $chest, waist $waist, hips $hips';
-  }
+  String get bodyPhotoDepths => 'Depth';
 
   @override
   String get bodyPhotoNeedsHeight =>

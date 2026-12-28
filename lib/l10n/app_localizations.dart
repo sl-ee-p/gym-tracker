@@ -8167,17 +8167,17 @@ abstract class AppLocalizations {
   /// **'Drag each point onto the edge of your body. Head and feet give the scale; then shoulders and hips.'**
   String get bodyPhotoEditBack;
 
-  /// Photo editor, front; the values carry their unit.
+  /// Photo editor, front: above how wide the chest, waist and hips are in the photo.
   ///
   /// In en, this message translates to:
-  /// **'Width: chest {chest}, waist {waist}, hips {hips}'**
-  String bodyPhotoWidths(String chest, String waist, String hips);
+  /// **'Width'**
+  String get bodyPhotoWidths;
 
-  /// Photo editor, side; the values carry their unit.
+  /// Photo editor, side: above how deep the chest, waist and hips are in the photo.
   ///
   /// In en, this message translates to:
-  /// **'Depth: chest {chest}, waist {waist}, hips {hips}'**
-  String bodyPhotoDepths(String chest, String waist, String hips);
+  /// **'Depth'**
+  String get bodyPhotoDepths;
 
   /// Photo editor and result.
   ///

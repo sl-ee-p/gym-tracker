@@ -25,8 +25,8 @@ enum BodyLight {
 /// Every colour of the stage and the figure on it, as 0xRRGGBB in sRGB.
 ///
 /// Derived from the app's own colours, so the scene belongs to the theme,
-/// a custom one included: the accent lights the backdrop, the highlight is
-/// what worked muscles glow in. The time of day only warms or cools it.
+/// a custom one included: the accent lights the backdrop, the highlight the
+/// plate's rim. The time of day only warms or cools it.
 class StagePalette {
   StagePalette._({
     required this.dark,
@@ -85,9 +85,7 @@ class StagePalette {
       floor: dark
           ? fromHsl(accentHue, tint * .35, .055)
           : fromHsl(accentHue, tint * .22, .78),
-      steel: dark
-          ? mixRgb(0x64717a, fromHsl(accentHue, tint * .3, .4), .35)
-          : mixRgb(0x4c5960, fromHsl(accentHue, tint * .3, .34), .35),
+      steel: mixRgb(0x46525a, fromHsl(accentHue, tint * .3, .32), .35),
       key: key,
       keyStrength: strength,
       rim: copper,
@@ -111,7 +109,7 @@ class StagePalette {
   final int halo;
   final int floor;
 
-  /// The metal's own colour.
+  /// The weight plate's own colour.
   final int steel;
   final int key;
   final double keyStrength;
@@ -123,7 +121,7 @@ class StagePalette {
   final int fill;
   final double ambient;
 
-  /// Warm, hot and white-hot muscle.
+  /// The plate's lit rim, from dim to bright.
   final List<int> embers;
 
   @override

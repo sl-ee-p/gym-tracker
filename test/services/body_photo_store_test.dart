@@ -143,4 +143,21 @@ void main() {
       expect(rules, contains('<exclude domain="root" $folder />'));
     }
   });
+
+  test('two photos with the same time are both kept', () async {
+    final source = phonePhoto();
+    final at = DateTime(2026, 12, 28, 9);
+    final first = await store.add(source, PhotoView.front, at: at);
+    final second = await store.add(source, PhotoView.side, at: at);
+    expect(second.file.path, isNot(first.file.path));
+
+    final kept = await store.load();
+    expect(
+      {for (final photo in kept) photo.view},
+      {PhotoView.front, PhotoView.side},
+    );
+    await store.delete(first);
+    expect((await store.load()).single.view, PhotoView.side);
+    expect(second.file.existsSync(), isTrue);
+  });
 }

@@ -90,6 +90,10 @@ Computed in:
 - **Sets CSV** (`database_helper.dart`): one row per set, raw stored values, `loadType` last; no derived numbers. **JSON:** the raw tables.
 - **Workouts CSV** (`DatabaseHelper.exportWorkoutsAsCsv`): one row per completed workout; `sets` = working sets, `totalVolumeKg` = § 1 (external lifts only), `exercises` = distinct exercise ids, then (since P2-M3, last so older positions hold) `warmupSets` and `bodyLoadSets` (bodyweight/assisted working sets, which volume leaves out).
 - **PDF** (`pdf_report_service.dart`): workouts, sets (all, D2), volume (§1 rule), minutes; per-set lines use `formatLoad`.
+- **Body screen** (`body/body_math.dart`, `widgets/body/body_state.dart`; the figure and body fat are in `BODY.md`):
+  - *Sets per muscle:* working sets, each counted once for every muscle the exercise lists (D7). A muscle shows from its first set and is at full colour at 6 sets today, 14 in 7 days, 56 in 30 days.
+  - *The day out of 100:* 60 × sets done / planned (at most 1) + 40 × the mean progress of the habits. On a rest day, or with nothing planned, the habits are all of it.
+  - *Behind this week:* the muscles under 5 sets in 7 days, most behind first; shins, adductors and traps never count.
 - **Coach:** spec in `COACH.md` / `COACH_V2.md`. Effective load from `BodyLoad`; body weight from `bodyWeightAt` at the plan date with the **profile body weight as fallback** (`coach_service.dart`), one value per plan; targets converted to lb for display without rounding to a loadable weight (D9).
 
 ## 6. Divergences (input to P2-M3)

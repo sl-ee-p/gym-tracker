@@ -13,14 +13,13 @@ class BodyTemplate {
     required this.joints,
     required this.tapes,
     required this.indices,
+    required this.copies,
     required this.positions,
+    required this.texture,
     required this.normals,
     required this.definition,
     required this.arm,
     required this.leg,
-    required this.occlusion,
-    required this.fibres,
-    required this.cores,
     required this.regions,
     required this.patchVertices,
     required this.patchRegions,
@@ -30,7 +29,7 @@ class BodyTemplate {
   /// The height the figure is stored at, in cm.
   static const double height = 175;
 
-  /// Vertices of the left half, the seam's included.
+  /// Points of the left half, the seam's included.
   final int count;
   final int seam;
 
@@ -38,11 +37,20 @@ class BodyTemplate {
   final BodyTapes tapes;
 
   /// Triangles of the left half, counter-clockwise seen from outside.
+  /// Numbers from [count] on are [copies].
   final Uint16List indices;
+
+  /// Points that are drawn a second time, because two pieces of the texture
+  /// meet there.
+  final Uint16List copies;
 
   /// x, y, z per vertex in cm: x to the figure's left, y up from the floor,
   /// z towards the viewer.
   final Float32List positions;
+
+  /// Where each point, then each copy, lies on the texture: 0 to 1, right
+  /// and down.
+  final Float32List texture;
 
   /// The sculpt's own normals, finer than the triangles.
   final Float32List normals;
@@ -56,27 +64,23 @@ class BodyTemplate {
   final Float32List arm;
   final Float32List leg;
 
-  final Float32List occlusion;
-  final Float32List fibres;
-  final Float32List cores;
-
   /// `BodyRegion.index + 1` of the nearest muscle, 0 for none.
   final Uint8List regions;
 
-  /// Which vertices show which muscle's glow and how much of it. A vertex
-  /// between two muscles is in both.
+  /// Which points and copies show which muscle at work, and how much of it.
+  /// One between two muscles is in both.
   final Uint16List patchVertices;
   final Uint8List patchRegions;
   final Float32List patchWeights;
 
   factory BodyTemplate.parse(Uint8List bytes) {
     final data = ByteData.sublistView(bytes);
-    if (bytes.length < 16 || data.getUint32(0) != 0x504c4231) {
+    if (bytes.length < 16 || data.getUint32(0) != 0x504c4232) {
       throw const FormatException('Not a body figure');
     }
     int u16(int at) => data.getUint16(at, Endian.little);
-    final count = u16(4), seam = u16(6), triangles = u16(8);
-    final patches = u16(10), numbers = u16(12);
+    final count = u16(4), seam = u16(6), extra = u16(8);
+    final triangles = u16(10), patches = u16(12), numbers = u16(14);
     var at = 16;
 
     final header = [
@@ -84,18 +88,25 @@ class BodyTemplate {
         data.getFloat32(at + i * 4, Endian.little),
     ];
     at += numbers * 4;
-    final indices = Uint16List(triangles * 3);
-    for (var i = 0; i < indices.length; i++, at += 2) {
-      indices[i] = u16(at);
+    Uint16List whole(int length) {
+      final out = Uint16List(length);
+      for (var i = 0; i < length; i++, at += 2) {
+        out[i] = u16(at);
+      }
+      return out;
     }
+
+    final indices = whole(triangles * 3);
+    final copies = whole(extra);
     final positions = Float32List(count * 3);
     for (var i = 0; i < positions.length; i++, at += 2) {
       positions[i] = data.getInt16(at, Endian.little) / 100;
     }
-    final patchVertices = Uint16List(patches);
-    for (var i = 0; i < patches; i++, at += 2) {
-      patchVertices[i] = u16(at);
+    final texture = Float32List((count + extra) * 2);
+    for (final (i, value) in whole(texture.length).indexed) {
+      texture[i] = value / 0xffff;
     }
+    final patchVertices = whole(patches);
     Float32List signed(int length, double scale) {
       final out = Float32List(length);
       for (var i = 0; i < length; i++, at++) {
@@ -118,7 +129,6 @@ class BodyTemplate {
     final normals = signed(count * 3, 127);
     final definition = signed(count, 80);
     final arm = share(count), leg = share(count);
-    final occlusion = share(count), fibres = share(count), cores = share(count);
     final regions = small(count);
     final patchRegions = small(patches);
     final patchWeights = share(patches);
@@ -131,14 +141,13 @@ class BodyTemplate {
       joints: BodyJoints._(header),
       tapes: BodyTapes._(header.sublist(18)),
       indices: indices,
+      copies: copies,
       positions: positions,
+      texture: texture,
       normals: normals,
       definition: definition,
       arm: arm,
       leg: leg,
-      occlusion: occlusion,
-      fibres: fibres,
-      cores: cores,
       regions: regions,
       patchVertices: patchVertices,
       patchRegions: patchRegions,
