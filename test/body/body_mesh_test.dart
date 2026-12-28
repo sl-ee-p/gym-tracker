@@ -1,11 +1,21 @@
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/body/body_mesh.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/body/body_shape.dart';
+import 'package:gym_app/body/body_template.dart';
+
+BodyTemplate _template(BodySex sex) =>
+    BodyTemplate.parse(File('assets/body/${sex.name}.bin').readAsBytesSync());
 
 void main() {
+  final templates = {for (final sex in BodySex.values) sex: _template(sex)};
+  BodyMesh build(BodyShape shape) =>
+      BodyMesh.build(shape, templates[shape.sex]!);
+
   group('the fit', () {
     test('a tape round the model reads the girths it was given', () {
       final random = math.Random(7);
@@ -30,11 +40,11 @@ void main() {
                         (1 + spread * (random.nextDouble() * 2 - 1)),
                 },
               );
-              final fitted = BodyMesh.fittedGirths(shape);
+              final fitted = BodyMesh.fittedGirths(shape, templates[sex]!);
               for (final girth in BodyGirth.values) {
                 expect(
                   fitted[girth]! / shape[girth],
-                  closeTo(1, .015),
+                  closeTo(1, .003),
                   reason:
                       '${sex.name} $height cm BMI $bmi ${girth.name}: '
                       'wanted ${shape[girth]}, got ${fitted[girth]}',
@@ -56,7 +66,7 @@ void main() {
 
   group('the surface', () {
     final shape = BodyShape.resolve(heightCm: 182, weightKg: 80);
-    final mesh = BodyMesh.build(shape);
+    final mesh = build(shape);
 
     test('is closed: every edge has exactly two triangles, one each way', () {
       final edges = <int, int>{};
@@ -112,6 +122,73 @@ void main() {
       }
     });
 
+    test('muscles share the triangles between them, each fading out', () {
+      final patches = mesh.patches;
+      expect(patches.starts.length, mesh.triangleCount + 1);
+      expect(patches.starts.last, patches.corners.length);
+      var shared = 0;
+      for (var t = 0; t < mesh.triangleCount; t++) {
+        final corners = {for (var c = 0; c < 3; c++) mesh.indices[t * 3 + c]};
+        final seen = <int>{};
+        for (var i = patches.starts[t]; i < patches.starts[t + 1]; i += 3) {
+          final copies = patches.corners.sublist(i, i + 3);
+          expect({for (final c in copies) patches.vertices[c]}, corners);
+          final regions = {for (final c in copies) patches.regions[c]};
+          expect(regions, hasLength(1));
+          expect(seen.add(regions.single), isTrue, reason: 'drawn twice');
+        }
+        if (seen.length > 1) shared++;
+      }
+      expect(shared, greaterThan(100));
+
+      // A muscle's skin ends where its glow has faded: no edge of it is lit.
+      final edges = <(int, int), int>{};
+      for (var i = 0; i < patches.corners.length; i += 3) {
+        for (var e = 0; e < 3; e++) {
+          final a = patches.corners[i + e];
+          final b = patches.corners[i + (e + 1) % 3];
+          final key = (math.min(a, b), math.max(a, b));
+          edges[key] = (edges[key] ?? 0) + 1;
+        }
+      }
+      for (final MapEntry(key: (a, b), value: count) in edges.entries) {
+        if (count > 1) continue;
+        expect(patches.weights[a], 0);
+        expect(patches.weights[b], 0);
+      }
+    });
+
+    test('is numbered within 16 bits with its glow and the sweep', () {
+      expect(
+        mesh.vertexCount * 2 + mesh.patches.length,
+        lessThanOrEqualTo(0x10000),
+      );
+    });
+
+    test('keeps the arms clear of the body, whatever its size', () {
+      for (final sex in BodySex.values) {
+        for (final weight in [48.0, 75.0, 130.0]) {
+          final body = build(
+            BodyShape.resolve(sex: sex, heightCm: 172, weightKg: weight),
+          );
+          final template = templates[sex]!;
+          final scale = body.heightScale;
+          // At the height of the hips the hands hang beside them.
+          var hips = 0.0, hand = double.infinity;
+          for (var v = 0; v < template.count; v++) {
+            final x = body.positions[v * 3], y = body.positions[v * 3 + 1];
+            if ((y / scale - 87).abs() > 3) continue;
+            if (template.arm[v] > .95) {
+              hand = math.min(hand, x);
+            } else if (template.arm[v] < .05) {
+              hips = math.max(hips, x);
+            }
+          }
+          expect(hand, greaterThan(hips), reason: '${sex.name} $weight kg');
+        }
+      }
+    });
+
     test('has a tape line for every girth, at the right height', () {
       for (final girth in BodyGirth.values) {
         final line = mesh.rings[girth]!;
@@ -125,7 +202,7 @@ void main() {
     });
 
     test('stays small enough to draw, for the largest body too', () {
-      final large = BodyMesh.build(
+      final large = build(
         BodyShape.resolve(
           heightCm: 230,
           weightKg: 260,
@@ -142,5 +219,19 @@ void main() {
       expect(large.vertexCount, lessThanOrEqualTo(0x7fff));
       expect(large.triangleCount, greaterThan(10000));
     });
+  });
+
+  test('a file that is not a figure is refused', () {
+    final bytes = File('assets/body/male.bin').readAsBytesSync();
+    expect(
+      () => BodyTemplate.parse(Uint8List.fromList(List.filled(64, 7))),
+      throwsFormatException,
+    );
+    expect(
+      () => BodyTemplate.parse(
+        Uint8List.fromList([...bytes, ...List.filled(8, 0)]),
+      ),
+      throwsFormatException,
+    );
   });
 }

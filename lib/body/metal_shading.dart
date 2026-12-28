@@ -81,10 +81,10 @@ class MetalAtlas {
         for (var level = 0; level < heatLevels; level++) {
           final heat = level / (heatLevels - 1) * maxHeat;
           final glow = embers[level];
-          final form = .3 + .55 * math.pow(nz, 1.3) + .5 * lit * lit;
+          final form = .2 + .52 * math.pow(nz, 1.6) + .6 * lit * lit;
           final shine = .7 - .45 * math.min(1.0, heat);
           double mix(int c) {
-            final v = glow[c] * form * 1.55 + steel[c] * shine;
+            final v = glow[c] * form * 1.5 + steel[c] * shine;
             // Rolls off instead of clipping, so highlights keep their shape.
             return v <= .7 ? v : .7 + .3 * (1 - math.exp(-(v - .7) / .3));
           }
@@ -231,6 +231,11 @@ class _Environment {
       _Panel(30, 8, -14, 8, 36, [for (final c in rim) c * 6]),
       _Panel(24, 14, 26, 6, 26, [for (final c in fill) c * 2.2]),
       _Panel(0, 38, 4, 26, 12, [for (final c in white) c * 2.5]),
+      // In front, above the viewer: it draws the top of every muscle, which
+      // would else mirror a dark room.
+      _Panel(-7, 19, 30, 22, 13, [
+        for (final c in key) c * (p.dark ? 1.5 : .8),
+      ]),
     ];
     for (var row = 0; row < _rows; row++) {
       final polar = (row + .5) / _rows * math.pi;

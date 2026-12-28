@@ -201,6 +201,8 @@ flutter:
   assets:
     - assets/sounds/timer_complete.wav
     - assets/google_fonts/
+    # The Body screen's two figures (docs/BODY.md).
+    - assets/body/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

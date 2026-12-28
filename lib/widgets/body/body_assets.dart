@@ -2,13 +2,16 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../../body/body_light.dart';
 import '../../body/body_mesh.dart';
 import '../../body/body_shape.dart';
+import '../../body/body_template.dart';
 import '../../body/metal_shading.dart';
 
-BodyMesh _build(BodyShape shape) => BodyMesh.build(shape);
+BodyMesh _build((BodyShape, Uint8List) of) =>
+    BodyMesh.build(of.$1, BodyTemplate.parse(of.$2));
 
 Uint8List _render(StagePalette palette) => MetalAtlas.render(palette).pixels;
 
@@ -29,7 +32,10 @@ class BodyAssets {
   static ui.Image? metalIfReady(StagePalette palette) => _metalsReady[palette];
 
   static Future<BodyMesh> mesh(BodyShape shape) =>
-      _get(_meshes, _meshesReady, shape, () => compute(_build, shape));
+      _get(_meshes, _meshesReady, shape, () async {
+        final file = await rootBundle.load('assets/body/${shape.sex.name}.bin');
+        return compute(_build, (shape, Uint8List.sublistView(file)));
+      });
 
   static Future<ui.Image> metal(StagePalette palette) =>
       _get(_metals, _metalsReady, palette, () async {

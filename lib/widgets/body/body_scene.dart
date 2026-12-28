@@ -603,7 +603,7 @@ class _ScenePainter extends CustomPainter {
     if (glow == null) return;
     final bounds = Offset.zero & frame.camera!.size;
     final unit = frame.camera!.scale;
-    for (final (reach, strength) in const [(1.0, .18), (4.2, .5)]) {
+    for (final (reach, strength) in const [(1.0, .14), (4.2, .36)]) {
       canvas.saveLayer(
         bounds,
         Paint()

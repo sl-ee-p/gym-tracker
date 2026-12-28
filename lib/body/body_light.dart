@@ -85,7 +85,9 @@ class StagePalette {
       floor: dark
           ? fromHsl(accentHue, tint * .35, .055)
           : fromHsl(accentHue, tint * .22, .78),
-      steel: mixRgb(0x46525a, fromHsl(accentHue, tint * .3, .32), .35),
+      steel: dark
+          ? mixRgb(0x64717a, fromHsl(accentHue, tint * .3, .4), .35)
+          : mixRgb(0x4c5960, fromHsl(accentHue, tint * .3, .34), .35),
       key: key,
       keyStrength: strength,
       rim: copper,
