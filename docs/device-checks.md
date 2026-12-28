@@ -113,11 +113,11 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 
 ## Body screen
 
-- Home → Body: the figure appears in under a second and turns with the finger without stutter; it breathes, then rests. Measure frames in a profile build, with a few muscles worked. *(body_figure, body_scene; pending, plan 9)*
-- Log a set, come back: its muscle turns red and the figure turns to it. Tap a muscle: its sheet opens. 7 and 30 days; Front, Side, Back. **IT** *(pending, plan 9)*
-- The figure's edges and texture are clean on Vulkan (the owner's phone) and OpenGL (the spare Redmi), in light and dark. *(pending, plan 9)*
-- Shape: change a girth, and the figure and its label follow; "In 12 weeks"; man and woman. **IT** *(pending, plan 9)*
-- Photos: one from the camera and one from the gallery, upright and not mirrored; drag the points with the loupe; take the girths over; before and after; delete. Kill the app behind the camera: the photo still arrives. **IT** *(image_picker; pending, plan 9)*
+- Home → Body: the figure appears in under a second and turns with the finger without stutter; it breathes, then rests. Measure frames in a profile build, with a few muscles worked. *(body_figure, body_scene; done on the spare Redmi (OpenGL), 28 Dec 2026: 117 fps in a debug build, no frames at rest; the owner's phone pending, plan 9)*
+- Log a set, come back: its muscle turns red and the figure turns to it. Tap a muscle: its sheet opens. 7 and 30 days; Front, Side, Back. **IT** *(done on the spare Redmi (OpenGL), 28 Dec 2026)*
+- The figure's edges and texture are clean on Vulkan (the owner's phone) and OpenGL (the spare Redmi), in light and dark. *(OpenGL done 28 Dec 2026; Vulkan pending, plan 9)*
+- Shape: change a girth, and the figure and its label follow; "In 12 weeks"; man and woman. **IT** *(done on the spare Redmi (OpenGL), 28 Dec 2026)*
+- Photos: one from the camera and one from the gallery, upright and not mirrored; drag the points with the loupe; take the girths over; before and after; delete. Kill the app behind the camera: the photo still arrives, as the view it was taken for. **IT** *(image_picker; done on the spare Redmi (OpenGL), 28 Dec 2026, with a gradient for a photo; a real person pending)*
 - A JSON export and the CSV hold habits but no photo. *(pending, plan 9)*
 
 ## L10n and themes

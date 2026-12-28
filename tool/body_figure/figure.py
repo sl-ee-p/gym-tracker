@@ -285,7 +285,10 @@ def bake(sex, define=1.0, posed=True):
     for r in range(17):
         o = np.delete(R, r, 1).max(1)
         W[:, r] = ease((R[:, r] + 1.25) / 0.8) * ease((R[:, r] - o + 0.55) / 1.1)
-    W *= (1 - ease((ease((7 - ax) / 3) * ease((86 - y) / 3) * ease((y - 74) / 2)) * 1.6))[:, None]
+    # the crotch stays unpainted; behind, only under the fold, or it cuts into the glutes
+    behind = ease((-z - 1) / 4)
+    top = 86 - 6.5 * behind
+    W *= (1 - ease((ease((7 - ax) / 3) * ease((top - y) / 3) * ease((y - 74) / 2)) * 1.6))[:, None]
     W[W < 0.02] = 0
     core = ease((s / deep) / 1.0) * (s > 0)
     core = T.lap(P, core, 2)

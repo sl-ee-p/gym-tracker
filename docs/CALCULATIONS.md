@@ -94,6 +94,8 @@ Computed in:
   - *Sets per muscle:* working sets, each counted once for every muscle the exercise lists (D7). A muscle shows from its first set and is at full colour at 6 sets today, 14 in 7 days, 56 in 30 days.
   - *The day out of 100:* 60 × sets done / planned (at most 1) + 40 × the mean progress of the habits. On a rest day, or with nothing planned, the habits are all of it.
   - *Behind this week:* the muscles under 5 sets in 7 days, most behind first; shins, adductors and traps never count.
+  - *An open workout:* its sets count as today's when it began today or in the last 12 hours; otherwise each set counts on the day it was done, so one forgotten for days leaves today empty.
+  - *Active weeks:* seven-day spans back from today with a completed workout, over the whole history, like the other streaks also when no set was logged.
 - **Coach:** spec in `COACH.md` / `COACH_V2.md`. Effective load from `BodyLoad`; body weight from `bodyWeightAt` at the plan date with the **profile body weight as fallback** (`coach_service.dart`), one value per plan; targets converted to lb for display without rounding to a loadable weight (D9).
 
 ## 6. Divergences (input to P2-M3)
