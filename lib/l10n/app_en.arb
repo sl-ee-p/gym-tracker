@@ -7142,6 +7142,18 @@
       }
     }
   },
+  "bodySavePlanGoal": "Set my weekly goal to {days} workouts (now {goal})",
+  "@bodySavePlanGoal": {
+    "description": "Checkbox in the dialog that saves the plan, when its days differ from the weekly workout goal.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
   "bodyPlanSaved": "{count, plural, =1{1 template saved} other{{count} templates saved}}",
   "@bodyPlanSaved": {
     "description": "SnackBar.",

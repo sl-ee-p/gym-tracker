@@ -99,18 +99,15 @@ class _PhotosPanelState extends State<PhotosPanel> {
     }
   }
 
-  /// The view asked for when Android killed the app behind the camera. The
-  /// photo comes back on the next start, and then it isn't known any more:
-  /// it goes in as a front one.
-  static PhotoView? _asked;
-
+  /// Takes in the photo Android kept when it killed the app behind the
+  /// camera, as the view it was taken for.
   Future<void> _recoverLost() async {
     if (!Platform.isAndroid) return;
     try {
       final lost = await ImagePicker().retrieveLostData();
       final file = lost.files?.firstOrNull;
       if (file != null && mounted) {
-        await _import(file.path, _asked ?? PhotoView.front);
+        await _import(file.path, await BodyPhotoStore.askedView());
       }
     } on PlatformException catch (e) {
       debugPrint('No lost photo: $e');
@@ -140,7 +137,7 @@ class _PhotosPanelState extends State<PhotosPanel> {
       ),
     );
     if (source == null) return;
-    _asked = view;
+    await BodyPhotoStore.rememberAsked(view);
     final XFile? file;
     try {
       file = await ImagePicker().pickImage(source: source);

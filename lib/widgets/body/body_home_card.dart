@@ -133,7 +133,7 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                             ? l10n.bodyRestDay
                             : workout == null || workout.planned == 0
                             ? l10n.bodyNoWorkout
-                            : l10n.bodyCardSets(workout.done, workout.planned),
+                            : workout.count(l10n, l10n.bodyCardSets),
                         maxLines: 2,
                         style: muted,
                       ),

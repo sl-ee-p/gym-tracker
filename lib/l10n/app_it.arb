@@ -1306,6 +1306,7 @@
   "bodySavePlanTitle": "Salvare la settimana?",
   "bodySavePlanBody": "{count, plural, =1{1 modello verrà aggiunto} other{{count} modelli verranno aggiunti}} ai tuoi. Niente viene sostituito.",
   "bodySavePlanNew": "{count, plural, =1{1 esercizio non è nella tua libreria e verrà aggiunto: {names}.} other{{count} esercizi non sono nella tua libreria e verranno aggiunti: {names}.}}",
+  "bodySavePlanGoal": "Porta l’obiettivo settimanale a {days} allenamenti (ora {goal})",
   "bodyPlanSaved": "{count, plural, =1{1 modello salvato} other{{count} modelli salvati}}",
   "bodyEatTitle": "Quanto mangiare",
   "bodyEatTarget": "kcal al giorno, punto di partenza",

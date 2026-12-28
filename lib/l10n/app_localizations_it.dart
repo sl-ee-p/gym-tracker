@@ -5404,6 +5404,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String bodySavePlanGoal(int days, int goal) {
+    return 'Porta l’obiettivo settimanale a $days allenamenti (ora $goal)';
+  }
+
+  @override
   String bodyPlanSaved(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../body/photo_measure.dart';
 
@@ -56,8 +57,24 @@ class BodyPhotoStore {
   /// millimetres.
   static const _longSide = 1600;
 
+  static const _askedKey = 'body_photo_asked_view';
+
   @visibleForTesting
   static Future<Directory> Function()? directoryOverride;
+
+  /// Keeps the view a photo is about to be taken for: Android may kill the
+  /// app behind the camera, and hands the photo over on the next start.
+  static Future<void> rememberAsked(PhotoView view) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_askedKey, view.name);
+  }
+
+  /// The view last asked for; the front when there is none.
+  static Future<PhotoView> askedView() async {
+    final prefs = await SharedPreferences.getInstance();
+    return PhotoView.values.asNameMap()[prefs.getString(_askedKey)] ??
+        PhotoView.front;
+  }
 
   Future<Directory> _directory() async {
     final override = directoryOverride;

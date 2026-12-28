@@ -51,6 +51,16 @@ class TodayWorkout {
     0,
     (sum, lift) => sum + (lift.done > lift.planned ? lift.planned : lift.done),
   );
+
+  /// Every set done, those beyond the plan too.
+  int get performed => lifts.fold(0, (sum, lift) => sum + lift.done);
+
+  /// The count as shown: "2 of 3", or just the sets done once they pass a
+  /// finished plan.
+  String count(AppLocalizations l10n, String Function(int, int) of) =>
+      done == planned && performed > planned
+      ? l10n.bodySetsDone(performed)
+      : of(done, planned);
 }
 
 /// Everything the Body screen shows, worked out from the providers on every
@@ -196,17 +206,29 @@ class BodyState {
 
     // A workout logged for a past day isn't today's.
     final running = workouts.hasActiveWorkout && !workouts.isBackfill;
-    final active = <int, int>{};
-    if (running) {
+    // One left open for days isn't either: its sets count on the day they were
+    // done. A workout across midnight still counts whole.
+    final recent =
+        running &&
+        (isSameDay(workouts.activeWorkout!.date, now) ||
+            now.difference(workouts.activeWorkout!.date).inHours < 12);
+    Map<int, int> activeWithin(int days) {
+      final counts = <int, int>{};
+      if (!running) return counts;
       for (final set in workouts.currentSets) {
         if (set.isWarmup) continue;
-        active[set.exerciseId] = (active[set.exerciseId] ?? 0) + 1;
+        if (!recent && daysBetween(set.timestamp, now) >= days) continue;
+        counts[set.exerciseId] = (counts[set.exerciseId] ?? 0) + 1;
       }
+      return counts;
     }
+
+    final active = activeWithin(1);
+    final training = recent || active.isNotEmpty;
 
     final sets = <GlowPeriod, Map<BodyRegion, int>>{};
     for (final period in GlowPeriod.values) {
-      final byExercise = {...active};
+      final byExercise = activeWithin(period.days);
       for (final session in body.sessions) {
         final age = daysBetween(session.date, now);
         if (age < 0 || age >= period.days) continue;
@@ -261,8 +283,8 @@ class BodyState {
         now: now,
       ),
       isRestDay:
-          !running && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
-      activeWeeks: _activeWeeks(body.workoutDates, now, running: running),
+          !training && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
+      activeWeeks: _activeWeeks(body.workoutDates, now, running: training),
       isExperienced: first != null && daysBetween(first, now) >= 365,
       library: library,
       lastDone: lastDone,

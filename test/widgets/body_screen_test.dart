@@ -2,14 +2,17 @@
 // languages, with semantics on, so an overflow or a node a screen reader
 // can't use fails here.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/body/body_math.dart';
 import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/body/body_shape.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/models/body_measurement.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
 import 'package:gym_app/providers/body_provider.dart';
@@ -19,6 +22,9 @@ import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/body/body_screen.dart';
+import 'package:gym_app/screens/body/muscle_sheet.dart';
+import 'package:gym_app/screens/body/shape_edit.dart';
+import 'package:gym_app/screens/body/today_panel.dart';
 import 'package:gym_app/services/body_photo_store.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/habit_repository.dart';
@@ -27,6 +33,7 @@ import 'package:gym_app/utils/body_regions.dart';
 import 'package:gym_app/widgets/body/body_assets.dart';
 import 'package:gym_app/widgets/body/body_home_card.dart';
 import 'package:gym_app/widgets/body/body_scene.dart';
+import 'package:gym_app/widgets/body/body_state.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -272,5 +279,196 @@ void main() {
     await settle(tester);
     expect(find.text(BodyRegion.chest.role(l10n)), findsOneWidget);
     expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
+  /// An open workout begun [ago], with [sets] working sets of one exercise
+  /// done at [setsAgo], or as it began.
+  Future<void> openWorkout(
+    WidgetTester tester,
+    Duration ago, {
+    int sets = 2,
+    Duration? setsAgo,
+  }) => tester.runAsync(() async {
+    final now = DateTime.now();
+    final exercise = (await db.query('exercises', limit: 1)).single['id'];
+    final workout = await db.insert('workout_sessions', {
+      'date': now.subtract(ago).toIso8601String(),
+      'duration': 0,
+      'isCompleted': 0,
+    });
+    for (var i = 1; i <= sets; i++) {
+      await db.insert('exercise_sets', {
+        'workoutSessionId': workout,
+        'exerciseId': exercise,
+        'setNumber': i,
+        'weight': 60.0,
+        'reps': 8,
+        'timestamp': now.subtract(setsAgo ?? ago).toIso8601String(),
+      });
+    }
+  });
+
+  BodyState stateOf(WidgetTester tester) =>
+      tester.widget<TodayHeader>(find.byType(TodayHeader)).state;
+
+  testWidgets('a workout left open for days is not today’s', (tester) async {
+    await openWorkout(tester, const Duration(days: 40));
+    await open(tester, 'en');
+    final state = stateOf(tester);
+    expect(state.workout!.isRunning, isTrue);
+    expect(state.workout!.performed, 0);
+    expect(state.setsIn(GlowPeriod.today).values.every((n) => n == 0), isTrue);
+  });
+
+  testWidgets('a set done today in an old open workout counts', (tester) async {
+    await openWorkout(
+      tester,
+      const Duration(days: 40),
+      sets: 1,
+      setsAgo: Duration.zero,
+    );
+    await open(tester, 'en');
+    expect(stateOf(tester).workout!.performed, 1);
+  });
+
+  testWidgets('a workout across midnight counts whole', (tester) async {
+    await openWorkout(tester, const Duration(hours: 2));
+    BodyProvider.clock = () => DateTime.now().add(const Duration(hours: 1));
+    addTearDown(() => BodyProvider.clock = DateTime.now);
+    await open(tester, 'en');
+    expect(stateOf(tester).workout!.performed, 2);
+  });
+
+  testWidgets('sets past the plan are counted, not cut to it', (tester) async {
+    await openWorkout(tester, const Duration(minutes: 20), sets: 6);
+    final l10n = await open(tester, 'en');
+    final workout = stateOf(tester).workout!;
+    expect(workout.planned, lessThan(6));
+    expect(workout.count(l10n, l10n.bodySetsOf), l10n.bodySetsDone(6));
+    expect(find.textContaining(l10n.bodySetsDone(6)), findsWidgets);
+  });
+
+  testWidgets('active weeks go on past twelve', (tester) async {
+    await tester.runAsync(() async {
+      for (var week = 0; week < 20; week++) {
+        await db.insert('workout_sessions', {
+          'date': DateTime.now()
+              .subtract(Duration(days: week * 7 + 1))
+              .toIso8601String(),
+          'duration': 50,
+          'isCompleted': 1,
+        });
+      }
+    });
+    await open(tester, 'en');
+    expect(stateOf(tester).activeWeeks, 20);
+  });
+
+  testWidgets('no calories in the year of the 18th birthday', (tester) async {
+    await open(tester, 'en');
+    expect(stateOf(tester).energy, isNotNull);
+    final user = tester.element(find.byType(BodyScene)).read<UserProvider>();
+    await tester.runAsync(
+      () => user.updateBody(
+        (b) => b.copyWith(birthYear: () => DateTime.now().year - 18),
+      ),
+    );
+    await settle(tester);
+    expect(stateOf(tester).isComplete, isTrue);
+    expect(stateOf(tester).energy, isNull);
+  });
+
+  for (final (region, offered) in [
+    (BodyRegion.chest, true),
+    (BodyRegion.traps, false),
+  ]) {
+    testWidgets('priority on ${region.name}: $offered', (tester) async {
+      final l10n = await open(tester, 'en');
+      showMuscleSheet(tester.element(find.byType(BodyScene)), region);
+      await settle(tester);
+      expect(find.text(region.role(l10n)), findsOneWidget);
+      expect(
+        find.text(l10n.bodyMusclePriority),
+        offered ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  testWidgets('a girth saved untouched in inches is no new measurement', (
+    tester,
+  ) async {
+    final l10n = await open(tester, 'en');
+    final context = tester.element(find.byType(BodyScene));
+    final body = context.read<BodyProvider>();
+    await tester.runAsync(
+      () => context.read<UserProvider>().updateWeightUnit('lbs'),
+    );
+    await settle(tester);
+
+    Future<void> save(String? typed) async {
+      unawaited(
+        editGirth(
+          tester.element(find.byType(BodyScene)),
+          stateOf(tester),
+          BodyGirth.waist,
+        ),
+      );
+      await settle(tester);
+      if (typed != null) await tester.enterText(find.byType(TextField), typed);
+      await tester.tap(find.text(l10n.commonSave));
+      await settle(tester);
+    }
+
+    // 81.5 cm shows as 32.09 in, which is 81.509 cm.
+    await tester.runAsync(
+      () => body.logMeasurement(MeasurementType.waist, 81.5),
+    );
+    await settle(tester);
+    await save(null);
+    expect(body.latest(MeasurementType.waist)!.value, 81.5);
+    await save('32.1');
+    expect(
+      body.latest(MeasurementType.waist)!.value,
+      closeTo(32.1 * 2.54, .001),
+    );
+  });
+
+  testWidgets('saving the plan can move the weekly goal', (tester) async {
+    final l10n = await open(tester, 'it');
+    final user = tester.element(find.byType(BodyScene)).read<UserProvider>();
+    await tester.runAsync(
+      () => user.updateBody((b) => b.copyWith(trainingDays: 5)),
+    );
+    expect(user.weeklyWorkoutGoal, 3);
+    await openTab(tester, l10n.bodyTabPlan);
+
+    Future<void> save({required bool move}) async {
+      final button = find.text(l10n.bodySavePlan, skipOffstage: false);
+      await tester.scrollUntilVisible(
+        button,
+        400,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await settle(tester);
+      await tester.tap(button);
+      await settle(tester);
+      final box = find.text(l10n.bodySavePlanGoal(5, 3));
+      expect(box, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      if (!move) await tester.tap(box);
+      await settle(tester);
+      await tester.tap(find.text(l10n.commonSave));
+      await settle(tester, rounds: 20);
+    }
+
+    await save(move: false);
+    expect(user.weeklyWorkoutGoal, 3);
+    await save(move: true);
+    expect(user.weeklyWorkoutGoal, 5);
   });
 }

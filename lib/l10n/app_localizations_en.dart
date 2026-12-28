@@ -5368,6 +5368,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String bodySavePlanGoal(int days, int goal) {
+    return 'Set my weekly goal to $days workouts (now $goal)';
+  }
+
+  @override
   String bodyPlanSaved(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

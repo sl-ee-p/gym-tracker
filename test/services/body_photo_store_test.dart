@@ -5,6 +5,7 @@ import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/services/body_photo_store.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late Directory dir;
@@ -159,5 +160,14 @@ void main() {
     await store.delete(first);
     expect((await store.load()).single.view, PhotoView.side);
     expect(second.file.existsSync(), isTrue);
+  });
+
+  test('the view asked for outlives the app', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await BodyPhotoStore.askedView(), PhotoView.front);
+    await BodyPhotoStore.rememberAsked(PhotoView.side);
+    // A new process reads it from the disk again.
+    SharedPreferences.resetStatic();
+    expect(await BodyPhotoStore.askedView(), PhotoView.side);
   });
 }

@@ -7945,6 +7945,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 exercise isn’t in your library and will be added: {names}.} other{{count} exercises aren’t in your library and will be added: {names}.}}'**
   String bodySavePlanNew(int count, String names);
 
+  /// Checkbox in the dialog that saves the plan, when its days differ from the weekly workout goal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set my weekly goal to {days} workouts (now {goal})'**
+  String bodySavePlanGoal(int days, int goal);
+
   /// SnackBar.
   ///
   /// In en, this message translates to:

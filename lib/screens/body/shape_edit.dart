@@ -55,8 +55,14 @@ Future<void> editGirth(
       if (value == null) continue;
       final cm = unitToCm(value, unit).clamp(girth.min, girth.max).toDouble();
       final old = body.latest(types[i])?.value;
-      // Left as it was: not a new measurement.
-      if (old != null && (old - cm).abs() < .005) continue;
+      // Left as it was: not a new measurement. Compared as shown, since a
+      // value stored in cm doesn't come back exactly from two decimals of an
+      // inch.
+      if (old != null &&
+          formatDecimal(cmToUnit(old, unit)) ==
+              formatDecimal(cmToUnit(cm, unit))) {
+        continue;
+      }
       await body.logMeasurement(types[i], cm);
     }
   } catch (e) {

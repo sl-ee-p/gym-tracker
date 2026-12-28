@@ -173,6 +173,9 @@ class PlanPanel extends StatelessWidget {
     final navigator = Navigator.of(context);
     final exercises = context.read<ExerciseProvider>();
     final workouts = context.read<WorkoutProvider>();
+    final user = context.read<UserProvider>();
+    final goal = user.weeklyWorkoutGoal;
+    var moveGoal = goal != week.length;
     final missing = <String, Movement>{
       for (final (_, lifts) in week)
         for (final lift in lifts)
@@ -183,12 +186,29 @@ class PlanPanel extends StatelessWidget {
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text(l10n.bodySavePlanTitle),
-        content: Text(
-          [
-            l10n.bodySavePlanBody(week.length),
-            if (missing.isNotEmpty)
-              l10n.bodySavePlanNew(missing.length, missing.keys.join(', ')),
-          ].join('\n\n'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [
+                l10n.bodySavePlanBody(week.length),
+                if (missing.isNotEmpty)
+                  l10n.bodySavePlanNew(missing.length, missing.keys.join(', ')),
+              ].join('\n\n'),
+            ),
+            // Otherwise the last days of the plan would show as rest days.
+            if (goal != week.length)
+              StatefulBuilder(
+                builder: (context, setState) => CheckboxListTile(
+                  value: moveGoal,
+                  onChanged: (on) => setState(() => moveGoal = on!),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: const EdgeInsets.only(top: AppSpacing.sm),
+                  title: Text(l10n.bodySavePlanGoal(week.length, goal)),
+                ),
+              ),
+          ],
         ),
         actions: [
           TextButton(
@@ -244,6 +264,7 @@ class PlanPanel extends StatelessWidget {
           setCounts: [for (final lift in lifts) lift.sets],
         );
       }
+      if (moveGoal) await user.updateWeeklyWorkoutGoal(week.length);
     } catch (e) {
       debugPrint('Body: could not save the plan: $e');
       messenger.showSnackBar(

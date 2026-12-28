@@ -33,7 +33,7 @@ class TodayHeader extends StatelessWidget {
       ),
       _ when score.setsLeft == 0 && workout.planned > 0 => (
         l10n.bodyAllDone,
-        l10n.bodySetsDone(workout.done),
+        l10n.bodySetsDone(workout.performed),
       ),
       _ => (workout.title, l10n.bodySetsLeft(score.setsLeft)),
     };
@@ -208,7 +208,7 @@ class _SetsCard extends StatelessWidget {
       trailing: workout == null || workout.planned == 0
           ? null
           : Text(
-              l10n.bodySetsOf(workout.done, workout.planned),
+              workout.count(l10n, l10n.bodySetsOf),
               style: theme.textTheme.titleSmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
