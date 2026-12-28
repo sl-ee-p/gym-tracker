@@ -73,15 +73,19 @@ def build(sex, define=1.0):
     pos, ng = m["pos"], T.normals(m["pos"])
     smooth = np.abs(m["base"] - 0).sum(1) * 0
     H = ip(pos) + unit(ip(ng)) * np.clip(off, -0.4, 0.4)[:, None]
-    # the eyeball's front in place of the open socket, as in bake()
-    ex, ey, ez, _ = t2.r[sex + "_eye"]
-    b = hb[ids]
+    # eyes closed, as in bake()
     k = 175 / (m["raw_top"] - m["raw_low"])
-    rho = np.hypot(b[:, 0] - ex, b[:, 1] - ey)
-    near = (rho < 1.75) & (b[:, 2] - ez > -6) & (b[:, 2] - ez < 2.4)
-    dome = ez + np.sqrt(np.maximum(1.40**2 - rho**2, 0.02))
-    sunk = near & (b[:, 2] < dome) & (rho < 1.39)
-    H[sunk] = (np.stack([b[sunk, 0], b[sunk, 1], dome[sunk] - 0.015], 1) - [0, m["raw_low"], 0]) * k
+    eye = (socket(sex)[Tr] * W).sum(1) > 0.5
+    H = spread(drum(H, quads, eye), quads, eye)
+    swell, lash = lid(sex, H[:, 0] / k, H[:, 1] / k + m["raw_low"])
+    lash = lash * eye
+    H[:, 2] += swell * eye * k
+    b = hb[ids]
+    ex, ey, ez, _ = t2.r[sex + "_eye"]
+    rim = np.hypot(b[:, 0] - ex, (b[:, 1] - ey) * 1.12)
+    front = (b[:, 2] > ez - 6) & (b[:, 2] < ez + 2.6)
+    H = soften(H, quads, np.where(eye, ease((np.hypot(H[:, 0] / k - ex, H[:, 1] / k + m["raw_low"] - ey) - 1) / 0.5), ease((2.15 - rim) / 0.35) * front), 60)
+    H[:, 2] -= 0.05 * lash * k
     # male bind position of every fine vertex, where the muscles were traced
     if sex == "male":
         mb = hb[ids]
@@ -135,6 +139,7 @@ def build(sex, define=1.0):
         mb=mb,
         occ=ip(m["occ"]),
         arm=ip(m["arm"]),
+        lash=lash,
     )
 
 

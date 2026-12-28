@@ -92,3 +92,14 @@ for name in ("male", "female"):
     out[name + "_eye"] = np.r_[(q.min(0) + q.max(0)) / 2, (q.max(0) - q.min(0)).max() / 2]
     print("INFO eye cm", out[name + "_eye"])
 np.savez(OUT + "/raw.npz", **out)
+
+# the sculpts' texture layout, the same on both
+me = bpy.data.objects["GEO-body_male_realistic"].data
+uv = np.empty(len(me.loops) * 2, np.float32)
+me.uv_layers["UVMap"].data.foreach_get("uv", uv)
+start, total = (np.empty(len(me.polygons), np.int32) for _ in range(2))
+me.polygons.foreach_get("loop_start", start)
+me.polygons.foreach_get("loop_total", total)
+vert = np.empty(len(me.loops), np.int32)
+me.loops.foreach_get("vertex_index", vert)
+np.savez(OUT + "/uv_male.npz", uv=uv.reshape(-1, 2), lv=vert, ls=start, lt=total)

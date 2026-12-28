@@ -96,6 +96,104 @@ def roty(p, c, a):
     return np.stack([x, q[:, 1], z], 1) + c
 
 
+def drum(p, faces, free):
+    """[free] points of a surface pulled flat like a drum skin between the others: folds open, nothing overlaps"""
+    e = np.concatenate([faces[:, [i, (i + 1) % faces.shape[1]]] for i in range(faces.shape[1])])
+    e = e[free[e].any(1)]
+    e = np.unique(np.sort(e, 1), axis=0)
+    e = np.r_[e, e[:, ::-1]]
+    at = np.full(len(p), -1)
+    f = np.where(free)[0]
+    at[f] = np.arange(len(f))
+    e = e[at[e[:, 0]] >= 0]
+    a, b = at[e[:, 0]], at[e[:, 1]]
+    inner = b >= 0
+    deg = np.bincount(a, minlength=len(f)).astype(float)
+    out = p.astype(float).copy()
+    A = lambda v: deg * v - np.bincount(a[inner], v[b[inner]], len(f))
+    for k in range(3):
+        rhs = np.bincount(a[~inner], out[e[~inner, 1], k], len(f))
+        x = np.full(len(f), rhs.sum() / max(1, (~inner).sum()))
+        r = rhs - A(x)
+        d = r / deg
+        z = r @ d
+        for _ in range(4000):
+            q = A(d)
+            t = z / (d @ q)
+            x += t * d
+            r -= t * q
+            if np.abs(r).max() < 1e-6:
+                break
+            h = r / deg
+            z, old = r @ h, z
+            d = h + z / old * d
+        out[f, k] = x
+    return out
+
+
+def spread(p, faces, free):
+    """a drum skin crowds a deep pocket's points in its middle: the same skin with them spread out"""
+    e = np.concatenate([faces[:, [i, (i + 1) % faces.shape[1]]] for i in range(faces.shape[1])])
+    e = np.r_[e, e[:, ::-1]]
+    e = e[free[e[:, 0]]]
+    size = np.bincount(e[:, 0], np.linalg.norm(p[e[:, 0]] - p[e[:, 1]], axis=1), len(p))
+    f = np.where(free)[0]
+    rim = np.unique(e[~free[e[:, 1]], 1])
+    c = p[f[size[f].argmin()], :2]
+    polar = lambda i: (np.arctan2(*(p[i, :2] - c).T), np.linalg.norm(p[i, :2] - c, axis=1))
+    a, r = polar(rim)
+    o = np.argsort(a)
+    way, far = polar(f)
+    edge = np.interp(way, a[o], r[o], period=2 * np.pi)
+    s = np.clip(far / edge, 1e-6, 1)
+    q = p.copy()
+    q[f, :2] = c + (p[f, :2] - c) * (s ** (SPREAD - 1))[:, None]
+    # on the same skin: its depth there, from a small plane through the nearest old points
+    known = np.r_[f, rim]
+    for i in f:
+        d = p[known, :2] - q[i, :2]
+        r2 = (d * d).sum(1)
+        n = np.argpartition(r2, 14)[:14]
+        w = np.exp(-r2[n] / (r2[n].mean() + 1e-12) * 2)
+        A = np.c_[np.ones(14), d[n]]
+        q[i, 2] = np.linalg.solve((A * w[:, None]).T @ A + np.diag([0, 1e-5, 1e-5]), (A * w[:, None]).T @ p[known[n], 2])[0]
+    return q
+
+
+def soften(p, faces, how, times):
+    """points drawn towards their neighbours, [how] (0 to 1) much each"""
+    e = np.concatenate([faces[:, [i, (i + 1) % faces.shape[1]]] for i in range(faces.shape[1])])
+    e = np.r_[e, e[:, ::-1]]
+    e = e[how[e[:, 0]] > 0]
+    n = np.maximum(np.bincount(e[:, 0], minlength=len(p)), 1)
+    p = p.copy()
+    for _ in range(times):
+        mean = np.stack([np.bincount(e[:, 0], p[e[:, 1], k], len(p)) for k in range(3)], 1) / n[:, None]
+        p += (mean - p) * how[:, None] * 0.7
+    return p
+
+
+SPREAD = 0.4
+
+
+def socket(sex):
+    """the sculpt's own points in and around the open eye sockets"""
+    p = t2.P[sex].astype(float)
+    ex, ey, ez, _ = t2.r[sex + "_eye"]
+    rho = np.hypot(np.abs(p[:, 0]) - ex, (p[:, 1] - ey) * 1.12)
+    return (rho < 1.75) & (p[:, 2] > ez - 6) & (p[:, 2] < ez + 2.6)
+
+
+def lid(sex, x, y):
+    """a closed eye over the drum skin: how far it bulges (cm), and its lash line (0 to 1)"""
+    ex, ey, _, _ = t2.r[sex + "_eye"]
+    u, v = (np.abs(x) - ex) / 1.75, (y - ey) * 1.12 / 1.75
+    r2 = np.clip(u * u + v * v * 1.25, 0, 1)
+    line = v + 0.34 - 0.30 * u * u
+    lash = np.exp(-((line / 0.08) ** 2)) * ease((0.86 - np.abs(u)) / 0.18)
+    return 0.42 * (1 - r2) ** 2, lash
+
+
 T = Topo()
 CFG = dict(
     male=dict(arm=14.5, foot=12.5, toe=14, amp=1.0, rel=1.0),
@@ -113,19 +211,11 @@ def bake(sex, define=1.0, posed=True):
     nh = unit(nh)
     pm = t2.P["male"][ids].astype(float)
     nm = fine["male_n"][ids].astype(float)
-    # eyes: the socket's lining turned into the front of the eyeball
-    ex, ey, ez, _ = t2.r[sex + "_eye"]
-    er = 1.40
-    fs = np.zeros(t2.N, int)
-    for i in t2.left:
-        if t2.fset[i] in (2, 3):
-            for v in t2.faces[i]:
-                fs[v] = 1
-    eye = (ids < t2.N) & (fs[np.minimum(ids, t2.N - 1)] == 1)
-    rho = np.hypot(ph[:, 0] - ex, ph[:, 1] - ey)
-    dome = ez + np.sqrt(np.maximum(er**2 - rho**2, 0.05))
-    sunk = eye & (ph[:, 2] < dome)
-    ph[sunk, 2] = dome[sunk] - 0.02
+    # a calm face: eyes closed
+    eye = socket(sex)[ids]
+    ph = spread(drum(ph, T.L, eye), T.L, eye)
+    ph[eye, 2] += lid(sex, ph[eye, 0], ph[eye, 1])[0]
+    calm = T.full(eye * 1.0)
     S = T.full(mu.paint(pm, nm), False)
     p0 = T.full(ph)
     hi = T.full(nh)
@@ -147,6 +237,11 @@ def bake(sex, define=1.0, posed=True):
         kp = mu.NAMES.index("pec")
         bust = ease((S[:, kp] + 2.5) / 2.5) * ease((139 - y) / 5)
         P = T.lap(P, P, 34, bust)
+    else:
+        # the sculpt's chest has a dent under each collarbone that reads as a stain
+        kp = mu.NAMES.index("pec")
+        bust = ease((S[:, kp] - 0.4) / 1.6)
+        P = T.lap(P, P, 26, bust)
     face = (y > 152) * 1.0
     P = T.lap(P, P, 2, ease((y - 151) / 3) * 0.5)
     hands = ((lab == "arm") & (y < 91)) * 1.0
@@ -273,7 +368,7 @@ def bake(sex, define=1.0, posed=True):
     ng = T.normals(P)
     Q = P + ng * (D * define)[:, None]
     n1 = T.normals(Q)
-    keep = (0.75 * (1 - pelvis) * (1 - (bust if sex == "female" else 0)))[:, None]
+    keep = (0.75 * (1 - pelvis) * (1 - bust) * (1 - T.lap(P, calm, 1)))[:, None]
     nrm = unit(n1 + (hi - ng) * keep)
     # glow: how much each region covers each vertex, fading at its own edge
     reg = np.array([REGIONS.index(r) + 1 for r in mu.REGION])

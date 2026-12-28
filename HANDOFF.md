@@ -1,28 +1,27 @@
-# Handoff: PlateLog, Body screen: reviewed, fixed and checked on the spare phone (2026-12-28, night)
+# Handoff: PlateLog, Body screen: a better-looking figure, checked on the spare phone (2026-12-29)
 
 ## Current state
 - **Branch** `feature/body`, worktree `~/projects/gym-tracker-body`, from `main` 1.26.4+66. Pushed, not merged, version NOT bumped. Plan: `docs/plans/09-body.md`; the figure and how to rebuild it: `docs/BODY.md` § 1.
-- **The figure** is Blender Studio's CC0 sculpt, man and woman, matte, lit in Cycles and baked into a texture. Worked muscles turn red. The tape reads the lifter's girths within 0.10% over 280 bodies.
-- **Phone pass** on the spare Redmi (OpenGL, IT and EN, dark and light): 117 fps in a debug build on its 120 Hz screen, no frames at rest, every tab, camera and gallery. What it covered is marked in `docs/device-checks.md`.
+- **The figure** is Blender Studio's CC0 sculpt, man and woman, matte, lit in Cycles and baked into a texture. Worked muscles turn red. Reworked in the night of 28 Dec from Gemini's notes: eyes closed, warm stone instead of chalk, light baked by itself on a plain body, softer reds, clothes that stay clothes, smooth soft bodies, lamps with more depth. Not taken from the notes: a tighter shine (reads as metal). The tape reads the lifter's girths within 0.10% over 280 bodies.
+- **Phone pass** on the spare Redmi (OpenGL, IT and EN, dark and light): 115 fps in a debug build on its 120 Hz screen, no frames at rest, every tab, camera and gallery. What it covered is marked in `docs/device-checks.md`.
 - **Gemini's review** (d5ffb9e): each fix was checked, the new tests fail on the old code.
 - **Then fixed** (89f2875 and after): a photo recovered after a kill keeps its view; an old open workout isn't today's; sets past the plan are counted; no duplicate girths in inches; saving a plan offers to move the weekly goal; the dark blotch on the shorts (a mask in `figure.py`, no bake needed).
 - **Checks:** analyze `--fatal-infos` clean, 1540/1540 tests; the fixes were repeated on the spare Redmi, except inches and sets past the plan (tests only).
 
 ## Next
-1. **The owner's eye on the look.** Colours and exposure mean a re-bake of 30 to 60 minutes; the lamps (`lib/body/body_lighting.dart`) take seconds.
+1. **The owner's eye on the look.** New colours take about 10 minutes (delete `ok_colour_*` in the build folder, run `make.sh`), a full rebuild 28; the lamps (`lib/body/body_lighting.dart`) take seconds.
 2. **The owner's phone:** it draws with Vulkan. Smoothness and clean edges there.
 3. The privacy policy needs the body photos before a release (owner publishes).
 4. Then version 1.27.0 and the merge.
 
 ## Not verified
 - The owner's phone (Vulkan); a photo of a real person; an export on a phone (that it holds no photo rests on the photos living outside the database).
-- `make.sh` as one run. `write_mesh.py` reproduced both `.bin` files byte for byte before the mask changed. The textures were not baked again after it: they already had the colour there.
 - The coach guard on real data (no coach code changed).
 
 ## Tools
 - `~/scratch/body/preview.sh` draws the figure alone into `preview.png` in seconds (`SEX=male,female`, `BODIES=1` for five body types). `shots.sh [dark_en|light_it]` photographs every tab, with `HOMEPAGE=1` Home. Both copy a test into the project for the run and delete it.
 - `~/scratch/body/phone/`: `frames.dart` reads frame times from a running debug build, `rec.sh`, `shot.sh`, `sheet.sh`.
-- The official Blender 4.5 is in `~/scratch/body/src/blender-app`; the build folder is `~/scratch/body/build`; the Python with numpy is `~/icon-gen/venv`. The lit bakes were deleted for space, so a texture change starts with a bake.
+- The official Blender 4.5 is in `~/scratch/body/src/blender-app`; the build folder is `~/scratch/body/build3` (complete, from one run of `make.sh`); the Python with numpy is `~/icon-gen/venv`; `final.sh` calls it all. `sheet_run.sh <name>` renders twelve views, `lamp_run.sh <name>` six of the man for trying lamps.
 
 ---
 

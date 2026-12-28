@@ -17,8 +17,8 @@ class BodyLighting {
     final key = _tint(palette.key, .6);
     final cool = _tint(palette.fill, dark ? .55 : .3);
     final warm = _tint(palette.rim, dark ? .75 : .4);
-    final room = dark ? .29 : .54;
-    final lamp = (dark ? .74 : .5) * palette.keyStrength / 1.8;
+    final room = dark ? .2 : .4;
+    final lamp = (dark ? 1.2 : .86) * palette.keyStrength / 1.8;
 
     for (var row = 0; row < _side; row++) {
       for (var col = 0; col < _side; col++) {
@@ -33,12 +33,13 @@ class BodyLighting {
         // Soft lamps reach round the edge a little.
         double from(double lx, double ly, double lz, double wrap) =>
             math.max(0, (x * lx + y * ly + z * lz + wrap) / (1 + wrap));
-        final main = from(-.58, .5, .64, .06);
+        final main = from(-.62, .56, .55, .25);
         final fill = from(.75, .1, .65, .4);
         final edge = math.pow(1 - z, 2.4);
-        final left = edge * from(-.9, .35, -.2, .5) * (dark ? .55 : .12);
-        final right = edge * from(.9, .3, -.2, .5) * (dark ? .85 : .2);
-        final shine = math.pow(from(-.3, .42, .86, 0), 14) * .1;
+        final left = edge * from(-.9, .35, -.2, .5) * (dark ? .8 : .22);
+        final right = edge * from(.9, .3, -.2, .5) * (dark ? 1.15 : .34);
+        // Broad and faint, as on stone: a tight one would read as metal.
+        final shine = math.pow(from(-.3, .42, .86, 0), 9) * .07;
         int channel(int c) {
           final v =
               room * (.8 + .2 * cool[c]) +

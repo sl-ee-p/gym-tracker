@@ -1,4 +1,10 @@
-"""Blender: the lit body as textures. The light is the same from every side, so it holds while the figure turns."""
+"""Blender: the body as textures, the light and the colours apart.
+
+  light  <size> <samples> <sex>-<softness> ...          the room's light on a plain body
+  colour <size> <sex>-<neutral|worked>-<softness> ...   the material without any light
+
+The light is the same from every side, so it holds while the figure turns. Baked
+on one plain tone it stays clean: dark cloth next to skin only gives noise."""
 
 import sys, os, time
 
@@ -6,11 +12,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from studio import *
 
 a = sys.argv[sys.argv.index("--") + 1 :]
-flat = a[0] == "flat"
-a = a[1:] if flat else a
-size = int(a[0])
-spp = int(a[1])
-jobs = a[2:]
+flat = a[0] == "colour"
+size = int(a[1])
+spp = 1 if flat else int(a[2])
+jobs = a[2 if flat else 3 :]
+PLAIN = 0.5
 
 
 def dome():
@@ -30,13 +36,13 @@ def dome():
     t.links.new(r.outputs[0], bg.inputs[0])
     e = r.color_ramp.elements
     e[0].position = 0.0
-    e[0].color = (0.10, 0.11, 0.12, 1)
+    e[0].color = (0.40, 0.41, 0.42, 1)
     e[1].position = 1.0
-    e[1].color = (1, 0.98, 0.95, 1)
+    e[1].color = (1, 0.985, 0.965, 1)
     for p, c in (
-        (0.46, (0.22, 0.235, 0.25, 1)),
-        (0.56, (0.52, 0.535, 0.54, 1)),
-        (0.72, (0.95, 0.94, 0.92, 1)),
+        (0.46, (0.47, 0.48, 0.49, 1)),
+        (0.56, (0.66, 0.665, 0.67, 1)),
+        (0.72, (0.95, 0.945, 0.935, 1)),
     ):
         x = e.new(p)
         x.color = c
@@ -44,19 +50,24 @@ def dome():
 
 
 for job in jobs:
-    sex, kind, soft = (job.split("-") + ["lean"])[:3]
+    sex, *kind, soft = job.split("-")
+    kind = kind[0] if kind else "neutral"
     t0 = time.time()
     reset()
     dome()
-    look = dict(
-        base=(0.40, 0.345, 0.305),
-        tendon=(0.56, 0.50, 0.44),
-        hot=(0.56, 0.045, 0.022),
-        cloth=(0.03, 0.038, 0.043),
-        fibre=1.0 if soft == "lean" else 0.22,
+    lean = soft == "lean"
+    o = body(sex, {k: 1.0 for k in REG} if kind == "worked" else None, soft=not lean, pack=True)
+    # under fat neither fibres nor tendons show, at rest or worked
+    mat = material(
+        base=(0.42, 0.36, 0.31),
+        tendon=(0.50, 0.44, 0.385),
+        hot=(0.43, 0.050, 0.032),
+        cloth=(0.050, 0.056, 0.061),
+        fibre=1.0 if lean else 0.12,
+        tendons=1.0 if lean else 0.12,
+        groove=0.20 if lean else 0.04,
+        plain=None if flat else (PLAIN,) * 3,
     )
-    o = body(sex, {k: 1.0 for k in REG} if kind == "worked" else None, soft=soft == "soft", pack=True)
-    mat = material(**look)
     o.data.materials.append(mat)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
@@ -85,7 +96,7 @@ for job in jobs:
     px = np.empty(size * size * 4, np.float32)
     img.pixels.foreach_get(px)
     np.save(
-        D + ("col" if flat else "tex") + f"_{sex}_{kind}_{soft}.npy",
+        D + (f"col_{sex}_{kind}_{soft}.npy" if flat else f"raw_{sex}_{soft}.npy"),
         px.reshape(size, size, 4)[::-1].astype(np.float16),
     )
     print(

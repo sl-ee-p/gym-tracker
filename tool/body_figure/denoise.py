@@ -1,15 +1,12 @@
-"""Blender: cleans the baked textures with Open Image Denoise."""
+"""Blender: cleans the baked light with Open Image Denoise."""
 
 import bpy, numpy as np, os, sys
 
 D = os.environ["BODY_BUILD"] + "/"
 for f in sys.argv[sys.argv.index("--") + 1 :]:
-    a = np.load(D + f"tex_{f}.npy").astype(np.float32)
+    a = np.load(D + f"raw_{f}.npy").astype(np.float32)
     n = len(a)
-    c = np.load(D + f"col_{f}.npy").astype(np.float32)[..., :3]
-    hole = a[..., 3] <= 0
-    a[..., :3] = np.where(c > 0.002, a[..., :3] / np.maximum(c, 0.002), 0)
-    a[..., :3] = np.minimum(a[..., :3], 3)
+    a[..., :3] = np.minimum(a[..., :3] / 0.5, 3)  # PLAIN in bake_light.py
     a[..., 3] = 1
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
@@ -49,5 +46,5 @@ for f in sys.argv[sys.argv.index("--") + 1 :]:
     r.colorspace_settings.name = "Non-Color"
     px = np.empty(n * n * 4, np.float32)
     r.pixels.foreach_get(px)
-    np.save(D + f"dn_{f}.npy", (px.reshape(n, n, 4)[::-1, :, :3].clip(0) * c).astype(np.float16))
+    np.save(D + f"light_{f}.npy", px.reshape(n, n, 4)[::-1, :, :3].clip(0).astype(np.float16))
     print("INFO", f, px.max())
