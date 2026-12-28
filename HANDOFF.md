@@ -5,7 +5,7 @@
 - **The figure is new.** The owner disliked the ellipsoid body, then the metal look ("use Blender"). It is now Blender Studio's CC0 sculpt, man and woman, posed, in training clothes, with muscle fibres and tendons lit in Cycles and baked into a texture. Worked muscles turn red; the molten glow, the blur layers and the sparks are gone, and the plate is rubber.
 - **Fit:** the tape reads the lifter's girths within 0.10% over 280 bodies (0.84% before).
 - **Fixed on the way:** the 129 assertion errors in Photos (the before-and-after slider's semantics), photos with the same time overwriting each other, the editor's widths in Italian, the Home card at half width, and the "Clear all data" test, which didn't wait for the new look for photos.
-- **Checks:** analyze `--fatal-infos` clean, 1527/1527 tests, debug APK builds (`~/scratch/body/platelog-body-debug.apk`).
+- **Checks:** analyze `--fatal-infos` clean, 1527/1527 tests, CI green, the release manifest check with `image_picker` included; debug APK builds (`~/scratch/body/platelog-body-debug.apk`).
 - **Pictures:** `~/scratch/body/body_new.png`.
 
 ## Next
@@ -17,7 +17,7 @@
 ## Not verified
 - **Any phone or emulator.** None answered over adb. So neither smoothness nor Impeller's drawing of the texture is known; camera and gallery were never opened.
 - `make.sh` as one run: every step ran, but by hand and from the scratch copies; only the mesh step was compared with the repo's scripts (identical).
-- The release manifest check with `image_picker`, the coach guard on real data, CI on this branch.
+- The coach guard on real data (no coach code changed).
 
 ## Tools
 - `~/scratch/body/preview.sh` draws the figure alone into `preview.png` in seconds (`SEX=male,female`, `BODIES=1` for five body types). `shots.sh [dark_en|light_it]` photographs every tab, with `HOMEPAGE=1` Home. Both copy a test into the project for the run and delete it.
