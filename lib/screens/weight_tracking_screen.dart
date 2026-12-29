@@ -446,7 +446,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
       return AppLocalizations.of(context).dateTodayAt(_formatTime(date));
     } else if (difference == 1) {
       return AppLocalizations.of(context).dateYesterdayAt(_formatTime(date));
-    } else if (difference < 7) {
+    } else if (difference > 1 && difference < 7) {
       return AppLocalizations.of(context).commonDaysAgo(difference);
     } else {
       return L10nFormat.date(date);

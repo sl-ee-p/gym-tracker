@@ -14,7 +14,8 @@ class FoodIndex<T> {
 
   /// Whole words or their beginnings, in any order, accents and capitals
   /// aside, and a plural for its singular: "uova" finds "Uovo". Those that
-  /// start with what was asked come first, then the shortest names.
+  /// start with what was asked come first, as typed before by their stem
+  /// ("pesce" has the one of "Pesca"), then the shortest names.
   List<T> search(String query) {
     final asked = [for (final word in _words(query)) (word, _stem(word))];
     if (asked.isEmpty) return [for (final (food, _) in _foods) food];
@@ -26,7 +27,11 @@ class FoodIndex<T> {
       if (!asked.every((ask) => words.any((word) => fits(word, ask)))) continue;
       hits.add((
         food: food,
-        later: fits(words.first, asked.first) ? 0 : 1,
+        later: words.first.$1.startsWith(asked.first.$1)
+            ? 0
+            : fits(words.first, asked.first)
+            ? 1
+            : 2,
         words: words.length,
         at: at,
       ));

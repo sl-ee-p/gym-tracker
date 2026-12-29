@@ -135,10 +135,8 @@ class BodyProvider extends ChangeNotifier {
   }
 
   /// Reads again if a new day has begun: "today" is another one now.
-  void checkDayRollover() => update(
-    historyVersion: _historyVersion,
-    weighInVersion: _weighInVersion,
-  );
+  void checkDayRollover() =>
+      update(historyVersion: _historyVersion, weighInVersion: _weighInVersion);
 
   /// After the database was replaced: [refresh], unless nothing here was
   /// ever on screen.
@@ -252,19 +250,32 @@ class BodyProvider extends ChangeNotifier {
     await _afterFood();
   }
 
-  /// Logs [value] (cm or percent) for today, over today's own entry if there
-  /// is one, so correcting a typo doesn't leave two.
-  Future<void> logMeasurement(
-    MeasurementType type,
-    double value, {
+  /// Logs [values] (cm or percent) for today, each over today's own entry if
+  /// there is one, so correcting a typo doesn't leave two.
+  Future<void> logMeasurements(
+    Map<MeasurementType, double> values, {
     String? notes,
   }) async {
+    for (final MapEntry(key: type, :value) in values.entries) {
+      await _logMeasurement(type, value, notes);
+    }
+    await refresh();
+  }
+
+  Future<void> logMeasurement(MeasurementType type, double value) =>
+      logMeasurements({type: value});
+
+  Future<void> _logMeasurement(
+    MeasurementType type,
+    double value,
+    String? notes,
+  ) async {
     final at = now();
     // Asked of the database: what is loaded may be from before the last
     // change, or not there yet.
-    final last = (await _measurements.getEntries(
-      type,
-    )).where((entry) => isSameDay(entry.date, at)).lastOrNull;
+    final last = (await _measurements.getEntries(type))
+        .where((entry) => isSameDay(entry.date, at))
+        .lastOrNull;
     if (last != null) {
       await _measurements.updateMeasurement(
         BodyMeasurement(
@@ -280,7 +291,6 @@ class BodyProvider extends ChangeNotifier {
         BodyMeasurement(type: type, value: value, date: at, notes: notes),
       );
     }
-    await refresh();
   }
 
   /// Logs a weigh-in for today, over today's own if there is one. The caller

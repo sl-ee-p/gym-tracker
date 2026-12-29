@@ -102,10 +102,9 @@ class ShapePanel extends StatelessWidget {
             for (final girth in BodyGirth.values)
               _ValueRow(
                 label: girth.label(l10n),
-                value: formatLength(
-                  (shape[girth] * 10).roundToDouble() / 10,
-                  lengthUnit: lengthUnit,
-                ),
+                // A tenth of what is shown, as in the figure's callouts.
+                value:
+                    '${formatDecimal((cmToUnit(shape[girth], lengthUnit) * 10).roundToDouble() / 10)} $lengthUnit',
                 note: shape.measured.contains(girth)
                     ? null
                     : l10n.bodyEstimated,

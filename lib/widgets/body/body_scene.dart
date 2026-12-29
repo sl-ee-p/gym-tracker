@@ -215,6 +215,12 @@ class _BodySceneState extends State<BodyScene>
     _controller.addListener(_wake);
     _frame.tapes = widget.showTapes ? 1 : 0;
     _frame.score = widget.score ?? 0;
+    // A picture (the Home card) is there at once: colouring its muscles again
+    // on every visit would draw it a hundred times over.
+    if (widget.onTapRegion == null) {
+      _frame.base.setAll(0, widget.heat);
+      _frame.heat.setAll(0, widget.heat);
+    }
     _loadFigure(first: true);
   }
 
@@ -236,7 +242,15 @@ class _BodySceneState extends State<BodyScene>
     if (old.light != widget.light || old.background != widget.background) {
       _light();
     }
-    _wake();
+    // Not for a rebuild that changes nothing here: it would also start the
+    // breathing over.
+    if (old.controller != widget.controller ||
+        old.score != widget.score ||
+        old.showTapes != widget.showTapes ||
+        old.lively != widget.lively ||
+        !listEquals(old.heat, widget.heat)) {
+      _wake();
+    }
   }
 
   @override
@@ -430,6 +444,7 @@ class _Frame extends ChangeNotifier {
   void setFigure(BodyModel body) {
     figure = BodyFigure(body.mesh);
     painted = null;
+    _skin?.shader?.dispose();
     _skin = Paint()
       ..shader = ui.ImageShader(
         body.texture,
@@ -451,6 +466,11 @@ class _Frame extends ChangeNotifier {
     this.pixelRatio = pixelRatio;
     origin = Offset(padding.left, padding.top);
     final inner = padding.deflateSize(size);
+    // Squeezed to nothing for a frame, there is nowhere to look from.
+    if (inner.isEmpty) {
+      camera = null;
+      return;
+    }
     final tall = figure?.mesh.heightScale ?? 1;
     if (camera?.size != inner || camera?.heightScale != tall) {
       camera = BodyCamera(size: inner, heightScale: tall);
@@ -562,6 +582,7 @@ class _Frame extends ChangeNotifier {
   void dispose() {
     _stage?.dispose();
     _plateLight?.dispose();
+    _skin?.shader?.dispose();
     super.dispose();
   }
 }
@@ -597,49 +618,53 @@ class _ScenePainter extends CustomPainter {
       final triangles = figure.triangles();
       canvas.drawVertices(triangles, BodyFigure.blend, frame.skin);
       triangles.dispose();
-      if (frame.tapes > 0) _paintTapes(canvas, figure, palette);
-      _reportTapes(figure);
+      if (frame.tapes > 0 || onTapes != null) {
+        final lines = {
+          for (final girth in BodyGirth.values) girth: ?_line(figure, girth),
+        };
+        if (frame.tapes > 0) _paintTapes(canvas, lines.values, palette);
+        _reportTapes(lines);
+      }
     }
     canvas.restore();
   }
 
-  void _paintTapes(Canvas canvas, BodyFigure figure, StagePalette palette) {
+  static Float32List? _line(BodyFigure figure, BodyGirth girth) {
+    final line = figure.tape(girth);
+    return line.isEmpty ? null : line;
+  }
+
+  void _paintTapes(
+    Canvas canvas,
+    Iterable<Float32List> lines,
+    StagePalette palette,
+  ) {
     final color = Color(
       0xff000000 |
           (palette.dark
               ? mixRgb(palette.embers[2], 0xffffff, .35)
               : palette.embers[1]),
     );
-    for (final girth in BodyGirth.values) {
-      final line = figure.tape(girth);
-      if (line.isEmpty) continue;
+    final glow = Paint()
+      ..color = color.withValues(alpha: .22 * frame.tapes)
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    final tape = Paint()
+      ..color = color.withValues(alpha: frame.tapes)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    for (final line in lines) {
       canvas
-        ..drawRawPoints(
-          ui.PointMode.lines,
-          line,
-          Paint()
-            ..color = color.withValues(alpha: .22 * frame.tapes)
-            ..strokeWidth = 5
-            ..strokeCap = StrokeCap.round,
-        )
-        ..drawRawPoints(
-          ui.PointMode.lines,
-          line,
-          Paint()
-            ..color = color.withValues(alpha: frame.tapes)
-            ..strokeWidth = 1.6
-            ..strokeCap = StrokeCap.round,
-        );
+        ..drawRawPoints(ui.PointMode.lines, line, glow)
+        ..drawRawPoints(ui.PointMode.lines, line, tape);
     }
   }
 
-  void _reportTapes(BodyFigure figure) {
+  void _reportTapes(Map<BodyGirth, Float32List> lines) {
     final report = onTapes;
     if (report == null) return;
     final ends = <BodyGirth, (Offset, Offset)>{};
-    for (final girth in BodyGirth.values) {
-      final line = figure.tape(girth);
-      if (line.isEmpty) continue;
+    for (final MapEntry(key: girth, value: line) in lines.entries) {
       var left = Offset(line[0], line[1]), right = left;
       for (var i = 2; i < line.length; i += 2) {
         if (line[i] < left.dx) left = Offset(line[i], line[i + 1]);

@@ -11,7 +11,17 @@ import 'body_light.dart';
 /// the figure turns. What is left are the lamps that stand still: a warm key
 /// from the upper left, a cooler fill, and a light on each edge.
 class BodyLighting {
+  /// Those made last: every scene asks for one, and it is a hundred thousand
+  /// sines and powers' worth of work.
+  static final _made = <StagePalette, BodyLighting>{};
+
   factory BodyLighting(StagePalette palette) {
+    if (_made[palette] case final known?) return known;
+    if (_made.length >= 4) _made.remove(_made.keys.first);
+    return _made[palette] = BodyLighting._of(palette);
+  }
+
+  factory BodyLighting._of(StagePalette palette) {
     final table = Int32List(_side * _side);
     final dark = palette.dark;
     final key = _tint(palette.key, .6);

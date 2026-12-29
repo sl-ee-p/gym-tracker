@@ -307,8 +307,9 @@ class BodyState {
         rotation: user.templateRotation,
         now: now,
       ),
+      // Nor with a workout open, however old: it is on the page as running.
       isRestDay:
-          !training && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
+          !running && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
       activeWeeks: _activeWeeks(body.workoutDates, now, running: training),
       isExperienced: first != null && daysBetween(first, now) >= 365,
       library: library,

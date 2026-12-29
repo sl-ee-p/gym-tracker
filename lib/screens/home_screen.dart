@@ -485,7 +485,7 @@ class DashboardTab extends StatelessWidget {
       return AppLocale.l10n.commonToday;
     } else if (difference == 1) {
       return AppLocale.l10n.commonYesterday;
-    } else if (difference < 7) {
+    } else if (difference > 1 && difference < 7) {
       return AppLocale.l10n.commonDaysAgo(difference);
     } else {
       return L10nFormat.date(date);

@@ -49,6 +49,64 @@ void main() {
     expect(await framesIn(1), 0);
   });
 
+  testWidgets('a picture is there at once, and stays through rebuilds', (
+    tester,
+  ) async {
+    final shape = BodyShape.resolve(sex: BodySex.male);
+    await tester.runAsync(() => BodyAssets.load(shape));
+    var width = 300.0, chest = 1.0;
+    late StateSetter setState;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            return Center(
+              child: SizedBox(
+                width: width,
+                height: 300,
+                child: BodyScene(
+                  shape: shape,
+                  heat: [
+                    for (final region in BodyRegion.values)
+                      region == BodyRegion.chest ? chest : 0,
+                  ],
+                  light: BodyLight.day,
+                  padding: const EdgeInsets.all(20),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    var drawn = 0;
+    tester.binding.addPersistentFrameCallback((_) => drawn++);
+    Future<int> framesInASecond() async {
+      drawn = 0;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      return drawn;
+    }
+
+    // It coloured its muscles again each time Home was opened: 90 frames.
+    expect(await framesInASecond(), lessThan(3));
+    setState(() {});
+    expect(await framesInASecond(), lessThan(3));
+    // A set done while it is there does show.
+    setState(() => chest = .3);
+    expect(await framesInASecond(), greaterThan(20));
+
+    // Squeezed to less than its margins, there is nothing to draw.
+    setState(() => width = 30);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    setState(() => width = 300);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('tells which way it faces only when that changes', (
     tester,
   ) async {

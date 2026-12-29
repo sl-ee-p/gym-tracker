@@ -121,6 +121,15 @@ class AppTheme {
             : Brightness.dark,
       );
 
+  /// The least contrast that small text needs (WCAG AA).
+  static const double _legible = 4.5;
+
+  /// The WCAG contrast ratio of two opaque colours, 1 to 21.
+  static double contrast(Color a, Color b) {
+    final (x, y) = (a.computeLuminance() + .05, b.computeLuminance() + .05);
+    return x > y ? x / y : y / x;
+  }
+
   static ThemeData _build(
     Brightness brightness, {
     Color? accent,
@@ -137,16 +146,28 @@ class AppTheme {
     // The container/on-colour pairs for a custom highlight are derived from a
     // second seeded scheme rather than hand-picked, so a user colour gets the
     // same contrast guarantees the built-in copper was tuned for by hand.
+    //
+    // The colour itself is used as picked only where it can be read: navy on a
+    // dark page can't. Then the scheme's own shade of it stands in.
     ColorScheme? highlightScheme;
+    Color? onHighlight;
     if (highlight != null) {
       highlightScheme =
           ColorScheme.fromSeed(seedColor: highlight, brightness: brightness);
+      if (contrast(highlight, colorScheme.surface) < _legible) {
+        highlight = highlightScheme.primary;
+        onHighlight = highlightScheme.onPrimary;
+      } else {
+        onHighlight = contrast(highlight, Colors.white) >= _legible
+            ? Colors.white
+            : Colors.black;
+      }
     }
 
     colorScheme = isDark
         ? colorScheme.copyWith(
             secondary: highlight ?? const Color(0xFFE3B579),
-            onSecondary: highlightScheme?.onPrimary ?? const Color(0xFF4A2E00),
+            onSecondary: onHighlight ?? const Color(0xFF4A2E00),
             secondaryContainer:
                 highlightScheme?.primaryContainer ?? const Color(0xFF5C3D12),
             onSecondaryContainer:
@@ -165,7 +186,7 @@ class AppTheme {
           )
         : colorScheme.copyWith(
             secondary: highlight ?? const Color(0xFF8A5A22),
-            onSecondary: highlightScheme?.onPrimary ?? Colors.white,
+            onSecondary: onHighlight ?? Colors.white,
             secondaryContainer:
                 highlightScheme?.primaryContainer ?? const Color(0xFFF2DDBD),
             onSecondaryContainer:

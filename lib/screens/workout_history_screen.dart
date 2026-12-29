@@ -696,7 +696,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       return AppLocalizations.of(context).dateTodayAt(_formatTime(date));
     } else if (difference == 1) {
       return AppLocalizations.of(context).dateYesterdayAt(_formatTime(date));
-    } else if (difference < 7) {
+    } else if (difference > 1 && difference < 7) {
       return AppLocalizations.of(context).dateAt(L10nFormat.weekdayShort(date.weekday), _formatTime(date));
     } else {
       return AppLocalizations.of(context).dateAt(L10nFormat.date(date), _formatTime(date));

@@ -46,7 +46,12 @@ class WeeklyReviewCard extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text(l10n.coachReviewTitle, style: theme.textTheme.titleMedium),
+                Expanded(
+                  child: Text(
+                    l10n.coachReviewTitle,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             if (review != null) ...[
@@ -316,7 +321,6 @@ class _Suggestion extends StatelessWidget {
                 ),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
                 tooltip: l10n.coachReviewDismiss,
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: () => context

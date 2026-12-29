@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_format.dart';
 import '../../l10n/load_format.dart';
 import 'analytics_common.dart';
 
@@ -107,7 +108,9 @@ class _PersonalRecordsCardState extends State<PersonalRecordsCard> {
     final days = daysBetween(date, DateTime.now());
     if (days == 0) return AppLocalizations.of(context).relativeToday;
     if (days == 1) return AppLocalizations.of(context).relativeYesterday;
-    if (days < 7) return AppLocalizations.of(context).relativeDaysAgo(days);
-    return '${date.day}/${date.month}/${date.year % 100}';
+    if (days > 1 && days < 7) {
+      return AppLocalizations.of(context).relativeDaysAgo(days);
+    }
+    return L10nFormat.date(date);
   }
 }

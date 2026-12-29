@@ -217,13 +217,10 @@ class _PhotosPanelState extends State<PhotosPanel> {
     final l10n = AppLocalizations.of(context);
     final body = context.read<BodyProvider>();
     try {
-      for (final MapEntry(key: girth, value: cm) in result.girths.entries) {
-        await body.logMeasurement(
-          BodyState.typesOf(girth).single,
-          cm,
-          notes: l10n.bodyPhotoUseNote,
-        );
-      }
+      await body.logMeasurements({
+        for (final MapEntry(key: girth, value: cm) in result.girths.entries)
+          BodyState.typesOf(girth).single: cm,
+      }, notes: l10n.bodyPhotoUseNote);
     } catch (e) {
       debugPrint('Could not save the girths: $e');
       if (mounted) _say(l10n.measureSaveError('$e'));

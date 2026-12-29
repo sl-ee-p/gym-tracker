@@ -8,6 +8,15 @@ import 'package:gym_app/utils/weight_format.dart';
 import 'package:gym_app/widgets/body/number_sheet.dart';
 
 void main() {
+  test('the range is told in whole numbers, but not a start under 1', () {
+    NumberField field(double min, double max, {bool decimals = true}) =>
+        NumberField(label: '', unit: '', min: min, max: max, decimals: decimals);
+    expect(field(.1, 50).range, '0.1–50');
+    expect(field(0, 20).range, '0–20');
+    expect(field(35.43, 98.42).range, '36–98');
+    expect(field(1, 9999, decimals: false).range, '1–9999');
+  });
+
   test('a limit shown in the field is accepted, a step past it is not', () {
     final ranges = [
       for (final girth in BodyGirth.values)

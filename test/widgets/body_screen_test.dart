@@ -324,6 +324,7 @@ void main() {
     await open(tester, 'en');
     final state = stateOf(tester);
     expect(state.workout!.isRunning, isTrue);
+    expect(state.isRestDay, isFalse, reason: 'it says there is one running');
     expect(state.workout!.performed, 0);
     expect(state.setsIn(GlowPeriod.today).values.every((n) => n == 0), isTrue);
   });
@@ -439,6 +440,26 @@ void main() {
       body.latest(MeasurementType.waist)!.value,
       closeTo(32.1 * 2.54, .001),
     );
+  });
+
+  testWidgets('a weight saved untouched in pounds is the same one', (
+    tester,
+  ) async {
+    final l10n = await open(tester, 'en');
+    final context = tester.element(find.byType(BodyScene));
+    final body = context.read<BodyProvider>();
+    final user = context.read<UserProvider>();
+    await tester.runAsync(() async {
+      await user.updateWeightUnit('lbs');
+      await user.updateCurrentWeight(80.3);
+    });
+    await settle(tester);
+    unawaited(editWeight(context, stateOf(tester)));
+    await settle(tester);
+    await tester.tap(find.text(l10n.commonSave));
+    await settle(tester);
+    expect(user.currentWeight, 80.3);
+    expect(body.weighIns.last.weight, 80.3);
   });
 
   testWidgets('saving the plan can move the weekly goal', (tester) async {

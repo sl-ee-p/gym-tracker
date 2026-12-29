@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../theme/app_theme.dart';
 import '../../utils/app_spacing.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -32,6 +33,14 @@ class AnalyticsError extends StatelessWidget {
     );
   }
 }
+
+/// Black or white, whichever can be read on [slice]: the slices go all the way
+/// round the colour wheel, and white on yellow can't.
+Color labelOn(Color slice) =>
+    AppTheme.contrast(slice, Colors.white) >
+        AppTheme.contrast(slice, Colors.black87)
+    ? Colors.white
+    : Colors.black87;
 
 /// Shared card shell, so every section on this tab has the same header
 /// treatment and padding.

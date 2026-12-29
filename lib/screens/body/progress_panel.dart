@@ -38,6 +38,10 @@ class ProgressPanel extends StatelessWidget {
       for (final entry in body.weighIns)
         if (!entry.date.isBefore(from)) entry,
     ];
+    // The chart has a place a day: the last of each.
+    final daily = {for (final entry in weighIns) epochDay(entry.date): entry}
+        .values
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -50,13 +54,13 @@ class ProgressPanel extends StatelessWidget {
         PanelCard(
           title: l10n.bodyWeight,
           children: [
-            if (weighIns.length < 2)
+            if (daily.length < 2)
               PanelNote(l10n.bodyWeightEmpty)
             else ...[
               const SizedBox(height: AppSpacing.sm),
               SizedBox(
                 height: 160,
-                child: _WeightChart(entries: weighIns, unit: unit),
+                child: _WeightChart(entries: daily, unit: unit),
               ),
               const SizedBox(height: AppSpacing.xs),
               Padding(
@@ -338,9 +342,17 @@ class _Measures extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final lengthUnit = lengthUnitFor(unit);
 
-    // Per day: the last weight and the last of each measurement.
+    // Per day: the last weight and the last of each measurement there is a
+    // column for. A day of others only would be an empty row.
+    const shown = {
+      MeasurementType.waist,
+      MeasurementType.chest,
+      MeasurementType.leftArm,
+      MeasurementType.rightArm,
+    };
     final days = <int, (DateTime, double?, Map<MeasurementType, double>)>{};
     for (final entry in body.measurements) {
+      if (!shown.contains(entry.type)) continue;
       final key = epochDay(entry.date);
       final day = days[key] ?? (entry.date, null, <MeasurementType, double>{});
       days[key] = (day.$1, day.$2, {...day.$3, entry.type: entry.value});

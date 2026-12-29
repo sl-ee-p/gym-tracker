@@ -175,7 +175,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
                 children: breakdown.platesPerSide
                     .map((entry) => Chip(
                         label: Text(
-                            '${entry.value} × ${formatDecimal(entry.key)}$_unit')))
+                            '${entry.value} × ${formatDecimal(entry.key)} $_unit')))
                     .toList(),
               ),
             if (breakdown != null && !breakdown.isExact) ...[

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../body/body_shape.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/body_measurement.dart';
 import '../../models/body_settings.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/progress_provider.dart';
@@ -52,6 +53,7 @@ Future<void> editGirth(
   );
   if (typed == null) return;
   try {
+    final changed = <MeasurementType, double>{};
     for (final (i, value) in typed.indexed) {
       if (value == null) continue;
       final cm = unitToCm(value, unit).clamp(girth.min, girth.max).toDouble();
@@ -64,8 +66,9 @@ Future<void> editGirth(
               formatDecimal(cmToUnit(cm, unit))) {
         continue;
       }
-      await body.logMeasurement(types[i], cm);
+      changed[types[i]] = cm;
     }
+    await body.logMeasurements(changed);
   } catch (e) {
     debugPrint('Body: could not save the measurement: $e');
     messenger.showSnackBar(
@@ -100,10 +103,13 @@ Future<void> editWeight(BuildContext context, BodyState state) async {
   final value = typed?.single;
   if (value == null) return;
   try {
-    final typedKg = unitToKg(
-      value,
-      unit,
-    ).clamp(BodyShape.minWeight, BodyShape.maxWeight).toDouble();
+    // Left as it was, it is the same weight again: read back from two
+    // decimals of a pound it would be another one.
+    final same =
+        kg != null && formatDecimal(value) == formatDecimal(kgToUnit(kg, unit));
+    final typedKg = (same ? kg : unitToKg(value, unit))
+        .clamp(BodyShape.minWeight, BodyShape.maxWeight)
+        .toDouble();
     await body.logWeight(typedKg);
     await user.updateCurrentWeight(typedKg);
     await progress?.reloadBodyWeight();

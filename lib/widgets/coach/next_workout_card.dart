@@ -59,7 +59,12 @@ class NextWorkoutCard extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text(l10n.coachNextWorkout, style: theme.textTheme.titleMedium),
+                Expanded(
+                  child: Text(
+                    l10n.coachNextWorkout,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),

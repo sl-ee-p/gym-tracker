@@ -123,6 +123,12 @@ void main() {
       expect(find(en, 'rice'), isNot(contains('ricotta')));
     });
 
+    test('what was typed goes before its stem', () {
+      final fish = find(it, 'pesce');
+      expect(fish.first, 'swordfishRaw');
+      expect(fish.indexOf('fishFingers'), isNonNegative);
+    });
+
     test('takes singular for plural', () {
       expect(find(it, 'uova').first, 'egg');
       expect(find(it, 'mele').first, 'apple');

@@ -55,7 +55,7 @@ class HabitTile extends StatelessWidget {
     StageTileAction step(IconData icon, String tooltip, double by) => (
       icon: icon,
       tooltip: tooltip,
-      onPressed: by < 0 && value == 0
+      onPressed: by < 0 && value <= 0 || by > 0 && value >= habit.most
           ? null
           : () => context.read<BodyProvider>().changeHabit(habit, by),
     );

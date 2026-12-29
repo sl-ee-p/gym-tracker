@@ -329,7 +329,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                                                   ? Icons.star
                                                   : Icons.star_border,
                                               color: exercise.isFavorite
-                                                  ? Colors.amber
+                                                  ? Theme.of(context).colorScheme.secondary
                                                   : Theme.of(context).colorScheme.outline,
                                             ),
                                             tooltip: exercise.isFavorite
@@ -349,7 +349,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                                                       ? Icons.star
                                                       : Icons.star_border,
                                                   color: exercise.isFavorite
-                                                      ? Colors.amber
+                                                      ? Theme.of(context).colorScheme.secondary
                                                       : Theme.of(context).colorScheme.outline,
                                                 ),
                                                 tooltip: exercise.isFavorite

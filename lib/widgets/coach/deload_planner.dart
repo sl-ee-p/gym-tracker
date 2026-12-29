@@ -159,10 +159,12 @@ class _Running extends StatelessWidget {
                   color: scheme.onTertiaryContainer,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text(
-                  l10n.coachDeloadWeekTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onTertiaryContainer,
+                Expanded(
+                  child: Text(
+                    l10n.coachDeloadWeekTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.onTertiaryContainer,
+                    ),
                   ),
                 ),
               ],
@@ -312,12 +314,16 @@ class _Day extends StatelessWidget {
             '${date.day}',
             style: theme.textTheme.titleSmall?.copyWith(color: fg),
           ),
-          Icon(
-            deload ? Icons.circle : Icons.play_arrow,
-            size: deload ? 6 : 12,
-            color: deload
-                ? (trained ? fg : Colors.transparent)
-                : scheme.primary,
+          // One height for the dot and the arrow, or the last day stands out.
+          SizedBox(
+            height: 12,
+            child: Icon(
+              deload ? Icons.circle : Icons.play_arrow,
+              size: deload ? 6 : 12,
+              color: deload
+                  ? (trained ? fg : Colors.transparent)
+                  : scheme.primary,
+            ),
           ),
         ],
       ),

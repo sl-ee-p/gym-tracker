@@ -63,10 +63,10 @@ class CategoryBreakdownCard extends StatelessWidget {
                       title: entries[i].value / total >= 0.08
                           ? '${(entries[i].value / total * 100).round()}%'
                           : '',
-                      titleStyle: const TextStyle(
+                      titleStyle: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: labelOn(colors[i]),
                       ),
                     ),
                 ],

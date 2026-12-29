@@ -75,10 +75,10 @@ class RepRangeBreakdownCard extends StatelessWidget {
                       title: entries[i].sets / totalSets >= 0.08
                           ? '${(entries[i].sets / totalSets * 100).round()}%'
                           : '',
-                      titleStyle: const TextStyle(
+                      titleStyle: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: labelOn(colors[i]),
                       ),
                     ),
                 ],

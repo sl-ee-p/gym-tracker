@@ -256,7 +256,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         icon: Icon(
                           exercise.isFavorite ? Icons.star : Icons.star_border,
                           color: exercise.isFavorite
-                              ? Colors.amber
+                              ? Theme.of(context).colorScheme.secondary
                               : Theme.of(context).colorScheme.outline,
                         ),
                         tooltip: exercise.isFavorite ? AppLocalizations.of(context).exercisesUnfavorite : AppLocalizations.of(context).exercisesFavorite,

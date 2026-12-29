@@ -36,8 +36,10 @@ class NumberField {
     return decimals || value == value.roundToDouble() ? value : null;
   }
 
+  /// In whole numbers, but for a start under 1: 0.1 portions is not 1.
   String get range =>
-      '${formatDecimal(min.ceilToDouble())}–${formatDecimal(max.floorToDouble())}';
+      '${formatDecimal(decimals && min < 1 ? min : min.ceilToDouble())}–'
+      '${formatDecimal(max.floorToDouble())}';
 }
 
 /// Asks for one or two numbers in a sheet over the figure. Returns a value

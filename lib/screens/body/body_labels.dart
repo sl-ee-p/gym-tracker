@@ -70,7 +70,8 @@ extension HabitL10n on Habit {
 
   /// After the number; empty for steps.
   String unit(AppLocalizations l, double value) => switch (this) {
-    Habit.water => l.bodyHabitWaterUnit(value.round()),
+    // "1 glass", but "0.5 glasses" and "1.5 glasses".
+    Habit.water => l.bodyHabitWaterUnit(value == 1 ? 1 : 2),
     Habit.sleep => 'h',
     Habit.steps => '',
   };

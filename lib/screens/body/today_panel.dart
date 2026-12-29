@@ -173,9 +173,8 @@ class _SetsCard extends StatelessWidget {
 
   Future<void> _go(BuildContext context) async {
     if (context.read<WorkoutProvider>().hasActiveWorkout) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const WorkoutScreen()),
-      );
+      await Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const WorkoutScreen()));
       return;
     }
     final template = state.workout?.templateId;
