@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/app_version.dart';
@@ -19,7 +20,7 @@ typedef Json = Map<String, dynamic>;
 Object _value(BackupColumn column) => switch (column.type) {
   'INTEGER' => 1,
   'REAL' => 1.5,
-  _ => '1',
+  _ => column.isDate ? '2026-01-01T10:00:00.000' : '1',
 };
 
 /// A backup as schema [version] wrote it: only the tables it is known to
@@ -330,6 +331,80 @@ void main() {
         ),
       );
     });
+  });
+
+  group('a picked file', () {
+    Future<ReadableBackup> read(List<int> bytes, {int chunk = 1000}) =>
+        BackupService.readBackupStream(
+          Stream.fromIterable([
+            for (var i = 0; i < bytes.length; i += chunk)
+              bytes.sublist(i, math.min(i + chunk, bytes.length)),
+          ]),
+        );
+
+    test('reads like its bytes, wherever they are split', () async {
+      await export();
+      final bytes = utf8.encode(await BackupService.exportAllAsJson());
+      expect((await read(bytes)).summary.workouts, 1);
+      // As a text editor may save it.
+      final marked = [0xef, 0xbb, 0xbf, 0x0a, ...bytes];
+      expect((await read(marked, chunk: 1)).summary.workouts, 1);
+      await expectLater(
+        read(bytes.sublist(0, bytes.length ~/ 2)),
+        throwsA(
+          isA<BackupValidationError>().having(
+            (e) => e.code,
+            'code',
+            BackupErrorCode.truncated,
+          ),
+        ),
+      );
+    });
+
+    test('a film is turned down at its first bytes', () async {
+      var asked = 0;
+      Stream<List<int>> film() async* {
+        for (; asked < 1000; asked++) {
+          yield List.filled(1 << 16, 0x20 + asked);
+        }
+      }
+
+      final isNotJson = throwsA(
+        isA<BackupValidationError>().having(
+          (e) => e.code,
+          'code',
+          BackupErrorCode.notJson,
+        ),
+      );
+      await expectLater(BackupService.readBackupStream(film()), isNotJson);
+      expect(asked, lessThan(5));
+      // Nor does something endless that begins like JSON get far.
+      await expectLater(
+        BackupService.readBackupStream(
+          Stream.fromIterable([
+            for (var i = 0; i < 10; i++) utf8.encode('{"a": "'.padRight(100)),
+          ]),
+          maxBytes: 500,
+        ),
+        isNotJson,
+      );
+    });
+  });
+
+  test('a date the app could not read is refused', () {
+    for (final (table, column) in [
+      ('workout_sessions', 'date'),
+      ('exercise_sets', 'timestamp'),
+      ('weight_entries', 'date'),
+      ('user_profiles', 'createdDate'),
+      ('user_profiles', 'lastBackupAt'),
+      ('daily_habits', 'day'),
+    ]) {
+      final backup = _oldBackup(18);
+      expect(_issues(backup), isEmpty);
+      _row(backup, table)[column] = '01/12/2026';
+      expect(_issues(backup), ['invalidRow in $table: 1'], reason: column);
+    }
   });
 
   group('restored with a warning', () {

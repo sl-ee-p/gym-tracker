@@ -62,6 +62,7 @@ class FrameHints {
           void Function(Pointer<Void>)
         >('free');
     final ids = malloc(threads.length * sizeOf<Int32>());
+    if (ids == nullptr) return null;
     ids.cast<Int32>().asTypedList(threads.length).setAll(0, threads);
     final session = android
         .lookupFunction<

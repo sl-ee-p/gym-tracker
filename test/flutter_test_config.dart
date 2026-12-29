@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:gym_app/services/body_photo_store.dart';
 import 'package:gym_app/services/db_snapshots.dart';
 
 /// Runs before every test file. The app's text uses Inter, bundled in
@@ -30,5 +31,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // restore or a clear (plan 2, S2) go to a temp folder instead.
   final snapshots = Directory.systemTemp.createTempSync('gym_app_snapshots');
   DbSnapshots.directoryOverride = () async => snapshots;
+  setUp(BodyPhotoStore.reset);
   await testMain();
 }

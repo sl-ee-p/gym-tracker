@@ -180,6 +180,11 @@ class _AppInitializerState extends State<AppInitializer>
   bool _hasError = false;
   DatabaseOpenFailure? _databaseFailure;
 
+  /// The app itself is on screen, not the safe mode or the error: only then
+  /// do the providers hold the lifter's data.
+  bool get _isRunning =>
+      _isInitialized && !_hasError && _databaseFailure == null;
+
   @override
   void initState() {
     super.initState();
@@ -195,6 +200,7 @@ class _AppInitializerState extends State<AppInitializer>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppLocale.changes.removeListener(_onLanguageChanged);
+    _user?.removeListener(_onProfileChanged);
     super.dispose();
   }
 
@@ -204,7 +210,7 @@ class _AppInitializerState extends State<AppInitializer>
   /// in). Both are caught cheaply here rather than with a background worker.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _isInitialized) {
+    if (state == AppLifecycleState.resumed && _isRunning) {
       _refreshAfterResume();
     }
   }
@@ -217,6 +223,8 @@ class _AppInitializerState extends State<AppInitializer>
     final today = epochDay(DateTime.now());
     if (today != _heatmapDay) {
       _heatmapDay = today;
+      context.read<CoachProvider>().checkDayRollover();
+      context.read<BodyProvider>().checkDayRollover();
       await context.read<ProgressProvider>().loadHeatmapData();
     }
     _refreshHomeWidget();
@@ -224,13 +232,33 @@ class _AppInitializerState extends State<AppInitializer>
 
   @override
   void didChangePlatformBrightness() {
-    if (_isInitialized) _refreshHomeWidget();
+    if (_isRunning) _refreshHomeWidget();
+  }
+
+  UserProvider? _user;
+
+  /// The theme and the weekly goal are in the widget's image too.
+  Object? _widgetSettings;
+
+  void _onProfileChanged() {
+    final user = _user!;
+    final settings = (
+      user.themeMode,
+      user.weeklyWorkoutGoal,
+      user.accentColorLight,
+      user.accentColorDark,
+      user.highlightColorLight,
+      user.highlightColorDark,
+    );
+    if (settings == _widgetSettings) return;
+    _widgetSettings = settings;
+    if (_isRunning) _refreshHomeWidget();
   }
 
   /// The widget image and the reminders' text are baked in one language, so
   /// a language change (in Settings or the system) re-renders both.
   void _onLanguageChanged() {
-    if (!_isInitialized || !mounted) return;
+    if (!_isRunning || !mounted) return;
     _refreshHomeWidget();
     unawaited(context.read<UserProvider>().syncReminders());
   }
@@ -293,6 +321,19 @@ class _AppInitializerState extends State<AppInitializer>
       // inside a Future.wait the order isn't guaranteed, so the range would
       // sometimes arrive after the first load had already used the default.
       await userProvider.initialize();
+      if (_user == null) {
+        _user = userProvider..addListener(_onProfileChanged);
+        _onProfileChanged();
+      }
+      // The channels, the reminders and the widget below are written in this
+      // language, and may be before MaterialApp has built with it.
+      AppLocale.update(
+        userProvider.locale ??
+            basicLocaleListResolution(
+              WidgetsBinding.instance.platformDispatcher.locales,
+              AppLocalizations.supportedLocales,
+            ),
+      );
 
       await Future.wait([
         exerciseProvider.initialize(),

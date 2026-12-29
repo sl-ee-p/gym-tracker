@@ -555,7 +555,7 @@ class NotificationService {
     if (request != _restOngoingRequest) return;
     // Over already: with no time left the timeout below would not take the
     // notification down, and its chronometer would count past zero.
-    if (running && remaining <= Duration.zero) return cancelRestOngoing();
+    if (running && remaining.inMilliseconds <= 0) return cancelRestOngoing();
 
     try {
       await _plugin.show(

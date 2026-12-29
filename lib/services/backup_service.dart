@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -29,8 +30,12 @@ typedef ReadableBackup = ({
   List<BackupIssue> warnings,
 });
 
-/// An export ready to be written ([BackupService._prepare]).
-typedef _PreparedExport = ({String json, List<BackupIssue> errors});
+/// An export ready to be written ([BackupService._export]).
+typedef _PreparedExport = ({
+  String json,
+  BackupSummary summary,
+  List<BackupIssue> errors,
+});
 
 /// What a backup attempt did, so the caller can record it and say so.
 class BackupOutcome {
@@ -135,7 +140,7 @@ class BackupService {
 
   /// How long storage gets to write or read one file. The MediaStore plugin
   /// never answers when either throws on the Android side.
-  static const storageTimeout = Duration(seconds: 30);
+  static const storageTimeout = ExportService.storageTimeout;
 
   /// Where the dated copies go.
   @visibleForTesting
@@ -169,14 +174,17 @@ class BackupService {
   /// [BackupInspector] checks: what the JSON export, the automatic backups
   /// and the safety copy all write.
   static Future<Map<String, dynamic>> exportAll() async {
-    final data = await DatabaseHelper().exportAllTables();
-    data['prefs'] = await currentPrefs();
+    final data = await _tablesAndPrefs();
     data['integrity'] = await compute(
       _integrityOf,
       data['tables'] as Map<String, dynamic>,
     );
     return data;
   }
+
+  static Future<Map<String, dynamic>> _tablesAndPrefs() async =>
+      (await DatabaseHelper().exportAllTables())
+        ..['prefs'] = await currentPrefs();
 
   static Map<String, dynamic> _integrityOf(Map<String, dynamic> tables) =>
       BackupInspector.integrityOf(
@@ -185,20 +193,24 @@ class BackupService {
         commit: gitSha,
       );
 
-  static Future<String> exportAllAsJson() async =>
-      (await _prepare(await exportAll())).json;
+  static Future<String> exportAllAsJson() async => (await _export()).json;
 
-  /// The text of [data] as it goes into a file, and what a restore would
-  /// refuse in it. On another isolate, like the checksum above: a backup runs
+  /// [exportAll] as it goes into a file, what it holds, and what a restore
+  /// would refuse in it. All on another isolate, in one trip: a backup runs
   /// after every workout, and on a long history each of these held the screen
   /// up for several frames.
-  static Future<_PreparedExport> _prepare(Map<String, dynamic> data) =>
-      compute(_prepared, data);
+  static Future<_PreparedExport> _export() async =>
+      compute(_prepared, await _tablesAndPrefs());
 
-  static _PreparedExport _prepared(Map<String, dynamic> data) => (
-        json: const JsonEncoder.withIndent('  ').convert(data),
-        errors: BackupInspector.inspect(data).errors,
-      );
+  static _PreparedExport _prepared(Map<String, dynamic> data) {
+    data['integrity'] = _integrityOf(data['tables'] as Map<String, dynamic>);
+    return (
+      json: const JsonEncoder.withIndent('  ').convert(data),
+      summary: DatabaseHelper.validateBackup(data),
+      // Its checksum was taken a line above.
+      errors: BackupInspector.inspect(data, checksum: false).errors,
+    );
+  }
 
   /// The [backedUpPrefs] that are set, by key.
   static Future<Map<String, Object>> currentPrefs() async {
@@ -377,9 +389,8 @@ class BackupService {
   static Future<BackupOutcome> run() async {
     BackupSummary? summary;
     try {
-      final data = await exportAll();
-      final export = await _prepare(data);
-      summary = DatabaseHelper.validateBackup(data);
+      final export = await _export();
+      summary = export.summary;
       String? location;
       BackupFailure? failure;
       if (writeFixedFiles) {
@@ -393,7 +404,7 @@ class BackupService {
         }
       }
 
-      final dated = await _writeDatedCopy(export, summary);
+      final dated = await _writeDatedCopy(export);
       if (failure != null) throw failure;
       await _recordVerification(summary, fileName: dated.fileName);
       return BackupOutcome(
@@ -411,9 +422,8 @@ class BackupService {
   static Future<String> exportToDownloads(String fileName) async {
     BackupSummary? summary;
     try {
-      final data = await exportAll();
-      final export = await _prepare(data);
-      summary = DatabaseHelper.validateBackup(data);
+      final export = await _export();
+      summary = export.summary;
       final location = await writeVerified(rootStore, fileName, export.json);
       _checkRestorable(export, _nameIn(location));
       await _recordVerification(summary, fileName: _nameIn(location));
@@ -428,11 +438,12 @@ class BackupService {
   /// Writes today's dated copy and prunes the old ones; returns its name and
   /// whether the data shrank suspiciously, in which case today's earlier copy
   /// (if any) is kept under its own name and nothing is pruned. A copy that
-  /// doesn't pass its check isn't put on record, and prunes nothing either.
+  /// doesn't pass its check isn't put on record, and prunes nothing either;
+  /// one a restore would refuse doesn't replace today's earlier copy.
   static Future<({String fileName, bool shrank})> _writeDatedCopy(
     _PreparedExport export,
-    BackupSummary summary,
   ) async {
+    final summary = export.summary;
     final when = now();
     final entries = await datedBackups();
     final shrank = entries.isNotEmpty &&
@@ -441,7 +452,8 @@ class BackupService {
           newWorkouts: summary.workouts,
         );
     var fileName = datedBackupFileName(when);
-    if (shrank && entries.any((e) => e.fileName == fileName)) {
+    if ((shrank || export.errors.isNotEmpty) &&
+        entries.any((e) => e.fileName == fileName)) {
       fileName = datedBackupFileName(when, withTime: true);
     }
     // On record under the name it got, so Restore and pruning find it.
@@ -526,6 +538,35 @@ class BackupService {
     return readBackup(contents);
   }
 
+  /// More than any backup holds: 20 years of daily workouts come to about
+  /// 40 MB.
+  static const _maxBackupBytes = 200 << 20;
+
+  /// [readBackupBytes] for a picked file, which can be anything on the phone:
+  /// a film is turned down at its first bytes instead of being loaded into
+  /// memory whole. Decoded on another isolate.
+  static Future<ReadableBackup> readBackupStream(
+    Stream<List<int>> stream, {
+    @visibleForTesting int maxBytes = _maxBackupBytes,
+  }) async {
+    const notJson = BackupValidationError(
+        BackupErrorCode.notJson, 'The file is not a JSON object.');
+    final bytes = BytesBuilder(copy: false);
+    var begun = false;
+    await for (final chunk in stream) {
+      bytes.add(chunk);
+      if (!begun) {
+        // A byte order mark or blanks may come first.
+        final first = bytes.toBytes().indexWhere(
+            (b) => !const [0xef, 0xbb, 0xbf, 0x20, 0x09, 0x0a, 0x0d].contains(b));
+        begun = first >= 0;
+        if (begun && bytes.toBytes()[first] != 0x7b) throw notJson; // {
+      }
+      if (bytes.length > maxBytes) throw notJson;
+    }
+    return compute(readBackupBytes, bytes.takeBytes());
+  }
+
   /// Tries [backup] out in a database of its own (roadmap P2-M7): the same
   /// import, repair and record rule as [restore], then a check that every
   /// row arrived and the file is sound. The app's data and prefs aren't
@@ -536,7 +577,7 @@ class BackupService {
   /// the restore dialog has already warned (`BackupIssueKind.isWarning`).
   /// Throws a [StorageFull] first if the restore wouldn't have the room.
   static Future<void> trialRestore(Map<String, dynamic> backup) async {
-    await ensureRoom(backupBytes: utf8.encode(jsonEncode(backup)).length);
+    await ensureRoom(backupBytes: (await compute(_encoded, backup)).length);
     try {
       await DatabaseHelper().withTrialDatabase((trial) async {
         final repaired = await _load(backup, into: trial);
@@ -575,6 +616,9 @@ class BackupService {
       throw TrialFailure(TrialProblem.failed, detail: '$e');
     }
   }
+
+  static Uint8List _encoded(Map<String, dynamic> backup) =>
+      utf8.encode(jsonEncode(backup));
 
   /// Runs in the trial database once the backup is in, before the checks, so
   /// a test can spoil it.
@@ -692,7 +736,7 @@ class BackupService {
     Map<String, dynamic> arguments = const {},
     Map<String, dynamic>? backup,
   }) async {
-    final stash = backup == null ? null : utf8.encode(jsonEncode(backup));
+    final stash = backup == null ? null : await compute(_encoded, backup);
     await ensureRoom(backupBytes: stash?.length ?? 0);
     DataChange? change;
     var changed = false;

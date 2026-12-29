@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/body_measurement.dart';
+import '../providers/body_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/measurement_repository.dart';
 import '../utils/app_spacing.dart';
@@ -21,8 +24,8 @@ import '../widgets/loading_indicator.dart';
 /// on the Weight tab.
 ///
 /// Talks to [MeasurementRepository] directly, as the weight half of the tab
-/// does with WeightRepository — nothing else in the app reads measurements,
-/// so there is no shared state worth a provider.
+/// does with WeightRepository, and tells [BodyProvider], which keeps what the
+/// Body screen and its Home card show.
 class MeasurementsTab extends StatefulWidget {
   const MeasurementsTab({super.key});
 
@@ -112,6 +115,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
       for (final entry in entries) {
         await _repository.insertMeasurement(entry);
       }
+      _tellBody();
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -136,7 +140,12 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
       ),
     );
     // Entries may have been edited or deleted from the sheet.
+    _tellBody();
     await _load();
+  }
+
+  void _tellBody() {
+    if (mounted) unawaited(context.read<BodyProvider?>()?.reload());
   }
 }
 
@@ -224,6 +233,9 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
   };
   DateTime _date = DateTime.now();
 
+  /// The fields Save found something wrong in.
+  Set<MeasurementType> _invalid = const {};
+
   @override
   void dispose() {
     for (final controller in _controllers.values) {
@@ -261,6 +273,9 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
                     suffixText: type.isLength ? widget.lengthUnit : '%',
                     border: const OutlineInputBorder(),
                     isDense: true,
+                    errorText: _invalid.contains(type)
+                        ? AppLocalizations.of(context).measureInvalid
+                        : null,
                   ),
                 ),
               ),
@@ -293,14 +308,26 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
 
   void _save() {
     final entries = <BodyMeasurement>[];
+    final invalid = <MeasurementType>{};
     for (final type in MeasurementType.values) {
       final text = _controllers[type]!.text;
+      if (text.trim().isEmpty) continue;
       final value = type.isLength
           ? parseLengthToCm(text, lengthUnit: widget.lengthUnit)
           : double.tryParse(text.trim().replaceAll(',', '.'));
-      if (value == null || !value.isFinite || value <= 0) continue;
-      if (type == MeasurementType.bodyFat && value > 100) continue;
+      if (value == null ||
+          !value.isFinite ||
+          value <= 0 ||
+          (type == MeasurementType.bodyFat && value > 100)) {
+        invalid.add(type);
+        continue;
+      }
       entries.add(BodyMeasurement(type: type, value: value, date: _date));
+    }
+    // Closing would drop them without a word.
+    if (invalid.isNotEmpty) {
+      setState(() => _invalid = invalid);
+      return;
     }
     Navigator.of(context).pop(entries);
   }

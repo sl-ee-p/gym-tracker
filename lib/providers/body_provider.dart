@@ -59,6 +59,10 @@ class BodyProvider extends ChangeNotifier {
   /// The habits being written, if any.
   Future<void>? _writing;
 
+  /// The days tapped since the last [refresh] began: what it reads may be
+  /// from before.
+  final Map<String, DailyHabits> _tapped = {};
+
   /// False until everything below was read once.
   bool get isLoaded => _loaded;
 
@@ -130,6 +134,18 @@ class BodyProvider extends ChangeNotifier {
     if (changed && _wanted) unawaited(refresh());
   }
 
+  /// Reads again if a new day has begun: "today" is another one now.
+  void checkDayRollover() => update(
+    historyVersion: _historyVersion,
+    weighInVersion: _weighInVersion,
+  );
+
+  /// After the database was replaced: [refresh], unless nothing here was
+  /// ever on screen.
+  Future<void> reload() async {
+    if (_wanted) await refresh();
+  }
+
   /// Loads what isn't there yet.
   Future<void> ensureLoaded() async {
     if (_wanted) return;
@@ -142,6 +158,7 @@ class BodyProvider extends ChangeNotifier {
     _wanted = true;
     final generation = ++_generation;
     final today = startOfDay(now());
+    _tapped.clear();
     try {
       await _writing;
       final results = await Future.wait<Object?>([
@@ -159,6 +176,7 @@ class BodyProvider extends ChangeNotifier {
       _weighIns = results[2]! as List<WeightEntry>;
       _habits = {
         for (final day in results[3]! as List<DailyHabits>) day.day: day,
+        ..._tapped,
       };
       _workoutDates = results[4]! as List<DateTime>;
       _loaded = true;
@@ -179,6 +197,7 @@ class BodyProvider extends ChangeNotifier {
   /// Shown at once, written behind: a row of quick taps lands in order.
   Future<void> _saveDay(DailyHabits day) {
     _habits = {..._habits, day.day: day};
+    _tapped[day.day] = day;
     notifyListeners();
     final before = _writing;
     return _writing = () async {
@@ -241,8 +260,12 @@ class BodyProvider extends ChangeNotifier {
     String? notes,
   }) async {
     final at = now();
-    final last = latest(type);
-    if (last != null && isSameDay(last.date, at)) {
+    // Asked of the database: what is loaded may be from before the last
+    // change, or not there yet.
+    final last = (await _measurements.getEntries(
+      type,
+    )).where((entry) => isSameDay(entry.date, at)).lastOrNull;
+    if (last != null) {
       await _measurements.updateMeasurement(
         BodyMeasurement(
           id: last.id,
@@ -264,8 +287,8 @@ class BodyProvider extends ChangeNotifier {
   /// tells `UserProvider`, whose current weight it becomes.
   Future<void> logWeight(double kg) async {
     final at = now();
-    final last = _weighIns.lastOrNull;
-    if (last != null && isSameDay(last.date, at)) {
+    final last = await _weights.getWeightEntryForDate(at);
+    if (last != null) {
       await _weights.updateWeightEntry(
         WeightEntry(
           id: last.id,

@@ -212,6 +212,15 @@ class CoachProvider extends ChangeNotifier {
     }
   }
 
+  /// Marks the reports stale if a new day has begun since they were made:
+  /// the app may have been in the background all night.
+  void checkDayRollover() {
+    final today = startOfDay(DateTime.now());
+    if (_day == null || _day == today) return;
+    _day = today;
+    _changed();
+  }
+
   static int _byLogged(ExerciseSet a, ExerciseSet b) {
     final byTime = a.timestamp.compareTo(b.timestamp);
     return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);

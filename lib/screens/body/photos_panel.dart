@@ -63,6 +63,10 @@ Future<bool> confirmPhotoDelete(
   return confirmed ?? false;
 }
 
+/// Flutter keeps the pictures it has shown in memory; a deleted photo has to
+/// go from there too. In every size, so not one by one.
+void forgetShownPhotos() => PaintingBinding.instance.imageCache.clear();
+
 /// Under the figure on Photos: girths from two photos, and a before and
 /// after of any of them.
 class PhotosPanel extends StatefulWidget {
@@ -205,7 +209,11 @@ class _PhotosPanelState extends State<PhotosPanel> {
     await _load();
   }
 
+  bool _using = false;
+
   Future<void> _use(PhotoGirths result) async {
+    if (_using) return;
+    _using = true;
     final l10n = AppLocalizations.of(context);
     final body = context.read<BodyProvider>();
     try {
@@ -220,8 +228,10 @@ class _PhotosPanelState extends State<PhotosPanel> {
       debugPrint('Could not save the girths: $e');
       if (mounted) _say(l10n.measureSaveError('$e'));
       return;
+    } finally {
+      _using = false;
     }
-    widget.onShaped();
+    if (mounted) widget.onShaped();
   }
 
   Future<void> _deleteAll(int count) async {
@@ -232,7 +242,13 @@ class _PhotosPanelState extends State<PhotosPanel> {
       body: l10n.bodyPhotoDeleteAllBody(count),
     );
     if (!confirmed) return;
-    await _store.deleteAll();
+    try {
+      await _store.deleteAll();
+      forgetShownPhotos();
+    } catch (e) {
+      debugPrint('Could not delete the body photos: $e');
+      if (mounted) _say(l10n.commonErrorDetail('$e'));
+    }
     await _load();
   }
 

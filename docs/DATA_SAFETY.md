@@ -13,7 +13,7 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 | Manual exports | `Download/PlateLog/` | Settings → Export | All |
 
 - The dated backups are listed in **Settings → Backups** with their counts, and each one can be restored from there. The app remembers which ones it wrote (MediaStore can't list a folder), so a copy deleted in the Files app shows "no longer there" when restored, and copies written by an earlier install aren't listed. Restore those with Settings → Restore from backup.
-- **Shrink guard.** If a new backup holds under half the workouts of the previous one (and that one had at least 10), the app keeps every dated copy, writes the new one under its own name (`platelog_<date>_<HHmm>.json`) instead of replacing today's, and says so once. The next backup compares with the shrunk one, so pruning resumes after that.
+- **Shrink guard.** If a new backup holds under half the workouts of the previous one (and that one had at least 10), the app keeps every dated copy, writes the new one under its own name (`platelog_<date>_<HHmm>.json`) instead of replacing today's, and says so once. The next backup compares with the shrunk one, so pruning resumes after that. An export a restore would refuse gets a name of its own the same way, and isn't listed.
 - Every JSON export also carries the coach's per-device state under `"prefs"`: the weekly-review dismissals, the deload weeks and the training block. Only those three keys, from a whitelist. A restore sets them from the backup, and leaves the phone's own alone for a backup made before 1.8.0.
 - Every JSON export carries an `"integrity"` block (since 1.15.0): the app version and commit that wrote it, the number of rows in each table, and a SHA-256 of the tables. Older versions of the app ignore it.
 
@@ -86,4 +86,4 @@ Until 1.21.0, Clear All Data brought the default exercises back pointing at cate
 
 ## Android's own backup
 
-The manifest sets no `allowBackup` (leaving Android's device backup on for the database and preferences), and sets `fullBackupContent` (`backup_rules.xml`) and `dataExtractionRules` (`data_extraction_rules.xml`) solely to exclude `app_flutter/body_photos/` from cloud backup. The privacy policy already describes Android's backup.
+The manifest sets no `allowBackup` (leaving Android's device backup on for the database and preferences), and sets `fullBackupContent` (`backup_rules.xml`) and `dataExtractionRules` (`data_extraction_rules.xml`) solely to exclude two folders from cloud backup: `app_flutter/body_photos/`, and the database snapshots (`files/snapshots/`), since up to three more copies of the database would push the app past the 25 MB Android allows, and then it backs up nothing. The privacy policy already describes Android's backup.

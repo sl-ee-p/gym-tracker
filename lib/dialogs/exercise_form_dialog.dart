@@ -458,9 +458,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
         final updatedExercise = widget.exercise!.copyWith(
           name: _nameController.text.trim(),
           categoryId: _selectedCategoryId,
-          instructions: _instructionsController.text.trim().isNotEmpty
-              ? _instructionsController.text.trim()
-              : null,
+          instructions: _instructionsController.text.trim(),
+          clearInstructions: _instructionsController.text.trim().isEmpty,
           muscleGroups: muscleGroups,
           isWeightBased: _isWeightBased,
           isTimeBased: _isTimeBased,

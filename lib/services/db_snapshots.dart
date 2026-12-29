@@ -104,28 +104,44 @@ class DbSnapshots {
     // Renamed once whole: a kill while copying must not leave a cut-off
     // file among the snapshots.
     final temp = File('${target.path}$_partSuffix');
-    var copied = false;
-    if (!forceFileCopyForTesting) {
-      try {
-        await db.execute('VACUUM INTO ?', [temp.path]);
-        copied = true;
-      } on DatabaseException {
-        if (await temp.exists()) await temp.delete();
-      }
+    try {
+      await _copy(db, temp);
+      await temp.rename(target.path);
+    } catch (_) {
+      // Half a copy takes up room that may be what was missing.
+      if (await temp.exists()) await temp.delete();
+      rethrow;
     }
-    if (!copied) {
-      // Android 9+ opens databases in WAL mode, where the last commits can
-      // still be in the -wal file: write them into the main file first.
-      final checkpoint = await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
-      if (checkpoint.firstOrNull?['busy'] == 1) {
-        throw StateError('The database is busy: its copy would miss commits.');
-      }
-      await File(db.path).copy(temp.path);
-    }
-    await temp.rename(target.path);
     await prune();
     return target;
   }
+
+  static Future<void> _copy(Database db, File temp) async {
+    if (!forceFileCopyForTesting) {
+      try {
+        return await db.execute('VACUUM INTO ?', [temp.path]);
+      } on DatabaseException catch (e) {
+        if (e.getResultCode() == _sqliteFull) rethrow;
+        if (await temp.exists()) await temp.delete();
+      }
+    }
+    // Android 9+ opens databases in WAL mode, where the last commits can
+    // still be in the -wal file: write them into the main file first.
+    final checkpoint = await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+    if (checkpoint.firstOrNull?['busy'] == 1) {
+      throw StateError('The database is busy: its copy would miss commits.');
+    }
+    await File(db.path).copy(temp.path);
+    final raf = await temp.open(mode: FileMode.append);
+    try {
+      await raf.flush();
+    } finally {
+      await raf.close();
+    }
+  }
+
+  /// No room left: a plain copy would only fail as well.
+  static const _sqliteFull = 13;
 
   /// Every snapshot, newest first.
   static Future<List<File>> all() async {

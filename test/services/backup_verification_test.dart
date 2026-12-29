@@ -164,6 +164,20 @@ void main() {
     expect(await BackupService.datedBackups(), hasLength(listed));
   });
 
+  // An export of data a restore would refuse used to go over the good copy
+  // of that morning, which stayed on the list.
+  test('a copy that could not be restored leaves the earlier one', () async {
+    await BackupService.run();
+    final good = await BackupService.readDated(_today);
+    clock = clock.add(const Duration(hours: 2));
+    await db.insert('weight_entries', {'date': 'yesterday', 'weight': 80.0});
+    final outcome = await BackupService.run();
+    expect(outcome.failure!.problem, BackupProblem.notRestorable);
+    expect((await BackupService.datedBackups()).single.fileName, _today);
+    expect(await BackupService.readDated(_today), good);
+    expect(dated.names, {_today, 'platelog_2026-12-01_2000.json'});
+  });
+
   test('a bad copy over today\'s earlier one takes it off the list', () async {
     await BackupService.run();
     expect(await BackupService.datedBackups(), hasLength(1));

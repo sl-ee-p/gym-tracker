@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../providers/body_provider.dart';
 import '../providers/coach_provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
@@ -18,6 +19,7 @@ Future<void> reloadAllData({
   required WorkoutProvider workoutProvider,
   required ProgressProvider progressProvider,
   CoachProvider? coachProvider,
+  BodyProvider? bodyProvider,
   RestTimerController? restTimer,
 }) async {
   restTimer?.stop();
@@ -31,6 +33,7 @@ Future<void> reloadAllData({
       savedDateRange: userProvider.progressDateRange,
     ),
   ]);
+  await bodyProvider?.reload();
 
   unawaited(userProvider.syncReminders());
   unawaited(HomeWidgetService.refresh(

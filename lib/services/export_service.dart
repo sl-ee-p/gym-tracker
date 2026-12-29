@@ -12,6 +12,24 @@ import 'package:path_provider/path_provider.dart';
 class ExportService {
   const ExportService._();
 
+  /// How long storage gets to write, read or delete one file. The MediaStore
+  /// plugin never answers when it throws on the Android side.
+  static const storageTimeout = Duration(seconds: 30);
+
+  /// Hands [action] a folder of its own in the cache, so two exports with the
+  /// same file name can't take each other's file away, and clears it up
+  /// whatever happened.
+  static Future<T> _withTempFolder<T>(
+    Future<T> Function(Directory folder) action,
+  ) async {
+    final folder = await (await getTemporaryDirectory()).createTemp('export_');
+    try {
+      return await action(folder);
+    } finally {
+      if (await folder.exists()) await folder.delete(recursive: true);
+    }
+  }
+
   /// Writes [content] to [fileName] and hands it to platform storage,
   /// returning a short human-readable location description. Throws on
   /// failure — callers decide how to surface that.
@@ -46,24 +64,23 @@ class ExportService {
     String? subfolder,
   }) async {
     if (Platform.isAndroid) {
-      final tempDirectory = await getTemporaryDirectory();
-      final tempFile =
-          File('${tempDirectory.path}${Platform.pathSeparator}read_$fileName');
-      await MediaStore.ensureInitialized();
-      MediaStore.appFolder = _appFolder;
-      final found = await MediaStore().readFile(
-        fileName: fileName,
-        tempFilePath: tempFile.path,
-        dirType: DirType.download,
-        dirName: DirName.download,
-        relativePath: _relativePath(subfolder),
-      );
-      if (!found || !await tempFile.exists()) return null;
-      try {
+      return _withTempFolder((folder) async {
+        final tempFile =
+            File('${folder.path}${Platform.pathSeparator}$fileName');
+        await MediaStore.ensureInitialized();
+        MediaStore.appFolder = _appFolder;
+        final found = await MediaStore()
+            .readFile(
+              fileName: fileName,
+              tempFilePath: tempFile.path,
+              dirType: DirType.download,
+              dirName: DirName.download,
+              relativePath: _relativePath(subfolder),
+            )
+            .timeout(storageTimeout);
+        if (!found || !await tempFile.exists()) return null;
         return utf8.decode(await tempFile.readAsBytes());
-      } finally {
-        await tempFile.delete();
-      }
+      });
     }
     final file = await _documentsFile(fileName, subfolder);
     return await file.exists() ? utf8.decode(await file.readAsBytes()) : null;
@@ -78,12 +95,14 @@ class ExportService {
     if (Platform.isAndroid) {
       await MediaStore.ensureInitialized();
       MediaStore.appFolder = _appFolder;
-      return MediaStore().isFileExist(
-        fileName: fileName,
-        dirType: DirType.download,
-        dirName: DirName.download,
-        relativePath: _relativePath(subfolder),
-      );
+      return MediaStore()
+          .isFileExist(
+            fileName: fileName,
+            dirType: DirType.download,
+            dirName: DirName.download,
+            relativePath: _relativePath(subfolder),
+          )
+          .timeout(storageTimeout);
     }
     return (await _documentsFile(fileName, subfolder)).exists();
   }
@@ -97,12 +116,14 @@ class ExportService {
     if (Platform.isAndroid) {
       await MediaStore.ensureInitialized();
       MediaStore.appFolder = _appFolder;
-      return MediaStore().deleteFile(
-        fileName: fileName,
-        dirType: DirType.download,
-        dirName: DirName.download,
-        relativePath: _relativePath(subfolder),
-      );
+      return MediaStore()
+          .deleteFile(
+            fileName: fileName,
+            dirType: DirType.download,
+            dirName: DirName.download,
+            relativePath: _relativePath(subfolder),
+          )
+          .timeout(storageTimeout);
     }
     final file = await _documentsFile(fileName, subfolder);
     if (await file.exists()) await file.delete();
@@ -140,30 +161,29 @@ class ExportService {
   }) async {
     if (Platform.isAndroid) {
       // MediaStore takes a path, not bytes, so everything lands in the cache
-      // directory first and is handed over from there.
-      final tempDirectory = await getTemporaryDirectory();
-      final tempFile = File('${tempDirectory.path}${Platform.pathSeparator}$fileName');
-      try {
+      // directory first and is handed over from there. The plugin deletes it
+      // after a save, but not when the save fails.
+      return _withTempFolder((temp) async {
+        final tempFile = File('${temp.path}${Platform.pathSeparator}$fileName');
         await writeTempFile(tempFile);
 
         await MediaStore.ensureInitialized();
         MediaStore.appFolder = _appFolder;
-        final saveInfo = await MediaStore().saveFile(
-          tempFilePath: tempFile.path,
-          dirType: DirType.download,
-          dirName: DirName.download,
-          relativePath: _relativePath(subfolder),
-        );
+        final saveInfo = await MediaStore()
+            .saveFile(
+              tempFilePath: tempFile.path,
+              dirType: DirType.download,
+              dirName: DirName.download,
+              relativePath: _relativePath(subfolder),
+            )
+            .timeout(storageTimeout);
 
         if (saveInfo == null) {
           throw Exception('Could not save "$fileName" to Downloads');
         }
         final folder = _relativePath(subfolder) ?? _appFolder;
         return 'Downloads/$folder/${saveInfo.name}';
-      } finally {
-        // The plugin deletes it after a save, but not when the save fails.
-        if (await tempFile.exists()) await tempFile.delete();
-      }
+      });
     } else {
       final exportFile = await _documentsFile(fileName, subfolder);
       await exportFile.parent.create(recursive: true);

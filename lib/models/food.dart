@@ -102,7 +102,7 @@ class FoodEntry {
       ? foodId != null && foodId == food.id
       : catalogKey == food.key;
 
-  /// The same, more or less of it.
+  /// The same, more or less of it. Only for an entry with an [amount].
   FoodEntry withAmount(double next) => FoodEntry(
     id: id,
     day: day,
@@ -111,7 +111,8 @@ class FoodEntry {
     name: name,
     amount: next,
     perPortion: perPortion,
-    macros: macros * (next / amount!),
+    // Nothing to scale from: a backup could hold a 0, the app never logs it.
+    macros: amount! > 0 ? macros * (next / amount!) : macros,
   );
 
   Map<String, Object?> toMap() => {

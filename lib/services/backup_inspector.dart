@@ -76,7 +76,12 @@ class BackupInspection {
 
 /// How a column's values must look in the JSON.
 class BackupColumn {
-  const BackupColumn(this.type, {this.nullable = false, this.optional = false});
+  const BackupColumn(
+    this.type, {
+    this.nullable = false,
+    this.optional = false,
+    this.isDate = false,
+  });
 
   /// SQLite's name for it: INTEGER, REAL or TEXT.
   final String type;
@@ -88,13 +93,18 @@ class BackupColumn {
   /// added by a migration is nullable or one of these.
   final bool optional;
 
+  /// The app parses it as a date. One it can't parse would stop a whole
+  /// screen from loading once restored.
+  final bool isDate;
+
   bool accepts(Object? value) => switch (value) {
     null => nullable,
     // A number too big for a double decodes as infinity.
     final num n =>
       n.isFinite &&
           (type == 'REAL' || (type == 'INTEGER' && n == n.truncate())),
-    String() => type == 'TEXT',
+    final String text =>
+      type == 'TEXT' && (!isDate || DateTime.tryParse(text) != null),
     _ => false,
   };
 }
@@ -118,6 +128,8 @@ class BackupInspector {
   static const _text = BackupColumn('TEXT');
   static const _textOrNull = BackupColumn('TEXT', nullable: true);
   static const _textDefault = BackupColumn('TEXT', optional: true);
+  static const _date = BackupColumn('TEXT', isDate: true);
+  static const _dateOrNull = BackupColumn('TEXT', nullable: true, isDate: true);
 
   /// The first schema version whose exports are known to hold each table.
   /// Templates (v2) and groups (v7) count from v8, the oldest export code
@@ -145,7 +157,7 @@ class BackupInspector {
     'user_profiles': {
       'id': _id,
       'name': _text,
-      'createdDate': _text,
+      'createdDate': _date,
       'currentWeight': _realOrNull,
       'weightUnit': _textDefault,
       'themeMode': _textDefault,
@@ -157,7 +169,7 @@ class BackupInspector {
       'weeklyWorkoutGoal': _intDefault,
       'homeLayout': _textOrNull,
       'autoBackupEnabled': _intDefault,
-      'lastBackupAt': _textOrNull,
+      'lastBackupAt': _dateOrNull,
       'progressDateRange': _textOrNull,
       'lastProgressExerciseId': _intOrNull,
       'restTimerSeconds': _intOrNull,
@@ -211,7 +223,7 @@ class BackupInspector {
     },
     'workout_sessions': {
       'id': _id,
-      'date': _text,
+      'date': _date,
       'name': _textOrNull,
       'categoryId': _intOrNull,
       'notes': _textOrNull,
@@ -228,7 +240,7 @@ class BackupInspector {
       'reps': _intOrNull,
       'duration': _intOrNull,
       'notes': _textOrNull,
-      'timestamp': _text,
+      'timestamp': _date,
       'isWarmup': _intDefault,
       'isPersonalRecord': _intDefault,
       'partialReps': _intOrNull,
@@ -237,7 +249,7 @@ class BackupInspector {
     'weight_entries': {
       'id': _id,
       'weight': _real,
-      'date': _text,
+      'date': _date,
       'notes': _textOrNull,
     },
     'workout_templates': {
@@ -246,7 +258,7 @@ class BackupInspector {
       'categoryId': _intOrNull,
       'notes': _textOrNull,
       'exerciseIds': _textOrNull,
-      'createdDate': _text,
+      'createdDate': _date,
       'exerciseGroupIds': _textOrNull,
       'setCounts': _textOrNull,
       'sortOrder': _intOrNull,
@@ -262,14 +274,14 @@ class BackupInspector {
       'id': _id,
       'type': _text,
       'value': _real,
-      'date': _text,
+      'date': _date,
       'notes': _textOrNull,
     },
     'coach_feedback': {
       'id': _id,
       'workoutSessionId': _int,
       'exerciseId': _int,
-      'date': _text,
+      'date': _date,
       'action': _text,
       'weightKg': _real,
       'repsMin': _int,
@@ -279,7 +291,7 @@ class BackupInspector {
     'readiness': {
       'id': _id,
       'workoutSessionId': _int,
-      'date': _text,
+      'date': _date,
       'sleep': _int,
       'soreness': _int,
       'energy': _int,
@@ -287,7 +299,7 @@ class BackupInspector {
     },
     'daily_habits': {
       'id': _id,
-      'day': _text,
+      'day': _date,
       'water': _realOrNull,
       'sleep': _realOrNull,
       'steps': _realOrNull,
@@ -304,7 +316,7 @@ class BackupInspector {
     },
     'food_entries': {
       'id': _id,
-      'day': _text,
+      'day': _date,
       'catalogKey': _textOrNull,
       'foodId': _intOrNull,
       'name': _text,
@@ -359,7 +371,11 @@ class BackupInspector {
     _ => value,
   };
 
-  static BackupInspection inspect(Map<String, dynamic> backup) {
+  /// Without [checksum], the one in `"integrity"` isn't compared.
+  static BackupInspection inspect(
+    Map<String, dynamic> backup, {
+    bool checksum = true,
+  }) {
     final version = backup['schemaVersion'] as int;
     final tables = backup['tables'] as Map<String, dynamic>;
     final issues = <BackupIssue>[];
@@ -370,7 +386,7 @@ class BackupInspector {
       }
     }
 
-    _checkIntegrity(backup, tables, issues);
+    _checkIntegrity(backup, tables, issues, compareChecksum: checksum);
 
     final ids = <String, Set<int>>{};
     for (final table in columns.keys) {
@@ -390,8 +406,9 @@ class BackupInspector {
   static void _checkIntegrity(
     Map<String, dynamic> backup,
     Map<String, dynamic> tables,
-    List<BackupIssue> issues,
-  ) {
+    List<BackupIssue> issues, {
+    required bool compareChecksum,
+  }) {
     if (!backup.containsKey('integrity')) return;
     final integrity = backup['integrity'];
     final counts = integrity is Map ? integrity['counts'] : null;
@@ -419,7 +436,10 @@ class BackupInspector {
       );
     }
     final checksum = integrity['tablesSha256'];
-    if (complete && checksum != null && checksum != tablesSha256(tables)) {
+    if (compareChecksum &&
+        complete &&
+        checksum != null &&
+        checksum != tablesSha256(tables)) {
       issues.add(const BackupIssue(BackupIssueKind.checksumMismatch));
     }
   }

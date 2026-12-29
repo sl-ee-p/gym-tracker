@@ -183,6 +183,41 @@ void main() {
     expect(await DbSnapshots.all(), hasLength(2));
   });
 
+  test('whoever asks during a swap gets the new database', () async {
+    await addWorkouts(2);
+    final copy = await helper.snapshot(DbSnapshots.restoreReason);
+    await addWorkouts(3);
+    late Future<int> asked;
+    DatabaseHelper.replaceFaultForTesting = () async {
+      asked = workoutCount();
+      // Long enough for an open of its own to do the damage.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    };
+    addTearDown(() => DatabaseHelper.replaceFaultForTesting = null);
+    await helper.replaceWithFile(copy);
+    expect(await asked, 2);
+    expect(await workoutCount(), 2);
+  });
+
+  test('a copy that fails leaves nothing behind', () async {
+    await addWorkouts(1);
+    final gone = await helper.openDatabaseAt(p.join(tempDir.path, 'gone.db'));
+    await gone.close();
+    await expectLater(
+      DbSnapshots.ofOpenDatabase(gone, DbSnapshots.undoReason),
+      throwsA(anything),
+    );
+    expect(snapshotDir.listSync(), isEmpty);
+  });
+
+  test("Android's cloud backup leaves the copies out", () {
+    for (final name in ['backup_rules', 'data_extraction_rules']) {
+      final rules = File('android/app/src/main/res/xml/$name.xml')
+          .readAsStringSync();
+      expect(rules, contains('<exclude domain="file" path="snapshots/" />'));
+    }
+  });
+
   test('a swap that fails reports its own error, on a working database', () async {
     await addWorkouts(2);
     final copy = await helper.snapshot(DbSnapshots.restoreReason);

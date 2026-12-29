@@ -162,6 +162,51 @@ void main() {
     expect(second.file.existsSync(), isTrue);
   });
 
+  // A row of drags each saves without waiting for the one before, from
+  // whichever screen's store.
+  test('quick changes all land, and a load waits for them', () async {
+    final source = phonePhoto();
+    final first = await store.add(source, PhotoView.front);
+    final second = await store.add(source, PhotoView.side);
+    final saves = [
+      for (var i = 0; i < 20; i++)
+        BodyPhotoStore().save(
+          (i.isEven ? first : second).withPoints(
+            (i.isEven ? first : second).points.withLevel(
+              PhotoLevel.waist,
+              left: (x: i / 100, y: .4),
+            ),
+          ),
+        ),
+    ];
+    final loaded = await store.load();
+    expect(
+      [for (final photo in loaded) photo.points.levels[PhotoLevel.waist]!.$1.x],
+      [.18, .19],
+    );
+    await Future.wait(saves);
+  });
+
+  test('a photo that could not be put on record leaves no file', () async {
+    final source = phonePhoto();
+    await store.add(source, PhotoView.front);
+    // Nothing can be written over the index while a folder has its name.
+    final index = File(p.join(photos.path, 'index.json'))..deleteSync();
+    Directory(index.path).createSync();
+    await expectLater(
+      store.add(source, PhotoView.side),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(
+      photos.listSync().where((f) => f.path.endsWith('.jpg')),
+      hasLength(1),
+    );
+    // And the next one doesn't trip over it.
+    Directory(index.path).deleteSync();
+    await store.add(source, PhotoView.side);
+    expect(await store.load(), hasLength(1));
+  });
+
   test('the view asked for outlives the app', () async {
     SharedPreferences.setMockInitialValues({});
     expect(await BodyPhotoStore.askedView(), PhotoView.front);

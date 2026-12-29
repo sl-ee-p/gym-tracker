@@ -272,8 +272,18 @@ class _DataSectionState extends State<DataSection> {
   /// holds, and only once a safety copy of the current data is written.
   Future<void> _restoreFromBackup() async {
     if (_isDataActionInProgress) return;
+    setState(() => _isDataActionInProgress = true);
+    try {
+      final picked = await _pickBackup();
+      if (picked != null && mounted) await confirmAndRestore(context, picked);
+    } finally {
+      if (mounted) setState(() => _isDataActionInProgress = false);
+    }
+  }
 
-    final ReadableBackup picked;
+  /// The backup the lifter picked, or null without one, or once a dialog has
+  /// said what is wrong with it.
+  Future<ReadableBackup?> _pickBackup() async {
     try {
       final file = await FilePicker.pickFile(
         dialogTitle: AppLocalizations.of(context).settingsChooseBackup,
@@ -282,32 +292,33 @@ class _DataSectionState extends State<DataSection> {
         // contents are validated below instead.
         type: FileType.any,
       );
-      if (file == null) return;
-      picked = BackupService.readBackupBytes(await file.readAsBytes());
+      if (file == null) return null;
+      return await BackupService.readBackupStream(file.readAsByteStream());
     } on FormatException catch (e) {
-      if (!mounted) return;
+      if (!mounted) return null;
       await _showRestoreError(
           backupErrorText(AppLocalizations.of(context), e));
-      return;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return null;
       await _showRestoreError(AppLocalizations.of(context).settingsReadFailed('$e'));
-      return;
     }
-    if (!mounted) return;
-
-    setState(() => _isDataActionInProgress = true);
-    try {
-      await confirmAndRestore(context, picked);
-    } finally {
-      if (mounted) setState(() => _isDataActionInProgress = false);
-    }
+    return null;
   }
 
   Future<void> _showRestoreError(String message) =>
       showRestoreError(context, message);
 
   Future<void> _clearAllData() async {
+    if (_isDataActionInProgress) return;
+    setState(() => _isDataActionInProgress = true);
+    try {
+      await _confirmAndClear();
+    } finally {
+      if (mounted) setState(() => _isDataActionInProgress = false);
+    }
+  }
+
+  Future<void> _confirmAndClear() async {
     // The one thing it leaves alone: photos have no copy to undo from.
     var hasPhotos = false;
     try {
@@ -347,10 +358,6 @@ class _DataSectionState extends State<DataSection> {
       return;
     }
 
-    setState(() {
-      _isDataActionInProgress = true;
-    });
-
     final reload = providerReloader(context);
     try {
       await BackupService.clearUndoable();
@@ -365,12 +372,6 @@ class _DataSectionState extends State<DataSection> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).settingsClearFailed(dataErrorText(AppLocalizations.of(context), e)))),
       );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isDataActionInProgress = false;
-        });
-      }
     }
   }
 }

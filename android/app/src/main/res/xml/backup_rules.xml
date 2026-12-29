@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11: Google's automatic backup takes everything but the body
-     photos, which never leave the phone (lib/services/body_photo_store.dart).
+     photos, which never leave the phone (lib/services/body_photo_store.dart),
+     and the copies kept for Undo (lib/services/db_snapshots.dart): three more
+     databases would soon fill the 25 MB it allows, and past that Android
+     backs up nothing at all.
      Android 12 and later read data_extraction_rules.xml. -->
 <full-backup-content>
     <exclude domain="root" path="app_flutter/body_photos/" />
+    <exclude domain="file" path="snapshots/" />
 </full-backup-content>

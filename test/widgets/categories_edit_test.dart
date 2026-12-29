@@ -80,6 +80,22 @@ void main() {
     final after = (await tester.runAsync(() => db.query('exercise_categories',
         where: 'id = ?', whereArgs: [legs['id']])))!.single;
     expect(after['name'], 'Legs');
+    expect(after['description'], isNotNull);
+
+    // An emptied description used to come back.
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(it.categoryLegs));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '');
+    await tester.tap(find.text(it.commonSave));
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    final emptied = (await tester.runAsync(() => db.query('exercise_categories',
+        where: 'id = ?', whereArgs: [legs['id']])))!.single;
+    expect(emptied['description'], isNull);
   });
 
   // Audit A13: the count is what the library shows; archived ones are named.

@@ -151,25 +151,6 @@ class ExerciseSet {
     final seconds = duration!.inSeconds % 60;
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
-
-  String getDisplayText({required String weightUnit}) {
-    List<String> parts = [];
-
-    if (weight != null) {
-      parts.add('$weight $weightUnit');
-    }
-
-    if (reps != null) {
-      parts.add(hasPartialReps ? '$reps +$partialReps reps' : '$reps reps');
-    }
-
-    if (duration != null) {
-      parts.add(formattedDuration);
-    }
-
-    final text = parts.isEmpty ? 'Set $setNumber' : parts.join(' × ');
-    return rpe == null ? text : '$text @${formatRpe(rpe!)}';
-  }
 }
 
 /// "8" for 8.0, "8.5" for 8.5 — RPE only ever moves in half steps.

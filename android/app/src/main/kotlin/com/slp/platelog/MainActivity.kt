@@ -13,7 +13,8 @@ class MainActivity: FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "freeBytes") {
                     try {
-                        result.success(StatFs(call.argument<String>("path")).availableBytes)
+                        val path = requireNotNull(call.argument<String>("path"))
+                        result.success(StatFs(path).availableBytes)
                     } catch (e: IllegalArgumentException) {
                         result.error("unavailable", e.message, null)
                     }

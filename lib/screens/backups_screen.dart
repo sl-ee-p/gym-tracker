@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -85,7 +86,9 @@ class _BackupsScreenState extends State<BackupsScreen> {
     String error;
     try {
       final contents = await BackupService.readDated(entry.fileName);
-      if (contents != null) return BackupService.readBackup(contents);
+      if (contents != null) {
+        return await compute(BackupService.readBackup, contents);
+      }
       error = l10n.backupsMissing;
     } on BackupValidationError catch (e) {
       error = backupErrorText(l10n, e);
@@ -130,6 +133,16 @@ class _BackupsScreenState extends State<BackupsScreen> {
   }
 
   Future<void> _undoChange(UndoableChange change) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _confirmAndUndo(change);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmAndUndo(UndoableChange change) async {
     final l10n = AppLocalizations.of(context);
     final reload = providerReloader(context);
     final lost = await BackupService.workoutsLoggedSince(change);
@@ -155,7 +168,6 @@ class _BackupsScreenState extends State<BackupsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _busy = true);
     try {
       await BackupService.undo(change);
       await reload();
@@ -172,7 +184,6 @@ class _BackupsScreenState extends State<BackupsScreen> {
       }
     } finally {
       await _load();
-      if (mounted) setState(() => _busy = false);
     }
   }
 

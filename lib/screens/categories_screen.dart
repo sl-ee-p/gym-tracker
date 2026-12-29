@@ -363,7 +363,8 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
         name: _nameController.text.trim() == _shownLabel
             ? widget.category!.name
             : _nameController.text.trim(),
-        description: description.isEmpty ? null : description,
+        description: description,
+        clearDescription: description.isEmpty,
         colorValue: _color.toARGB32(),
       ),
     );

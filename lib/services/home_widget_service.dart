@@ -9,6 +9,8 @@ import '../utils/app_date.dart';
 import '../widgets/home_widget_heatmap_canvas.dart';
 import 'workout_repository.dart';
 
+typedef _Drawing = ({Object from, Future<void> Function() draw});
+
 /// Keeps the Android home-screen widget's image up to date.
 ///
 /// Follows BackupService's shape: all-static, and it never throws. A widget
@@ -37,6 +39,11 @@ class HomeWidgetService {
 
   /// What the image now in place was drawn from.
   static Object? _drawn;
+
+  /// Two drawings at once would write one file, and the older could land
+  /// last: the newest asked for meanwhile waits here.
+  static bool _isDrawing = false;
+  static _Drawing? _next;
 
   /// Renders the heatmap and pushes it to any placed widget, unless that
   /// would draw what is there already: this runs on every return to the app,
@@ -70,9 +77,45 @@ class HomeWidgetService {
       AppLocale.l10n.localeName,
       _devicePixelRatio(),
     );
-    if (from == _drawn) return;
-    _drawn = null;
+    _next = (
+      from: from,
+      draw: () => _draw(
+        from,
+        workoutDays: workoutDays,
+        workoutsThisWeek: workoutsThisWeek,
+        weeklyGoal: weeklyGoal,
+        themeMode: themeMode,
+        accentLight: accentLight,
+        accentDark: accentDark,
+        highlightLight: highlightLight,
+        highlightDark: highlightDark,
+      ),
+    );
+    if (_isDrawing) return;
+    _isDrawing = true;
+    try {
+      for (var next = _next; next != null; next = _next) {
+        _next = null;
+        if (next.from == _drawn) continue;
+        _drawn = null;
+        await next.draw();
+      }
+    } finally {
+      _isDrawing = false;
+    }
+  }
 
+  static Future<void> _draw(
+    Object from, {
+    required Set<DateTime> workoutDays,
+    required int workoutsThisWeek,
+    required int weeklyGoal,
+    required ThemeMode themeMode,
+    int? accentLight,
+    int? accentDark,
+    int? highlightLight,
+    int? highlightDark,
+  }) async {
     try {
       final theme = themeFor(
         themeMode: themeMode,
@@ -128,7 +171,9 @@ class HomeWidgetService {
     await HomeWidget.saveWidgetData<String>(
       borderColorKey,
       // Matches AppTheme's cardTheme border, which is outlineVariant at 60%.
-      '${colors.outlineVariant.withValues(alpha: 0.6).toARGB32()}',
+      // Opaque here: the drawable's own stroke has the 60%, and a tint
+      // leaves its alpha alone.
+      '${colors.outlineVariant.toARGB32()}',
     );
     await HomeWidget.saveWidgetData<String>(
       // Only the "open the app to load" placeholder uses this, but it sits on

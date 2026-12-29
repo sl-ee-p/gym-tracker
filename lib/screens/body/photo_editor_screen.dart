@@ -90,7 +90,21 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
     return best;
   }
 
-  Future<void> _save() => widget.store.save(widget.photo.withPoints(_points));
+  Future<void> _save() async {
+    try {
+      await widget.store.save(widget.photo.withPoints(_points));
+    } catch (e) {
+      debugPrint('Could not save the points: $e');
+      _say('$e');
+    }
+  }
+
+  void _say(String error) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.commonErrorDetail(error))));
+  }
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
@@ -101,8 +115,16 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
       body: l10n.bodyPhotoDeleteBody,
     );
     if (!confirmed) return;
-    await widget.store.delete(widget.photo);
-    navigator.pop();
+    try {
+      await widget.store.delete(widget.photo);
+    } catch (e) {
+      debugPrint('Could not delete the photo: $e');
+      _say('$e');
+      return;
+    }
+    forgetShownPhotos();
+    // Left with the back button meanwhile: the page below isn't ours to close.
+    if (mounted) navigator.pop();
   }
 
   @override
@@ -247,7 +269,9 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
               // Above the finger, or below it near the top.
               final above = at.dy > loupe + 30;
               final centre = Offset(
-                at.dx.clamp(loupe / 2, size.width - loupe / 2),
+                size.width > loupe
+                    ? at.dx.clamp(loupe / 2, size.width - loupe / 2)
+                    : size.width / 2,
                 at.dy + (above ? -1 : 1) * (loupe / 2 + 44),
               );
               return Positioned(

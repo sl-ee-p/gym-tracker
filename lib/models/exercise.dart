@@ -147,12 +147,14 @@ class Exercise {
     // `null ?? this.barWeightKg` keeps the old value — so reverting an
     // exercise to the global default bar has to be asked for explicitly.
     bool clearBarWeight = false,
+    bool clearInstructions = false,
   }) {
     return Exercise(
       id: id ?? this.id,
       name: name ?? this.name,
       categoryId: categoryId ?? this.categoryId,
-      instructions: instructions ?? this.instructions,
+      instructions:
+          clearInstructions ? null : (instructions ?? this.instructions),
       muscleGroups: muscleGroups ?? this.muscleGroups,
       isWeightBased: isWeightBased ?? this.isWeightBased,
       isTimeBased: isTimeBased ?? this.isTimeBased,

@@ -10,6 +10,7 @@ import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_exercise_group.dart';
 import '../models/workout_template.dart';
+import '../utils/app_date.dart';
 import '../utils/personal_records.dart';
 import 'database_helper.dart';
 
@@ -234,11 +235,12 @@ class WorkoutRepository {
   };
 
   /// Every row of workout [id], as stored, for Undo after a delete.
-  Future<WorkoutRows> captureWorkout(int id) async {
+  Future<WorkoutRows> captureWorkout(int id, {DatabaseExecutor? on}) async {
+    final db = on ?? await _dbHelper.database;
     return WorkoutRows({
       for (final MapEntry(key: table, value: column) in _workoutTables.entries)
         table: [
-          for (final row in await _dbHelper.query(
+          for (final row in await db.query(
             table,
             where: '$column = ?',
             whereArgs: [id],
@@ -250,11 +252,12 @@ class WorkoutRepository {
 
   /// Deletes workout [id] like [deleteWorkout], returning its rows so
   /// [restoreWorkoutRows] can put it back (plan 3, H1).
-  Future<WorkoutRows> deleteWorkoutKeepingRows(int id) async {
-    final rows = await captureWorkout(id);
-    await deleteWorkout(id);
-    return rows;
-  }
+  Future<WorkoutRows> deleteWorkoutKeepingRows(int id) =>
+      _dbHelper.transaction((txn) async {
+        final rows = await captureWorkout(id, on: txn);
+        await _deleteWorkout(txn, id);
+        return rows;
+      });
 
   /// Puts back a workout deleted by [deleteWorkoutKeepingRows], with its
   /// original ids, and recomputes the records its sets take part in, all in
@@ -276,14 +279,14 @@ class WorkoutRepository {
   /// shift by the same offset, so their order and spacing hold; records
   /// are recomputed, since what came "earlier" changed (plan 3, H1).
   Future<void> moveWorkout(int id, DateTime date) async {
-    final rows = await captureWorkout(id);
-    final sessions = rows.tables['workout_sessions']!;
-    if (sessions.isEmpty) throw StateError('Workout $id not found');
-    final offset =
-        date.difference(DateTime.parse(sessions.single['date'] as String));
-    String shift(Object? value) =>
-        DateTime.parse(value as String).add(offset).toIso8601String();
     await _dbHelper.transaction<void>((txn) async {
+      final rows = await captureWorkout(id, on: txn);
+      final sessions = rows.tables['workout_sessions']!;
+      if (sessions.isEmpty) throw StateError('Workout $id not found');
+      final offset =
+          date.difference(DateTime.parse(sessions.single['date'] as String));
+      String shift(Object? value) =>
+          DateTime.parse(value as String).add(offset).toIso8601String();
       await txn.update('workout_sessions', {'date': date.toIso8601String()},
           where: 'id = ?', whereArgs: [id]);
       for (final (table, column) in const [
@@ -314,48 +317,49 @@ class WorkoutRepository {
   /// archived since v16). Until this, cancelling a workout orphaned its
   /// sets forever: invisible to every screen, but still counted by the
   /// Progress screen's all-time max weight.
-  Future<int> deleteWorkout(int id) async {
-    final affectedExerciseIds = (await _dbHelper.rawQuery(
+  Future<int> deleteWorkout(int id) =>
+      _dbHelper.transaction<int>((txn) => _deleteWorkout(txn, id));
+
+  Future<int> _deleteWorkout(Transaction txn, int id) async {
+    final affectedExerciseIds = (await txn.rawQuery(
       'SELECT DISTINCT exerciseId FROM exercise_sets WHERE workoutSessionId = ?',
       [id],
     ))
         .map((row) => (row['exerciseId'] as num).toInt())
         .toList();
 
-    return _dbHelper.transaction<int>((txn) async {
-      await txn.delete(
-        'exercise_sets',
-        where: 'workoutSessionId = ?',
-        whereArgs: [id],
-      );
-      // Same reasoning as exercise_sets above: no cascade ever fires, so a
-      // deleted/cancelled workout would otherwise leave its group rows
-      // behind forever.
-      await txn.delete(
-        'workout_exercise_groups',
-        where: 'workoutSessionId = ?',
-        whereArgs: [id],
-      );
-      await txn.delete(
-        'coach_feedback',
-        where: 'workoutSessionId = ?',
-        whereArgs: [id],
-      );
-      await txn.delete(
-        'readiness',
-        where: 'workoutSessionId = ?',
-        whereArgs: [id],
-      );
-      final deleted = await txn
-          .delete('workout_sessions', where: 'id = ?', whereArgs: [id]);
-      // Same reason deleteSet recomputes: isPersonalRecord is a running
-      // maximum over history, so removing sets can promote later ones. On
-      // [txn], because the app's own connection would deadlock against it.
-      for (final exerciseId in affectedExerciseIds) {
-        await recalculatePersonalRecords(exerciseId, on: txn);
-      }
-      return deleted;
-    });
+    await txn.delete(
+      'exercise_sets',
+      where: 'workoutSessionId = ?',
+      whereArgs: [id],
+    );
+    // Same reasoning as exercise_sets above: no cascade ever fires, so a
+    // deleted/cancelled workout would otherwise leave its group rows
+    // behind forever.
+    await txn.delete(
+      'workout_exercise_groups',
+      where: 'workoutSessionId = ?',
+      whereArgs: [id],
+    );
+    await txn.delete(
+      'coach_feedback',
+      where: 'workoutSessionId = ?',
+      whereArgs: [id],
+    );
+    await txn.delete(
+      'readiness',
+      where: 'workoutSessionId = ?',
+      whereArgs: [id],
+    );
+    final deleted = await txn
+        .delete('workout_sessions', where: 'id = ?', whereArgs: [id]);
+    // Same reason deleteSet recomputes: isPersonalRecord is a running
+    // maximum over history, so removing sets can promote later ones. On
+    // [txn], because the app's own connection would deadlock against it.
+    for (final exerciseId in affectedExerciseIds) {
+      await recalculatePersonalRecords(exerciseId, on: txn);
+    }
+    return deleted;
   }
 
   /// This workout's superset/circuit groupings, ordered so members of the
@@ -1088,9 +1092,8 @@ class WorkoutRepository {
       whereArgs.add(DateTime(start.year, start.month, start.day).toIso8601String());
     }
     if (end != null) {
-      final endOfDay = DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
-      whereClause += ' AND date <= ?';
-      whereArgs.add(endOfDay.toIso8601String());
+      whereClause += ' AND date < ?';
+      whereArgs.add(addDays(end, 1).toIso8601String());
     }
     final maps = await _dbHelper.rawQuery('SELECT DISTINCT date FROM workout_sessions WHERE $whereClause', whereArgs);
     final dates = maps.map((row) => DateTime.parse(row['date'] as String))

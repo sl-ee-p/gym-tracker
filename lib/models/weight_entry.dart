@@ -42,8 +42,4 @@ class WeightEntry {
       notes: notes ?? this.notes,
     );
   }
-  
-  String getFormattedWeight(String unit) {
-    return '${weight.toStringAsFixed(1)} $unit';
-  }
 }

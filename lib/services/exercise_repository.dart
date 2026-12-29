@@ -60,19 +60,19 @@ class ExerciseRepository {
     // also destroy any exercise_sets history logged against those
     // exercises, which is exactly the kind of data loss this app must
     // avoid.
-    final exercisesInCategory = await _dbHelper.query(
-      'exercises',
-      where: 'categoryId = ?',
-      whereArgs: [id],
-    );
-    if (exercisesInCategory.isNotEmpty) {
-      throw StateError(
-        'Cannot delete category: ${exercisesInCategory.length} exercise(s) '
-        'still use it. Reassign or delete those exercises first.',
-      );
-    }
-
     return _dbHelper.transaction<int>((txn) async {
+      final exercisesInCategory = await txn.query(
+        'exercises',
+        where: 'categoryId = ?',
+        whereArgs: [id],
+      );
+      if (exercisesInCategory.isNotEmpty) {
+        throw StateError(
+          'Cannot delete category: ${exercisesInCategory.length} exercise(s) '
+          'still use it. Reassign or delete those exercises first.',
+        );
+      }
+
       // Templates and workouts only carry a category as a label.
       for (final table in const ['workout_templates', 'workout_sessions']) {
         await txn.update(table, {'categoryId': null},
@@ -130,9 +130,10 @@ class ExerciseRepository {
   }
 
   Future<int> updateExercise(Exercise exercise) async {
-    final before =
-        exercise.id == null ? null : await getExerciseById(exercise.id!);
     return _dbHelper.transaction<int>((txn) async {
+      final rows = await txn
+          .query('exercises', where: 'id = ?', whereArgs: [exercise.id]);
+      final before = rows.isEmpty ? null : Exercise.fromMap(rows.first);
       final count = await txn.update(
         'exercises',
         exercise.toMap(),
@@ -151,17 +152,18 @@ class ExerciseRepository {
 
   /// Deletes [id] and everything that names it, except its sets: only
   /// [deleteOrArchive] and callers that checked [countSets] come here.
-  Future<int> deleteExercise(int id) async {
-    return _dbHelper.transaction<int>((txn) async {
-      for (final table in const ['workout_exercise_groups', 'coach_feedback']) {
-        await txn.delete(table, where: 'exerciseId = ?', whereArgs: [id]);
-      }
-      await _dissolveGroupsOfOne(txn);
-      await _replaceInTemplates(txn, id, null);
-      await txn.update('user_profiles', {'lastProgressExerciseId': null},
-          where: 'lastProgressExerciseId = ?', whereArgs: [id]);
-      return txn.delete('exercises', where: 'id = ?', whereArgs: [id]);
-    });
+  Future<int> deleteExercise(int id) =>
+      _dbHelper.transaction<int>((txn) => _deleteExercise(txn, id));
+
+  static Future<int> _deleteExercise(Transaction txn, int id) async {
+    for (final table in const ['workout_exercise_groups', 'coach_feedback']) {
+      await txn.delete(table, where: 'exerciseId = ?', whereArgs: [id]);
+    }
+    await _dissolveGroupsOfOne(txn);
+    await _replaceInTemplates(txn, id, null);
+    await txn.update('user_profiles', {'lastProgressExerciseId': null},
+        where: 'lastProgressExerciseId = ?', whereArgs: [id]);
+    return txn.delete('exercises', where: 'id = ?', whereArgs: [id]);
   }
 
   /// Removes the superset rows left alone in their workout's group.
@@ -217,8 +219,8 @@ class ExerciseRepository {
   }
 
   /// How many sets were logged for [exerciseId], warm-ups included.
-  Future<int> countSets(int exerciseId) async {
-    final rows = await _dbHelper.rawQuery(
+  Future<int> countSets(int exerciseId, {DatabaseExecutor? on}) async {
+    final rows = await (on ?? await _dbHelper.database).rawQuery(
       'SELECT COUNT(*) AS count FROM exercise_sets WHERE exerciseId = ?',
       [exerciseId],
     );
@@ -274,8 +276,12 @@ class ExerciseRepository {
     });
   }
 
-  Future<void> setArchived(int exerciseId, DateTime? archivedAt) async {
-    await _dbHelper.update(
+  Future<void> setArchived(
+    int exerciseId,
+    DateTime? archivedAt, {
+    DatabaseExecutor? on,
+  }) async {
+    await (on ?? await _dbHelper.database).update(
       'exercises',
       {'archivedAt': archivedAt?.toIso8601String()},
       where: 'id = ?',
@@ -286,14 +292,15 @@ class ExerciseRepository {
   /// "Delete" for the UI (plan 2, S3): an exercise with sets is archived,
   /// so its history keeps its name; one with none is really deleted.
   /// Returns whether it was archived.
-  Future<bool> deleteOrArchive(int exerciseId, {DateTime? now}) async {
-    if (await countSets(exerciseId) > 0) {
-      await setArchived(exerciseId, now ?? DateTime.now());
-      return true;
-    }
-    await deleteExercise(exerciseId);
-    return false;
-  }
+  Future<bool> deleteOrArchive(int exerciseId, {DateTime? now}) =>
+      _dbHelper.transaction((txn) async {
+        if (await countSets(exerciseId, on: txn) > 0) {
+          await setArchived(exerciseId, now ?? DateTime.now(), on: txn);
+          return true;
+        }
+        await _deleteExercise(txn, exerciseId);
+        return false;
+      });
 
   /// What merging [sourceId] would move, for the confirmation.
   Future<MergeCounts> mergeCounts(int sourceId) async {

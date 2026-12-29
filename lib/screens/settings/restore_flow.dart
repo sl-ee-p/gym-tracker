@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/backup_errors.dart';
 import '../../l10n/l10n_format.dart';
+import '../../providers/body_provider.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/progress_provider.dart';
@@ -59,12 +60,14 @@ Future<void> Function() providerReloader(BuildContext context) {
   } on ProviderNotFoundException {
     restTimer = null; // Nor the rest timer.
   }
+  final body = context.read<BodyProvider?>(); // Nor the Body screen's data.
   return () => reloadAllData(
     userProvider: user,
     exerciseProvider: exercises,
     workoutProvider: workouts,
     progressProvider: progress,
     coachProvider: coach,
+    bodyProvider: body,
     restTimer: restTimer,
   );
 }

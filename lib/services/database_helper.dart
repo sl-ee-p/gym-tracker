@@ -194,21 +194,39 @@ class DatabaseHelper {
   Future<void> replaceWithFile(File source) async {
     final db = await database;
     final path = db.path;
-    await db.close();
+    // Whoever asks for the database meanwhile waits for the new one. Opening
+    // it themselves would delete the copy being swapped in as a leftover.
+    final reopened = Completer<Database>();
+    reopened.future.ignore();
+    _opening = reopened.future;
     _database = null;
     try {
+      await db.close();
       await _swapIn(source, path);
     } catch (_) {
       // The old file is still there: the app keeps a database either way,
       // and the swap's error is the one to report.
       try {
-        _database = await openWithSafetyNet(path);
+        await _reopen(path, reopened);
       } catch (e) {
         debugPrint('Reopening the database after a failed swap failed: $e');
       }
       rethrow;
     }
-    _database = await openWithSafetyNet(path);
+    await _reopen(path, reopened);
+  }
+
+  Future<void> _reopen(String path, Completer<Database> reopened) async {
+    try {
+      final db = await openWithSafetyNet(path);
+      _database = db;
+      reopened.complete(db);
+    } catch (e, stack) {
+      reopened.completeError(e, stack);
+      rethrow;
+    } finally {
+      if (identical(_opening, reopened.future)) _opening = null;
+    }
   }
 
   /// The files SQLite keeps for the database at [path] that exist now,
@@ -1218,6 +1236,8 @@ class DatabaseHelper {
     );
   }
 
+  static const _rowsPerBatch = 500;
+
   /// Replaces every table with the contents of a JSON export — the inverse
   /// of [exportAllTables]. Validates first with [validateBackup].
   ///
@@ -1255,16 +1275,24 @@ class DatabaseHelper {
           for (final info in await txn.rawQuery('PRAGMA table_info($table)'))
             info['name'] as String,
         };
+        // Many rows a call: one by one, a long history is tens of thousands
+        // of trips to the platform side.
+        var batch = txn.batch();
         for (final row in rows) {
           if (row is! Map<String, dynamic>) {
             throw BackupValidationError(BackupErrorCode.damaged,
                 'A row in "$table" is not an object.');
           }
-          await txn.insert(table, {
+          batch.insert(table, {
             for (final entry in row.entries)
               if (columns.contains(entry.key)) entry.key: entry.value,
           });
+          if (batch.length == _rowsPerBatch) {
+            await batch.commit(noResult: true);
+            batch = txn.batch();
+          }
         }
+        await batch.commit(noResult: true);
       }
     });
   }
@@ -1498,10 +1526,5 @@ class DatabaseHelper {
   Future<T> transaction<T>(Future<T> Function(Transaction txn) action) async {
     final db = await database;
     return await db.transaction(action);
-  }
-
-  Future<void> close() async {
-    final db = await database;
-    await db.close();
   }
 }

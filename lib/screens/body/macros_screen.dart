@@ -29,12 +29,24 @@ class _MacrosScreenState extends State<MacrosScreen> {
   /// Null is today, also past midnight.
   DateTime? _picked;
 
+  /// The day on show. A picked one can end up too far back to be loaded once
+  /// midnight has passed.
+  DateTime _day(DateTime now) {
+    final today = startOfDay(now);
+    final first = addDays(today, 1 - BodyProvider.diaryDays);
+    return switch (_picked) {
+      final day? when day.isBefore(first) => first,
+      final day? when !day.isAfter(today) => day,
+      _ => today,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = BodyState.of(context);
     final body = context.watch<BodyProvider>();
-    final day = _picked ?? startOfDay(state.now);
+    final day = _day(state.now);
     return Scaffold(
       bottomNavigationBar: const SystemNavBarSpacer(),
       appBar: AppBar(

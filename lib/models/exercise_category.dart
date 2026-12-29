@@ -42,11 +42,13 @@ class ExerciseCategory {
     String? name,
     String? description,
     int? colorValue,
+    bool clearDescription = false,
   }) {
     return ExerciseCategory(
       id: id ?? this.id,
       name: name ?? this.name,
-      description: description ?? this.description,
+      description:
+          clearDescription ? null : (description ?? this.description),
       colorValue: colorValue ?? this.colorValue,
     );
   }

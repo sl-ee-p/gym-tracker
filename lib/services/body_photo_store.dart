@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
@@ -42,6 +43,8 @@ class BodyPhoto {
   );
 }
 
+typedef _Pixels = ({int width, int height, ByteData rgba});
+
 /// The body photos: JPEGs and an index in the app's private folder.
 ///
 /// They are kept out of the database on purpose, so no backup or export can
@@ -61,6 +64,27 @@ class BodyPhotoStore {
 
   @visibleForTesting
   static Future<Directory> Function()? directoryOverride;
+
+  /// The last piece of work on the index, while there is one. Each reads it,
+  /// changes it and writes it back, so two at once would lose one's change,
+  /// or trip over the other's file. Shared: every screen makes its own store.
+  static Future<void>? _last;
+
+  static Future<T> _inTurn<T>(Future<T> Function() work) {
+    final before = _last;
+    final result = before == null ? work() : before.then((_) => work());
+    late final Future<void> done;
+    void end() {
+      if (identical(_last, done)) _last = null;
+    }
+
+    _last = done = result.then((_) => end(), onError: (_) => end());
+    return result;
+  }
+
+  /// What a widget test left unfinished never ends: its clock is gone.
+  @visibleForTesting
+  static void reset() => _last = null;
 
   /// Keeps the view a photo is about to be taken for: Android may kill the
   /// app behind the camera, and hands the photo over on the next start.
@@ -86,8 +110,11 @@ class BodyPhotoStore {
     return directory.create(recursive: true);
   }
 
-  /// Every photo, oldest first. One whose file is gone is left out.
-  Future<List<BodyPhoto>> load() async {
+  /// Every photo, oldest first, with what is still being saved. One whose
+  /// file is gone is left out.
+  Future<List<BodyPhoto>> load() => _inTurn(_read);
+
+  Future<List<BodyPhoto>> _read() async {
     final directory = await _directory();
     final index = File(p.join(directory.path, _index));
     if (!await index.exists()) return const [];
@@ -134,18 +161,26 @@ class BodyPhotoStore {
     final directory = await _directory();
     final date = at ?? DateTime.now();
     final file = await _unused(directory, '${date.microsecondsSinceEpoch}');
-    final size = await compute(_import, (path, file.path));
-    if (size == null) throw const FormatException('Not a readable picture');
-    final photo = BodyPhoto(
-      file: file,
-      view: view,
-      date: date,
-      width: size.$1,
-      height: size.$2,
-      points: PhotoPoints.initial(view),
-    );
-    await _write([...await load(), photo]);
-    return photo;
+    try {
+      final picture = await _decode(path);
+      await compute(_save, (picture, file.path));
+      final photo = BodyPhoto(
+        file: file,
+        view: view,
+        date: date,
+        width: picture.width,
+        height: picture.height,
+        points: PhotoPoints.initial(view),
+      );
+      await _inTurn(() async => _write([...await _read(), photo]));
+      return photo;
+    } catch (_) {
+      // Not in the index, so nothing would ever show or delete it.
+      for (final left in [file, File('${file.path}.part')]) {
+        if (await left.exists()) await left.delete();
+      }
+      rethrow;
+    }
   }
 
   /// A file that isn't there yet: two photos can carry the same time.
@@ -158,50 +193,75 @@ class BodyPhotoStore {
     }
   }
 
-  static (int, int)? _import((String, String) job) {
-    final (from, to) = job;
-    final decoded = img.decodeImage(File(from).readAsBytesSync());
-    if (decoded == null) return null;
-    var picture = img.bakeOrientation(decoded);
-    final long = math.max(picture.width, picture.height);
-    if (long > _longSide) {
-      picture = img.copyResize(
-        picture,
-        width: (picture.width * _longSide / long).round(),
-        height: (picture.height * _longSide / long).round(),
-        interpolation: img.Interpolation.average,
+  /// The picture at [path], upright and no larger than [_longSide]. The
+  /// phone's own decoder reads whatever its camera writes (HEIC too), and
+  /// straight to the smaller size: a whole one takes over 100 MB.
+  static Future<_Pixels> _decode(String path) async {
+    final ui.Codec codec;
+    try {
+      codec = await ui.instantiateImageCodecWithSize(
+        await ui.ImmutableBuffer.fromFilePath(path),
+        getTargetSize: (width, height) {
+          final scale = math.min(1, _longSide / math.max(width, height));
+          return ui.TargetImageSize(
+            width: math.max(1, (width * scale).round()),
+            height: math.max(1, (height * scale).round()),
+          );
+        },
       );
+    } on Exception catch (e) {
+      throw FormatException('Not a readable picture: $e');
     }
-    // A picture with no metadata of its own to write.
-    picture
-      ..exif = img.ExifData()
-      ..iccProfile = null
-      ..textData = null;
-    final temp = File('$to.part')
-      ..writeAsBytesSync(img.encodeJpg(picture, quality: 88), flush: true);
-    temp.renameSync(to);
-    return (picture.width, picture.height);
+    final image = (await codec.getNextFrame()).image;
+    try {
+      final bytes = await image.toByteData();
+      if (bytes == null) throw const FormatException('Not a readable picture');
+      return (width: image.width, height: image.height, rgba: bytes);
+    } finally {
+      image.dispose();
+      codec.dispose();
+    }
+  }
+
+  /// Written from the pixels alone, so there is no metadata to leave out.
+  static void _save((_Pixels, String) job) {
+    final (picture, to) = job;
+    final jpeg = img.encodeJpg(
+      img.Image.fromBytes(
+        width: picture.width,
+        height: picture.height,
+        bytes: picture.rgba.buffer,
+        bytesOffset: picture.rgba.offsetInBytes,
+        numChannels: 4,
+      ),
+      quality: 88,
+    );
+    File('$to.part')
+      ..writeAsBytesSync(jpeg, flush: true)
+      ..renameSync(to);
   }
 
   /// Saves [photo]'s points.
-  Future<void> save(BodyPhoto photo) async => _write([
-    for (final known in await load())
-      known.file.path == photo.file.path ? photo : known,
-  ]);
+  Future<void> save(BodyPhoto photo) => _inTurn(
+    () async => _write([
+      for (final known in await _read())
+        known.file.path == photo.file.path ? photo : known,
+    ]),
+  );
 
-  Future<void> delete(BodyPhoto photo) async {
+  Future<void> delete(BodyPhoto photo) => _inTurn(() async {
     await _write([
-      for (final known in await load())
+      for (final known in await _read())
         if (known.file.path != photo.file.path) known,
     ]);
     if (await photo.file.exists()) await photo.file.delete();
-  }
+  });
 
   /// Deletes every photo and the index, and anything a killed import left.
-  Future<void> deleteAll() async {
+  Future<void> deleteAll() => _inTurn(() async {
     final directory = await _directory();
     if (await directory.exists()) await directory.delete(recursive: true);
-  }
+  });
 
   /// Written beside the old index and moved over it, so a kill leaves one
   /// or the other.

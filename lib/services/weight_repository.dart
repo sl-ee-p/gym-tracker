@@ -1,5 +1,6 @@
 import '../models/weight_entry.dart';
 import '../models/user_profile.dart';
+import '../utils/app_date.dart';
 import 'database_helper.dart';
 
 class WeightRepository {
@@ -62,12 +63,17 @@ class WeightRepository {
     return WeightEntry.fromMap(maps.first);
   }
 
+  /// The last entry of [date]'s calendar day.
   Future<WeightEntry?> getWeightEntryForDate(DateTime date) async {
-    final dateStr = DateTime(date.year, date.month, date.day).toIso8601String();
     final maps = await _dbHelper.query(
       'weight_entries',
-      where: 'DATE(date) = DATE(?)',
-      whereArgs: [dateStr],
+      where: 'date >= ? AND date < ?',
+      whereArgs: [
+        startOfDay(date).toIso8601String(),
+        addDays(date, 1).toIso8601String(),
+      ],
+      orderBy: 'date DESC, id DESC',
+      limit: 1,
     );
     if (maps.isEmpty) return null;
     return WeightEntry.fromMap(maps.first);
@@ -130,8 +136,8 @@ class WeightRepository {
     if (results.isEmpty) return {};
     
     final stats = results.first;
-    final firstWeight = stats['firstWeight'] as double?;
-    final lastWeight = stats['lastWeight'] as double?;
+    final firstWeight = (stats['firstWeight'] as num?)?.toDouble();
+    final lastWeight = (stats['lastWeight'] as num?)?.toDouble();
     
     double? weightChange;
     if (firstWeight != null && lastWeight != null) {
@@ -142,38 +148,6 @@ class WeightRepository {
       ...stats,
       'weightChange': weightChange,
     };
-  }
-
-  Future<List<Map<String, dynamic>>> getWeightTrend({
-    DateTime? startDate,
-    DateTime? endDate,
-    int days = 7, // Group by days for trend analysis
-  }) async {
-    String whereClause = '1=1';
-    List<dynamic> whereArgs = [];
-
-    if (startDate != null) {
-      whereClause += ' AND date >= ?';
-      whereArgs.add(startDate.toIso8601String());
-    }
-
-    if (endDate != null) {
-      whereClause += ' AND date <= ?';
-      whereArgs.add(endDate.toIso8601String());
-    }
-
-    return await _dbHelper.rawQuery('''
-      SELECT 
-        DATE(date) as date,
-        AVG(weight) as avgWeight,
-        MIN(weight) as minWeight,
-        MAX(weight) as maxWeight,
-        COUNT(*) as entryCount
-      FROM weight_entries
-      WHERE $whereClause
-      GROUP BY DATE(date)
-      ORDER BY date ASC
-    ''', whereArgs);
   }
 
   // User Profile management
@@ -197,33 +171,5 @@ class WeightRepository {
       where: 'id = ?',
       whereArgs: [profile.id],
     );
-  }
-
-  Future<void> updateUserWeight(double weight) async {
-    final profile = await getUserProfile();
-    if (profile != null) {
-      await updateUserProfile(profile.copyWith(currentWeight: weight));
-    }
-  }
-
-  // Helper method to get weight entries formatted for charts
-  Future<List<Map<String, dynamic>>> getWeightChartData({
-    DateTime? startDate,
-    DateTime? endDate,
-    String unit = 'kg',
-  }) async {
-    final entries = await getWeightEntriesByDateRange(
-      startDate ?? DateTime.now().subtract(const Duration(days: 365)),
-      endDate ?? DateTime.now(),
-    );
-
-    return entries.map((entry) {
-      return {
-        'date': entry.date,
-        'weight': entry.weight,
-        'formattedWeight': entry.getFormattedWeight(unit),
-        'notes': entry.notes,
-      };
-    }).toList();
   }
 }
