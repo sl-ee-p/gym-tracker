@@ -205,6 +205,15 @@ class _Session {
   final DateTime date;
   final int? workoutSessionId;
 
+  /// [date]'s calendar day as a number, so [daysTo] is one subtraction: the
+  /// comparison windows ask for it once for every pair of sessions.
+  late final int _day =
+      DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+
+  /// [calendarDaysBetween] this session and [later].
+  int daysTo(_Session later) => later._day - _day;
+
   /// First set at the heaviest non-fragment weight.
   final CoachSet top;
 
@@ -1201,6 +1210,9 @@ class ProgressionEngine {
   ) {
     final c = config;
     var start = 0; // first index of the current comparison window
+    // Its sessions with a score that aren't light. They are in date order, so
+    // what is recent is read from the end and not looked for among them all.
+    final window = <_Session>[];
     var breakStart = 0; // first index after the last long break
     var deloadDone = 0;
     var deloadLength = 1;
@@ -1209,18 +1221,20 @@ class ProgressionEngine {
       // A break long enough to earn a "welcome back" cut also acts as a
       // deload: the comparison window starts again after it.
       if (i > 0 &&
-          calendarDaysBetween(sessions[i - 1].date, s.date) >
+          sessions[i - 1].daysTo(s) >
               math.max(
                 c.shortBreakDays,
                 2 * _usualGap(sessions.sublist(0, i)),
               )) {
         start = i;
+        window.clear();
         breakStart = i;
         deloadDone = 0;
       } else if (i > 0 &&
           _restWeekBetween(deloadWeeks, sessions[i - 1].date, s.date)) {
         // Rested through a deload week, the lift starts afresh as well.
         start = i;
+        window.clear();
         deloadDone = 0;
       }
 
@@ -1249,6 +1263,7 @@ class ProgressionEngine {
               ? prev.plannedAfterFlag
               : _lastNonLight(sessions, i)?.flagged ?? false;
           start = i + 1;
+          window.clear();
           continue;
         }
         final continuing =
@@ -1261,19 +1276,19 @@ class ProgressionEngine {
           }
           s.deload = true;
           deloadDone++;
-          if (deloadDone >= deloadLength) start = i + 1;
+          if (deloadDone >= deloadLength) {
+            start = i + 1;
+            window.clear();
+          }
         }
         continue;
       }
 
-      final window = <_Session>[
-        for (var j = start; j < i; j++)
-          if (!sessions[j].light && sessions[j].score != null) sessions[j],
-      ];
-      final priorBest = window
-          .where((p) => calendarDaysBetween(p.date, s.date) <= c.bestWindowDays)
-          .map((p) => p.score!)
-          .fold<double?>(null, (m, v) => m == null || v > m ? v : m);
+      double? priorBest;
+      for (final p in window.reversed) {
+        if (p.daysTo(s) > c.bestWindowDays) break;
+        if (priorBest == null || p.score! > priorBest) priorBest = p.score;
+      }
       // The first session of a window is the baseline: neither a best nor
       // a step towards a stall.
       final baseline = priorBest == null;
@@ -1288,37 +1303,34 @@ class ProgressionEngine {
           ? 0
           : (prevInWindow ? prevCounted.stallCount : 0) + 1;
       // Stall: the recent block is no better than the block before it.
-      final counted = [...window, if (s.score != null) s];
-      final block = math.max(
-        c.stallExposures,
-        counted
-            .where((p) => calendarDaysBetween(p.date, s.date) < c.stallDays)
-            .length,
-      );
-      if (s.score != null && counted.length >= 2 * block) {
-        double best(Iterable<_Session> xs) =>
-            xs.map((p) => p.score!).reduce(math.max);
-        final recent = counted.sublist(counted.length - block);
-        final before = counted.sublist(
-          counted.length - 2 * block,
-          counted.length - block,
+      final scoredBefore = window.length;
+      if (s.score != null) {
+        window.add(s);
+        final block = math.max(
+          c.stallExposures,
+          window.reversed.takeWhile((p) => p.daysTo(s) < c.stallDays).length,
         );
-        // A new best now beats a better one that has aged out of the window.
-        s.stalled =
-            !s.newBest && best(recent) <= best(before) * (1 + c.newBestMargin);
+        if (window.length >= 2 * block) {
+          double best(int from, int to) =>
+              window.sublist(from, to).map((p) => p.score!).reduce(math.max);
+          final middle = window.length - block;
+          // A new best now beats a better one that has aged out of the window.
+          s.stalled =
+              !s.newBest &&
+              best(middle, window.length) <=
+                  best(middle - block, middle) * (1 + c.newBestMargin);
+        }
       }
 
       // Regression: this and the previous counted session both clearly
       // below the best of the weeks before them.
       if (prevInWindow && s.score != null && prevCounted.score != null) {
         _Session? ref;
-        for (final p in window) {
-          if (identical(p, prevCounted) ||
-              calendarDaysBetween(p.date, prevCounted.date) >
-                  c.regressionWindowDays) {
-            continue;
-          }
-          if (ref == null || p.score! > ref.score!) ref = p;
+        for (final p in window.take(scoredBefore).toList().reversed) {
+          if (p.daysTo(prevCounted) > c.regressionWindowDays) break;
+          if (identical(p, prevCounted)) continue;
+          // The first of equals, as reading from the start would find.
+          if (ref == null || p.score! >= ref.score!) ref = p;
         }
         // Regression means doing worse at the same weight. Lighter sessions
         // score lower by design, and a failed attempt at a heavier weight is
@@ -1369,8 +1381,7 @@ class ProgressionEngine {
       );
       var afterBreak = false;
       for (var j = compared.last; j < i; j++) {
-        if (calendarDaysBetween(sessions[j].date, sessions[j + 1].date) >
-            breakDays) {
+        if (sessions[j].daysTo(sessions[j + 1]) > breakDays) {
           afterBreak = true;
         }
       }
@@ -1493,7 +1504,7 @@ class ProgressionEngine {
   int _usualGap(List<_Session> sessions) {
     final gaps = <double>[
       for (var i = math.max(1, sessions.length - 8); i < sessions.length; i++)
-        calendarDaysBetween(sessions[i - 1].date, sessions[i].date).toDouble(),
+        sessions[i - 1].daysTo(sessions[i]).toDouble(),
     ];
     return gaps.isEmpty ? 0 : _median(gaps).round();
   }

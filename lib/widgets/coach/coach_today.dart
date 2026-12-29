@@ -15,8 +15,8 @@ import '../../services/coach_service.dart';
 
 /// What the Coach tab's cards share: the library, the templates, the recent
 /// workouts, the next-workout pick and the weekly review. Built from the
-/// providers on every build (the maths is pure and cheap); the cards watch
-/// the same providers, so they rebuild together.
+/// providers whenever one of them says something, once for all the cards
+/// ([CoachTodayScope]).
 class CoachToday {
   CoachToday._({
     required this.library,
@@ -99,7 +99,13 @@ class CoachToday {
   /// The time the Coach tab's cards plan for ([clock]).
   static DateTime now() => clock();
 
-  static CoachToday of(BuildContext context, {DateTime? now}) {
+  /// What the enclosing [CoachTodayScope] worked out, or worked out here for
+  /// a card on its own.
+  static CoachToday of(BuildContext context, {DateTime? now}) => now == null
+      ? CoachTodayScope.maybeOf(context) ?? _compute(context)
+      : _compute(context, now: now);
+
+  static CoachToday _compute(BuildContext context, {DateTime? now}) {
     final coach = context.watch<CoachProvider>();
     final workouts = context.watch<WorkoutProvider>();
     // Nullable lookup: some card tests build the tab without a UserProvider.
@@ -237,4 +243,27 @@ class CoachToday {
   /// The dismissal key of the deload-week advice ("Not now"), kept with the
   /// review's for the week.
   static const String deloadWeekKey = 'deloadWeek';
+}
+
+/// Works [CoachToday] out once and hands it to the cards below.
+class CoachTodayScope extends StatelessWidget {
+  const CoachTodayScope({super.key, required this.child});
+
+  final Widget child;
+
+  static CoachToday? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InheritedToday>()?.today;
+
+  @override
+  Widget build(BuildContext context) =>
+      _InheritedToday(today: CoachToday._compute(context), child: child);
+}
+
+class _InheritedToday extends InheritedWidget {
+  const _InheritedToday({required this.today, required super.child});
+
+  final CoachToday today;
+
+  @override
+  bool updateShouldNotify(_InheritedToday old) => !identical(today, old.today);
 }

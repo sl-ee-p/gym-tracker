@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/coach_provider.dart';
 import '../../screens/settings_screen.dart';
 import '../../utils/app_spacing.dart';
+import 'coach_today.dart';
 import 'deload_planner.dart';
 import 'lift_board.dart';
 import 'next_workout_card.dart';
@@ -24,18 +25,20 @@ class CoachTab extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.coachTitle)),
       body: enabled
-          ? ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: const [
-                DeloadPlanner(),
-                NextWorkoutCard(),
-                SizedBox(height: AppSpacing.lg),
-                WeeklyReviewCard(),
-                SizedBox(height: AppSpacing.lg),
-                TrainingBlockCard(),
-                SizedBox(height: AppSpacing.sm),
-                LiftBoard(),
-              ],
+          ? CoachTodayScope(
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                children: const [
+                  DeloadPlanner(),
+                  NextWorkoutCard(),
+                  SizedBox(height: AppSpacing.lg),
+                  WeeklyReviewCard(),
+                  SizedBox(height: AppSpacing.lg),
+                  TrainingBlockCard(),
+                  SizedBox(height: AppSpacing.sm),
+                  LiftBoard(),
+                ],
+              ),
             )
           : const _CoachOff(),
     );
