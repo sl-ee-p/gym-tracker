@@ -1,38 +1,24 @@
 # Handoff: PlateLog, fixing Gemini's whole-app audit (2026-12-29)
 
-The owner pasted Gemini's audit report (89 bugs, 34 performance items, then UX ideas and features) with "Fix this stuff". Each claim is checked against the code first; false ones are dropped and listed below. Taken on: section 1 (bugs) and section 2 (performance). Sections 3-5 (UX redesigns, improvements, new features) were told to the owner as suggestions, not built.
+The owner pasted Gemini's audit report (89 bugs, 34 performance items, then UX ideas and features) with "Fix this stuff". Each claim was checked against the code first. Done: section 1 (bugs) and section 2 (performance). Sections 3-5 (UX redesigns, improvements, new features) were told to the owner as suggestions, not built. What was done and what was dropped, item by item: `docs/plans/10-audit-2026-12-29.md`.
 
 ## Current state
 - **Branch** `fix/audit-2026-12-29`, worktree `~/projects/gym-tracker-audit`, from `feature/body` 11d5550. Pushed, not merged, version NOT bumped (1.26.4+66; the Body plan has 1.27.0 with its merge). The Body screen's own handoff is below, unchanged.
-- **Committed**, each with analyze clean and the full suite green: 68f27ea data safety; cb245c6 coach engine version 4 (real-data guard 10/10); fe54bb6 Workouts and Progress; 7755d6c Body, theme contrast; 7a0eded Home, History, Settings, tooltips, Italian smoke test also at text 1.3 (1648 tests). That is all of section 1.
-- **Uncommitted in the worktree, analyze clean, no test run** (copy: `~/scratch/audit/G-wip.patch`):
-  - `lib/widgets/coach/coach_today.dart`, `coach_tab.dart` (P7): `CoachTodayScope` works the Coach tab's figures out once instead of once per card.
-  - `lib/coach/progression_engine.dart`: `_Session.daysTo` and a running `window` in `_replay`. `analyze` was quadratic in the sessions: 30 ms for a lift with 434 sessions (compiled, dev box), 7 ms with the day numbers alone; the running window isn't measured. It must not change any output.
+- **Checks:** analyze clean, 1653 tests, coach reports the same on synthetic and real data. Pass on the spare Redmi with a fresh debug build of 4e3fd5a, dark, Italian, no errors in the log: `docs/device-checks.md` (last group). Screenshots: `~/scratch/audit/shots/`.
 - `~/projects/gym-tracker-body` holds another session's uncommitted figure experiment (`body_figure.dart`, its test, `body_perf_test.dart`), waiting for the owner's go for a phone speed test. Not touched; `body_figure.dart` wasn't edited here, so it merges cleanly.
 
 ## Next
-1. Prove the engine edit: the coach tests, the synthetic fixtures byte for byte, `REPO=$PWD ~/scratch/plan7/guard.sh` on real data. Any difference is a bug in the edit, so no new `engineVersion`. Then commit it with the Coach tab.
-2. The rest of section 2, each checked for being real first (`~/scratch/audit/verified_tech.md`, Part 2):
-   - P8: `CoachService._steeredLifts()` and `_bodyWeights()` are read three times per change. Idea: the provider hands the service its `_generation`, which keeps them until it changes (null = read every time, for the tools and tests). On five years: deload weeks 244 ms, order history 322 ms.
-   - P6 PDF off the UI isolate; P13 Home's selects, `workoutNamerOf` once, no reload on every tab visit; P14 exercise picker search kept between frames; P15 History's `loadTypes` map and rebuild per keystroke; P16 static `RegExp`s; P17 `lastEaten`, `FoodIndex`, `BodyMesh` lists; P19 leftovers; P20 `RepaintBoundary`; P21 `getLatestPerType` in SQL; P23 `latest_10y` time zones; P26 merge renumbering; P27 async listings; P28 Analytics not waiting for the deload weeks; P31-P34.
-   - Done already: P1, P3, P5, P9, P11, P12, P18, P25, P29. P10: the next set costs 0.4-0.5 ms per call on five years, and only the logged lift's card rebuilds. P2 (frames) and P22 are the figure's own area; P22 and P24 looked low value.
-   - P4 (indexes) measured on 30,000 sets: only "last 12 weeks" gains (7.9 to 0.6 ms), the others 2 ms at most, and 2,000 set updates go from 371 to 536 ms. My view: not worth a schema change.
-3. Device pass with a fresh debug APK, in Italian, screenshots of the changed screens: Home (greeting, Body tile), History inside Progress, the workout screen and rest timer, Coach, Body, Settings (profile, colours), backups. Last seen: spare Redmi 192.168.0.13:38513, owner's phone 192.168.0.6:34447.
-4. Docs: an outcome table in `docs/plans/10-...` with the index, `docs/device-checks.md`, CLAUDE.md (`startWorkoutWith`, `BackHandler`, the exercise list is replaced and never edited in place, engine 4, `CoachTodayScope`), then version, commit, push, and the report to the owner.
+1. The owner's go for their phone (Vulkan): see "Not verified".
+2. The owner's word on the figure's look and on the figure experiment, then version 1.27.0 and the merge of `feature/body` with this branch.
 
 ## Not verified
-- Nothing from this branch has run on a phone.
-- The uncommitted edits (above).
-
-## Claims found false or harmless (for the report)
-C3; H7 (records were recalculated already, only flags in memory were stale: fixed); H8; H14 beyond a body weight of 0; H15 rep caps and outliers (documented choices); H16 retry storms; H22 leaks; M8; M27; M41 for standard buttons (Material pads them); L1; L6 warm-up drift and the form's late scroll; L12 fromMap duration; C2's `onPanCancel`; P30's `identical` shortcut would have caused a bug as proposed; P12's `ImagePicker(maxWidth)` would leave originals in the cache; labels for 'shins' and 'upper back'; units h, kcal and g. Left small on purpose: the figure's pills, squares and callouts (40-46 dp) and the header's stop button (40).
-Effect of engine 4 on real data: totals the same, one holdout target and one deload call differ.
-The History screen lost its own title bar and refresh button: it follows changes by itself, pulls to refresh and has Retry.
+- The owner's phone. Light theme and English on this branch.
+- On a phone: a restore with Undo, a merge of two exercises, a template start, a HEIC photo, a new day in the background, frame times after the performance changes. All but the frame times have tests.
 
 ## Tools (`~/scratch/audit/bin/`)
 - `ci.sh <name>`: stages everything, runs analyze and the full suite on a copy of exactly that (5-7 min, in the background), prints the tree. If `git write-tree` still gives it, `git commit` commits what was tested.
-- `sub.py <file>`: exact replacements from stdin. `mutate.sh`: takes a fix out to see its test fail. `l10n.py add|rm`, then `flutter gen-l10n`.
-- `~/scratch/audit/prof.dart` times the engine compiled (`dart compile exe --packages=.dart_tool/package_config.json`); `bench_index_test.dart` goes in `test/performance/` for a run, then out again.
+- `ui.py` (taps by text on the spare Redmi), `mutate.sh` (takes a fix out to see its test fail), `l10n.py add|rm`, then `flutter gen-l10n`.
+- `~/scratch/audit/diffL674/fuzz.dart` compares two engines on random histories; `prof.dart` times the engine compiled.
 
 ---
 

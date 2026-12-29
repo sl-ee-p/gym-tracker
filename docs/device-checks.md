@@ -122,6 +122,16 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - The macro square: the plus opens the foods, search finds a plural ("uova"), the plus on a row logs its amount, a tap asks how much; the keyboard doesn't come back over "Done". A food of one's own, only numbers, a day before. Delete and Undo. Own targets show on the Plan tab too. **IT** *(macros_screen, food_screen; done on the spare Redmi, 29 Dec 2026)*
 - A JSON export holds habits and food but no photo; the CSV holds none of them. *(pending, plan 9)*
 
+## Second audit (plan 10)
+
+- Home greets by name; the recent workouts, the heatmap and the Body card are right after scrolling. **IT** *(home_screen; done on the spare Redmi, 29 Dec 2026)*
+- Progress → History has one app bar; a search narrows the list, the cross clears it. **IT** *(workout_history_screen; done on the spare Redmi, 29 Dec 2026)*
+- The picker finds "curl" with the keyboard up. A rest runs on through the tabs with notifications refused, and ends in the pulsing "Rest done" pill, which a tap puts away. **IT** *(exercise_picker_sheet, workout_header_clock; done on the spare Redmi, 29 Dec 2026)*
+- Coach tab: every card fills in. **IT** *(coach_today; done on the spare Redmi, 29 Dec 2026)*
+- Body: a glass of water added and taken away, 30 days, Shape; Back goes to the first tab, then Home. **IT** *(done on the spare Redmi, 29 Dec 2026)*
+- The PDF report in the app's language, and "Back up now". **IT** *(pdf_report_service, backups; done on the spare Redmi, 29 Dec 2026)*
+- A restore and its Undo, a merge, a template start, a HEIC photo, a new day in the background. *(pending)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; pending, plan 1 / N7)*
