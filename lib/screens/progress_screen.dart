@@ -45,6 +45,10 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
   /// the back-button behaviour stuck at whatever tab was active last build.
   int _tabIndex = 0;
 
+  /// History has date filters of its own: the range above the charts doesn't
+  /// touch it, so it isn't shown there.
+  static const _historyTab = 3;
+
   @override
   void initState() {
     super.initState();
@@ -101,16 +105,18 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(AppLocalizations.of(context).navProgress),
-              const SizedBox(width: AppSpacing.sm),
               // The active range has to be visible on the screen itself: a
               // filter you can't see is indistinguishable from missing data.
-              Chip(
-                label: Text(_selectedRange.localizedShortLabel(AppLocalizations.of(context))),
-                labelStyle: Theme.of(context).textTheme.labelSmall,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: EdgeInsets.zero,
-              ),
+              if (_tabIndex != _historyTab) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Chip(
+                  label: Text(_selectedRange.localizedShortLabel(AppLocalizations.of(context))),
+                  labelStyle: Theme.of(context).textTheme.labelSmall,
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: EdgeInsets.zero,
+                ),
+              ],
             ],
           ),
           bottom: TabBar(
@@ -127,19 +133,20 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
             ],
           ),
           actions: [
-            AppOverflowMenu(
-              icon: Icons.date_range,
-              tooltip: AppLocalizations.of(context).progressDateRange,
-              items: [
-                for (final range in ProgressDateRange.values)
-                  AppMenuItem(
-                    label: range.localizedLabel(AppLocalizations.of(context)),
-                    icon: range.icon,
-                    isSelected: range == _selectedRange,
-                    onSelected: () => _applyDateRange(range),
-                  ),
-              ],
-            ),
+            if (_tabIndex != _historyTab)
+              AppOverflowMenu(
+                icon: Icons.date_range,
+                tooltip: AppLocalizations.of(context).progressDateRange,
+                items: [
+                  for (final range in ProgressDateRange.values)
+                    AppMenuItem(
+                      label: range.localizedLabel(AppLocalizations.of(context)),
+                      icon: range.icon,
+                      isSelected: range == _selectedRange,
+                      onSelected: () => _applyDateRange(range),
+                    ),
+                ],
+              ),
           ],
         ),
         body: TabBarView(
@@ -148,19 +155,10 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
             ExerciseProgressTab(initialExerciseId: widget.initialExerciseId),
             const AnalyticsTab(),
             const WeightProgressTab(),
-            const _WorkoutHistoryTab(),
+            const WorkoutHistoryScreen(),
           ],
         ),
       ),
     );
-  }
-}
-
-class _WorkoutHistoryTab extends StatelessWidget {
-  const _WorkoutHistoryTab();
-
-  @override
-  Widget build(BuildContext context) {
-    return const WorkoutHistoryScreen();
   }
 }

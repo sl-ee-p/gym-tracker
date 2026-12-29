@@ -57,6 +57,7 @@ class WeightGoalCard extends StatelessWidget {
             : AppLocalizations.of(context).goalToGain(formatWeight(progress.remainingKg!, unit: unit)));
 
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => showTargetWeightDialog(context),
         child: Padding(

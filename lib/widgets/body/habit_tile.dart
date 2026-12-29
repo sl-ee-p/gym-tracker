@@ -67,8 +67,8 @@ class HabitTile extends StatelessWidget {
       caption: label,
       semanticLabel: label,
       semanticValue: l10n.bodyHabitProgress(
-        '$amount $unit',
-        '${formatHabit(context, habit, habit.target)} $unit',
+        formatHabitWithUnit(context, habit, value),
+        formatHabitWithUnit(context, habit, habit.target),
       ),
       isDone: progress >= 1,
       onTap: () => _type(context),

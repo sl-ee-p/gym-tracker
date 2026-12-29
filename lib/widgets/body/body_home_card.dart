@@ -190,12 +190,11 @@ class _Habit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = habit.unit(l10n, state.habits[habit]);
     return Semantics(
       label: habit.label(l10n),
       value: l10n.bodyHabitProgress(
-        '${formatHabit(context, habit, state.habits[habit])} $unit',
-        '${formatHabit(context, habit, habit.target)} $unit',
+        formatHabitWithUnit(context, habit, state.habits[habit]),
+        formatHabitWithUnit(context, habit, habit.target),
       ),
       child: HabitIcon(
         habit: habit,

@@ -77,6 +77,13 @@ extension HabitL10n on Habit {
   };
 }
 
+/// "7,5 h", "1 bicch.", "5.200": the number with its own unit, for a screen
+/// reader.
+String formatHabitWithUnit(BuildContext context, Habit habit, double value) =>
+    '${formatHabit(context, habit, value)} '
+            '${habit.unit(AppLocalizations.of(context), value)}'
+        .trimRight();
+
 /// "7,5", and "5.200" for steps.
 String formatHabit(BuildContext context, Habit habit, double value) =>
     habit == Habit.steps

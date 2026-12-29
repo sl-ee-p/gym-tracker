@@ -19,6 +19,10 @@ class L10nFormat {
   static String weekdayShort(int weekday) =>
       DateFormat.E(_locale).format(_day(weekday));
 
+  /// "Monday" / "lunedì".
+  static String weekday(int weekday) =>
+      DateFormat.EEEE(_locale).format(_day(weekday));
+
   /// "M" / "L".
   static String weekdayNarrow(int weekday) =>
       DateFormat.EEEEE(_locale).format(_day(weekday));

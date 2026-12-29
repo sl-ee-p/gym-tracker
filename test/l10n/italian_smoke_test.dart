@@ -19,6 +19,7 @@ import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/home_screen.dart';
 import 'package:gym_app/screens/settings/system_health_screen.dart';
+import 'package:gym_app/screens/workout_history_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:path/path.dart' as p;
@@ -78,10 +79,15 @@ void main() {
     AppLocale.reset();
   });
 
-  testWidgets('every tab in Italian on a 360 dp phone', (tester) async {
+  // At the text size as it comes, and at the largest of Android's own slider.
+  for (final textScale in const [1.0, 1.3]) {
+  testWidgets('every tab in Italian on a 360 dp phone, text $textScale',
+      (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     final user = UserProvider();
     final exercises = ExerciseProvider();
@@ -142,10 +148,13 @@ void main() {
       }
       FlutterError.onError = previous;
       // The details name the widget (creator chain) that overflowed.
-      if (details.isNotEmpty) fail(details.first.toString());
+      if (details.isNotEmpty) fail(details.map((d) => d.toString()).join("\n=====\n"));
     }
 
     Future<void> openTab(String label) async {
+      await tester.ensureVisible(find.text(label).last);
+      // A row of tabs still sliding takes no tap.
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text(label).last);
       await settle();
     }
@@ -176,6 +185,14 @@ void main() {
       it.progressTabExercise,
     ]) {
       await openTab(tab);
+      if (tab == it.progressTabHistory) {
+        expect(find.byType(WorkoutHistoryScreen), findsOneWidget);
+        expect(find.text(it.historyLogPast), findsOneWidget);
+        // It has its own dates.
+        expect(find.byTooltip(it.progressDateRange), findsNothing);
+      } else {
+        expect(find.byTooltip(it.progressDateRange), findsOneWidget);
+      }
     }
 
     await openTab(it.coachTitle);
@@ -206,6 +223,7 @@ void main() {
 
     expect(AppLocale.current, const Locale('it'));
   });
+  }
 }
 
 class _SilentAlerts implements RestTimerAlerts {

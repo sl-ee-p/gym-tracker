@@ -26,6 +26,7 @@ import '../l10n/workout_title.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/start_workout.dart';
 
+/// The History tab of the Progress screen, which has the app bar.
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
 
@@ -308,15 +309,6 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
         icon: const Icon(Icons.edit_calendar_outlined),
         label: Text(l10n.historyLogPast),
       ),
-      appBar: AppBar(
-        title: Text(l10n.historyTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _reload,
-          ),
-        ],
-      ),
       body: Column(
         children: [
           Padding(
@@ -356,7 +348,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final categories = context.watch<ExerciseProvider>().categories;
     final category = categories.where((c) => c.id == _categoryId).firstOrNull;
     return SizedBox(
-      height: 52,
+      height: 32 + MediaQuery.textScalerOf(context).scale(20),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

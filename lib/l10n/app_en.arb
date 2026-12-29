@@ -270,18 +270,6 @@
       }
     }
   },
-  "coachDeloadInProgress": "Deload session {done} of {total}",
-  "@coachDeloadInProgress": {
-    "description": "Banner during a deload.",
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "coachStartDeload": "Start deload",
   "@coachStartDeload": {
     "description": "Accept the suggested deload."
@@ -293,10 +281,6 @@
   "coachUse": "Use",
   "@coachUse": {
     "description": "Fill the set fields with the suggestion."
-  },
-  "coachLoadError": "Couldn't load the coach. Try again later.",
-  "@coachLoadError": {
-    "description": "Shown if the history can't be read."
   },
   "coachReasonBaselineSessions": "Early days: add one rep to what you did last time.",
   "@coachReasonBaselineSessions": {
@@ -1809,10 +1793,6 @@
   "workoutNoneActiveBody": "Start a new workout to begin tracking your exercises",
   "@workoutNoneActiveBody": {
     "description": "Workout tab with nothing running."
-  },
-  "workoutDefaultName": "My Workout",
-  "@workoutDefaultName": {
-    "description": "Name given to a new empty workout (stored)."
   },
   "workoutStartFromTemplate": "Start from Template",
   "@workoutStartFromTemplate": {
@@ -3763,15 +3743,6 @@
   "@templatesActiveWorkout": {
     "description": "Snackbar."
   },
-  "templatesStartError": "Could not start template: {error}",
-  "@templatesStartError": {
-    "description": "Snackbar.",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "templatesDeleteTitle": "Delete Template",
   "@templatesDeleteTitle": {
     "description": "Dialog title."
@@ -3952,18 +3923,6 @@
   "@pickerSelectExercise": {
     "description": "Picker title."
   },
-  "pickerNoMore": "No more exercises available",
-  "@pickerNoMore": {
-    "description": "Empty list."
-  },
-  "pickerAllInWorkout": "All exercises are already in your workout",
-  "@pickerAllInWorkout": {
-    "description": "Empty list."
-  },
-  "exerciseTypeTime": "Time",
-  "@exerciseTypeTime": {
-    "description": "Exercise type chip: time-based."
-  },
   "pickerSelectExercises": "Select Exercises",
   "@pickerSelectExercises": {
     "description": "Multi-select picker title."
@@ -3985,10 +3944,6 @@
         "type": "String"
       }
     }
-  },
-  "pickerCreated": "Exercise created. Tap it below to add it.",
-  "@pickerCreated": {
-    "description": "Snackbar."
   },
   "pickerSearch": "Search exercises",
   "@pickerSearch": {
@@ -4602,15 +4557,6 @@
   "@detailRepeatNote": {
     "description": "Dialog note."
   },
-  "detailRepeatError": "Could not repeat workout: {error}",
-  "@detailRepeatError": {
-    "description": "Snackbar.",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "commonDeletedExercise": "(deleted exercise)",
   "@commonDeletedExercise": {
     "description": "Name of an exercise that no longer exists."
@@ -4623,10 +4569,6 @@
         "type": "int"
       }
     }
-  },
-  "historyTitle": "Workout History",
-  "@historyTitle": {
-    "description": "Screen title."
   },
   "historyNone": "No Workouts Yet",
   "@historyNone": {
@@ -5989,10 +5931,6 @@
   "@progressLeastAssistance": {
     "description": "Progress stat card label for an assisted lift."
   },
-  "progressVolumeNeedsBodyWeight": "Log your body weight to count volume",
-  "@progressVolumeNeedsBodyWeight": {
-    "description": "Volume card for a bodyweight lift with no body weight logged."
-  },
   "metricAddedBody": "Most weight added that session (BW = none)",
   "@metricAddedBody": {
     "description": "Chart description, top set metric, bodyweight lift."
@@ -6519,10 +6457,6 @@
       }
     }
   },
-  "bodyTodayDone": "Workout done",
-  "@bodyTodayDone": {
-    "description": "Title when today’s unnamed workout is finished."
-  },
   "bodyAllDone": "All done",
   "@bodyAllDone": {
     "description": "Title when every planned set of today is done."
@@ -6950,10 +6884,6 @@
         "type": "int"
       }
     }
-  },
-  "bodyCardOpen": "Open",
-  "@bodyCardOpen": {
-    "description": "Home card button."
   },
   "bodyPlanTitle": "Your plan",
   "@bodyPlanTitle": {
@@ -7752,5 +7682,9 @@
   "historyLoadError": "Couldn't load your workouts.",
   "@historyLoadError": {
     "description": "History: the list could not be read. A Retry button is next to it."
+  },
+  "homeWelcomeUnnamed": "Welcome back!",
+  "@homeWelcomeUnnamed": {
+    "description": "Home greeting while the lifter has not typed a name."
   }
 }

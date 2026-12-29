@@ -186,11 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String coachDeloadInProgress(int done, int total) {
-    return 'Deload session $done of $total';
-  }
-
-  @override
   String get coachStartDeload => 'Start deload';
 
   @override
@@ -198,9 +193,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachUse => 'Use';
-
-  @override
-  String get coachLoadError => 'Couldn\'t load the coach. Try again later.';
 
   @override
   String get coachReasonBaselineSessions =>
@@ -1312,9 +1304,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get workoutNoneActiveBody =>
       'Start a new workout to begin tracking your exercises';
-
-  @override
-  String get workoutDefaultName => 'My Workout';
 
   @override
   String get workoutStartFromTemplate => 'Start from Template';
@@ -2802,11 +2791,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finish or cancel your active workout before starting a template';
 
   @override
-  String templatesStartError(String error) {
-    return 'Could not start template: $error';
-  }
-
-  @override
   String get templatesDeleteTitle => 'Delete Template';
 
   @override
@@ -2949,15 +2933,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickerSelectExercise => 'Select Exercise';
 
   @override
-  String get pickerNoMore => 'No more exercises available';
-
-  @override
-  String get pickerAllInWorkout => 'All exercises are already in your workout';
-
-  @override
-  String get exerciseTypeTime => 'Time';
-
-  @override
   String get pickerSelectExercises => 'Select Exercises';
 
   @override
@@ -2969,9 +2944,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String pickerAlreadyAdded(String name) {
     return '\"$name\" is already added.';
   }
-
-  @override
-  String get pickerCreated => 'Exercise created. Tap it below to add it.';
 
   @override
   String get pickerSearch => 'Search exercises';
@@ -3433,20 +3405,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sets are not copied — you start from an empty log.';
 
   @override
-  String detailRepeatError(String error) {
-    return 'Could not repeat workout: $error';
-  }
-
-  @override
   String get commonDeletedExercise => '(deleted exercise)';
 
   @override
   String editSetTitle(int number) {
     return 'Edit set $number';
   }
-
-  @override
-  String get historyTitle => 'Workout History';
 
   @override
   String get historyNone => 'No Workouts Yet';
@@ -4456,10 +4420,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressLeastAssistance => 'LEAST ASSISTANCE';
 
   @override
-  String get progressVolumeNeedsBodyWeight =>
-      'Log your body weight to count volume';
-
-  @override
   String get metricAddedBody => 'Most weight added that session (BW = none)';
 
   @override
@@ -4882,9 +4842,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bodyTodayDone => 'Workout done';
-
-  @override
   String get bodyAllDone => 'All done';
 
   @override
@@ -5227,9 +5184,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String bodyCardSets(int done, int planned) {
     return '$done of $planned sets';
   }
-
-  @override
-  String get bodyCardOpen => 'Open';
 
   @override
   String get bodyPlanTitle => 'Your plan';
@@ -5815,4 +5769,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyLoadError => 'Couldn\'t load your workouts.';
+
+  @override
+  String get homeWelcomeUnnamed => 'Welcome back!';
 }

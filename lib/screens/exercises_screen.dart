@@ -76,6 +76,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                         suffixIcon: exerciseProvider.searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear),
+                                tooltip: AppLocalizations.of(context).historyClearSearch,
                                 onPressed: () {
                                   _searchController.clear();
                                   exerciseProvider.setSearchQuery('');

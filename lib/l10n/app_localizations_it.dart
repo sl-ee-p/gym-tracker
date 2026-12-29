@@ -186,11 +186,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String coachDeloadInProgress(int done, int total) {
-    return 'Sessione di scarico $done di $total';
-  }
-
-  @override
   String get coachStartDeload => 'Inizia lo scarico';
 
   @override
@@ -198,10 +193,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachUse => 'Usa';
-
-  @override
-  String get coachLoadError =>
-      'Impossibile caricare il coach. Riprova più tardi.';
 
   @override
   String get coachReasonBaselineSessions =>
@@ -1324,9 +1315,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get workoutNoneActiveBody =>
       'Inizia un allenamento per registrare i tuoi esercizi';
-
-  @override
-  String get workoutDefaultName => 'Il mio allenamento';
 
   @override
   String get workoutStartFromTemplate => 'Inizia da un modello';
@@ -2825,11 +2813,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Termina o annulla l\'allenamento in corso prima di avviare un modello';
 
   @override
-  String templatesStartError(String error) {
-    return 'Impossibile avviare il modello: $error';
-  }
-
-  @override
   String get templatesDeleteTitle => 'Elimina modello';
 
   @override
@@ -2973,16 +2956,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pickerSelectExercise => 'Scegli esercizio';
 
   @override
-  String get pickerNoMore => 'Non ci sono altri esercizi';
-
-  @override
-  String get pickerAllInWorkout =>
-      'Tutti gli esercizi sono già nell\'allenamento';
-
-  @override
-  String get exerciseTypeTime => 'Tempo';
-
-  @override
   String get pickerSelectExercises => 'Scegli esercizi';
 
   @override
@@ -2994,10 +2967,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String pickerAlreadyAdded(String name) {
     return '\"$name\" è già stato aggiunto.';
   }
-
-  @override
-  String get pickerCreated =>
-      'Esercizio creato. Toccalo qui sotto per aggiungerlo.';
 
   @override
   String get pickerSearch => 'Cerca esercizi';
@@ -3459,20 +3428,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le serie non vengono copiate: si parte da zero.';
 
   @override
-  String detailRepeatError(String error) {
-    return 'Impossibile ripetere l\'allenamento: $error';
-  }
-
-  @override
   String get commonDeletedExercise => '(esercizio eliminato)';
 
   @override
   String editSetTitle(int number) {
     return 'Modifica serie $number';
   }
-
-  @override
-  String get historyTitle => 'Storico allenamenti';
 
   @override
   String get historyNone => 'Ancora nessun allenamento';
@@ -4485,10 +4446,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get progressLeastAssistance => 'MENO ASSISTENZA';
 
   @override
-  String get progressVolumeNeedsBodyWeight =>
-      'Registra il peso corporeo per contare il volume';
-
-  @override
   String get metricAddedBody =>
       'Peso aggiunto più alto della sessione (Corpo = nessuno)';
 
@@ -4917,9 +4874,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get bodyTodayDone => 'Allenamento fatto';
-
-  @override
   String get bodyAllDone => 'Tutto fatto';
 
   @override
@@ -5262,9 +5216,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String bodyCardSets(int done, int planned) {
     return '$done serie su $planned';
   }
-
-  @override
-  String get bodyCardOpen => 'Apri';
 
   @override
   String get bodyPlanTitle => 'Il tuo piano';
@@ -5853,4 +5804,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyLoadError => 'Impossibile caricare gli allenamenti.';
+
+  @override
+  String get homeWelcomeUnnamed => 'Ciao!';
 }

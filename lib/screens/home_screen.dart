@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/home_block.dart';
 import '../providers/body_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
+import 'body/body_screen.dart';
 import 'customize_home_screen.dart';
 import 'workout_screen.dart';
 import 'exercises_screen.dart';
@@ -120,7 +123,8 @@ class DashboardTab extends StatelessWidget {
     // watch, not read: reordering or hiding a block in the customise screen
     // has to repaint this immediately.
     final userProvider = context.watch<UserProvider>();
-    final blocks = HomeLayoutCodec.parse(userProvider.homeLayout)
+    final layout = HomeLayoutCodec.parse(userProvider.homeLayout);
+    final blocks = layout
         .visible
         // No goal, no card — dropped here rather than rendered empty, so it
         // doesn't leave a gap between its neighbours.
@@ -147,6 +151,7 @@ class DashboardTab extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.settings),
+            tooltip: AppLocalizations.of(context).commonSettings,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -163,7 +168,7 @@ class DashboardTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final block in blocks) ...[
-                    _blockFor(context, block),
+                    _blockFor(context, block, layout.hidden),
                     const SizedBox(height: 24),
                   ],
                 ],
@@ -172,7 +177,11 @@ class DashboardTab extends StatelessWidget {
     );
   }
 
-  Widget _blockFor(BuildContext context, HomeBlock block) {
+  Widget _blockFor(
+    BuildContext context,
+    HomeBlock block,
+    Set<HomeBlock> hiddenBlocks,
+  ) {
     switch (block) {
       case HomeBlock.welcome:
         return _welcomeBlock(context);
@@ -181,7 +190,12 @@ class DashboardTab extends StatelessWidget {
       case HomeBlock.body:
         return const BodyHomeCard();
       case HomeBlock.quickActions:
-        return _quickActionsBlock(context);
+        return _quickActionsBlock(
+          context,
+          // Without its card there would be no other way to the Body screen.
+          body: hiddenBlocks.contains(HomeBlock.body) &&
+              Provider.of<BodyProvider?>(context, listen: false) != null,
+        );
       case HomeBlock.heatmap:
         return _heatmapBlock(context);
       case HomeBlock.recent:
@@ -214,7 +228,9 @@ class DashboardTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        AppLocalizations.of(context).homeWelcome(userProvider.userName),
+                        userProvider.hasName
+                            ? AppLocalizations.of(context).homeWelcome(userProvider.userName)
+                            : AppLocalizations.of(context).homeWelcomeUnnamed,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 4),
@@ -254,10 +270,12 @@ class DashboardTab extends StatelessWidget {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        AppLocalizations.of(context).homeActiveWorkout,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context).homeActiveWorkout,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onPrimaryContainer,
+                          ),
                         ),
                       ),
                     ],
@@ -345,7 +363,12 @@ class DashboardTab extends StatelessWidget {
     );
   }
 
-  Widget _quickActionsBlock(BuildContext context) {
+  Widget _quickActionsBlock(BuildContext context, {required bool body}) {
+    // Two lines of the label always fit, however large the phone's text.
+    final tileHeight = math.max(
+      (MediaQuery.sizeOf(context).width - 44) / 3,
+      80 + MediaQuery.textScalerOf(context).scale(20) * 2,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -354,13 +377,15 @@ class DashboardTab extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 12),
-        GridView.count(
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.5,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: tileHeight,
+          ),
           children: [
             _QuickActionCard(
               title: AppLocalizations.of(context).homeLogWeight,
@@ -407,6 +432,16 @@ class DashboardTab extends StatelessWidget {
                 );
               },
             ),
+            if (body)
+              _QuickActionCard(
+                title: AppLocalizations.of(context).bodyTitle,
+                icon: Icons.accessibility_new,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BodyScreen()),
+                  );
+                },
+              ),
           ],
         ),
       ],
@@ -507,9 +542,9 @@ class _QuickActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

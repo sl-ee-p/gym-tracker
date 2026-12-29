@@ -34,7 +34,12 @@ class UserProvider extends ChangeNotifier {
   /// Goes up whenever the weigh-ins changed, for the coach: an edited old
   /// one moves its figures but not [currentWeight].
   int get weighInVersion => _weighInVersion;
-  String get userName => _userProfile?.name ?? 'User';
+  String get userName => _userProfile?.name ?? _noName;
+
+  /// What a profile is called before the lifter types a name: stored, never
+  /// shown.
+  static const _noName = 'User';
+  bool get hasName => userName.trim().isNotEmpty && userName != _noName;
 
   /// Bar weight in kg for exercises that don't override it.
   double get defaultBarWeightKg => _userProfile?.defaultBarWeightKg ?? 20.0;
@@ -121,7 +126,7 @@ class UserProvider extends ChangeNotifier {
       // If no user profile exists, create a default one
       if (_userProfile == null) {
         _userProfile = UserProfile(
-          name: 'User',
+          name: _noName,
           createdDate: DateTime.now(),
           weightUnit: 'kg',
         );

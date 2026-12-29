@@ -451,18 +451,22 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                           color: Theme.of(context).colorScheme.primary,
                                         ),
                                         const SizedBox(width: 4),
-                                        Text(
-                                          switch (loadType) {
-                                            _ when repsOnly => ExerciseMetric.totalReps
-                                                .localizedLabel(AppLocalizations.of(context)),
-                                            LoadType.external => AppLocalizations.of(context).progressMaxWeight,
-                                            LoadType.bodyweight => AppLocalizations.of(context).progressMostAdded,
-                                            LoadType.assisted => AppLocalizations.of(context).progressLeastAssistance,
-                                          },
-                                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                                letterSpacing: 0.5,
-                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                              ),
+                                        Flexible(
+                                          child: Text(
+                                            switch (loadType) {
+                                              _ when repsOnly => ExerciseMetric.totalReps
+                                                  .localizedLabel(AppLocalizations.of(context)),
+                                              LoadType.external => AppLocalizations.of(context).progressMaxWeight,
+                                              LoadType.bodyweight => AppLocalizations.of(context).progressMostAdded,
+                                              LoadType.assisted => AppLocalizations.of(context).progressLeastAssistance,
+                                            },
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                  letterSpacing: 0.5,
+                                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                                ),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -501,12 +505,16 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                         color: Theme.of(context).colorScheme.primary,
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        AppLocalizations.of(context).progressTotalVolume,
-                                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                              letterSpacing: 0.5,
-                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                            ),
+                                      Flexible(
+                                        child: Text(
+                                          AppLocalizations.of(context).progressTotalVolume,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                letterSpacing: 0.5,
+                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                              ),
+                                        ),
                                       ),
                                     ],
                                   ),

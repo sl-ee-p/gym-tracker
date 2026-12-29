@@ -536,7 +536,6 @@ class _SetCountStepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.remove_circle_outline, size: 20),
           tooltip: l10n.templateFewerSets,
           onPressed: value == null ? null : () => onChanged(value > 1 ? value - 1 : null),
@@ -552,7 +551,6 @@ class _SetCountStepper extends StatelessWidget {
           ),
         ),
         IconButton(
-          visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.add_circle_outline, size: 20),
           tooltip: l10n.templateMoreSets,
           onPressed: value != null && value >= _maxCount

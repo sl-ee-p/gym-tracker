@@ -317,12 +317,6 @@ abstract class AppLocalizations {
   /// **'Deload suggested: {weight} × {reps} for {sessions, plural, =1{1 session} other{{sessions} sessions}}, leaving 2–3 reps in the tank.'**
   String coachDeloadAdvice(String weight, int reps, int sessions);
 
-  /// Banner during a deload.
-  ///
-  /// In en, this message translates to:
-  /// **'Deload session {done} of {total}'**
-  String coachDeloadInProgress(int done, int total);
-
   /// Accept the suggested deload.
   ///
   /// In en, this message translates to:
@@ -340,12 +334,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use'**
   String get coachUse;
-
-  /// Shown if the history can't be read.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load the coach. Try again later.'**
-  String get coachLoadError;
 
   /// Reason while fewer than three sessions are logged (the card already shows the count).
   ///
@@ -1726,12 +1714,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start a new workout to begin tracking your exercises'**
   String get workoutNoneActiveBody;
-
-  /// Name given to a new empty workout (stored).
-  ///
-  /// In en, this message translates to:
-  /// **'My Workout'**
-  String get workoutDefaultName;
 
   /// Opens templates to start from one.
   ///
@@ -3954,12 +3936,6 @@ abstract class AppLocalizations {
   /// **'Finish or cancel your active workout before starting a template'**
   String get templatesActiveWorkout;
 
-  /// Snackbar.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not start template: {error}'**
-  String templatesStartError(String error);
-
   /// Dialog title.
   ///
   /// In en, this message translates to:
@@ -4158,24 +4134,6 @@ abstract class AppLocalizations {
   /// **'Select Exercise'**
   String get pickerSelectExercise;
 
-  /// Empty list.
-  ///
-  /// In en, this message translates to:
-  /// **'No more exercises available'**
-  String get pickerNoMore;
-
-  /// Empty list.
-  ///
-  /// In en, this message translates to:
-  /// **'All exercises are already in your workout'**
-  String get pickerAllInWorkout;
-
-  /// Exercise type chip: time-based.
-  ///
-  /// In en, this message translates to:
-  /// **'Time'**
-  String get exerciseTypeTime;
-
   /// Multi-select picker title.
   ///
   /// In en, this message translates to:
@@ -4193,12 +4151,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{name}\" is already added.'**
   String pickerAlreadyAdded(String name);
-
-  /// Snackbar.
-  ///
-  /// In en, this message translates to:
-  /// **'Exercise created. Tap it below to add it.'**
-  String get pickerCreated;
 
   /// Field label.
   ///
@@ -4932,12 +4884,6 @@ abstract class AppLocalizations {
   /// **'Sets are not copied — you start from an empty log.'**
   String get detailRepeatNote;
 
-  /// Snackbar.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not repeat workout: {error}'**
-  String detailRepeatError(String error);
-
   /// Name of an exercise that no longer exists.
   ///
   /// In en, this message translates to:
@@ -4949,12 +4895,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit set {number}'**
   String editSetTitle(int number);
-
-  /// Screen title.
-  ///
-  /// In en, this message translates to:
-  /// **'Workout History'**
-  String get historyTitle;
 
   /// Empty state.
   ///
@@ -6564,12 +6504,6 @@ abstract class AppLocalizations {
   /// **'LEAST ASSISTANCE'**
   String get progressLeastAssistance;
 
-  /// Volume card for a bodyweight lift with no body weight logged.
-  ///
-  /// In en, this message translates to:
-  /// **'Log your body weight to count volume'**
-  String get progressVolumeNeedsBodyWeight;
-
   /// Chart description, top set metric, bodyweight lift.
   ///
   /// In en, this message translates to:
@@ -7195,12 +7129,6 @@ abstract class AppLocalizations {
   /// **'Today’s score: {points} of 100'**
   String bodyScoreLabel(int points);
 
-  /// Title when today’s unnamed workout is finished.
-  ///
-  /// In en, this message translates to:
-  /// **'Workout done'**
-  String get bodyTodayDone;
-
   /// Title when every planned set of today is done.
   ///
   /// In en, this message translates to:
@@ -7716,12 +7644,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} of {planned} sets'**
   String bodyCardSets(int done, int planned);
-
-  /// Home card button.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get bodyCardOpen;
 
   /// Plan tab heading.
   ///
@@ -8634,6 +8556,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your workouts.'**
   String get historyLoadError;
+
+  /// Home greeting while the lifter has not typed a name.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back!'**
+  String get homeWelcomeUnnamed;
 }
 
 class _AppLocalizationsDelegate

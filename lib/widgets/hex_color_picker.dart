@@ -32,7 +32,7 @@ String formatHexColor(Color color) {
 /// knowing hex. Spread around the wheel and mid-saturation, since these are
 /// used as Material 3 scheme seeds rather than painted directly — a
 /// near-black or near-white seed produces a scheme with almost no colour in it.
-const List<Color> _presetColors = [
+const List<Color> presetColors = [
   Color(0xFF0B6E77), // the app's own petrol default
   Color(0xFF8A5A22), // its copper highlight
   Color(0xFF2E6DB4),
@@ -178,24 +178,31 @@ class _HexColorPickerDialogState extends State<_HexColorPickerDialog> {
           ),
           const SizedBox(height: AppSpacing.lg),
           Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
             children: [
-              for (final preset in _presetColors)
-                InkWell(
-                  onTap: () => _selectPreset(preset),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: preset,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(
-                        color: _color?.toARGB32() == preset.toARGB32()
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.outlineVariant,
-                        width: _color?.toARGB32() == preset.toARGB32() ? 2 : 1,
+              for (final preset in presetColors)
+                Semantics(
+                  button: true,
+                  selected: _color?.toARGB32() == preset.toARGB32(),
+                  label: formatHexColor(preset),
+                  child: InkWell(
+                    onTap: () => _selectPreset(preset),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    // The square stays small, the finger gets 48.
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: preset,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(
+                            color: _color?.toARGB32() == preset.toARGB32()
+                                ? theme.colorScheme.onSurface
+                                : theme.colorScheme.outlineVariant,
+                            width: _color?.toARGB32() == preset.toARGB32() ? 2 : 1,
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -493,7 +493,10 @@ class _ReminderSetting extends StatelessWidget {
             children: [
               for (var day = DateTime.monday; day <= DateTime.sunday; day++)
                 FilterChip(
-                  label: Text(L10nFormat.weekdayNarrow(day)),
+                  label: Text(
+                    L10nFormat.weekdayNarrow(day),
+                    semanticsLabel: L10nFormat.weekday(day),
+                  ),
                   showCheckmark: false,
                   selected: schedule.days.contains(day),
                   onSelected: (selected) {

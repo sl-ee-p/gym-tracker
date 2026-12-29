@@ -58,7 +58,9 @@ class _ProfileSectionState extends State<ProfileSection> {
                                   ),
                                 ),
                                 Text(
-                                  userProvider.userName,
+                                  userProvider.hasName
+                                      ? userProvider.userName
+                                      : AppLocalizations.of(context).commonNotSet,
                                   style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ],
@@ -68,6 +70,9 @@ class _ProfileSectionState extends State<ProfileSection> {
                 ),
                 IconButton(
                   icon: Icon(_isEditingName ? Icons.check : Icons.edit),
+                  tooltip: _isEditingName
+                      ? AppLocalizations.of(context).commonSave
+                      : AppLocalizations.of(context).commonEdit,
                   onPressed: _isEditingName ? _saveName : _editName,
                 ),
               ],
@@ -115,7 +120,7 @@ class _ProfileSectionState extends State<ProfileSection> {
   void initState() {
     super.initState();
     final userProvider = context.read<UserProvider>();
-    _nameController.text = userProvider.userName;
+    if (userProvider.hasName) _nameController.text = userProvider.userName;
   }
 
   @override
@@ -125,7 +130,8 @@ class _ProfileSectionState extends State<ProfileSection> {
   }
 
   void _editName() {
-    _nameController.text = context.read<UserProvider>().userName;
+    final userProvider = context.read<UserProvider>();
+    _nameController.text = userProvider.hasName ? userProvider.userName : '';
     setState(() {
       _isEditingName = true;
     });

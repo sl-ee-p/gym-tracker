@@ -100,14 +100,16 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                     // Header
                     Row(
                       children: [
-                        Text(
-                          widget.exercise == null ? AppLocalizations.of(context).exercisesAdd : AppLocalizations.of(context).exerciseFormEdit,
-                          style: Theme.of(context).textTheme.titleLarge,
+                        Expanded(
+                          child: Text(
+                            widget.exercise == null ? AppLocalizations.of(context).exercisesAdd : AppLocalizations.of(context).exerciseFormEdit,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         ),
-                        const Spacer(),
                         IconButton(
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.close),
+                          tooltip: AppLocalizations.of(context).commonClose,
                         ),
                       ],
                     ),
