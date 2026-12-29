@@ -95,4 +95,34 @@ void main() {
     await BackupService.undo((await DbSnapshots.pendingUndo())!);
     expect(await BackupService.currentPrefs(), coachState);
   });
+
+  test('a restore keeps when this phone last made a backup', () async {
+    final db = await DatabaseHelper().database;
+    Future<void> backedUpAt(String? at) async {
+      if (await db.update('user_profiles', {'lastBackupAt': at}) == 0) {
+        await db.insert('user_profiles', {
+          'name': 'Ada',
+          'createdDate': '2026-12-01T00:00:00.000',
+          'lastBackupAt': at,
+        });
+      }
+    }
+
+    Future<Object?> lastBackup() async =>
+        (await (await DatabaseHelper().database).query('user_profiles'))
+            .single['lastBackupAt'];
+
+    await backedUpAt('2026-12-29T21:12:00.000');
+    final backup = await BackupService.exportAll();
+    await backedUpAt('2026-12-29T22:12:00.000');
+    await BackupService.restoreUndoable(backup);
+    expect(await lastBackup(), '2026-12-29T22:12:00.000');
+
+    // A phone that never made one takes what the file says.
+    await (await DatabaseHelper().database).update('user_profiles', {
+      'lastBackupAt': null,
+    });
+    await BackupService.restoreUndoable(backup);
+    expect(await lastBackup(), '2026-12-29T21:12:00.000');
+  });
 }

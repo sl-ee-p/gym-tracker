@@ -682,9 +682,20 @@ class BackupService {
   /// restore the app is killed in the middle of is finished at the next
   /// start ([resumeInterrupted]). Run [trialRestore] and [writeSafetyCopy]
   /// before it (`confirmAndRestore`).
-  static Future<void> restoreUndoable(Map<String, dynamic> backup) =>
-      _change(ChangeOperation.restore,
-          backup: backup, arguments: {'prefs': _prefsOf(backup)});
+  static Future<void> restoreUndoable(Map<String, dynamic> backup) async {
+    await _change(ChangeOperation.restore, backup: backup, arguments: {
+      'prefs': _prefsOf(backup),
+      'lastBackup': await _lastBackup(),
+    });
+  }
+
+  /// When this phone last made a backup, as the profile keeps it.
+  static Future<String?> _lastBackup() async {
+    final db = await DatabaseHelper().database;
+    final rows =
+        await db.query('user_profiles', columns: ['lastBackupAt'], limit: 1);
+    return rows.firstOrNull?['lastBackupAt'] as String?;
+  }
 
   /// Clear all data, undoable the same way as [restoreUndoable]. The
   /// coach's [backedUpPrefs] go too (a training block on an empty history
@@ -824,6 +835,12 @@ class BackupService {
     switch (change.operation) {
       case ChangeOperation.restore:
         await _repair(now: change.at);
+        // The file's own is from before it was written, or another phone's.
+        final lastBackup = arguments['lastBackup'] as String?;
+        if (lastBackup != null) {
+          await (await DatabaseHelper().database)
+              .update('user_profiles', {'lastBackupAt': lastBackup});
+        }
       case ChangeOperation.merge:
         await WorkoutRepository()
             .recalculatePersonalRecords(arguments['target'] as int);
