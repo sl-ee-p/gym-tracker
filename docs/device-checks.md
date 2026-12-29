@@ -111,6 +111,11 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Open Progress → Analytics straight after a cold start with the full history: it now waits for the coach's deload weeks, with no noticeable delay. *(analytics_tab; done 23 Dec 2026, P3-M5)*
 - The same lift first, then after three sets for the same muscles: a step lighter with its reason in the row and in the Why sheet; it follows a deleted set and stays put once the lift has started. The next-workout card's note about the order. **IT** *(workout_context; done 23 Dec 2026, P3-M6, except light theme)*
 
+## Set entry
+
+- The last session above the fields: the next set's match stands out and moves on after a set; a tap shows three sessions; a both-sides lift says so; with the coach off too. **IT** *(last_session_line; done on the spare Redmi, IT dark and EN light, 30 Dec 2026, 1.28.0; an assisted lift, pounds, a superset and a past workout only in tests)*
+- On the Workout tab and on the page opened from Home: with the keyboard open nothing covers the weight field; after a set, Add Set is clear of the Rest Timer button. *(workout_screen, set_input_form; tab done on the spare Redmi, 30 Dec 2026)*
+
 ## Body screen
 
 - Home → Body: the figure appears in under a second and turns with the finger without stutter; it breathes, then rests. Measure frames in a profile build, with a few muscles worked. *(body_figure, body_scene; done on the spare Redmi (OpenGL), 28 Dec 2026: 117 fps in a debug build, no frames at rest; the owner's phone pending, plan 9)*
