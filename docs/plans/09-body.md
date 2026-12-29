@@ -21,11 +21,11 @@ The owner's old web page ("Forma"), rebuilt inside PlateLog with every function 
 
 | | What | Status |
 |---|---|---|
-| B1 | The figure: shape, fit, material, light, plate | rebuilt on 28 Dec from a real sculpt with a baked Blender material (`docs/BODY.md` § 1); second pass on 29 Dec: Gemini's plain skin, hands at rest and sports bra, with sharp worked muscles, a closed mouth and eyes, no belly dot; checked on the spare Redmi; waiting for the owner's eye |
+| B1 | The figure: shape, fit, material, light, plate | rebuilt on 28 Dec from a real sculpt with a baked Blender material (`docs/BODY.md` § 1); second pass on 29 Dec: Gemini's plain skin, hands at rest and sports bra, with sharp worked muscles, a closed mouth and eyes, no belly dot; checked on the spare Redmi; the owner is happy with it (29 Dec) |
 | B2 | Data: schema v18 (`daily_habits`, `foods`, `food_entries`, body and plan columns), backups, provider | checked on the spare Redmi 28 Dec |
 | B3 | The Body screen and Home card: rotate, tap a muscle, periods, Today with habits and score | checked on the spare Redmi 28 Dec |
 | B4 | Body tab: labels on the figure, now and in 12 weeks, the reading | checked on the spare Redmi 28 Dec |
 | B5 | Plan: goal, days, equipment, priorities, the week, calories | checked on the spare Redmi 28 Dec |
 | B6 | Photos: points, measurements, tilt, before and after | checked on the spare Redmi 28 Dec, camera and gallery too |
-| B7 | Progress tab, device pass, docs, version 1.27.0 | tab, docs and the pass on the spare Redmi done; the owner's phone (Vulkan), privacy policy and version to do |
+| B7 | Progress tab, device pass, docs, version 1.27.0 | tab, docs and the pass on the spare Redmi done; the privacy policy is live, 1.27.0+67 merged 29 Dec; the owner's phone (Vulkan) to do |
 | B8 | The macro tracker: targets, foods, a day's list, the week (`docs/BODY.md` § 4) | checked on the spare Redmi 29 Dec, IT and EN, dark and light |

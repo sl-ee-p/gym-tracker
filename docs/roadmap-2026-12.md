@@ -1143,7 +1143,7 @@ Never do these:
 | P4-M6 | Key lifts 3/6/12 months | Should | M | todo |
 | P4-M7 | Swap an exercise today | Nice | S | todo |
 | P4-M8 | Training calendar | Not now | n/a | not recommended |
-| Plan 9 | Body screen: 3D figure, habits, shape, photos, plan | asked for by the owner | L | built on `feature/body` (schema v18), not merged; device pass pending (`plans/09-body.md`) |
+| Plan 9 | Body screen: 3D figure, habits, shape, photos, plan | asked for by the owner | L | merged, 1.27.0+67 (schema v18); the owner's phone (Vulkan) to do (`plans/09-body.md`) |
 
 **Not worth doing, and why:**
 - Rebuilding restore as build-aside-and-swap: after P1-M4, P2-M7 and P2-M8 it gives the same guarantee.
