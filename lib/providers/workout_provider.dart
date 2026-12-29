@@ -993,6 +993,11 @@ class WorkoutProvider extends ChangeNotifier {
   Future<List<ExerciseSet>> setsForWorkouts(List<int> workoutIds) =>
       _repository.getSetsByWorkouts(workoutIds);
 
+  /// What was done of [exerciseId] the last few times, newest first. For a
+  /// workout logged after the fact, the last times before it.
+  Future<List<PastSession>> lastSessions(int exerciseId) =>
+      _repository.getLastSessions(exerciseId, before: backfillStart);
+
   /// The sets of a workout in the loaded history (empty if not loaded).
   List<ExerciseSet> cachedSetsFor(int workoutId) =>
       _workoutSets[workoutId] ?? const [];

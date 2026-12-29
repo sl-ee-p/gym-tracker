@@ -62,6 +62,9 @@ class WorkoutRows {
   int get records => sets.where((s) => s['isPersonalRecord'] == 1).length;
 }
 
+/// One exercise in one finished workout: when, and its working sets.
+typedef PastSession = ({DateTime date, List<ExerciseSet> sets});
+
 class WorkoutRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
@@ -785,6 +788,46 @@ class WorkoutRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  /// The working sets of the last [limit] finished workouts that have any of
+  /// [exerciseId], newest workout first; only those before [before] if given.
+  Future<List<PastSession>> getLastSessions(
+    int exerciseId, {
+    DateTime? before,
+    int limit = 3,
+  }) async {
+    final rows = await _dbHelper.rawQuery('''
+      SELECT es.*, ws.date AS workoutDate
+      FROM exercise_sets es
+      INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
+      WHERE es.exerciseId = ? AND es.isWarmup = 0
+        AND es.workoutSessionId IN (
+          SELECT w.id
+          FROM exercise_sets s
+          INNER JOIN workout_sessions w ON s.workoutSessionId = w.id
+          WHERE s.exerciseId = ? AND s.isWarmup = 0 AND w.isCompleted = 1
+            ${before == null ? '' : 'AND w.date < ?'}
+          GROUP BY w.id
+          ORDER BY w.date DESC, w.id DESC
+          LIMIT ?
+        )
+      ORDER BY ws.date DESC, ws.id DESC, es.setNumber, es.id
+    ''', [exerciseId, exerciseId, ?before?.toIso8601String(), limit]);
+    final byWorkout = <int, PastSession>{};
+    for (final row in rows) {
+      byWorkout
+          .putIfAbsent(
+            row['workoutSessionId'] as int,
+            () => (
+              date: DateTime.parse(row['workoutDate'] as String),
+              sets: <ExerciseSet>[],
+            ),
+          )
+          .sets
+          .add(ExerciseSet.fromMap(row));
+    }
+    return byWorkout.values.toList();
   }
 
   // Get progress data for an exercise (for charts)

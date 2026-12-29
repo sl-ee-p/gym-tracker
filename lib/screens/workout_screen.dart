@@ -20,6 +20,7 @@ import 'templates_screen.dart';
 import '../widgets/coach/coach_suggestion_row.dart';
 import '../widgets/coach/readiness_check_in_card.dart';
 import '../widgets/exercise_sets_card.dart';
+import '../widgets/last_session_line.dart';
 import '../widgets/set_input_form.dart';
 import '../widgets/rest_timer_widget.dart';
 import '../widgets/exercise_picker_sheet.dart';
@@ -989,39 +990,47 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   final timer = context.read<RestTimerController>();
                   return timer.isRunning || timer.isPaused;
                 },
-                suggestionBuilder: (apply) => CoachSuggestionRow(
-                  exercise: exercise,
-                  workoutId: workoutProvider.activeWorkout?.id,
-                  workingSets: [
-                    for (final set in sets)
-                      if (!set.isWarmup) set,
-                  ],
-                  apply: apply,
-                  onSetRpe: (set, rpe) async {
-                    try {
-                      await workoutProvider.updateSet(
-                        rpe == null
-                            ? set.copyWith(clearRpe: true)
-                            : set.copyWith(rpe: rpe),
-                      );
-                    } catch (_) {
-                      // updateSet already logged it; the chip keeps the
-                      // old value, which is what is stored.
-                    }
-                  },
-                  // External lifts only, like the menu's warm-ups; gone once
-                  // some are logged, and no use for a workout already done.
-                  onWarmup: exercise.loadType == LoadType.external &&
-                          !workoutProvider.isBackfill &&
-                          !sets.any((set) => set.isWarmup)
-                      ? (kg) {
-                          // The set form may hold the keyboard up.
-                          FocusManager.instance.primaryFocus?.unfocus();
-                          _addWarmups(exercise, workingWeightKg: kg);
+                suggestionBuilder: (apply) => Column(
+                  children: [
+                    CoachSuggestionRow(
+                      exercise: exercise,
+                      workoutId: workoutProvider.activeWorkout?.id,
+                      workingSets: [
+                        for (final set in sets)
+                          if (!set.isWarmup) set,
+                      ],
+                      apply: apply,
+                      onSetRpe: (set, rpe) async {
+                        try {
+                          await workoutProvider.updateSet(
+                            rpe == null
+                                ? set.copyWith(clearRpe: true)
+                                : set.copyWith(rpe: rpe),
+                          );
+                        } catch (_) {
+                          // updateSet already logged it; the chip keeps the
+                          // old value, which is what is stored.
                         }
-                      : null,
-                  plannedSets: workoutProvider.plannedSetsFor(exerciseId),
-                  showRest: !workoutProvider.isBackfill,
+                      },
+                      // External lifts only, like the menu's warm-ups; gone once
+                      // some are logged, and no use for a workout already done.
+                      onWarmup: exercise.loadType == LoadType.external &&
+                              !workoutProvider.isBackfill &&
+                              !sets.any((set) => set.isWarmup)
+                          ? (kg) {
+                              // The set form may hold the keyboard up.
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              _addWarmups(exercise, workingWeightKg: kg);
+                            }
+                          : null,
+                      plannedSets: workoutProvider.plannedSetsFor(exerciseId),
+                      showRest: !workoutProvider.isBackfill,
+                    ),
+                    LastSessionLine(
+                      exercise: exercise,
+                      nextSet: sets.where((set) => !set.isWarmup).length + 1,
+                    ),
+                  ],
                 ),
                 footer: CoachRatingRow(
                   exercise: exercise,

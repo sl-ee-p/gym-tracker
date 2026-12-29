@@ -2045,6 +2045,24 @@
   "@setReps": {
     "description": "Reps field label / column."
   },
+  "lastSessionAgo": "Last time · {days, plural, =0{today} =1{yesterday} other{{days} days ago}}",
+  "@lastSessionAgo": {
+    "description": "Workout screen, above the sets of the exercise's previous session.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSessionOn": "Last time · {date}",
+  "@lastSessionOn": {
+    "description": "lastSessionAgo with a date: for a past workout logged later, where days ago would mislead.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "setPartialsShort": "Part.",
   "@setPartialsShort": {
     "description": "Short label of the partial-reps field, where three fields share a row."

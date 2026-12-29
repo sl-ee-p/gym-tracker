@@ -1498,6 +1498,23 @@ class AppLocalizationsIt extends AppLocalizations {
   String get setReps => 'Ripetizioni';
 
   @override
+  String lastSessionAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni fa',
+      one: 'ieri',
+      zero: 'oggi',
+    );
+    return 'Ultima volta · $_temp0';
+  }
+
+  @override
+  String lastSessionOn(String date) {
+    return 'Ultima volta · $date';
+  }
+
+  @override
   String get setPartialsShort => 'Parz.';
 
   @override

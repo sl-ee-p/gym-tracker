@@ -317,6 +317,8 @@
   "validationRequired": "Obbligatorio",
   "validationInvalid": "Non valido",
   "setReps": "Ripetizioni",
+  "lastSessionAgo": "Ultima volta · {days, plural, =0{oggi} =1{ieri} other{{days} giorni fa}}",
+  "lastSessionOn": "Ultima volta · {date}",
   "setPartialsShort": "Parz.",
   "setPartials": "Parziali",
   "setMinutes": "Minuti",

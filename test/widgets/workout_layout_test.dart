@@ -61,7 +61,10 @@ void main() {
   });
 
   Future<void> settle(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 200 && !done(); i++) {
+    // A few rounds more: one per read still under way, or its lock timer
+    // outlives the test.
+    for (var i = 0, after = 0; i < 200 && after < 6; i++) {
+      if (done()) after++;
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -90,6 +93,22 @@ void main() {
         workouts.initialize(),
         progress.initialize(savedDateRange: user.progressDateRange),
       ]);
+      // Done before, so the last session shows above the fields.
+      final before = DateTime.now().subtract(const Duration(days: 3));
+      final last = await db.insert('workout_sessions', {
+        'date': before.toIso8601String(),
+        'isCompleted': 1,
+      });
+      for (var n = 1; n <= 4; n++) {
+        await db.insert('exercise_sets', {
+          'workoutSessionId': last,
+          'exerciseId': exercises.exercises.first.id,
+          'setNumber': n,
+          'weight': 102.5,
+          'reps': 12,
+          'timestamp': before.toIso8601String(),
+        });
+      }
       await workouts.startWorkout();
       await workouts.addExerciseToWorkout(exercises.exercises.first.id!);
     });
@@ -215,6 +234,7 @@ void main() {
         reason: 'set $n',
       );
       expect(tester.getRect(field.first).top, greaterThan(0));
+      expect(find.text(it.lastSessionAgo(3)), findsOneWidget);
       expect(field.first.hitTestable(), findsOneWidget, reason: 'set $n');
     }
   });

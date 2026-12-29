@@ -1997,6 +1997,18 @@ abstract class AppLocalizations {
   /// **'Reps'**
   String get setReps;
 
+  /// Workout screen, above the sets of the exercise's previous session.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time · {days, plural, =0{today} =1{yesterday} other{{days} days ago}}'**
+  String lastSessionAgo(int days);
+
+  /// lastSessionAgo with a date: for a past workout logged later, where days ago would mislead.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time · {date}'**
+  String lastSessionOn(String date);
+
   /// Short label of the partial-reps field, where three fields share a row.
   ///
   /// In en, this message translates to:

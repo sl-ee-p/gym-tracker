@@ -69,7 +69,10 @@ void main() {
   });
 
   Future<void> settle(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 200 && !done(); i++) {
+    // A few rounds more: one per read still under way, or its lock timer
+    // outlives the test.
+    for (var i = 0, after = 0; i < 200 && after < 6; i++) {
+      if (done()) after++;
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

@@ -937,6 +937,13 @@ Must · M, medium.
 - **Tests:**
   - widgets: bodyweight, assisted, lb, IT, no history;
   - performance on the 5-year history.
+- **Outcome (2026-12-29, 1.28.0+68):** `LastSessionLine` in the set form, under the coach's target and above the fields, so it is in sight while typing (the exercise header scrolls away).
+  - "Last time · 3 days ago" and the working sets with their partials; the one that matches the next set stands out. A tap opens the last three sessions with dates and RPE.
+  - It shows with the coach on or off. A workout logged after the fact gets the date and only what came before it.
+  - A both-sides lift says "Reps count both sides" in the sheet; the line shows the reps as they are logged.
+  - `WorkoutRepository.getLastSessions`: 4 ms on five years. Read again only when a finished workout changes.
+  - Left out: where the lift came in that workout. The coach's reason says it when it matters (P3-M6).
+  - Fixed on the way: after the first set on a small phone, Add Set could end 4 px under the Rest Timer button. The form gave up scrolling while the field's own scroll was still running.
 
 #### P4-M3 · Faster, safer set entry
 Should · M, medium.
@@ -1136,7 +1143,7 @@ Never do these:
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
 | P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |
-| P4-M2 | Last session in the card | Must | M | todo |
+| P4-M2 | Last session in the card | Must | M | done (1.28.0+68) |
 | P4-M3 | Faster set entry | Should | M | first part done (1.26.0+62): keyboard, scrolling, labels |
 | P4-M4 | Undo last set | Should | S–M | todo |
 | P4-M5 | Timer survives the process | Should | M | todo |

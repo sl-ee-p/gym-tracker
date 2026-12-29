@@ -174,6 +174,15 @@ void main() {
     }
   });
 
+  test('the last sessions of a lift, in the workout', () async {
+    final sessions = await within(
+      'Last sessions',
+      const Duration(milliseconds: 100),
+      () => WorkoutRepository().getLastSessions(1),
+    );
+    expect(sessions, hasLength(3));
+  });
+
   test('Analytics over the whole history', () async {
     final snapshot = await within(
       'Analytics',

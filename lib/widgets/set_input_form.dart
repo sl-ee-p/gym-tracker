@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport, ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/exercise.dart';
@@ -140,8 +140,22 @@ class _SetInputFormState extends State<SetInputForm>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_revealPending) return;
       if (View.of(context).viewInsets.bottom > 0) return;
-      _revealPending = false;
       final position = Scrollable.maybeOf(context)?.position;
+      final scrolling = position?.isScrollingNotifier;
+      if (scrolling != null &&
+          scrolling.value &&
+          position!.userScrollDirection == ScrollDirection.idle) {
+        // The field that had the keyboard is still being scrolled to: where
+        // that ends isn't known yet.
+        void ended() {
+          scrolling.removeListener(ended);
+          if (mounted) _revealWhenSettled();
+        }
+
+        scrolling.addListener(ended);
+        return;
+      }
+      _revealPending = false;
       final form = context.findRenderObject();
       final suggestion = _suggestionKey.currentContext?.findRenderObject();
       final fields = _fieldsKey.currentContext?.findRenderObject();
