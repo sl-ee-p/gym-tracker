@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -244,9 +246,28 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                 (restrictToIds == null || restrictToIds.contains(exercise.id)))
             .toList();
 
-        final results = ExerciseProvider.sortFavoritesFirst(
-            ExerciseSearch.search(_searchQuery, available));
+        final l10n = AppLocalizations.of(context);
+        final primaryMatches = ExerciseSearch.search(_searchQuery, available);
+        final extraTerms = storedNamesMatching(l10n, _searchQuery);
+        final merged = <Exercise>[...primaryMatches];
+        if (extraTerms.isNotEmpty) {
+          final seen = {for (final e in primaryMatches) e.id};
+          for (final term in extraTerms) {
+            for (final match in ExerciseSearch.search(term, available)) {
+              if (seen.add(match.id)) merged.add(match);
+            }
+          }
+        }
+        final results = ExerciseProvider.sortFavoritesFirst(merged);
         final canCreateNamed = _searchQuery.trim().isNotEmpty;
+        final media = MediaQuery.of(context);
+        final sheetHeight = math.max(
+          220.0,
+          math.min(
+            media.size.height * 0.72,
+            media.size.height - media.viewInsets.bottom - 96,
+          ),
+        );
 
         return SafeArea(
           child: Padding(
@@ -254,10 +275,10 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
               left: 16,
               right: 16,
               top: 8,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              bottom: media.viewInsets.bottom + 16,
             ),
             child: SizedBox(
-              height: MediaQuery.of(context).size.height * 0.72,
+              height: sheetHeight,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

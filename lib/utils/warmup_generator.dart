@@ -29,9 +29,13 @@ List<WarmupSet> generateWarmups({
   required bool usesPlates,
 }) {
   final sets = <WarmupSet>[];
+  if (!workingWeight.isFinite || workingWeight <= 0) return sets;
+  final safeBar = !barWeight.isFinite || barWeight < 0 ? 0.0 : barWeight;
   if (usesPlates) {
-    if (workingWeight <= barWeight) return sets;
-    sets.add((weight: barWeight, reps: 10));
+    if (workingWeight <= safeBar) return sets;
+    if (safeBar > 0) {
+      sets.add((weight: safeBar, reps: 10));
+    }
   }
 
   final increment = unit == 'lbs' ? 5.0 : 2.5;
@@ -40,13 +44,13 @@ List<WarmupSet> generateWarmups({
     final weight = usesPlates
         ? PlateCalculator.calculate(
             targetWeight: target,
-            barWeight: barWeight,
+            barWeight: safeBar,
             availablePlates: PlateDefaults.platesFor(unit),
           ).achievedWeight
         : (target / increment).floorToDouble() * increment;
 
     if (weight <= 0 || weight >= workingWeight) continue;
-    if (usesPlates && weight <= barWeight) continue;
+    if (usesPlates && safeBar > 0 && weight <= safeBar) continue;
     if (sets.isNotEmpty && weight <= sets.last.weight) continue;
     sets.add((weight: weight, reps: reps));
   }

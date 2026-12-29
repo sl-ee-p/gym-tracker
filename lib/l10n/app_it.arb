@@ -1115,5 +1115,9 @@
   "coachBlockDoneTitle": "Blocco di {weeks} settimane completato",
   "coachBlockDoneSummary": "{workouts} allenamenti · {sets} serie allenanti · {records} record",
   "coachBlockPlanNext": "Pianifica prossimo blocco",
-  "coachInsightsResetTooltip": "Azzera calibrazione"
+  "coachInsightsResetTooltip": "Azzera calibrazione",
+  "progressExerciseLoadError": "Impossibile caricare i progressi per questo esercizio.",
+  "progressWeightLoadError": "Impossibile caricare lo storico del peso corporeo.",
+  "plateBelowBar": "L'obiettivo è inferiore al peso del bilanciere vuoto ({bar}).",
+  "commonMoreOptions": "Altre opzioni"
 }

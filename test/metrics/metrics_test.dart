@@ -85,12 +85,13 @@ void main() {
       }
     });
 
-    test('effective load is body weight ± the logged weight', () {
+    test('effective load is body weight ± the logged weight, clamped >= 0', () {
       for (var i = 0; i < 500; i++) {
         final bw = 40 + rng.nextInt(80).toDouble();
         final w = weight().abs();
-        expect(effectiveLoad(LoadType.assisted, bw, w), bw - w);
+        expect(effectiveLoad(LoadType.assisted, bw, w), max(0.0, bw - w));
         expect(effectiveLoad(LoadType.bodyweight, bw, w), w < 1 ? bw : bw + w);
+        expect(effectiveLoad(LoadType.external, bw, w), w);
       }
     });
   });

@@ -446,6 +446,7 @@ class BackupInspector {
   ) {
     final workouts = ids['workout_sessions'] ?? const <int>{};
     final exercises = ids['exercises'] ?? const <int>{};
+    final categories = ids['exercise_categories'] ?? const <int>{};
     List<Map<dynamic, dynamic>> rowsOf(String table) =>
         ((tables[table] as List?) ?? const []).cast<Map<dynamic, dynamic>>();
     bool dangling(Map<dynamic, dynamic> row, String column, Set<int> targets) =>
@@ -454,6 +455,14 @@ class BackupInspector {
     void add(BackupIssueKind kind, String table, int count) {
       if (count > 0) issues.add(BackupIssue(kind, table: table, count: count));
     }
+
+    add(
+      BackupIssueKind.danglingReference,
+      'exercises',
+      rowsOf('exercises')
+          .where((row) => dangling(row, 'categoryId', categories))
+          .length,
+    );
 
     final sets = rowsOf('exercise_sets');
     add(

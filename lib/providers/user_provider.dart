@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import '../coach/coach_goal.dart';
 import '../models/exercise.dart';
@@ -13,6 +15,7 @@ class UserProvider extends ChangeNotifier {
   
   UserProfile? _userProfile;
   bool _isLoading = false;
+  Future<void>? _writeChain;
   
   UserProfile? get userProfile => _userProfile;
   bool get isLoading => _isLoading;
@@ -130,220 +133,131 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateUserName(String name) async {
-    if (_userProfile == null) return;
-    
-    try {
-      final updatedProfile = _userProfile!.copyWith(name: name);
-      await _weightRepository.updateUserProfile(updatedProfile);
-      _userProfile = updatedProfile;
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error updating user name: $e');
-    }
-  }
+  Future<void> updateUserName(String name) =>
+      _mutate((p) => p.copyWith(name: name), 'user name');
 
-  Future<void> updateWeightUnit(String unit) async {
-    if (_userProfile == null) return;
-    
-    try {
-      // Update user profile
-      final updatedProfile = _userProfile!.copyWith(weightUnit: unit);
-      await _weightRepository.updateUserProfile(updatedProfile);
-      _userProfile = updatedProfile;
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error updating weight unit: $e');
-    }
-  }
+  Future<void> updateWeightUnit(String unit) =>
+      _mutate((p) => p.copyWith(weightUnit: unit), 'weight unit');
 
-  Future<void> updateThemeMode(ThemeMode mode) async {
-    if (_userProfile == null) return;
-
+  Future<void> updateThemeMode(ThemeMode mode) {
     final value = switch (mode) {
       ThemeMode.light => 'light',
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
     };
-
-    try {
-      final updatedProfile = _userProfile!.copyWith(themeMode: value);
-      await _weightRepository.updateUserProfile(updatedProfile);
-      _userProfile = updatedProfile;
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error updating theme mode: $e');
-    }
+    return _mutate((p) => p.copyWith(themeMode: value), 'theme mode');
   }
 
-  Future<void> updateCurrentWeight(double weight) async {
-    if (_userProfile == null) return;
-    
-    try {
-      // A goal set before any weight was logged has no starting point; the
-      // first weigh-in after it becomes one, so the progress bar can appear.
-      final needsGoalStart = _userProfile!.targetWeight != null &&
-          _userProfile!.targetWeightStart == null;
-      final updatedProfile = _userProfile!.copyWith(
-        currentWeight: weight,
-        targetWeightStart: needsGoalStart ? weight : null,
-      );
-      await _weightRepository.updateUserProfile(updatedProfile);
-      _userProfile = updatedProfile;
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error updating current weight: $e');
+  Future<void> updateCurrentWeight(double weight) => _mutate((p) {
+        // A goal set before any weight was logged has no starting point; the
+        // first weigh-in after it becomes one, so the progress bar can appear.
+        final needsGoalStart =
+            p.targetWeight != null && p.targetWeightStart == null;
+        return p.copyWith(
+          currentWeight: weight,
+          targetWeightStart: needsGoalStart ? weight : null,
+        );
+      }, 'current weight');
+
+  Future<void> clearCurrentWeight() =>
+      _mutate((p) => p.copyWith(clearCurrentWeight: true), 'current weight');
+
+  /// Serializes every profile mutation so concurrent updates (e.g. rapid
+  /// Settings toggles or RestTimerController saving restTimerSeconds during
+  /// another update) always transform the latest [_userProfile] and never
+  /// clobber each other's columns. Uses a nullable chain so each uncontended
+  /// write runs directly in the caller's Zone.
+  Future<void> _mutate(
+    UserProfile Function(UserProfile current) change,
+    String what,
+  ) async {
+    final prev = _writeChain;
+    final done = Completer<void>();
+    _writeChain = done.future;
+    if (prev != null) {
+      await prev;
     }
-  }
-
-  Future<void> clearCurrentWeight() async {
-    if (_userProfile == null) return;
-
     try {
-      final updatedProfile = _userProfile!.copyWith(clearCurrentWeight: true);
-      await _weightRepository.updateUserProfile(updatedProfile);
-      _userProfile = updatedProfile;
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error clearing current weight: $e');
-    }
-  }
-
-  /// Writes [updated] through to the database and swaps it in on success.
-  /// Every setter below funnels through here so persistence and the
-  /// in-memory copy can't disagree.
-  Future<void> _persist(UserProfile updated, String what) async {
-    try {
+      final current = _userProfile;
+      if (current == null) return;
+      final updated = change(current);
       await _weightRepository.updateUserProfile(updated);
       _userProfile = updated;
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating $what: $e');
+    } finally {
+      done.complete();
+      if (identical(_writeChain, done.future)) _writeChain = null;
     }
   }
 
-  Future<void> updateDefaultBarWeight(double kg) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(defaultBarWeightKg: kg),
-      'default bar weight',
-    );
-  }
+  Future<void> updateDefaultBarWeight(double kg) =>
+      _mutate((p) => p.copyWith(defaultBarWeightKg: kg), 'default bar weight');
 
-  Future<void> updateWeeklyWorkoutGoal(int goal) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(weeklyWorkoutGoal: goal),
-      'weekly workout goal',
-    );
-  }
+  Future<void> updateWeeklyWorkoutGoal(int goal) =>
+      _mutate((p) => p.copyWith(weeklyWorkoutGoal: goal), 'weekly workout goal');
 
   Future<void> updateThemeColors({
     int? accentLight,
     int? accentDark,
     int? highlightLight,
     int? highlightDark,
-  }) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(
-        accentColorLight: accentLight,
-        accentColorDark: accentDark,
-        highlightColorLight: highlightLight,
-        highlightColorDark: highlightDark,
-      ),
-      'theme colors',
-    );
-  }
+  }) =>
+      _mutate(
+        (p) => p.copyWith(
+          accentColorLight: accentLight,
+          accentColorDark: accentDark,
+          highlightColorLight: highlightLight,
+          highlightColorDark: highlightDark,
+        ),
+        'theme colors',
+      );
 
   /// Drops every custom color so the app falls back to AppTheme's palette.
-  Future<void> resetThemeColors() async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(clearThemeColors: true),
-      'theme colors',
-    );
-  }
+  Future<void> resetThemeColors() =>
+      _mutate((p) => p.copyWith(clearThemeColors: true), 'theme colors');
 
-  Future<void> updateHomeLayout(String? layout) async {
-    if (_userProfile == null) return;
-    await _persist(
-      layout == null
-          ? _userProfile!.copyWith(clearHomeLayout: true)
-          : _userProfile!.copyWith(homeLayout: layout),
-      'home layout',
-    );
-  }
+  Future<void> updateHomeLayout(String? layout) => _mutate(
+        (p) => layout == null
+            ? p.copyWith(clearHomeLayout: true)
+            : p.copyWith(homeLayout: layout),
+        'home layout',
+      );
 
-  Future<void> updateAutoBackupEnabled(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(autoBackupEnabled: enabled),
-      'auto backup setting',
-    );
-  }
+  Future<void> updateAutoBackupEnabled(bool enabled) => _mutate(
+      (p) => p.copyWith(autoBackupEnabled: enabled), 'auto backup setting');
 
-  Future<void> updatePartialRepsEnabled(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(partialRepsEnabled: enabled),
-      'partial reps setting',
-    );
-  }
+  Future<void> updatePartialRepsEnabled(bool enabled) => _mutate(
+      (p) => p.copyWith(partialRepsEnabled: enabled), 'partial reps setting');
 
-  Future<void> updateRpeEnabled(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(rpeEnabled: enabled),
-      'RPE setting',
-    );
-  }
+  Future<void> updateRpeEnabled(bool enabled) =>
+      _mutate((p) => p.copyWith(rpeEnabled: enabled), 'RPE setting');
 
   /// [languageCode] null means "follow the system language".
-  Future<void> updateLanguage(String? languageCode) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(
-        languageCode: languageCode,
-        clearLanguageCode: languageCode == null,
-      ),
-      'language',
-    );
-  }
+  Future<void> updateLanguage(String? languageCode) => _mutate(
+        (p) => p.copyWith(
+          languageCode: languageCode,
+          clearLanguageCode: languageCode == null,
+        ),
+        'language',
+      );
 
-  Future<void> updateCoachEnabled(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(coachEnabled: enabled),
-      'coach setting',
-    );
-  }
+  Future<void> updateCoachEnabled(bool enabled) =>
+      _mutate((p) => p.copyWith(coachEnabled: enabled), 'coach setting');
 
-  Future<void> updateReadinessPrompt(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(readinessPrompt: enabled),
-      'check-in setting',
-    );
-  }
+  Future<void> updateReadinessPrompt(bool enabled) =>
+      _mutate((p) => p.copyWith(readinessPrompt: enabled), 'check-in setting');
 
-  Future<void> updateTemplateRotation(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(templateRotation: enabled),
-      'template rotation',
-    );
-  }
+  Future<void> updateTemplateRotation(bool enabled) => _mutate(
+      (p) => p.copyWith(templateRotation: enabled), 'template rotation');
 
-  Future<void> updateCoachGoal(CoachGoal goal) async {
-    if (_userProfile == null) return;
-    await _persist(_userProfile!.copyWith(coachGoal: goal), 'training goal');
-  }
+  Future<void> updateCoachGoal(CoachGoal goal) =>
+      _mutate((p) => p.copyWith(coachGoal: goal), 'training goal');
 
   Future<void> updateNotificationSoundEnabled(bool enabled) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(notificationSoundEnabled: enabled),
+    await _mutate(
+      (p) => p.copyWith(notificationSoundEnabled: enabled),
       'notification sound setting',
     );
     // Already-scheduled reminders carry their channel with them.
@@ -352,53 +266,45 @@ class UserProvider extends ChangeNotifier {
 
   /// Sets the goal and restarts its progress from today's weight: a new goal
   /// is measured from where you are now, not from where an old one began.
-  Future<void> updateTargetWeight(double kg) async {
-    if (_userProfile == null) return;
-    final start = currentWeight;
-    await _persist(
-      start == null
-          ? _userProfile!
-              .copyWith(targetWeight: kg, clearTargetWeightStart: true)
-          : _userProfile!.copyWith(targetWeight: kg, targetWeightStart: start),
-      'target weight',
-    );
-  }
+  Future<void> updateTargetWeight(double kg) => _mutate((p) {
+        final start = p.currentWeight;
+        return start == null
+            ? p.copyWith(targetWeight: kg, clearTargetWeightStart: true)
+            : p.copyWith(targetWeight: kg, targetWeightStart: start);
+      }, 'target weight');
 
-  Future<void> clearTargetWeight() async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(clearTargetWeight: true),
-      'target weight',
-    );
-  }
+  Future<void> clearTargetWeight() =>
+      _mutate((p) => p.copyWith(clearTargetWeight: true), 'target weight');
 
   Future<void> updateWorkoutReminder(ReminderSchedule schedule) async {
-    if (_userProfile == null) return;
     final days = schedule.encodeDays();
-    await _persist(
-      days == null
-          ? _userProfile!.copyWith(
+    await _mutate(
+      (p) => days == null
+          ? p.copyWith(
               clearWorkoutReminder: true,
-              workoutReminderMinutes: schedule.minutesOfDay)
-          : _userProfile!.copyWith(
+              workoutReminderMinutes: schedule.minutesOfDay,
+            )
+          : p.copyWith(
               workoutReminderDays: days,
-              workoutReminderMinutes: schedule.minutesOfDay),
+              workoutReminderMinutes: schedule.minutesOfDay,
+            ),
       'workout reminder',
     );
     await _afterReminderChange(schedule);
   }
 
   Future<void> updateWeighInReminder(ReminderSchedule schedule) async {
-    if (_userProfile == null) return;
     final days = schedule.encodeDays();
-    await _persist(
-      days == null
-          ? _userProfile!.copyWith(
+    await _mutate(
+      (p) => days == null
+          ? p.copyWith(
               clearWeighInReminder: true,
-              weighInReminderMinutes: schedule.minutesOfDay)
-          : _userProfile!.copyWith(
+              weighInReminderMinutes: schedule.minutesOfDay,
+            )
+          : p.copyWith(
               weighInReminderDays: days,
-              weighInReminderMinutes: schedule.minutesOfDay),
+              weighInReminderMinutes: schedule.minutesOfDay,
+            ),
       'weigh-in reminder',
     );
     await _afterReminderChange(schedule);
@@ -423,42 +329,26 @@ class UserProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> updateProgressDateRange(String rangeName) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(progressDateRange: rangeName),
-      'progress date range',
-    );
-  }
+  Future<void> updateProgressDateRange(String rangeName) => _mutate(
+      (p) => p.copyWith(progressDateRange: rangeName), 'progress date range');
 
   /// Remembers the Progress screen's selected exercise. Pass null to forget
   /// it — needed when the saved exercise has since been deleted, and the
   /// reason [UserProfile.copyWith] grew a `clear` flag for this field.
-  Future<void> updateLastProgressExercise(int? exerciseId) async {
-    if (_userProfile == null) return;
-    await _persist(
-      exerciseId == null
-          ? _userProfile!.copyWith(clearLastProgressExercise: true)
-          : _userProfile!.copyWith(lastProgressExerciseId: exerciseId),
-      'last progress exercise',
-    );
-  }
+  Future<void> updateLastProgressExercise(int? exerciseId) => _mutate(
+        (p) => exerciseId == null
+            ? p.copyWith(clearLastProgressExercise: true)
+            : p.copyWith(lastProgressExerciseId: exerciseId),
+        'last progress exercise',
+      );
 
-  Future<void> updateRestTimerDuration(Duration duration) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(restTimerSeconds: duration.inSeconds),
-      'rest timer duration',
-    );
-  }
+  Future<void> updateRestTimerDuration(Duration duration) => _mutate(
+        (p) => p.copyWith(restTimerSeconds: duration.inSeconds),
+        'rest timer duration',
+      );
 
-  Future<void> recordBackupAt(DateTime timestamp) async {
-    if (_userProfile == null) return;
-    await _persist(
-      _userProfile!.copyWith(lastBackupAt: timestamp),
-      'last backup time',
-    );
-  }
+  Future<void> recordBackupAt(DateTime timestamp) => _mutate(
+      (p) => p.copyWith(lastBackupAt: timestamp), 'last backup time');
 
   // Helper method to convert weight between units. Delegates to
   // utils/weight_format.dart so there is exactly one conversion factor in the

@@ -257,7 +257,7 @@ class WorkoutRepository {
 
   /// Puts back a workout deleted by [deleteWorkoutKeepingRows], with its
   /// original ids, in one transaction; then recomputes the records its
-  /// sets take part in.
+  /// sets take part in within the same transaction.
   Future<void> restoreWorkoutRows(WorkoutRows rows) async {
     await _dbHelper.transaction<void>((txn) async {
       for (final table in _workoutTables.keys) {
@@ -265,15 +265,15 @@ class WorkoutRepository {
           await txn.insert(table, row);
         }
       }
+      for (final exerciseId in rows.exerciseIds) {
+        await recalculatePersonalRecords(exerciseId, on: txn);
+      }
     });
-    for (final exerciseId in rows.exerciseIds) {
-      await recalculatePersonalRecords(exerciseId);
-    }
   }
 
   /// Moves workout [id] to [date]. Its sets, check-in and coach ratings
   /// shift by the same offset, so their order and spacing hold; records
-  /// are recomputed, since what came "earlier" changed (plan 3, H1).
+  /// are recomputed atomically, since what came "earlier" changed (plan 3, H1).
   Future<void> moveWorkout(int id, DateTime date) async {
     final rows = await captureWorkout(id);
     final sessions = rows.tables['workout_sessions']!;
@@ -295,10 +295,10 @@ class WorkoutRepository {
               where: 'id = ?', whereArgs: [row['id']]);
         }
       }
+      for (final exerciseId in rows.exerciseIds) {
+        await recalculatePersonalRecords(exerciseId, on: txn);
+      }
     });
-    for (final exerciseId in rows.exerciseIds) {
-      await recalculatePersonalRecords(exerciseId);
-    }
   }
 
   /// Deletes the workout and every set logged against it.
@@ -314,14 +314,14 @@ class WorkoutRepository {
   /// sets forever: invisible to every screen, but still counted by the
   /// Progress screen's all-time max weight.
   Future<int> deleteWorkout(int id) async {
-    final affectedExerciseIds = (await _dbHelper.rawQuery(
-      'SELECT DISTINCT exerciseId FROM exercise_sets WHERE workoutSessionId = ?',
-      [id],
-    ))
-        .map((row) => (row['exerciseId'] as num).toInt())
-        .toList();
+    return _dbHelper.transaction<int>((txn) async {
+      final affectedExerciseIds = (await txn.rawQuery(
+        'SELECT DISTINCT exerciseId FROM exercise_sets WHERE workoutSessionId = ?',
+        [id],
+      ))
+          .map((row) => (row['exerciseId'] as num).toInt())
+          .toList();
 
-    final deleted = await _dbHelper.transaction<int>((txn) async {
       await txn.delete(
         'exercise_sets',
         where: 'workoutSessionId = ?',
@@ -345,19 +345,18 @@ class WorkoutRepository {
         where: 'workoutSessionId = ?',
         whereArgs: [id],
       );
-      return txn.delete('workout_sessions', where: 'id = ?', whereArgs: [id]);
+      final deleted = await txn.delete(
+        'workout_sessions',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+
+      for (final exerciseId in affectedExerciseIds) {
+        await recalculatePersonalRecords(exerciseId, on: txn);
+      }
+
+      return deleted;
     });
-
-    // Same reason deleteSet recomputes: isPersonalRecord is a running maximum
-    // over history, so removing sets can promote later ones. Runs after the
-    // commit, not inside it — recalculatePersonalRecords goes through
-    // _dbHelper's own connection and would deadlock against the open
-    // transaction.
-    for (final exerciseId in affectedExerciseIds) {
-      await recalculatePersonalRecords(exerciseId);
-    }
-
-    return deleted;
   }
 
   /// This workout's superset/circuit groupings, ordered so members of the
@@ -628,19 +627,37 @@ class WorkoutRepository {
     return maps.map((map) => ExerciseSet.fromMap(map)).toList();
   }
 
-  /// Fetches sets for multiple workouts in one query (grouped by
-  /// [ExerciseSet.workoutSessionId] on the caller's side) instead of one
-  /// query per workout.
+  /// Fetches sets for multiple workouts in chunked queries (grouped by
+  /// [ExerciseSet.workoutSessionId] on the caller's side) so histories with
+  /// >999 workouts stay under SQLite's bound-variable limit.
   Future<List<ExerciseSet>> getSetsByWorkouts(List<int> workoutIds) async {
     if (workoutIds.isEmpty) return [];
-    final placeholders = List.filled(workoutIds.length, '?').join(',');
-    final maps = await _dbHelper.query(
-      'exercise_sets',
-      where: 'workoutSessionId IN ($placeholders)',
-      whereArgs: workoutIds,
-      orderBy: 'workoutSessionId, exerciseId, setNumber',
-    );
-    return maps.map((map) => ExerciseSet.fromMap(map)).toList();
+    const chunkSize = 500;
+    final sets = <ExerciseSet>[];
+    for (var i = 0; i < workoutIds.length; i += chunkSize) {
+      final chunk = workoutIds.sublist(
+        i,
+        i + chunkSize > workoutIds.length ? workoutIds.length : i + chunkSize,
+      );
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      final maps = await _dbHelper.query(
+        'exercise_sets',
+        where: 'workoutSessionId IN ($placeholders)',
+        whereArgs: chunk,
+        orderBy: 'workoutSessionId, exerciseId, setNumber',
+      );
+      sets.addAll(maps.map(ExerciseSet.fromMap));
+    }
+    if (workoutIds.length > chunkSize) {
+      sets.sort((a, b) {
+        final byWorkout = a.workoutSessionId.compareTo(b.workoutSessionId);
+        if (byWorkout != 0) return byWorkout;
+        final byExercise = a.exerciseId.compareTo(b.exerciseId);
+        if (byExercise != 0) return byExercise;
+        return a.setNumber.compareTo(b.setNumber);
+      });
+    }
+    return sets;
   }
 
   Future<List<ExerciseSet>> getSetsByExercise(int exerciseId, {int? limit}) async {
@@ -664,11 +681,36 @@ class WorkoutRepository {
     return ExerciseSet.fromMap(maps.first);
   }
 
+  static void _validateSet(ExerciseSet set) {
+    final w = set.weight;
+    if (w != null && (!w.isFinite || w < 0)) {
+      throw ArgumentError.value(w, 'weight', 'Weight must be finite and >= 0');
+    }
+    final r = set.reps;
+    if (r != null && r < 0) {
+      throw ArgumentError.value(r, 'reps', 'Reps must be >= 0');
+    }
+    final pr = set.partialReps;
+    if (pr != null && pr < 0) {
+      throw ArgumentError.value(pr, 'partialReps', 'Partial reps must be >= 0');
+    }
+    final rpe = set.rpe;
+    if (rpe != null && (!rpe.isFinite || rpe < 0 || rpe > 10)) {
+      throw ArgumentError.value(rpe, 'rpe', 'RPE must be between 0 and 10');
+    }
+    final dur = set.duration;
+    if (dur != null && dur.isNegative) {
+      throw ArgumentError.value(dur, 'duration', 'Duration must be >= 0');
+    }
+  }
+
   Future<int> insertSet(ExerciseSet set) async {
+    _validateSet(set);
     return await _dbHelper.insert('exercise_sets', set.toMap());
   }
 
   Future<int> updateSet(ExerciseSet set) async {
+    _validateSet(set);
     return await _dbHelper.update(
       'exercise_sets',
       set.toMap(),
@@ -677,7 +719,7 @@ class WorkoutRepository {
     );
   }
 
-  Future<LoadType> _loadType(Database db, int exerciseId) async {
+  Future<LoadType> _loadType(DatabaseExecutor db, int exerciseId) async {
     final rows = await db.rawQuery(
       'SELECT loadType FROM exercises WHERE id = ?',
       [exerciseId],
@@ -694,53 +736,57 @@ class WorkoutRepository {
   /// live — warm-ups and sets missing weight/reps never count, and an
   /// exercise's first set has nothing to beat.
   ///
-  /// [on] is a trial restore's database; left out, it is the app's own.
+  /// [on] is a trial restore's database or an open transaction; left out, it
+  /// runs inside a transaction on the app's own database.
   Future<Set<int>> recalculatePersonalRecords(int exerciseId,
-      {Database? on}) async {
-    final db = on ?? await _dbHelper.database;
-    final rows = await db.rawQuery(
-      // Joined only to skip sets whose workout no longer exists; deliberately
-      // no isCompleted filter, since this runs mid-workout from deleteSet and
-      // must see the same history isRepPersonalRecord does.
-      'SELECT es.id, es.weight, es.reps FROM exercise_sets es '
-      'INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id '
-      'WHERE es.exerciseId = ? AND es.isWarmup = 0 '
-      'AND es.weight IS NOT NULL AND es.reps IS NOT NULL '
-      // id breaks ties so two sets sharing a timestamp replay deterministically.
-      'ORDER BY es.timestamp ASC, es.id ASC',
-      [exerciseId],
-    );
-    // An assisted lift's weight is the help: less is the harder set, so the
-    // rule runs on the negated number (plan 5); a bodyweight placeholder is
-    // no added load (P2-M4).
-    final type = await _loadType(db, exerciseId);
-
-    final recordIds = findRepRecords(rows.map((row) => (
-          id: (row['id'] as num).toInt(),
-          weight: recordWeight(type, (row['weight'] as num).toDouble()),
-          reps: (row['reps'] as num).toInt(),
-        )));
-
-    // Blanket updates rather than one per set: an exercise with hundreds of
-    // logged sets would otherwise mean hundreds of round trips. Chunked,
-    // because rep records are common enough that a long history can pass
-    // SQLite's bound-variable limit.
-    await db.rawUpdate(
-      'UPDATE exercise_sets SET isPersonalRecord = 0 WHERE exerciseId = ?',
-      [exerciseId],
-    );
-    final ids = recordIds.toList();
-    const chunkSize = 500;
-    for (var i = 0; i < ids.length; i += chunkSize) {
-      final chunk =
-          ids.sublist(i, i + chunkSize > ids.length ? ids.length : i + chunkSize);
-      final placeholders = List.filled(chunk.length, '?').join(',');
-      await db.rawUpdate(
-        'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id IN ($placeholders)',
-        chunk,
+      {DatabaseExecutor? on}) async {
+    Future<Set<int>> run(DatabaseExecutor executor) async {
+      final type = await _loadType(executor, exerciseId);
+      final weightClause =
+          type == LoadType.external ? 'AND es.weight > 0' : 'AND es.weight >= 0';
+      final rows = await executor.rawQuery(
+        // Joined only to skip sets whose workout no longer exists; deliberately
+        // no isCompleted filter, since this runs mid-workout from deleteSet and
+        // must see the same history isRepPersonalRecord does.
+        'SELECT es.id, es.weight, es.reps FROM exercise_sets es '
+        'INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id '
+        'WHERE es.exerciseId = ? AND es.isWarmup = 0 '
+        'AND es.weight IS NOT NULL $weightClause '
+        'AND es.reps IS NOT NULL AND es.reps > 0 '
+        // id breaks ties so two sets sharing a timestamp replay deterministically.
+        'ORDER BY es.timestamp ASC, es.id ASC',
+        [exerciseId],
       );
+
+      final recordIds = findRepRecords(rows.map((row) => (
+            id: (row['id'] as num).toInt(),
+            weight: recordWeight(type, (row['weight'] as num).toDouble()),
+            reps: (row['reps'] as num).toInt(),
+          )));
+
+      await executor.rawUpdate(
+        'UPDATE exercise_sets SET isPersonalRecord = 0 WHERE exerciseId = ?',
+        [exerciseId],
+      );
+      final ids = recordIds.toList();
+      const chunkSize = 500;
+      for (var i = 0; i < ids.length; i += chunkSize) {
+        final chunk = ids.sublist(
+            i, i + chunkSize > ids.length ? ids.length : i + chunkSize);
+        final placeholders = List.filled(chunk.length, '?').join(',');
+        await executor.rawUpdate(
+          'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id IN ($placeholders)',
+          chunk,
+        );
+      }
+      return recordIds;
     }
-    return recordIds;
+
+    if (on is Transaction) {
+      return run(on);
+    }
+    final db = on is Database ? on : await _dbHelper.database;
+    return db.transaction(run);
   }
 
   /// Recalculates every stored record flag once when they come from an
@@ -755,14 +801,53 @@ class WorkoutRepository {
 
   /// [recalculatePersonalRecords] for every exercise that has a set — for
   /// after a backup restore, whose flags may come from an older rule.
+  /// Runs in one transaction with a single scan across all exercises.
   Future<void> recalculateAllPersonalRecords({Database? on}) async {
     final db = on ?? await _dbHelper.database;
-    final rows =
-        await db.rawQuery('SELECT DISTINCT exerciseId FROM exercise_sets');
-    for (final row in rows) {
-      await recalculatePersonalRecords((row['exerciseId'] as num).toInt(),
-          on: db);
-    }
+    await db.transaction((txn) async {
+      final rows = await txn.rawQuery(
+        'SELECT es.id, es.exerciseId, es.weight, es.reps, e.loadType '
+        'FROM exercise_sets es '
+        'INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id '
+        'LEFT JOIN exercises e ON es.exerciseId = e.id '
+        'WHERE es.isWarmup = 0 AND es.weight IS NOT NULL '
+        'AND es.reps IS NOT NULL AND es.reps > 0 '
+        'ORDER BY es.exerciseId ASC, es.timestamp ASC, es.id ASC',
+      );
+      final byExercise = <int, List<RecordCandidate>>{};
+      for (final row in rows) {
+        final type = LoadType.fromStored(row['loadType']);
+        final rawWeight = (row['weight'] as num).toDouble();
+        if (type == LoadType.external ? rawWeight <= 0 : rawWeight < 0) {
+          continue;
+        }
+        final exerciseId = (row['exerciseId'] as num).toInt();
+        byExercise.putIfAbsent(exerciseId, () => []).add((
+              id: (row['id'] as num).toInt(),
+              weight: recordWeight(type, rawWeight),
+              reps: (row['reps'] as num).toInt(),
+            ));
+      }
+      final allRecordIds = <int>[];
+      for (final candidates in byExercise.values) {
+        allRecordIds.addAll(findRepRecords(candidates));
+      }
+      await txn.rawUpdate('UPDATE exercise_sets SET isPersonalRecord = 0');
+      const chunkSize = 500;
+      for (var i = 0; i < allRecordIds.length; i += chunkSize) {
+        final chunk = allRecordIds.sublist(
+          i,
+          i + chunkSize > allRecordIds.length
+              ? allRecordIds.length
+              : i + chunkSize,
+        );
+        final placeholders = List.filled(chunk.length, '?').join(',');
+        await txn.rawUpdate(
+          'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id IN ($placeholders)',
+          chunk,
+        );
+      }
+    });
   }
 
   Future<int> deleteSet(int id) async {
@@ -838,7 +923,7 @@ class WorkoutRepository {
     // LEFT JOIN so a record logged against a since-deleted exercise still
     // appears, matching how the CSV export treats the same situation.
     return await _dbHelper.rawQuery('''
-      SELECT e.name as exerciseName, es.weight, es.reps, es.timestamp
+      SELECT e.name as exerciseName, e.loadType, es.weight, es.reps, es.timestamp
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
@@ -993,10 +1078,14 @@ class WorkoutRepository {
     required double weight,
     required int reps,
   }) async {
+    if (reps <= 0 || !weight.isFinite || weight < 0) return false;
     // On recordWeight, as the replay: an assisted set matches with at most
     // this much help, a bodyweight placeholder is no added load.
     final type = await _loadType(await _dbHelper.database, exerciseId);
+    if (type == LoadType.external && weight <= 0) return false;
     final compared = recordWeightSql(type);
+    final weightClause =
+        type == LoadType.external ? 'AND es.weight > 0' : 'AND es.weight >= 0';
     final rows = await _dbHelper.rawQuery('''
       SELECT
         COUNT(*) as total,
@@ -1007,7 +1096,9 @@ class WorkoutRepository {
       WHERE es.exerciseId = ?
         AND es.isWarmup = 0
         AND es.weight IS NOT NULL
+        $weightClause
         AND es.reps IS NOT NULL
+        AND es.reps > 0
     ''', [recordWeight(type, weight), reps, exerciseId]);
 
     final total = (rows.first['total'] as num?)?.toInt() ?? 0;
@@ -1022,6 +1113,9 @@ class WorkoutRepository {
   /// quote a set the chart doesn't show yet.
   Future<List<({double weight, int reps, DateTime date})>> getRepMaxSets(
       int exerciseId) async {
+    final type = await _loadType(await _dbHelper.database, exerciseId);
+    final weightClause =
+        type == LoadType.external ? 'AND es.weight > 0' : 'AND es.weight >= 0';
     final rows = await _dbHelper.rawQuery('''
       SELECT es.weight, es.reps, es.timestamp
       FROM exercise_sets es
@@ -1030,7 +1124,9 @@ class WorkoutRepository {
         AND ws.isCompleted = 1
         AND es.isWarmup = 0
         AND es.weight IS NOT NULL
+        $weightClause
         AND es.reps IS NOT NULL
+        AND es.reps > 0
     ''', [exerciseId]);
 
     return [
@@ -1054,9 +1150,9 @@ class WorkoutRepository {
       whereArgs.add(DateTime(start.year, start.month, start.day).toIso8601String());
     }
     if (end != null) {
-      final endOfDay = DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
-      whereClause += ' AND date <= ?';
-      whereArgs.add(endOfDay.toIso8601String());
+      final nextDay = DateTime(end.year, end.month, end.day + 1);
+      whereClause += ' AND date < ?';
+      whereArgs.add(nextDay.toIso8601String());
     }
     final maps = await _dbHelper.rawQuery('SELECT DISTINCT date FROM workout_sessions WHERE $whereClause', whereArgs);
     final dates = maps.map((row) => DateTime.parse(row['date'] as String))

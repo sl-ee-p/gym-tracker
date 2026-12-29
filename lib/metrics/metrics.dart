@@ -7,6 +7,8 @@
 /// coach guard can't move; effective load is [BodyLoad]'s rule.
 library;
 
+import 'dart:math' as math;
+
 import '../coach/body_load.dart' show BodyLoad;
 import '../models/exercise.dart' show LoadType;
 
@@ -60,6 +62,7 @@ double? estimateOneRepMax(
   int reps, {
   int maxMeaningfulReps = 12,
 }) {
+  if (!weightKg.isFinite || weightKg <= 0) return null;
   if (reps < 1 || reps > maxMeaningfulReps) return null;
   return weightKg * (1 + reps / 30);
 }
@@ -69,12 +72,16 @@ double? estimateOneRepMax(
 double addedLoad(LoadType type, double weight) =>
     type == LoadType.bodyweight && weight < BodyLoad.placeholderKg ? 0 : weight;
 
-/// What a bodyweight or assisted set really moved, in kg: [bodyWeightKg] +
-/// the added load, or [bodyWeightKg] − the assistance.
+/// What a set really moved, in kg: [bodyWeightKg] + the added load for
+/// bodyweight, `max(0, bodyWeightKg − assistance)` for assisted (clamped so
+/// heavy counterweight or stale body weight never yields negative load), and
+/// [weight] for external lifts.
 double effectiveLoad(LoadType type, double bodyWeightKg, double weight) =>
-    type == LoadType.assisted
-    ? bodyWeightKg - weight
-    : bodyWeightKg + addedLoad(type, weight);
+    switch (type) {
+      LoadType.external => weight,
+      LoadType.bodyweight => bodyWeightKg + addedLoad(type, weight),
+      LoadType.assisted => math.max(0.0, bodyWeightKg - weight),
+    };
 
 /// The number the record rule (`findRepRecords`) and the rep-max table
 /// compare: the negated assistance for an assisted lift (less help is the

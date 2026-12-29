@@ -82,6 +82,7 @@ class DatabaseHelper {
   DatabaseHelper._internal();
 
   static Database? _database;
+  static Future<Database>? _opening;
 
   /// Single source of truth for the schema version. Bump this — and only
   /// this — every time a migration is added below.
@@ -118,8 +119,17 @@ class DatabaseHelper {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    final inFlight = _opening;
+    if (inFlight != null) return inFlight;
+    final future = _initDatabase();
+    _opening = future;
+    try {
+      final db = await future;
+      _database = db;
+      return db;
+    } finally {
+      if (identical(_opening, future)) _opening = null;
+    }
   }
 
   Future<Database> _initDatabase() async {
@@ -188,12 +198,25 @@ class DatabaseHelper {
     final path = db.path;
     await db.close();
     _database = null;
+    _opening = null;
+    Object? swapError;
+    StackTrace? swapStack;
     try {
       await _swapIn(source, path);
+    } catch (e, st) {
+      swapError = e;
+      swapStack = st;
     } finally {
       // The new file, or the old one if the swap failed: the app keeps a
-      // database either way.
-      _database = await openDatabaseAt(path);
+      // database either way. If the swap itself failed, don't mask its error.
+      try {
+        _database = await openWithSafetyNet(path);
+      } catch (_) {
+        if (swapError == null) rethrow;
+      }
+    }
+    if (swapError != null) {
+      Error.throwWithStackTrace(swapError, swapStack!);
     }
   }
 
@@ -252,17 +275,17 @@ class DatabaseHelper {
         await raf.close();
       }
       await replaceFaultForTesting?.call();
+      // A -wal or -shm left from the old file would be replayed against the
+      // new one.
+      for (final suffix in const ['-wal', '-shm', '-journal']) {
+        final file = File('$path$suffix');
+        if (await file.exists()) await file.delete();
+      }
+      await temp.rename(path);
     } catch (_) {
       if (await temp.exists()) await temp.delete();
       rethrow;
     }
-    // A -wal or -shm left from the old file would be replayed against the
-    // new one.
-    for (final suffix in const ['-wal', '-shm', '-journal']) {
-      final file = File('$path$suffix');
-      if (await file.exists()) await file.delete();
-    }
-    await temp.rename(path);
   }
 
   /// A consistent copy of the open database, before a restore or a clear.
@@ -301,7 +324,10 @@ class DatabaseHelper {
   /// file opened by [openDatabaseAt]. Pass null to forget it. Same rationale
   /// as [openDatabaseAt]: not for use by app code.
   @visibleForTesting
-  static void setDatabaseForTesting(Database? db) => _database = db;
+  static void setDatabaseForTesting(Database? db) {
+    _database = db;
+    _opening = null;
+  }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     // Intentionally `if`, not `else if` — see the checklist above. All
@@ -954,23 +980,45 @@ class DatabaseHelper {
   }
 
   Future<void> _seedDefaultData(DatabaseExecutor db) async {
-    // Check if data already exists
-    final categoryCount = Sqflite.firstIntValue(
-      await db.rawQuery('SELECT COUNT(*) FROM exercise_categories')
-    ) ?? 0;
+    Future<void> seed(DatabaseExecutor executor) async {
+      // Check if data already exists
+      final categoryCount = Sqflite.firstIntValue(
+            await executor.rawQuery('SELECT COUNT(*) FROM exercise_categories'),
+          ) ??
+          0;
 
-    if (categoryCount == 0) {
-      // Insert default categories
-      final categories = ExerciseCategory.getDefaultCategories();
-      for (final category in categories) {
-        await db.insert('exercise_categories', category.toMap());
-      }
+      if (categoryCount == 0) {
+        // Insert default categories and record their actual row IDs.
+        // AUTOINCREMENT does not reset on DELETE (e.g. clearAllData), so
+        // hardcoding 1..6 on exercises would orphan every reseeded exercise.
+        final categories = ExerciseCategory.getDefaultCategories();
+        final insertedCategoryIds = <int>[];
+        for (final category in categories) {
+          insertedCategoryIds.add(
+            await executor.insert('exercise_categories', category.toMap()),
+          );
+        }
 
-      // Insert default exercises
-      final exercises = Exercise.getDefaultExercises();
-      for (final exercise in exercises) {
-        await db.insert('exercises', exercise.toMap());
+        // Map each default exercise's 1-based category index to the real ID.
+        final exercises = Exercise.getDefaultExercises();
+        for (final exercise in exercises) {
+          final index = exercise.categoryId - 1;
+          final mappedCategoryId =
+              (index >= 0 && index < insertedCategoryIds.length)
+                  ? insertedCategoryIds[index]
+                  : insertedCategoryIds.first;
+          await executor.insert(
+            'exercises',
+            exercise.copyWith(categoryId: mappedCategoryId).toMap(),
+          );
+        }
       }
+    }
+
+    if (db is Database) {
+      await db.transaction(seed);
+    } else {
+      await seed(db);
     }
   }
 
@@ -995,11 +1043,16 @@ class DatabaseHelper {
 
   Future<Map<String, dynamic>> exportAllTables() async {
     final db = await database;
-    final tableData = <String, dynamic>{};
-    for (final table in dataTables) {
-      final rows = await db.query(table);
-      tableData[table] = rows;
-    }
+    // Read all 11 tables in one transaction so concurrent writes (e.g. a
+    // user editing right after auto-backup starts) cannot produce a torn
+    // cross-table snapshot.
+    final tableData = await db.transaction((txn) async {
+      final data = <String, dynamic>{};
+      for (final table in dataTables) {
+        data[table] = await txn.query(table);
+      }
+      return data;
+    });
 
     return {
       'exportedAt': DateTime.now().toIso8601String(),
@@ -1028,7 +1081,7 @@ class DatabaseHelper {
           'This is not a PlateLog backup (JSON "Everything" export).');
     }
     final version = decoded['schemaVersion'];
-    if (version is! int) {
+    if (version is! int || version < 1) {
       throw const BackupValidationError(BackupErrorCode.noVersion,
           'The backup has no schema version.');
     }
@@ -1051,8 +1104,9 @@ class DatabaseHelper {
       return rows is List ? rows.length : 0;
     }
 
+    final rawExportedAt = decoded['exportedAt'];
     return BackupSummary(
-      exportedAt: DateTime.tryParse(decoded['exportedAt'] as String? ?? ''),
+      exportedAt: rawExportedAt is String ? DateTime.tryParse(rawExportedAt) : null,
       schemaVersion: version,
       workouts: count('workout_sessions'),
       sets: count('exercise_sets'),
@@ -1128,6 +1182,7 @@ class DatabaseHelper {
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
+      WHERE ws.isCompleted = 1
       ORDER BY ws.date ASC, es.id ASC
     ''');
 
@@ -1244,7 +1299,10 @@ class DatabaseHelper {
   static String _csvField(Object? value) {
     if (value == null) return '';
     final text = value.toString();
-    if (text.contains(',') || text.contains('"') || text.contains('\n')) {
+    if (text.contains(',') ||
+        text.contains('"') ||
+        text.contains('\n') ||
+        text.contains('\r')) {
       return '"${text.replaceAll('"', '""')}"';
     }
     return text;
@@ -1335,7 +1393,11 @@ class DatabaseHelper {
   }
 
   Future<void> close() async {
-    final db = await database;
-    await db.close();
+    final db = _database ?? (_opening != null ? await _opening : null);
+    _database = null;
+    _opening = null;
+    if (db != null) {
+      await db.close();
+    }
   }
 }

@@ -23,6 +23,7 @@ Set<int> findRepRecords(Iterable<RecordCandidate> orderedSets) {
   final recordIds = <int>{};
   var frontier = <(double, int)>[];
   for (final set in orderedSets) {
+    if (set.reps <= 0 || !set.weight.isFinite) continue;
     final matched =
         frontier.any((p) => p.$1 >= set.weight && p.$2 >= set.reps);
     if (matched) continue;
@@ -61,7 +62,7 @@ List<RepMax> computeRepMaxes(
   for (final target in targets) {
     ({double weight, int reps, DateTime date})? best;
     for (final set in sets) {
-      if (set.reps < target) continue;
+      if (set.reps < target || set.reps <= 0 || !set.weight.isFinite) continue;
       if (best == null ||
           set.weight > best.weight ||
           (set.weight == best.weight && set.date.isBefore(best.date))) {

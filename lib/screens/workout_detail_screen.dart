@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../coach/coach_models.dart';
@@ -13,7 +15,8 @@ import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/coach_service.dart';
-import '../services/data_reload.dart';
+import '../services/home_widget_service.dart';
+import '../services/workout_repository.dart';
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
@@ -56,18 +59,23 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   Future<void> _loadWorkoutDetails() async {
-    if (_workout.id == null) return;
-    
+    if (_workout.id == null) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
+
     try {
       final workoutProvider = context.read<WorkoutProvider>();
       final sets = await workoutProvider.getWorkoutSets(_workout.id!);
-      
+
+      if (!mounted) return;
       setState(() {
         _workoutSets = sets;
         _isLoading = false;
       });
     } catch (e) {
       debugPrint('Error loading workout details: $e');
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -292,18 +300,31 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     );
   }
 
-  /// Every provider, read now: Delete's Undo runs after this screen closed.
+  /// Refreshes derived data (Progress, Coach, Home Widget) after a historical
+  /// workout is moved or deleted, WITHOUT calling `workoutProvider.initialize()`
+  /// (which would reload the active workout from DB and wipe any standalone
+  /// zero-set exercises the user added to an in-progress session).
+  /// Read synchronously before awaiting: Delete's Undo runs after pop.
   Future<void> Function() _reloader() {
     final user = context.read<UserProvider>();
-    final exercises = context.read<ExerciseProvider>();
-    final workouts = context.read<WorkoutProvider>();
     final progress = context.read<ProgressProvider>();
-    return () => reloadAllData(
-          userProvider: user,
-          exerciseProvider: exercises,
-          workoutProvider: workouts,
-          progressProvider: progress,
-        );
+    final coach = Provider.of<CoachProvider?>(context, listen: false);
+    return () async {
+      coach?.reset();
+      await progress.loadAllProgressData(
+        exerciseId: progress.selectedExerciseId,
+      );
+      unawaited(HomeWidgetService.refresh(
+        workoutDays: progress.workoutDates.toSet(),
+        workoutsThisWeek: progress.workoutsThisWeek,
+        weeklyGoal: user.weeklyWorkoutGoal,
+        themeMode: user.themeMode,
+        accentLight: user.accentColorLight,
+        accentDark: user.accentColorDark,
+        highlightLight: user.highlightColorLight,
+        highlightDark: user.highlightColorDark,
+      ));
+    };
   }
 
   Future<void> _rename() async {
@@ -382,9 +403,17 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       );
       return;
     }
+    final messenger = ScaffoldMessenger.of(context);
     final reload = _reloader();
-    final moved =
-        await context.read<WorkoutProvider>().moveWorkout(_workout, date);
+    final WorkoutSession moved;
+    try {
+      moved = await context.read<WorkoutProvider>().moveWorkout(_workout, date);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() => _workout = moved);
     await _loadWorkoutDetails();
@@ -420,7 +449,15 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final reload = _reloader();
-    final deleted = await workouts.deleteFromHistory(_workout.id!);
+    final WorkoutRows deleted;
+    try {
+      deleted = await workouts.deleteFromHistory(_workout.id!);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+      );
+      return;
+    }
     if (mounted) Navigator.of(context).pop();
     await reload();
     messenger.showSnackBar(SnackBar(
@@ -431,8 +468,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       action: SnackBarAction(
         label: l10n.backupsUndo,
         onPressed: () async {
-          await workouts.restoreDeletedWorkout(deleted);
-          await reload();
+          try {
+            await workouts.restoreDeletedWorkout(deleted);
+            await reload();
+          } catch (e) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+            );
+          }
         },
       ),
     ));
@@ -586,9 +629,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   }
 
   List<Widget> _buildExerciseGroups() {
-    // Group sets by exercise
+    // Group sets by exercise in chronological first-appearance order (by
+    // earliest set timestamp, then id), rather than arbitrary exerciseId order.
+    final chronological = [..._workoutSets]..sort((a, b) {
+        final byTime = a.timestamp.compareTo(b.timestamp);
+        return byTime != 0 ? byTime : (a.id ?? 0).compareTo(b.id ?? 0);
+      });
     final exerciseGroups = <int, List<ExerciseSet>>{};
-    for (final set in _workoutSets) {
+    for (final set in chronological) {
       exerciseGroups.putIfAbsent(set.exerciseId, () => []).add(set);
     }
     
@@ -653,7 +701,9 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     // record badges on other sets too — reload rather than patch.
     await _loadWorkoutDetails();
     // A past set feeds every chart, total and the achievements feed.
-    await progressProvider.loadAllProgressData();
+    await progressProvider.loadAllProgressData(
+      exerciseId: progressProvider.selectedExerciseId,
+    );
   }
 
   Map<String, dynamic> _calculateWorkoutStats() {

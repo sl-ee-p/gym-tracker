@@ -111,7 +111,11 @@ class Exercise {
       categoryId: map['categoryId']?.toInt() ?? 1,
       instructions: map['instructions'],
       muscleGroups: map['muscleGroups'] != null
-          ? (map['muscleGroups'] as String).split(',').where((s) => s.isNotEmpty).toList()
+          ? (map['muscleGroups'] as String)
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList()
           : [],
       isWeightBased: map['isWeightBased'] == 1,
       isTimeBased: map['isTimeBased'] == 1,

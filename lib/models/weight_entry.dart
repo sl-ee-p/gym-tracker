@@ -1,3 +1,5 @@
+import '../utils/weight_format.dart';
+
 class WeightEntry {
   int? id;
   double weight;
@@ -44,6 +46,6 @@ class WeightEntry {
   }
   
   String getFormattedWeight(String unit) {
-    return '${weight.toStringAsFixed(1)} $unit';
+    return formatWeight(weight, unit: unit);
   }
 }

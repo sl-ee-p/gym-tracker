@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -18,8 +20,15 @@ class SetInputForm extends StatefulWidget {
   /// before calling back, so callers never have to think about units.
   /// [partialReps] and [rpe] are null unless their Settings switch is on and
   /// the user filled them in.
-  final Function(double? weight, int? reps, Duration? duration, String? notes,
-      bool isWarmup, int? partialReps, double? rpe) onSetAdded;
+  final FutureOr<void> Function(
+    double? weight,
+    int? reps,
+    Duration? duration,
+    String? notes,
+    bool isWarmup,
+    int? partialReps,
+    double? rpe,
+  ) onSetAdded;
 
   final VoidCallback? onRestTimerRequested;
 
@@ -71,6 +80,7 @@ class _SetInputFormState extends State<SetInputForm> {
   final _durationSecondsController = TextEditingController();
   final _notesController = TextEditingController();
   bool _isWarmup = false;
+  bool _isSubmitting = false;
   double? _rpe;
 
   // Deliberately no pre-filling of the controllers here.
@@ -395,8 +405,18 @@ class _SetInputFormState extends State<SetInputForm> {
     _formKey.currentState?.reset();
   }
 
-  void _submitSet(String unit) {
+  Future<void> _submitSet(String unit) async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
+    _isSubmitting = true;
+    try {
+      await _submitSetBody(unit);
+    } finally {
+      _isSubmitting = false;
+    }
+  }
+
+  Future<void> _submitSetBody(String unit) async {
 
     // The field holds the display unit; storage is always kg.
     final weight = widget.exercise.isWeightBased
@@ -431,8 +451,26 @@ class _SetInputFormState extends State<SetInputForm> {
         : null;
     final rpe = userProvider.rpeEnabled ? _rpe : null;
 
-    widget.onSetAdded(
-        weight, reps, duration, notes, _isWarmup, partialReps, rpe);
+    try {
+      await widget.onSetAdded(
+        weight,
+        reps,
+        duration,
+        notes,
+        _isWarmup,
+        partialReps,
+        rpe,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).commonSaveFailed('$e')),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
     _clearForm();
 
     // Show success feedback with rest timer option. Deliberately no color

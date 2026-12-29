@@ -76,8 +76,9 @@ class WorkoutSession {
   
   String get formattedDuration {
     if (duration == null) return '--';
-    final hours = duration!.inHours;
-    final minutes = duration!.inMinutes % 60;
+    final clamped = duration!.isNegative ? Duration.zero : duration!;
+    final hours = clamped.inHours;
+    final minutes = clamped.inMinutes % 60;
     if (hours > 0) {
       return '${hours}h ${minutes}m';
     } else {

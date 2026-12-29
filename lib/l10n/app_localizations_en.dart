@@ -4601,4 +4601,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachInsightsResetTooltip => 'Reset calibration';
+
+  @override
+  String get progressExerciseLoadError =>
+      'Could not load progress for this exercise.';
+
+  @override
+  String get progressWeightLoadError => 'Could not load body weight history.';
+
+  @override
+  String plateBelowBar(String bar) {
+    return 'Target is below the empty bar weight ($bar).';
+  }
+
+  @override
+  String get commonMoreOptions => 'More options';
 }

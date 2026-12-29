@@ -1,3 +1,5 @@
+import 'exercise.dart';
+
 /// Something worth telling the user about, shown under the heatmap.
 ///
 /// This replaces the streak counter. A streak rewards not missing a day, which
@@ -14,6 +16,7 @@ class Achievement {
     this.weightKg,
     this.reps,
     this.workouts,
+    this.loadType = LoadType.external,
   });
 
   final AchievementKind kind;
@@ -41,6 +44,9 @@ class Achievement {
   /// detail itself, in the app's language; [title] and [detail] are the
   /// English fallback.
   final int? workouts;
+
+  /// How [weightKg] should be formatted (external, bodyweight, or assisted).
+  final LoadType loadType;
 }
 
 enum AchievementKind {

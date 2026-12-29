@@ -39,10 +39,22 @@ class ReminderSchedule {
   /// this schedule's time. Built from calendar fields, not by adding hours,
   /// so a DST change in between doesn't shift the time of day.
   DateTime nextOccurrence(DateTime now, int weekday) {
+    // Compare using wall-clock fields so callers passing a TZDateTime in a
+    // different zone from system-local DateTime never get a past occurrence.
+    final wallNow = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+      now.second,
+      now.millisecond,
+      now.microsecond,
+    );
     var daysAhead = (weekday - now.weekday) % 7;
     var candidate =
         DateTime(now.year, now.month, now.day + daysAhead, hour, minute);
-    if (!candidate.isAfter(now)) {
+    if (!candidate.isAfter(wallNow)) {
       daysAhead += 7;
       candidate =
           DateTime(now.year, now.month, now.day + daysAhead, hour, minute);

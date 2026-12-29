@@ -23,7 +23,8 @@ enum BackupProblem {
   notRestorable;
 
   /// The file is known to be useless, not just unproven.
-  bool get fileIsLost => this == missing || this == damaged;
+  bool get fileIsLost =>
+      this == missing || this == damaged || this == notRestorable;
 }
 
 /// Thrown when a backup wasn't written, or didn't pass the check after it.

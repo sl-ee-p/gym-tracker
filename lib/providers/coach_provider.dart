@@ -181,6 +181,21 @@ class CoachProvider extends ChangeNotifier {
   CoachReport? reportFor(Exercise exercise, {DateTime? asOf}) {
     if (!_enabled) return null;
     final key = _key(exercise, asOf);
+    // Evict stale keys for the same exercise (same asOf) when an exercise's
+    // properties changed so _exercises never accumulates dead entries.
+    if (!_exercises.containsKey(key) && exercise.id != null) {
+      final staleKeys = [
+        for (final entry in _exercises.entries)
+          if (entry.value.id == exercise.id && _asOfs[entry.key] == asOf)
+            entry.key,
+      ];
+      for (final stale in staleKeys) {
+        _exercises.remove(stale);
+        _asOfs.remove(stale);
+        _analyses.remove(stale);
+        _loadedGeneration.remove(stale);
+      }
+    }
     _exercises[key] = exercise;
     _asOfs[key] = asOf;
     if (_loadedGeneration[key] != _generation && !_loading.contains(key)) {
@@ -262,13 +277,18 @@ class CoachProvider extends ChangeNotifier {
         try {
           final calibration = await _service.readinessCalibration();
           if (_disposed) return;
+          if (generation != _generation) {
+            _calibrationLoading = false;
+            readinessCalibration();
+            return;
+          }
           _calibration = calibration;
           _calibrationGeneration = generation;
+          _calibrationLoading = false;
           notifyListeners();
         } catch (e) {
-          debugPrint('Coach: could not read past check-ins: $e');
-        } finally {
           _calibrationLoading = false;
+          debugPrint('Coach: could not read past check-ins: $e');
         }
       });
     }
@@ -402,14 +422,19 @@ class CoachProvider extends ChangeNotifier {
             _service.recentRecords(),
           ).wait;
           if (_disposed) return;
+          if (generation != _generation) {
+            _sessionsLoading = false;
+            recentSessions();
+            return;
+          }
           _sessions = sessions;
           _records = records;
           _sessionsGeneration = generation;
+          _sessionsLoading = false;
           notifyListeners();
         } catch (e) {
-          debugPrint('Coach: could not read recent workouts: $e');
-        } finally {
           _sessionsLoading = false;
+          debugPrint('Coach: could not read recent workouts: $e');
         }
       });
     }
@@ -432,7 +457,8 @@ class CoachProvider extends ChangeNotifier {
     if (_deloadWeeksFuture != null && _deloadWeeksGeneration == _generation) {
       return _deloadWeeksFuture!;
     }
-    _deloadWeeksGeneration = _generation;
+    final generation = _generation;
+    _deloadWeeksGeneration = generation;
     return _deloadWeeksFuture = () async {
       var planned = const <DeloadWindow>[];
       var detected = const <DeloadWindow>[];
@@ -458,12 +484,16 @@ class CoachProvider extends ChangeNotifier {
         debugPrint('Coach: could not detect deload weeks: $e');
       }
       final merged = const DeloadWeekPlanner().merge(planned, detected);
-      if (!_disposed) {
+      if (!_disposed && generation == _generation) {
         final changed = !listEquals(merged, _deloadWeeks) || block != _block;
         _block = block;
         _plannedWeeks = planned;
         _deloadWeeks = merged;
-        if (changed) scheduleMicrotask(notifyListeners);
+        if (changed) {
+          scheduleMicrotask(() {
+            if (!_disposed) notifyListeners();
+          });
+        }
       }
       return merged;
     }();
@@ -726,6 +756,8 @@ class CoachProvider extends ChangeNotifier {
   /// (a restore, a clear, an Undo): a workout id may now name another
   /// workout, and the review dismissals may have come back from a backup.
   void reset() {
+    _exercises.clear();
+    _asOfs.clear();
     _analyses.clear();
     _loadedGeneration.clear();
     _ratings.clear();
@@ -735,6 +767,16 @@ class CoachProvider extends ChangeNotifier {
     _dismissed.clear();
     _deloadStarted.clear();
     _deloadDeclined.clear();
+    _sessions = null;
+    _records = null;
+    _sessionsGeneration = -1;
+    _deloadWeeks = null;
+    _plannedWeeks = const [];
+    _block = null;
+    _deloadWeeksFuture = null;
+    _deloadWeeksGeneration = -1;
+    _calibration = null;
+    _calibrationGeneration = -1;
     _dismissedWeek = null;
     _dismissedKeys = null;
     _changed();

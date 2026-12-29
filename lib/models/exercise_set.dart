@@ -1,5 +1,6 @@
 import '../l10n/app_locale.dart';
 import '../metrics/metrics.dart';
+import '../utils/weight_format.dart';
 import 'exercise.dart';
 
 class ExerciseSet {
@@ -140,8 +141,9 @@ class ExerciseSet {
 
   String get formattedDuration {
     if (duration == null) return '--';
-    final minutes = duration!.inMinutes;
-    final seconds = duration!.inSeconds % 60;
+    final clamped = duration!.isNegative ? Duration.zero : duration!;
+    final minutes = clamped.inMinutes;
+    final seconds = clamped.inSeconds % 60;
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
@@ -149,7 +151,7 @@ class ExerciseSet {
     List<String> parts = [];
 
     if (weight != null) {
-      parts.add('$weight $weightUnit');
+      parts.add(formatWeight(weight!, unit: weightUnit));
     }
 
     if (reps != null) {

@@ -63,24 +63,39 @@ class WorkoutTemplate {
       };
 
   factory WorkoutTemplate.fromMap(Map<String, dynamic> map) {
-    final exerciseIds = map['exerciseIds'] != null && (map['exerciseIds'] as String).isNotEmpty
-        ? (map['exerciseIds'] as String).split(',').where((s) => s.isNotEmpty).map(int.parse).toList()
+    final rawExerciseIds = map['exerciseIds'] as String?;
+    final exerciseIds = rawExerciseIds != null && rawExerciseIds.isNotEmpty
+        ? rawExerciseIds
+            .split(',')
+            .map((s) => int.tryParse(s.trim()))
+            .whereType<int>()
+            .toList()
         : <int>[];
 
     // Absent (pre-v7 row) or empty both mean "no groups" — default to an
-    // all-null list rather than an empty one so every exercise still gets a
-    // (null) entry to look up by index.
+    // all-null list aligned to exerciseIds.length so lookups by index never
+    // throw RangeError even on malformed or migrated rows.
     final rawGroupIds = map['exerciseGroupIds'] as String?;
-    final exerciseGroupIds = rawGroupIds != null && rawGroupIds.isNotEmpty
-        ? rawGroupIds.split(',').map((s) => s.isEmpty ? null : int.parse(s)).toList()
-        : List<int?>.filled(exerciseIds.length, null);
+    final parsedGroupIds = rawGroupIds != null && rawGroupIds.isNotEmpty
+        ? rawGroupIds
+            .split(',')
+            .map((s) => s.trim().isEmpty ? null : int.tryParse(s.trim()))
+            .toList()
+        : const <int?>[];
+    final exerciseGroupIds = [
+      for (var i = 0; i < exerciseIds.length; i++)
+        i < parsedGroupIds.length ? parsedGroupIds[i] : null,
+    ];
 
     final rawSetCounts = map['setCounts'] as String?;
-    final setCounts = rawSetCounts != null && rawSetCounts.isNotEmpty
+    final rawSetParts = rawSetCounts != null && rawSetCounts.isNotEmpty
+        ? rawSetCounts.split(',')
+        : null;
+    final setCounts = rawSetParts != null
         ? [
             for (var i = 0; i < exerciseIds.length; i++)
-              i < rawSetCounts.split(',').length
-                  ? int.tryParse(rawSetCounts.split(',')[i])
+              i < rawSetParts.length
+                  ? int.tryParse(rawSetParts[i].trim())
                   : null,
           ]
         : null;

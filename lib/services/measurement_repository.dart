@@ -4,11 +4,23 @@ import 'database_helper.dart';
 class MeasurementRepository {
   final DatabaseHelper _dbHelper = DatabaseHelper();
 
+  static void _validate(BodyMeasurement measurement) {
+    final v = measurement.value;
+    if (!v.isFinite || v <= 0) {
+      throw ArgumentError.value(v, 'value', 'Measurement must be finite and > 0');
+    }
+    if (measurement.type == MeasurementType.bodyFat && v > 100) {
+      throw ArgumentError.value(v, 'value', 'Body fat percentage must be <= 100');
+    }
+  }
+
   Future<int> insertMeasurement(BodyMeasurement measurement) {
+    _validate(measurement);
     return _dbHelper.insert('body_measurements', measurement.toMap());
   }
 
   Future<int> updateMeasurement(BodyMeasurement measurement) {
+    _validate(measurement);
     return _dbHelper.update(
       'body_measurements',
       measurement.toMap(),

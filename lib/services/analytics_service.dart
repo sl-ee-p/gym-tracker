@@ -94,24 +94,29 @@ class AnalyticsService {
       SELECT ws.date, e.muscleGroups, es.weight, es.reps, e.loadType
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
-      INNER JOIN exercises e ON es.exerciseId = e.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ${clauses.join(' AND ')}
       ORDER BY ws.date ASC
     ''', args);
 
     final byWeek = <int, Map<String, double>>{};
     final weekStarts = <int, DateTime>{};
+    final displayNames = <String, String>{};
     for (final row in rows) {
+      final volume = (_rowVolumeWeight(row) ?? 0) *
+          ((row['reps'] as num).toDouble());
+      // Bodyweight/assisted sets have 0 external volume: skip them so they
+      // don't create 0-kg legend chips or consume slots in maxWeeks.
+      if (volume <= 0) continue;
+
       final date = DateTime.parse(row['date'] as String);
       final weekStart = startOfWeek(date);
       final key = epochDay(weekStart);
       weekStarts[key] = weekStart;
 
-      final volume = (_rowVolumeWeight(row) ?? 0) *
-          ((row['reps'] as num).toDouble());
       final groups = (row['muscleGroups'] as String?)
               ?.split(',')
-              .map((g) => g.trim())
+              .map((g) => g.trim().replaceAll(RegExp(r'\s+'), ' '))
               .where((g) => g.isNotEmpty)
               .toList() ??
           const <String>[];
@@ -121,7 +126,11 @@ class AnalyticsService {
 
       final week = byWeek.putIfAbsent(key, () => <String, double>{});
       for (final group in buckets) {
-        week[group] = (week[group] ?? 0) + volume;
+        final canonical = displayNames.putIfAbsent(
+          group.toLowerCase(),
+          () => group,
+        );
+        week[canonical] = (week[canonical] ?? 0) + volume;
       }
     }
 
@@ -204,10 +213,11 @@ class AnalyticsService {
              SUM($_volumeWeight * es.reps) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
-      INNER JOIN exercises e ON es.exerciseId = e.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       LEFT JOIN exercise_categories c ON e.categoryId = c.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY categoryName
+      HAVING SUM($_volumeWeight * es.reps) > 0
       ORDER BY volume DESC
     ''', args);
 
@@ -298,10 +308,11 @@ class AnalyticsService {
     ''', args);
 
     final byGroup = <String, ({int sets, double volume})>{};
+    final displayNames = <String, String>{};
     for (final row in rows) {
       final groups = (row['muscleGroups'] as String?)
               ?.split(',')
-              .map((g) => g.trim())
+              .map((g) => g.trim().replaceAll(RegExp(r'\s+'), ' '))
               .where((g) => g.isNotEmpty)
               .toList() ??
           const <String>[];
@@ -314,8 +325,12 @@ class AnalyticsService {
       final volume = (weight != null && reps != null) ? weight * reps : 0.0;
 
       for (final group in groups) {
-        final existing = byGroup[group];
-        byGroup[group] = (
+        final canonical = displayNames.putIfAbsent(
+          group.toLowerCase(),
+          () => group,
+        );
+        final existing = byGroup[canonical];
+        byGroup[canonical] = (
           sets: (existing?.sets ?? 0) + 1,
           volume: (existing?.volume ?? 0) + volume,
         );
@@ -349,8 +364,9 @@ class AnalyticsService {
 
     final currentWeekStart = startOfWeek(now ?? DateTime.now());
     final rangeStart = startOfWeek(startDate ?? totals.first.date);
-    var rangeEndExclusive =
-        endDate == null ? currentWeekStart : startOfWeek(endDate);
+    var rangeEndExclusive = endDate == null
+        ? currentWeekStart
+        : addDays(startOfWeek(endDate), 7);
     if (rangeEndExclusive.isAfter(currentWeekStart)) {
       rangeEndExclusive = currentWeekStart;
     }

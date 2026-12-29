@@ -32,8 +32,10 @@ class PdfReportService {
     required String weightUnit,
     int limit = 100,
   }) async {
-    final workouts = await _workoutRepository.getAllWorkouts(limit: limit);
-    final completed = workouts.where((w) => w.isCompleted).toList();
+    final completed = await _workoutRepository.searchWorkouts(
+      const HistoryQuery(),
+      limit: limit,
+    );
     final exercises = await _exerciseRepository.getAllExercises();
     final namer = workoutNamerFor(
       templates: await WorkoutTemplateRepository().getAllTemplates(),
@@ -115,7 +117,7 @@ class PdfReportService {
             style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
         pw.Text(
-          AppLocale.l10n.pdfGenerated(_date(generated), workouts.length),
+          _ascii(AppLocale.l10n.pdfGenerated(_date(generated), workouts.length)),
           style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
         ),
       ],
@@ -314,10 +316,20 @@ class PdfReportService {
   static String _ascii(String value) {
     final buffer = StringBuffer();
     for (final rune in value.runes) {
-      if (rune >= 0x20 && rune <= 0xFF) {
+      if (rune == 0x0A || rune == 0x0D) {
+        buffer.write(' ');
+      } else if ((rune >= 0x20 && rune <= 0x7E) ||
+          (rune >= 0xA0 && rune <= 0xFF)) {
         buffer.writeCharCode(rune);
-      } else if (rune == 0x2022 || rune == 0xB7 || rune == 0x2212) {
+      } else if (rune == 0x2022 ||
+          rune == 0x2212 ||
+          rune == 0x2013 ||
+          rune == 0x2014) {
         buffer.write('-');
+      } else if (rune == 0x2018 || rune == 0x2019) {
+        buffer.write("'");
+      } else if (rune == 0x201C || rune == 0x201D) {
+        buffer.write('"');
       }
     }
     return buffer.toString();

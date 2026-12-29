@@ -127,11 +127,8 @@ class ConsistencyCard extends StatelessWidget {
                       interval: xLabelStep.toDouble(),
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
-                        if (index < 0 || index >= weeks.length) {
-                          return const SizedBox.shrink();
-                        }
-                        final isBoundary = index == weeks.length - 1;
-                        if (!isBoundary && index % xLabelStep != 0) {
+                        if (!shouldShowChartXLabel(
+                            index, weeks.length, xLabelStep)) {
                           return const SizedBox.shrink();
                         }
                         return Padding(

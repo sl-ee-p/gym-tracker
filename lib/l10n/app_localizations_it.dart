@@ -4633,4 +4633,20 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get coachInsightsResetTooltip => 'Azzera calibrazione';
+
+  @override
+  String get progressExerciseLoadError =>
+      'Impossibile caricare i progressi per questo esercizio.';
+
+  @override
+  String get progressWeightLoadError =>
+      'Impossibile caricare lo storico del peso corporeo.';
+
+  @override
+  String plateBelowBar(String bar) {
+    return 'L\'obiettivo è inferiore al peso del bilanciere vuoto ($bar).';
+  }
+
+  @override
+  String get commonMoreOptions => 'Altre opzioni';
 }

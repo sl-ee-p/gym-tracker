@@ -152,11 +152,12 @@ class CategoriesScreen extends StatelessWidget {
       reassignTo = await _pickReassignTarget(context, category, count);
       if (reassignTo == null || !context.mounted) return;
     } else {
+      final label = categoryLabel(l10n, category.name);
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(AppLocalizations.of(context).categoriesDeleteTitle),
-          content: Text(AppLocalizations.of(context).categoriesDeleteBody(category.name)),
+          content: Text(AppLocalizations.of(context).categoriesDeleteBody(label)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -182,7 +183,7 @@ class CategoriesScreen extends StatelessWidget {
       }
       await exerciseProvider.deleteCategory(category.id!);
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.categoriesDeleted(category.name))),
+        SnackBar(content: Text(l10n.categoriesDeleted(categoryLabel(l10n, category.name)))),
       );
     } catch (e) {
       messenger.showSnackBar(
@@ -371,6 +372,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.category == null ? AppLocalizations.of(context).categoriesNew : AppLocalizations.of(context).categoriesEdit),
       content: Form(
         key: _formKey,

@@ -76,9 +76,11 @@ class ExerciseSearch {
     bool includeMuscleGroups = true,
   }) {
     final trimmed = query.trim();
+    final queryTokens = _tokenize(trimmed);
+    if (trimmed.isEmpty || queryTokens.isEmpty) return null;
     return _score(
       normalizedQuery: trimmed.toLowerCase(),
-      queryTokens: _tokenize(trimmed),
+      queryTokens: queryTokens,
       exercise: exercise,
       includeMuscleGroups: includeMuscleGroups,
     );
@@ -142,7 +144,7 @@ class ExerciseSearch {
     List<String> queryTokens,
     List<String> candidateTokens,
   ) {
-    if (candidateTokens.isEmpty) return null;
+    if (queryTokens.isEmpty || candidateTokens.isEmpty) return null;
 
     var usedFuzzy = false;
     var totalEditDistance = 0;
@@ -151,12 +153,14 @@ class ExerciseSearch {
       var matched = false;
       var bestDistance = 0;
 
-      // Substring check, either direction — handles both a short query
-      // token inside a longer candidate word ("bicep" in "biceps") and a
-      // longer query token containing a shorter candidate word.
+      // Substring check: a query token inside a candidate word ("bicep" in
+      // "biceps"), or a longer query token containing a substantial candidate
+      // word (>= 3 chars so 1-2 letter tokens like "t" in "T-Bar Row" don't
+      // match every query containing the letter 't').
       for (final candidateToken in candidateTokens) {
         if (candidateToken.contains(queryToken) ||
-            queryToken.contains(candidateToken)) {
+            (candidateToken.length >= 3 &&
+                queryToken.contains(candidateToken))) {
           matched = true;
           bestDistance = 0;
           break;
@@ -207,7 +211,7 @@ class ExerciseSearch {
   static List<String> _tokenize(String text) {
     return text
         .toLowerCase()
-        .split(RegExp(r'[^a-z0-9]+'))
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((token) => token.isNotEmpty)
         .toList();
   }

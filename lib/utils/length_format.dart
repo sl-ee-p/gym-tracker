@@ -29,6 +29,6 @@ double? parseLengthToCm(String input, {required String lengthUnit}) {
   final normalised = input.trim().replaceAll(',', '.');
   if (normalised.isEmpty) return null;
   final value = double.tryParse(normalised);
-  if (value == null) return null;
+  if (value == null || !value.isFinite) return null;
   return unitToCm(value, lengthUnit);
 }

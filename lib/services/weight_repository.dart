@@ -63,21 +63,36 @@ class WeightRepository {
   }
 
   Future<WeightEntry?> getWeightEntryForDate(DateTime date) async {
-    final dateStr = DateTime(date.year, date.month, date.day).toIso8601String();
+    final dayStart = DateTime(date.year, date.month, date.day);
+    final nextDay = DateTime(date.year, date.month, date.day + 1);
     final maps = await _dbHelper.query(
       'weight_entries',
-      where: 'DATE(date) = DATE(?)',
-      whereArgs: [dateStr],
+      where: 'date >= ? AND date < ?',
+      whereArgs: [dayStart.toIso8601String(), nextDay.toIso8601String()],
+      orderBy: 'date DESC, id DESC',
+      limit: 1,
     );
     if (maps.isEmpty) return null;
     return WeightEntry.fromMap(maps.first);
   }
 
+  static void _validateWeightEntry(WeightEntry entry) {
+    if (!entry.weight.isFinite || entry.weight <= 0) {
+      throw ArgumentError.value(
+        entry.weight,
+        'weight',
+        'Weight must be finite and > 0',
+      );
+    }
+  }
+
   Future<int> insertWeightEntry(WeightEntry entry) async {
+    _validateWeightEntry(entry);
     return await _dbHelper.insert('weight_entries', entry.toMap());
   }
 
   Future<int> updateWeightEntry(WeightEntry entry) async {
+    _validateWeightEntry(entry);
     return await _dbHelper.update(
       'weight_entries',
       entry.toMap(),
@@ -121,17 +136,17 @@ class WeightRepository {
         MIN(weight) as minWeight,
         MAX(weight) as maxWeight,
         AVG(weight) as avgWeight,
-        (SELECT weight FROM weight_entries WHERE $whereClause ORDER BY date ASC LIMIT 1) as firstWeight,
-        (SELECT weight FROM weight_entries WHERE $whereClause ORDER BY date DESC LIMIT 1) as lastWeight
+        (SELECT weight FROM weight_entries WHERE $whereClause ORDER BY date ASC, id ASC LIMIT 1) as firstWeight,
+        (SELECT weight FROM weight_entries WHERE $whereClause ORDER BY date DESC, id DESC LIMIT 1) as lastWeight
       FROM weight_entries
       WHERE $whereClause
     ''', [...whereArgs, ...whereArgs, ...whereArgs]);
 
     if (results.isEmpty) return {};
-    
+
     final stats = results.first;
-    final firstWeight = stats['firstWeight'] as double?;
-    final lastWeight = stats['lastWeight'] as double?;
+    final firstWeight = (stats['firstWeight'] as num?)?.toDouble();
+    final lastWeight = (stats['lastWeight'] as num?)?.toDouble();
     
     double? weightChange;
     if (firstWeight != null && lastWeight != null) {
@@ -200,10 +215,13 @@ class WeightRepository {
   }
 
   Future<void> updateUserWeight(double weight) async {
-    final profile = await getUserProfile();
-    if (profile != null) {
-      await updateUserProfile(profile.copyWith(currentWeight: weight));
+    if (!weight.isFinite || weight <= 0) {
+      throw ArgumentError.value(weight, 'weight', 'Weight must be finite and > 0');
     }
+    await _dbHelper.rawUpdate(
+      'UPDATE user_profiles SET currentWeight = ?',
+      [weight],
+    );
   }
 
   // Helper method to get weight entries formatted for charts

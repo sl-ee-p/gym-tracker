@@ -37,6 +37,16 @@ class ExportService {
     );
   }
 
+  static int _tempCounter = 0;
+
+  static Future<Directory> _uniqueTempDir() async {
+    final base = await getTemporaryDirectory();
+    final nonce = '${DateTime.now().microsecondsSinceEpoch}_${++_tempCounter}';
+    final dir = Directory('${base.path}${Platform.pathSeparator}export_$nonce');
+    await dir.create(recursive: true);
+    return dir;
+  }
+
   /// Reads back a text file this app wrote with [exportToDownloads], or
   /// null if it is gone. MediaStore only hands an app the files it created
   /// itself (and only until it is reinstalled), which is all this needs.
@@ -46,23 +56,23 @@ class ExportService {
     String? subfolder,
   }) async {
     if (Platform.isAndroid) {
-      final tempDirectory = await getTemporaryDirectory();
+      final workDir = await _uniqueTempDir();
       final tempFile =
-          File('${tempDirectory.path}${Platform.pathSeparator}read_$fileName');
-      await MediaStore.ensureInitialized();
-      MediaStore.appFolder = _appFolder;
-      final found = await MediaStore().readFile(
-        fileName: fileName,
-        tempFilePath: tempFile.path,
-        dirType: DirType.download,
-        dirName: DirName.download,
-        relativePath: _relativePath(subfolder),
-      );
-      if (!found || !await tempFile.exists()) return null;
+          File('${workDir.path}${Platform.pathSeparator}read_$fileName');
       try {
+        await MediaStore.ensureInitialized();
+        MediaStore.appFolder = _appFolder;
+        final found = await MediaStore().readFile(
+          fileName: fileName,
+          tempFilePath: tempFile.path,
+          dirType: DirType.download,
+          dirName: DirName.download,
+          relativePath: _relativePath(subfolder),
+        );
+        if (!found || !await tempFile.exists()) return null;
         return utf8.decode(await tempFile.readAsBytes());
       } finally {
-        await tempFile.delete();
+        if (await workDir.exists()) await workDir.delete(recursive: true);
       }
     }
     final file = await _documentsFile(fileName, subfolder);
@@ -139,10 +149,11 @@ class ExportService {
     required Future<void> Function(File file) writeTempFile,
   }) async {
     if (Platform.isAndroid) {
-      // MediaStore takes a path, not bytes, so everything lands in the cache
-      // directory first and is handed over from there.
-      final tempDirectory = await getTemporaryDirectory();
-      final tempFile = File('${tempDirectory.path}${Platform.pathSeparator}$fileName');
+      // MediaStore takes a path, not bytes, so everything lands in a unique
+      // cache subdirectory first (preserving fileName as basename) and is
+      // handed over from there.
+      final workDir = await _uniqueTempDir();
+      final tempFile = File('${workDir.path}${Platform.pathSeparator}$fileName');
       try {
         await writeTempFile(tempFile);
 
@@ -161,8 +172,7 @@ class ExportService {
         final folder = _relativePath(subfolder) ?? _appFolder;
         return 'Downloads/$folder/${saveInfo.name}';
       } finally {
-        // The plugin deletes it after a save, but not when the save fails.
-        if (await tempFile.exists()) await tempFile.delete();
+        if (await workDir.exists()) await workDir.delete(recursive: true);
       }
     } else {
       final exportFile = await _documentsFile(fileName, subfolder);

@@ -8,10 +8,10 @@ import '../screens/workout_heatmap_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
-import '../utils/weight_format.dart';
 import 'workout_heatmap.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
+import '../l10n/load_format.dart';
 import '../l10n/app_locale.dart';
 
 /// The dashboard's training-consistency card: a weekly goal ring, the day
@@ -35,7 +35,15 @@ class _WorkoutHeatmapCardState extends State<WorkoutHeatmapCard> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ProgressProvider>().loadHeatmapData();
+      final progress = context.read<ProgressProvider>();
+      // AppInitializer already loads heatmap data at startup, and workout
+      // completion refreshes it explicitly. Only fetch on mount if nothing
+      // has loaded yet (e.g. standalone widget tests or cold empty state).
+      if (progress.workoutDates.isEmpty &&
+          progress.achievements.isEmpty &&
+          progress.workoutsThisWeek == 0) {
+        progress.loadHeatmapData();
+      }
     });
   }
 
@@ -211,9 +219,8 @@ class AchievementRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: RichText(
-              overflow: TextOverflow.ellipsis,
-              text: TextSpan(
+            child: Text.rich(
+              TextSpan(
                 style: theme.textTheme.bodySmall,
                 children: [
                   TextSpan(
@@ -227,6 +234,8 @@ class AchievementRow extends StatelessWidget {
                   if (detail.isNotEmpty) TextSpan(text: '  $detail'),
                 ],
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -244,7 +253,11 @@ class AchievementRow extends StatelessWidget {
   String _describeRecord() {
     final weightKg = achievement.weightKg;
     if (weightKg == null) return '';
-    final weight = formatWeight(weightKg, unit: weightUnit);
+    final weight = formatLoad(
+      weightKg,
+      unit: weightUnit,
+      type: achievement.loadType,
+    );
     final reps = achievement.reps;
     return reps == null ? weight : '$weight × $reps';
   }

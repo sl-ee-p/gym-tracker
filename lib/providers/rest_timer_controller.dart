@@ -178,6 +178,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   /// the "Rest complete" alert out of the shade, or stop it being posted.
   /// Cleared on the way back to the app, where a stale alert should go.
   bool _alarmAnnouncing = false;
+  VoidCallback? onDispose;
 
   RestTimerPhase get phase => _phase;
   bool get isRunning => _phase == RestTimerPhase.running;
@@ -269,6 +270,11 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void resume() {
     if (_phase != RestTimerPhase.paused) return;
+    if (_pausedRemaining <= Duration.zero) {
+      _alarmAnnouncing = !_isForeground;
+      _complete(silent: !_isForeground);
+      return;
+    }
     _endTime = _now().add(_pausedRemaining);
     _phase = RestTimerPhase.running;
     _startTicking();
@@ -334,6 +340,12 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     if (_phase != RestTimerPhase.completed) return;
     _resetToIdle();
     _afterMutation();
+  }
+
+  /// Forgets the in-memory cached duration so the next picker open reads
+  /// the freshly loaded profile setting (e.g. after Restore or Clear).
+  void resetCachedDuration() {
+    _lastUsed = null;
   }
 
   void _resetToIdle() {
@@ -452,7 +464,10 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     // cancel a notification on every glance.
     if (state == AppLifecycleState.inactive) return;
 
-    if (state == AppLifecycleState.resumed) {
+    final nextForeground = state == AppLifecycleState.resumed;
+    if (nextForeground == _isForeground) return;
+
+    if (nextForeground) {
       _isForeground = true;
       _alarmAnnouncing = false;
       // No tick fired while we were away, so a rest that ended in the
@@ -470,6 +485,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    onDispose?.call();
     WidgetsBinding.instance.removeObserver(this);
     _stopTicking();
     _alerts.dispose();

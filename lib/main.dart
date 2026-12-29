@@ -23,6 +23,7 @@ import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
+import 'utils/app_date.dart';
 
 void main() {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -83,19 +84,39 @@ class MyApp extends StatelessWidget {
             // provider is the only thing that ever owns one.
             NotificationService.instance.onRestAction =
                 (actionId) => _applyRestNotificationAction(controller, actionId);
+            controller.onDispose = () {
+              NotificationService.instance.onRestAction = null;
+            };
             return controller;
           },
         ),
       ],
-      child: Consumer<UserProvider>(
-        builder: (context, userProvider, child) {
+      child: Selector<
+          UserProvider,
+          ({
+            Locale? locale,
+            ThemeMode themeMode,
+            int? accentLight,
+            int? accentDark,
+            int? highlightLight,
+            int? highlightDark,
+          })>(
+        selector: (_, user) => (
+          locale: user.locale,
+          themeMode: user.themeMode,
+          accentLight: user.accentColorLight,
+          accentDark: user.accentColorDark,
+          highlightLight: user.highlightColorLight,
+          highlightDark: user.highlightColorDark,
+        ),
+        builder: (context, themeSettings, child) {
           return MaterialApp(
             title: 'PlateLog',
             // Generated from lib/l10n/*.arb (English and Italian). A null
             // locale follows the system, falling back to English.
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            locale: userProvider.locale,
+            locale: themeSettings.locale,
             // Keeps the context-free locale (number format, notifications,
             // widget, PDF) in step with the one the app resolved.
             builder: (context, child) {
@@ -106,14 +127,14 @@ class MyApp extends StatelessWidget {
             // be tuned independently — the same accent rarely works in both.
             // Null values fall through to AppTheme's built-in palette.
             theme: AppTheme.light(
-              accent: _colorOrNull(userProvider.accentColorLight),
-              highlight: _colorOrNull(userProvider.highlightColorLight),
+              accent: _colorOrNull(themeSettings.accentLight),
+              highlight: _colorOrNull(themeSettings.highlightLight),
             ),
             darkTheme: AppTheme.dark(
-              accent: _colorOrNull(userProvider.accentColorDark),
-              highlight: _colorOrNull(userProvider.highlightColorDark),
+              accent: _colorOrNull(themeSettings.accentDark),
+              highlight: _colorOrNull(themeSettings.highlightDark),
             ),
-            themeMode: userProvider.themeMode,
+            themeMode: themeSettings.themeMode,
             home: const AppInitializer(),
             debugShowCheckedModeBanner: false,
           );
@@ -135,6 +156,7 @@ class _AppInitializerState extends State<AppInitializer>
   bool _isInitialized = false;
   bool _hasError = false;
   DatabaseOpenFailure? _databaseFailure;
+  int _lastActiveDay = epochDay(DateTime.now());
 
   @override
   void initState() {
@@ -161,8 +183,22 @@ class _AppInitializerState extends State<AppInitializer>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _isInitialized) {
-      _refreshHomeWidget();
+      final today = epochDay(DateTime.now());
+      if (today != _lastActiveDay) {
+        _lastActiveDay = today;
+        // Across a day/week rollover (e.g. Sunday -> Monday), reload the
+        // heatmap & weekly count before re-rendering the widget PNG.
+        unawaited(_reloadHeatmapAndRefreshWidget());
+      } else {
+        _refreshHomeWidget();
+      }
     }
+  }
+
+  Future<void> _reloadHeatmapAndRefreshWidget() async {
+    if (!mounted) return;
+    await context.read<ProgressProvider>().loadHeatmapData();
+    _refreshHomeWidget();
   }
 
   @override
@@ -209,6 +245,7 @@ class _AppInitializerState extends State<AppInitializer>
       try {
         await DatabaseHelper().database;
       } on DatabaseOpenFailure catch (failure) {
+        if (!mounted) return;
         setState(() {
           _databaseFailure = failure;
           _isInitialized = true;
@@ -245,11 +282,6 @@ class _AppInitializerState extends State<AppInitializer>
       ]);
 
       // Not awaited: channel setup must not delay the splash coming down.
-      // NotificationService swallows its own failures too, so a device that
-      // refuses to create the channel can't land the user on the "Failed to
-      // initialize app" screen over a feature they may never use.
-      unawaited(NotificationService.instance.initialize());
-
       // A process killed mid-rest leaves its ongoing notification and its
       // "Rest done" alarm behind, and the timer isn't persisted (roadmap
       // N4). With no workout open that rest is over: clear both. With one,
@@ -268,21 +300,24 @@ class _AppInitializerState extends State<AppInitializer>
       // not sit between the user and the first frame. Refreshing here also
       // means an image exists before the user can add the widget at all —
       // otherwise it can only ever show its placeholder.
+      _lastActiveDay = epochDay(DateTime.now());
       _refreshHomeWidget();
 
+      if (!mounted) return;
       setState(() {
         _isInitialized = true;
       });
-      
+
       // Remove splash screen when initialization is complete
       FlutterNativeSplash.remove();
     } catch (e) {
       debugPrint('Error initializing app: $e');
+      if (!mounted) return;
       setState(() {
         _hasError = true;
         _isInitialized = true;
       });
-      
+
       // Remove splash screen even if there's an error
       FlutterNativeSplash.remove();
     }

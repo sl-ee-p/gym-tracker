@@ -178,7 +178,9 @@ class _MeasurementRow extends StatelessWidget {
       final delta = latest.value - previous.value;
       final shown = type.isLength ? cmToUnit(delta.abs(), lengthUnit) : delta.abs();
       final suffix = type.isLength ? ' $lengthUnit' : '%';
-      change = delta == 0
+      // Treat tiny sub-display differences that round to 0 as no change,
+      // preventing "+0 cm" / "−0 in".
+      change = shown < 0.005
           ? AppLocalizations.of(context).measureNoChange
           : '${delta > 0 ? '+' : '−'}${formatDecimal(shown)}$suffix';
     }
@@ -296,7 +298,8 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
       final value = type.isLength
           ? parseLengthToCm(text, lengthUnit: widget.lengthUnit)
           : double.tryParse(text.trim().replaceAll(',', '.'));
-      if (value == null || value <= 0) continue;
+      if (value == null || !value.isFinite || value <= 0) continue;
+      if (type == MeasurementType.bodyFat && value > 100) continue;
       entries.add(BodyMeasurement(type: type, value: value, date: _date));
     }
     Navigator.of(context).pop(entries);
@@ -430,6 +433,28 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
           horizontalInterval: axis.interval,
         ),
         borderData: FlBorderData(show: false),
+        lineTouchData: LineTouchData(
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => colorScheme.inverseSurface,
+            getTooltipItems: (spots) => [
+              for (final spot in spots)
+                () {
+                  final entry =
+                      _entries[spot.x.round().clamp(0, _entries.length - 1)];
+                  final formatted = widget.type.isLength
+                      ? formatLength(entry.value, lengthUnit: lengthUnit)
+                      : '${formatDecimal(entry.value)}%';
+                  return LineTooltipItem(
+                    '${L10nFormat.date(entry.date)}\n$formatted',
+                    TextStyle(
+                      color: colorScheme.onInverseSurface,
+                      fontSize: 12,
+                    ),
+                  );
+                }(),
+            ],
+          ),
+        ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles:
@@ -442,7 +467,7 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
               reservedSize: 40,
               interval: axis.interval,
               getTitlesWidget: (value, meta) => Text(
-                value.toStringAsFixed(axis.interval < 1 ? 1 : 0),
+                formatChartAxisValue(value, interval: axis.interval),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
@@ -465,61 +490,26 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
 
   Future<void> _edit(BodyMeasurement entry, String lengthUnit) async {
     final isLength = widget.type.isLength;
-    final valueController = TextEditingController(
-      text: formatDecimal(isLength ? cmToUnit(entry.value, lengthUnit) : entry.value),
-    );
-    final notesController = TextEditingController(text: entry.notes ?? '');
-
-    final save = await showDialog<bool>(
+    final edited = await showDialog<({String text, String notes})>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).measureEditTitle(widget.type.localizedLabel(AppLocalizations.of(context)).toLowerCase())),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: valueController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: const [DecimalWeightInputFormatter()],
-              decoration: InputDecoration(
-                labelText: widget.type.localizedLabel(AppLocalizations.of(context)),
-                suffixText: isLength ? lengthUnit : '%',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: notesController,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).setNotesOptional,
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
+      builder: (context) => _EditMeasurementDialog(
+        type: widget.type,
+        lengthUnit: lengthUnit,
+        initialValueText: formatDecimal(
+          isLength ? cmToUnit(entry.value, lengthUnit) : entry.value,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(AppLocalizations.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(AppLocalizations.of(context).commonSave),
-          ),
-        ],
+        initialNotes: entry.notes ?? '',
       ),
     );
+    if (edited == null || !mounted) return;
 
-    final text = valueController.text;
-    final notes = notesController.text.trim();
-    valueController.dispose();
-    notesController.dispose();
-    if (save != true || !mounted) return;
-
+    final text = edited.text;
+    final notes = edited.notes.trim();
     final value = isLength
         ? parseLengthToCm(text, lengthUnit: lengthUnit)
         : double.tryParse(text.trim().replaceAll(',', '.'));
-    if (value == null || value <= 0) {
+    final invalidBodyFat = !isLength && value != null && value > 100;
+    if (value == null || !value.isFinite || value <= 0 || invalidBodyFat) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).measureInvalid)),
       );
@@ -576,5 +566,89 @@ class _MeasurementHistorySheetState extends State<_MeasurementHistorySheet> {
         SnackBar(content: Text(AppLocalizations.of(context).measureDeleteError('$e'))),
       );
     }
+  }
+}
+
+class _EditMeasurementDialog extends StatefulWidget {
+  const _EditMeasurementDialog({
+    required this.type,
+    required this.lengthUnit,
+    required this.initialValueText,
+    required this.initialNotes,
+  });
+
+  final MeasurementType type;
+  final String lengthUnit;
+  final String initialValueText;
+  final String initialNotes;
+
+  @override
+  State<_EditMeasurementDialog> createState() => _EditMeasurementDialogState();
+}
+
+class _EditMeasurementDialogState extends State<_EditMeasurementDialog> {
+  late final TextEditingController _valueController;
+  late final TextEditingController _notesController;
+
+  @override
+  void initState() {
+    super.initState();
+    _valueController = TextEditingController(text: widget.initialValueText);
+    _notesController = TextEditingController(text: widget.initialNotes);
+  }
+
+  @override
+  void dispose() {
+    _valueController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isLength = widget.type.isLength;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(
+        l10n.measureEditTitle(widget.type.localizedLabel(l10n).toLowerCase()),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _valueController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [DecimalWeightInputFormatter()],
+            decoration: InputDecoration(
+              labelText: widget.type.localizedLabel(l10n),
+              suffixText: isLength ? widget.lengthUnit : '%',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: _notesController,
+            decoration: InputDecoration(
+              labelText: l10n.setNotesOptional,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop((
+            text: _valueController.text,
+            notes: _notesController.text,
+          )),
+          child: Text(l10n.commonSave),
+        ),
+      ],
+    );
   }
 }

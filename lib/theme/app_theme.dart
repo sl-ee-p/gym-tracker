@@ -112,7 +112,7 @@ class AppTheme {
 
     colorScheme = isDark
         ? colorScheme.copyWith(
-            secondary: highlight ?? const Color(0xFFE3B579),
+            secondary: highlightScheme?.primary ?? const Color(0xFFE3B579),
             onSecondary: highlightScheme?.onPrimary ?? const Color(0xFF4A2E00),
             secondaryContainer:
                 highlightScheme?.primaryContainer ?? const Color(0xFF5C3D12),
@@ -131,7 +131,7 @@ class AppTheme {
                 accent == null ? const Color(0xFFD6E4E2) : null,
           )
         : colorScheme.copyWith(
-            secondary: highlight ?? const Color(0xFF8A5A22),
+            secondary: highlightScheme?.primary ?? const Color(0xFF8A5A22),
             onSecondary: highlightScheme?.onPrimary ?? Colors.white,
             secondaryContainer:
                 highlightScheme?.primaryContainer ?? const Color(0xFFF2DDBD),

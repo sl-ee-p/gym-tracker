@@ -6264,5 +6264,26 @@
   "coachInsightsResetTooltip": "Reset calibration",
   "@coachInsightsResetTooltip": {
     "description": "Tooltip on the per-lift reset button in Coach insights."
+  },
+  "progressExerciseLoadError": "Could not load progress for this exercise.",
+  "@progressExerciseLoadError": {
+    "description": "Error shown when exercise progress fails to load."
+  },
+  "progressWeightLoadError": "Could not load body weight history.",
+  "@progressWeightLoadError": {
+    "description": "Error shown when body weight history fails to load."
+  },
+  "plateBelowBar": "Target is below the empty bar weight ({bar}).",
+  "@plateBelowBar": {
+    "description": "Note shown in plate calculator when target weight is less than the bar.",
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      }
+    }
+  },
+  "commonMoreOptions": "More options",
+  "@commonMoreOptions": {
+    "description": "Default tooltip for overflow menus."
   }
 }

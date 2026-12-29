@@ -296,7 +296,7 @@ class WeeklyAdherence {
   final int workouts;
   final int goal;
 
-  bool get metGoal => workouts >= goal;
+  bool get metGoal => goal > 0 && workouts >= goal;
 }
 
 /// Enumerates every Monday-based week in the half-open range

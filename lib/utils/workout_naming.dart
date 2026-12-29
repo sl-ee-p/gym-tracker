@@ -75,10 +75,14 @@ class WorkoutNamer {
     final stored = name?.trim();
     if (stored != null && stored.isNotEmpty) return StoredTitle(stored);
 
+    final positiveSets = {
+      for (final entry in workingSets.entries)
+        if (entry.value > 0) entry.key: entry.value,
+    };
     final session = TrainedSession(
       date: DateTime(2000),
       name: null,
-      workingSets: workingSets,
+      workingSets: positiveSets,
       templateId: templateId,
     );
     PlanTemplate? best;
@@ -89,7 +93,7 @@ class WorkoutNamer {
         break;
       }
       if (!TodayPlanner.sessionMatchesTemplate(session, t)) continue;
-      final shared = t.exerciseIds.toSet().where(workingSets.containsKey).length;
+      final shared = t.exerciseIds.toSet().where(positiveSets.containsKey).length;
       if (shared > bestShared) {
         best = t;
         bestShared = shared;

@@ -88,22 +88,28 @@ class ProgressProvider extends ChangeNotifier {
   }
 
   // Load exercise progress data
+  int _exerciseLoadSeq = 0;
+  int _weightLoadSeq = 0;
+
   Future<void> loadExerciseProgress(int exerciseId, {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    final seq = ++_exerciseLoadSeq;
     _isExerciseLoading = true;
     _selectedExerciseId = exerciseId;
     _exerciseError = null;
     notifyListeners();
-    
+
     try {
       final rawData = await _workoutRepository.getExerciseProgressData(
         exerciseId,
         startDate: startDate ?? _startDate,
         endDate: endDate ?? _endDate,
       );
+      if (seq != _exerciseLoadSeq) return;
       final exercise = await ExerciseRepository().getExerciseById(exerciseId);
+      if (seq != _exerciseLoadSeq) return;
       final loadType = exercise?.loadType ?? LoadType.external;
       final bothSides = exercise?.repsBothSides ?? false;
       final bodyWeights = loadType == LoadType.external
@@ -112,11 +118,13 @@ class ProgressProvider extends ChangeNotifier {
               for (final e in await _weightRepository.getAllWeightEntries())
                 (date: e.date, kg: e.weight),
             ];
+      if (seq != _exerciseLoadSeq) return;
       // With no weigh-in to go by, the profile's body weight, as the coach
       // uses (P2-M3, D8).
       final profileKg = loadType == LoadType.external
           ? null
           : (await _weightRepository.getUserProfile())?.currentWeight;
+      if (seq != _exerciseLoadSeq) return;
       _exerciseLoadType = loadType;
       _exerciseHasBodyWeight = false;
 
@@ -213,12 +221,15 @@ class ProgressProvider extends ChangeNotifier {
           (a['date'] as DateTime).compareTo(b['date'] as DateTime));
       
     } catch (e) {
+      if (seq != _exerciseLoadSeq) return;
       debugPrint('Error loading exercise progress: $e');
       _exerciseProgressData = [];
-      _exerciseError = 'Could not load progress for this exercise.';
+      _exerciseError = AppLocale.l10n.progressExerciseLoadError;
     } finally {
-      _isExerciseLoading = false;
-      notifyListeners();
+      if (seq == _exerciseLoadSeq) {
+        _isExerciseLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -227,10 +238,11 @@ class ProgressProvider extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    final seq = ++_weightLoadSeq;
     _isWeightLoading = true;
     _weightError = null;
     notifyListeners();
-    
+
     try {
       // No 365-day fallback. clearDateRange() nulls both dates to mean "all
       // time", and substituting a year here quietly capped it — so "All Time"
@@ -240,24 +252,27 @@ class ProgressProvider extends ChangeNotifier {
         startDate ?? _startDate,
         endDate ?? _endDate,
       );
+      if (seq != _weightLoadSeq) return;
 
       _weightProgressData = entries.map((entry) => {
         'date': entry.date,
         'weight': entry.weight,
         'notes': entry.notes,
       }).toList();
-      
+
       // Sort by date (should already be sorted, but just in case)
-      _weightProgressData.sort((a, b) => 
+      _weightProgressData.sort((a, b) =>
           (a['date'] as DateTime).compareTo(b['date'] as DateTime));
-      
     } catch (e) {
+      if (seq != _weightLoadSeq) return;
       debugPrint('Error loading weight progress: $e');
       _weightProgressData = [];
-      _weightError = 'Could not load body weight history.';
+      _weightError = AppLocale.l10n.progressWeightLoadError;
     } finally {
-      _isWeightLoading = false;
-      notifyListeners();
+      if (seq == _weightLoadSeq) {
+        _isWeightLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -274,7 +289,6 @@ class ProgressProvider extends ChangeNotifier {
         startDate: startDate ?? _startDate,
         endDate: endDate ?? _endDate,
       );
-      notifyListeners();
     } catch (e) {
       debugPrint('Error loading workout statistics: $e');
     } finally {
@@ -296,7 +310,6 @@ class ProgressProvider extends ChangeNotifier {
         startDate: startDate ?? _startDate,
         endDate: endDate ?? _endDate,
       );
-      notifyListeners();
     } catch (e) {
       debugPrint('Error loading weight statistics: $e');
     } finally {
@@ -343,6 +356,7 @@ class ProgressProvider extends ChangeNotifier {
             date: DateTime.parse(row['timestamp'] as String),
             weightKg: (row['weight'] as num?)?.toDouble(),
             reps: (row['reps'] as num?)?.toInt(),
+            loadType: LoadType.fromStored(row['loadType']),
           ),
       ];
 
@@ -502,7 +516,7 @@ class ProgressProvider extends ChangeNotifier {
     final startWeight = first['weight'] as double;
     final endWeight = last['weight'] as double;
     final change = endWeight - startWeight;
-    final changePercent = (change / startWeight) * 100;
+    final changePercent = startWeight > 0 ? (change / startWeight) * 100 : 0.0;
     
     String trend;
     if (change > 0.5) {
@@ -578,15 +592,14 @@ class ProgressProvider extends ChangeNotifier {
     }
   }
 
-  // Predefined date ranges
+  // Predefined date ranges — calendar-day midnight so DST shifts and
+  // time-of-day don't drop workouts on the boundary day.
   void setLast30Days() {
-    final start = DateTime.now().subtract(const Duration(days: 30));
-    setDateRange(start, null);
+    setDateRange(addDays(DateTime.now(), -30), null);
   }
 
   void setLast90Days() {
-    final start = DateTime.now().subtract(const Duration(days: 90));
-    setDateRange(start, null);
+    setDateRange(addDays(DateTime.now(), -90), null);
   }
 
   void setLast6Months() {
@@ -612,8 +625,6 @@ class ProgressProvider extends ChangeNotifier {
     await Future.wait([
       if (exerciseId != null) loadExerciseProgress(exerciseId),
       loadWeightProgress(),
-      loadWorkoutStatistics(),
-      loadWeightStatistics(),
       // The heatmap data used to be loaded only from the two widgets that
       // display it, and refreshed only because switching nav tabs happens to
       // remount the dashboard. Loading it here means it is correct on first
@@ -637,6 +648,16 @@ class ProgressProvider extends ChangeNotifier {
   /// null on a first run. Applied before anything loads so the first paint
   /// already shows the right window.
   Future<void> initialize({String? savedDateRange}) async {
+    // Clear any cached exercise selection/data from a previous database
+    // (after Clear or Restore) before loading the new one.
+    _exerciseLoadSeq++;
+    _selectedExerciseId = null;
+    _exerciseProgressData = [];
+    _exerciseLoadType = LoadType.external;
+    _exerciseHasBodyWeight = false;
+    _exerciseError = null;
+    _isExerciseLoading = false;
+
     final range = ProgressDateRange.fromName(savedDateRange);
     range.applyTo(this);
     await loadAllProgressData();

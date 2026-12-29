@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:home_widget/home_widget.dart';
@@ -33,8 +35,12 @@ class HomeWidgetService {
       'com.slp.platelog.HeatmapWidgetProvider';
 
   static final WorkoutRepository _workoutRepository = WorkoutRepository();
+  static Future<void>? _refreshChain;
 
   /// Renders the heatmap and pushes it to any placed widget.
+  ///
+  /// Serialized so overlapping lifecycle / theme / locale triggers never
+  /// interleave `_saveFrameColors` and `renderFlutterWidget`.
   ///
   /// [workoutDays] is the same set the dashboard card draws — callers that
   /// already have ProgressProvider loaded should pass it rather than making
@@ -53,6 +59,10 @@ class HomeWidgetService {
     // desktop short-circuits cleanly instead of reaching for a channel.
     if (defaultTargetPlatform != TargetPlatform.android) return;
 
+    final prev = _refreshChain;
+    final done = Completer<void>();
+    _refreshChain = done.future;
+    if (prev != null) await prev;
     try {
       final theme = themeFor(
         themeMode: themeMode,
@@ -86,6 +96,9 @@ class HomeWidgetService {
       await HomeWidget.updateWidget(qualifiedAndroidName: androidProvider);
     } catch (e) {
       debugPrint('Error refreshing home widget: $e');
+    } finally {
+      done.complete();
+      if (identical(_refreshChain, done.future)) _refreshChain = null;
     }
   }
 

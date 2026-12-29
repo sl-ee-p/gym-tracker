@@ -64,7 +64,9 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
           : '',
     );
     _barController = TextEditingController(
-      text: formatWeightValue(widget.barWeightKg, unit: _unit),
+      text: formatDecimal(
+        PlateDefaults.displayBarWeight(widget.barWeightKg, _unit),
+      ),
     );
   }
 
@@ -94,7 +96,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
     // Fall back to the exercise's bar if the field is mid-edit or empty, so
     // the breakdown never silently computes against a 0 kg bar.
     final barWeight = _read(_barController) ??
-        kgToUnit(widget.barWeightKg, _unit);
+        PlateDefaults.displayBarWeight(widget.barWeightKg, _unit);
     final plates = PlateDefaults.platesFor(_unit);
     final breakdown = targetWeight != null && targetWeight > 0
         ? PlateCalculator.calculate(
@@ -104,7 +106,7 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
         : null;
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.only(
           left: AppSpacing.lg,
           right: AppSpacing.lg,
@@ -182,7 +184,14 @@ class _PlateCalculatorSheetState extends State<PlateCalculatorSheet> {
             if (breakdown != null && !breakdown.isExact) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
-                AppLocalizations.of(context).plateClosest('${formatDecimal(breakdown.achievedWeight)} $_unit', '${formatDecimal(breakdown.remainder)} $_unit'),
+                breakdown.remainder < 0
+                    ? AppLocalizations.of(context).plateBelowBar(
+                        '${formatDecimal(breakdown.achievedWeight)} $_unit',
+                      )
+                    : AppLocalizations.of(context).plateClosest(
+                        '${formatDecimal(breakdown.achievedWeight)} $_unit',
+                        '${formatDecimal(breakdown.remainder)} $_unit',
+                      ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

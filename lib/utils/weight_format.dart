@@ -33,7 +33,9 @@ double unitToKg(double value, String unit) =>
 /// The separator follows the app's language ([AppLocale]): "92,5" in
 /// Italian. Exports never come through here; they write raw numbers.
 String formatDecimal(double value) {
-  var text = value.toStringAsFixed(2);
+  if (!value.isFinite) return '0';
+  final normalized = value.abs() < 0.005 ? 0.0 : value;
+  var text = normalized.toStringAsFixed(2);
   if (text.contains('.')) {
     text = text.replaceFirst(RegExp(r'0+$'), '');
     text = text.replaceFirst(RegExp(r'\.$'), '');
@@ -59,7 +61,7 @@ double? parseWeightToKg(String input, {required String unit}) {
   final normalised = input.trim().replaceAll(',', '.');
   if (normalised.isEmpty) return null;
   final value = double.tryParse(normalised);
-  if (value == null) return null;
+  if (value == null || !value.isFinite) return null;
   return unitToKg(value, unit);
 }
 

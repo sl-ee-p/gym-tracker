@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:ui' show IsolateNameServer;
 
 import 'package:flutter/foundation.dart';
@@ -267,8 +269,11 @@ class NotificationService {
   }
 
   /// Schedules the weekly reminders to match [workout] and [weighIn],
-  /// replacing whatever was scheduled before. Safe to call repeatedly — at
-  /// startup, after a setting changes, after a restore.
+  Future<void>? _reminderSyncChain;
+
+  /// Replaces whatever was scheduled before. Serialized so overlapping calls
+  /// (e.g. startup + locale change or rapid weekday chip toggles) never
+  /// interleave cancel and schedule loops. Safe to call repeatedly.
   ///
   /// Inexact on purpose: a reminder a few minutes late is fine, and exact
   /// alarms need a permission the user may have (rightly) refused.
@@ -276,7 +281,24 @@ class NotificationService {
     required ReminderSchedule workout,
     required ReminderSchedule weighIn,
   }) async {
+    final prev = _reminderSyncChain;
+    final done = Completer<void>();
+    _reminderSyncChain = done.future;
+    if (prev != null) await prev;
+    try {
+      await _syncRemindersOnce(workout: workout, weighIn: weighIn);
+    } finally {
+      done.complete();
+      if (identical(_reminderSyncChain, done.future)) _reminderSyncChain = null;
+    }
+  }
+
+  Future<void> _syncRemindersOnce({
+    required ReminderSchedule workout,
+    required ReminderSchedule weighIn,
+  }) async {
     if (!_initialized) await initialize();
+    if (!_initialized) return;
     try {
       for (var day = DateTime.monday; day <= DateTime.sunday; day++) {
         await _plugin.cancel(id: _workoutReminderBaseId + day);
@@ -307,30 +329,34 @@ class NotificationService {
   }) async {
     final now = tz.TZDateTime.now(tz.local);
     for (final day in schedule.days) {
-      final next = schedule.nextOccurrence(now, day);
-      await _plugin.zonedSchedule(
-        id: baseId + day,
-        title: title,
-        body: body,
-        scheduledDate: tz.TZDateTime(
-            tz.local, next.year, next.month, next.day, next.hour, next.minute),
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            soundEnabled ? _reminderChannelId : _silentReminderChannelId,
-            soundEnabled ? _reminderChannelName : _silentReminderChannelName,
-            channelDescription: _reminderChannelDescription,
-            playSound: soundEnabled,
-            autoCancel: true,
+      try {
+        final next = schedule.nextOccurrence(now, day);
+        await _plugin.zonedSchedule(
+          id: baseId + day,
+          title: title,
+          body: body,
+          scheduledDate: tz.TZDateTime(
+              tz.local, next.year, next.month, next.day, next.hour, next.minute),
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              soundEnabled ? _reminderChannelId : _silentReminderChannelId,
+              soundEnabled ? _reminderChannelName : _silentReminderChannelName,
+              channelDescription: _reminderChannelDescription,
+              playSound: soundEnabled,
+              autoCancel: true,
+            ),
+            iOS: DarwinNotificationDetails(
+              presentAlert: true,
+              presentSound: soundEnabled,
+            ),
           ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentSound: soundEnabled,
-          ),
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        // Repeats every week on this weekday at this local time.
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-      );
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          // Repeats every week on this weekday at this local time.
+          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        );
+      } catch (e) {
+        debugPrint('Error scheduling reminder for day $day: $e');
+      }
     }
   }
 
@@ -419,29 +445,39 @@ class NotificationService {
     return _exactAlarmsAllowed;
   }
 
-  Future<void> scheduleRestComplete(DateTime at) async {
-    if (!_initialized) await initialize();
+  int _restAlarmSeq = 0;
+  int _restOngoingSeq = 0;
 
-    final delay = at.difference(DateTime.now());
-    if (delay <= Duration.zero) return;
+  Future<void> scheduleRestComplete(DateTime at) async {
+    final seq = ++_restAlarmSeq;
+    if (!_initialized) await initialize();
+    if (!_initialized || seq != _restAlarmSeq) return;
+
+    if (!at.isAfter(DateTime.now())) return;
 
     // Re-checked every time rather than trusted from initialize(): on Android
     // 12/13 requestExactAlarmsPermission opens a settings screen and returns
     // immediately with the stale value, so the grant only becomes visible
     // later. This is the last moment before it matters.
     await refreshExactAlarmCapability();
+    // If cancelRestComplete() or a newer scheduleRestComplete() ran while we
+    // awaited above, bail out so we never schedule a stale/zombie alarm.
+    if (seq != _restAlarmSeq) return;
+
+    // Compute the scheduled instant directly from [at]'s epoch milliseconds
+    // after the await, avoiding latency drift from refreshExactAlarmCapability.
+    final target = tz.TZDateTime.fromMillisecondsSinceEpoch(
+      tz.local,
+      at.millisecondsSinceEpoch,
+    );
+    if (!target.isAfter(tz.TZDateTime.now(tz.local))) return;
 
     try {
       await _plugin.zonedSchedule(
         id: _restTimerId,
         title: AppLocale.l10n.notifRestDone,
         body: AppLocale.l10n.notifRestDoneBody,
-        // No flutter_timezone dependency: every instant scheduled here is a
-        // relative offset of at most 15 minutes from now, so adding the delta
-        // to tz.now() gives the correct absolute instant whatever tz.local
-        // happens to be. The zone would only matter for rendering a calendar
-        // date, which this notification never does.
-        scheduledDate: tz.TZDateTime.now(tz.local).add(delay),
+        scheduledDate: target,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             soundEnabled ? _channelId : _silentChannelId,
@@ -490,6 +526,7 @@ class NotificationService {
   /// from the shade. Both are wanted: stopping a timer should clear a stale
   /// "Rest complete" the user never tapped.
   Future<void> cancelRestComplete() async {
+    ++_restAlarmSeq;
     if (!_initialized) return;
     try {
       await _plugin.cancel(id: _restTimerId);
@@ -509,7 +546,14 @@ class NotificationService {
     required DateTime? endTime,
     required Duration remaining,
   }) async {
+    final seq = ++_restOngoingSeq;
     if (!_initialized) await initialize();
+    if (!_initialized || seq != _restOngoingSeq) return;
+
+    if (running && remaining <= Duration.zero) {
+      await cancelRestOngoing();
+      return;
+    }
 
     try {
       await _plugin.show(
@@ -563,7 +607,7 @@ class NotificationService {
             // for as long as the notification stays up, so it must go the
             // moment the rest ends, leaving the alert to announce it.
             timeoutAfter: running
-                ? remaining.inMilliseconds
+                ? math.max(1000, remaining.inMilliseconds)
                 : const Duration(hours: 1).inMilliseconds,
             actions: _restActions(running: running),
           ),
@@ -618,6 +662,7 @@ class NotificationService {
   /// live rest, "completed" included — at that point the alert is the thing
   /// with something to say.
   Future<void> cancelRestOngoing() async {
+    ++_restOngoingSeq;
     if (!_initialized) return;
     try {
       await _plugin.cancel(id: _restOngoingId);

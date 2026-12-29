@@ -105,15 +105,45 @@ class DbSnapshots {
       try {
         await db.execute('VACUUM INTO ?', [target.path]);
         copied = true;
-      } on DatabaseException {
+      } on DatabaseException catch (e) {
         if (await target.exists()) await target.delete();
+        // Only fall back to file copy when SQLite lacks VACUUM INTO syntax;
+        // real errors (disk full, corruption) must surface immediately.
+        final msg = e.toString().toLowerCase();
+        if (!msg.contains('syntax') && !msg.contains('near "into"')) {
+          rethrow;
+        }
       }
     }
     if (!copied) {
       // Android 9+ opens databases in WAL mode, where the last commits can
       // still be in the -wal file: write them into the main file first.
-      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
-      await File(db.path).copy(target.path);
+      final checkpoint = await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      if (checkpoint.isNotEmpty) {
+        final row = checkpoint.first;
+        final busy = (row['busy'] as num?)?.toInt() ?? 0;
+        if (busy != 0) {
+          throw StateError(
+            'Could not checkpoint WAL before snapshot (database busy).',
+          );
+        }
+      }
+      // Copy via a sibling temp file + flush + rename so a mid-copy kill
+      // never leaves a truncated .db in snapshots/.
+      final temp = File('${target.path}.tmp');
+      try {
+        await File(db.path).copy(temp.path);
+        final raf = await temp.open(mode: FileMode.append);
+        try {
+          await raf.flush();
+        } finally {
+          await raf.close();
+        }
+        await temp.rename(target.path);
+      } catch (_) {
+        if (await temp.exists()) await temp.delete();
+        rethrow;
+      }
     }
     await prune();
     return target;

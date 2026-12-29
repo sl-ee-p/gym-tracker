@@ -337,7 +337,40 @@ class BackupService {
     return location;
   }
 
-  static String _nameIn(String location) => location.split('/').last;
+  static String _nameIn(String location) => p.basename(location);
+
+  /// Serializes overlapping [run] calls (e.g. post-workout auto-backup
+  /// racing a manual "Back up now") so they don't clobber each other's
+  /// SharedPreferences index or temp files. Nullable chains keep uncontended
+  /// calls in the caller's Zone.
+  static Future<void>? _runChain;
+  static Future<void>? _changeChain;
+
+  static Future<T> _serializedRun<T>(Future<T> Function() action) async {
+    final prev = _runChain;
+    final done = Completer<void>();
+    _runChain = done.future;
+    if (prev != null) await prev;
+    try {
+      return await action();
+    } finally {
+      done.complete();
+      if (identical(_runChain, done.future)) _runChain = null;
+    }
+  }
+
+  static Future<T> _serializedChange<T>(Future<T> Function() action) async {
+    final prev = _changeChain;
+    final done = Completer<void>();
+    _changeChain = done.future;
+    if (prev != null) await prev;
+    try {
+      return await action();
+    } finally {
+      done.complete();
+      if (identical(_changeChain, done.future)) _changeChain = null;
+    }
+  }
 
   /// Throws a [BackupFailure] if a restore would refuse [data]. Inspecting
   /// the export covers the files too, once they are known to equal it.
@@ -354,7 +387,7 @@ class BackupService {
   /// a permission or MediaStore problem was completely invisible. The outcome
   /// is returned instead, and kept for Settings → Backups
   /// ([lastVerification]).
-  static Future<BackupOutcome> run() async {
+  static Future<BackupOutcome> run() => _serializedRun(() async {
     BackupSummary? summary;
     try {
       final data = await exportAll();
@@ -384,7 +417,7 @@ class BackupService {
       await _recordVerification(summary, failure: failure);
       return BackupOutcome(succeeded: false, failure: failure);
     }
-  }
+  });
 
   /// The manual JSON export: writes it to Downloads as [fileName], checks
   /// it like [run] and returns where it is. Throws a [BackupFailure].
@@ -672,7 +705,7 @@ class BackupService {
     ChangeOperation operation, {
     Map<String, dynamic> arguments = const {},
     Map<String, dynamic>? backup,
-  }) async {
+  }) => _serializedChange(() async {
     final stash = backup == null ? null : utf8.encode(jsonEncode(backup));
     await ensureRoom(backupBytes: stash?.length ?? 0);
     DataChange? change;
@@ -702,7 +735,7 @@ class BackupService {
       }
       rethrow;
     }
-  }
+  });
 
   /// Finishes the change the app was killed in the middle of, or takes it
   /// back if that fails. Runs at startup, before anything reads the data.
@@ -844,7 +877,8 @@ class BackupService {
   }
 
   /// Leaves everything as it was before [change]. If even that fails, the
-  /// Undo record stays, as the lifter's own way back.
+  /// Undo record stays, as the lifter's own way back, and the journal still
+  /// closes so the next launch doesn't loop on the same failing rollback.
   static Future<void> _takeBack(
     DataChange change, {
     required bool changed,

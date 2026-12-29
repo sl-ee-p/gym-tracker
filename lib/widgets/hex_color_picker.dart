@@ -16,7 +16,8 @@ Color? parseHexColor(String input) {
   if (hex.length != 8) return null;
   if (!RegExp(r'^[0-9A-F]{8}$').hasMatch(hex)) return null;
   final value = int.tryParse(hex, radix: 16);
-  return value == null ? null : Color(value);
+  // Every colour this picker produces is opaque (alpha forced to 0xFF).
+  return value == null ? null : Color(value | 0xFF000000);
 }
 
 /// Formats a [Color] as `#RRGGBB`. Alpha is dropped — every colour this picker
@@ -118,6 +119,7 @@ class _HexColorPickerDialogState extends State<_HexColorPickerDialog> {
     final isValid = _color != null;
 
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,

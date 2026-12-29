@@ -6804,6 +6804,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset calibration'**
   String get coachInsightsResetTooltip;
+
+  /// Error shown when exercise progress fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load progress for this exercise.'**
+  String get progressExerciseLoadError;
+
+  /// Error shown when body weight history fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load body weight history.'**
+  String get progressWeightLoadError;
+
+  /// Note shown in plate calculator when target weight is less than the bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Target is below the empty bar weight ({bar}).'**
+  String plateBelowBar(String bar);
+
+  /// Default tooltip for overflow menus.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get commonMoreOptions;
 }
 
 class _AppLocalizationsDelegate

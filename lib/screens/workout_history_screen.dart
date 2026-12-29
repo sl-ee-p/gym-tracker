@@ -80,13 +80,17 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     super.dispose();
   }
 
-  /// Changes when a workout is finished, deleted, renamed or moved: the
-  /// provider also notifies on every set of a running workout, which must
-  /// not reload the list.
-  static int _signature(WorkoutProvider provider) => Object.hashAll([
-        for (final w in provider.workoutHistory)
-          if (w.isCompleted) Object.hash(w.id, w.name, w.date, w.notes),
-      ]);
+  /// Changes whenever completed workout history changes (finish, delete,
+  /// rename, move, or editing a past set — including workouts older than
+  /// the provider's top-20 cache). Active-workout set logging does not
+  /// bump [WorkoutProvider.historyVersion], so the list stays still mid-workout.
+  static int _signature(WorkoutProvider provider) => Object.hash(
+        provider.historyVersion,
+        Object.hashAll([
+          for (final w in provider.workoutHistory)
+            if (w.isCompleted) Object.hash(w.id, w.name, w.date, w.notes),
+        ]),
+      );
 
   void _onHistoryChanged() {
     final signature = _signature(_provider!);

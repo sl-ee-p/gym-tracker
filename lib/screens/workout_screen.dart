@@ -137,10 +137,25 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             );
           }
 
-          final currentWorkoutExercises = workoutProvider.getCurrentWorkoutExercises();
+          // Filter out any exercise ID that was hard-deleted from the library
+          // while it had 0 logged sets in this active workout so selection and
+          // empty-state rendering stay consistent.
+          final exerciseProvider = context.watch<ExerciseProvider>();
+          final existingIds = {
+            for (final e in exerciseProvider.exercises)
+              if (e.id != null) e.id!,
+          };
+          final currentWorkoutExercises = workoutProvider
+              .getCurrentWorkoutExercises()
+              .where(existingIds.contains)
+              .toList();
           // Standalone exercises as their own single-item row, grouped
           // exercises (supersets/circuits) as one contiguous multi-item row.
-          final groupedRows = workoutProvider.groupedWorkoutRows();
+          final groupedRows = [
+            for (final row in workoutProvider.groupedWorkoutRows())
+              if (row.any(existingIds.contains))
+                row.where(existingIds.contains).toList(),
+          ];
 
           // Resolve which exercise the set-input form targets. Fall back to the
           // first exercise when nothing is selected (or the selection was
@@ -861,7 +876,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onRemoveExercise: () =>
                   workoutProvider.removeExerciseFromWorkout(exerciseId),
               onGroupWith: () => _groupWithAnother(exerciseId),
-              onGenerateWarmups: () => _addWarmups(exercise),
+              onGenerateWarmups: exercise.loadType == LoadType.external
+                  ? () => _addWarmups(exercise)
+                  : null,
               onUngroup: groupSize != null
                   ? () => workoutProvider.ungroupExercise(exerciseId)
                   : null,
@@ -901,9 +918,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
                 onQuickRestRequested: workoutProvider.isBackfill
                     ? null
-                    : () => context
-                        .read<RestTimerController>()
-                        .start(RestTimerController.quickRestDuration),
+                    : () => context.read<RestTimerController>().start(
+                          RestTimerController.quickRestDuration,
+                          remember: false,
+                        ),
                 isRestTimerActive: () {
                   final timer = context.read<RestTimerController>();
                   return timer.isRunning || timer.isPaused;

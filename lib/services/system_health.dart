@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../app_version.dart';
@@ -69,33 +70,45 @@ class SystemHealth {
   final DataCounts? counts;
 
   static Future<SystemHealth> collect() async {
-    final notifications = await _try(
+    final notificationsFuture = _try(
       NotificationService.instance.notificationsAllowed,
     );
+    final schemaVersionFuture = _try(
+      () async => (await DatabaseHelper().database).getVersion(),
+    );
+    final databaseBytesFuture = _try(_databaseBytes);
+    final freeBytesFuture = _try(
+      () async => DeviceStorage.freeBytes(
+        p.dirname((await DatabaseHelper().database).path),
+      ),
+    );
+    final verificationFuture = _try(BackupService.lastVerification);
+    final trialFuture = _try(BackupService.lastTrial);
+    final copiesFuture = _try(BackupService.datedBackups);
+    final snapshotsFuture = _try(() async => (await DbSnapshots.all()).length);
+    final undoFuture = _try(DbSnapshots.pendingUndo);
+    final countsFuture = _try(_count);
+
+    final notifications = await notificationsFuture;
+    // It answers false when it can't tell; no answer about notifications
+    // means there is nobody to ask.
+    final exactAlarmsFuture = notifications == null
+        ? Future<bool?>.value(null)
+        : _try(NotificationService.instance.refreshExactAlarmCapability);
+
     return SystemHealth(
       at: DateTime.now(),
-      schemaVersion: await _try(
-        () async => (await DatabaseHelper().database).getVersion(),
-      ),
-      databaseBytes: await _try(_databaseBytes),
-      freeBytes: await _try(
-        () async =>
-            DeviceStorage.freeBytes((await DatabaseHelper().database).path),
-      ),
-      verification: await _try(BackupService.lastVerification),
-      trial: await _try(BackupService.lastTrial),
-      copies: await _try(BackupService.datedBackups) ?? const [],
-      snapshots: await _try(() async => (await DbSnapshots.all()).length),
-      undo: await _try(DbSnapshots.pendingUndo),
+      schemaVersion: await schemaVersionFuture,
+      databaseBytes: await databaseBytesFuture,
+      freeBytes: await freeBytesFuture,
+      verification: await verificationFuture,
+      trial: await trialFuture,
+      copies: await copiesFuture ?? const [],
+      snapshots: await snapshotsFuture,
+      undo: await undoFuture,
       notificationsAllowed: notifications,
-      // It answers false when it can't tell; no answer about notifications
-      // means there is nobody to ask.
-      exactAlarmsAllowed: notifications == null
-          ? null
-          : await _try(
-              NotificationService.instance.refreshExactAlarmCapability,
-            ),
-      counts: await _try(_count),
+      exactAlarmsAllowed: await exactAlarmsFuture,
+      counts: await countsFuture,
     );
   }
 

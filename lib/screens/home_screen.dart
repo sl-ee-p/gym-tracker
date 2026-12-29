@@ -116,15 +116,19 @@ class DashboardTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // watch, not read: reordering or hiding a block in the customise screen
-    // has to repaint this immediately.
-    final userProvider = context.watch<UserProvider>();
-    final blocks = HomeLayoutCodec.parse(userProvider.homeLayout)
+    // Select only layout + whether a weight goal exists, so unrelated profile
+    // writes (rest timer duration, last progress exercise, etc.) don't rebuild
+    // the entire dashboard.
+    final layoutState = context.select<UserProvider,
+        ({String? homeLayout, bool hasWeightGoal})>(
+      (u) => (homeLayout: u.homeLayout, hasWeightGoal: u.targetWeight != null),
+    );
+    final blocks = HomeLayoutCodec.parse(layoutState.homeLayout)
         .visible
         // No goal, no card — dropped here rather than rendered empty, so it
         // doesn't leave a gap between its neighbours.
         .where((block) =>
-            block != HomeBlock.weightGoal || userProvider.targetWeight != null)
+            block != HomeBlock.weightGoal || layoutState.hasWeightGoal)
         .toList();
 
     return Scaffold(
@@ -263,7 +267,18 @@ class DashboardTab extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  if (workoutProvider.workoutStartTime != null)
+                  if (workoutProvider.isBackfill &&
+                      workoutProvider.backfillStart != null)
+                    Text(
+                      AppLocalizations.of(context).workoutBackfillHeader(
+                        L10nFormat.date(workoutProvider.backfillStart!),
+                        L10nFormat.clock(workoutProvider.backfillStart!),
+                      ),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    )
+                  else if (workoutProvider.workoutStartTime != null)
                     ElapsedTime(
                       startTime: workoutProvider.workoutStartTime,
                       builder: (context, elapsed) => Text(

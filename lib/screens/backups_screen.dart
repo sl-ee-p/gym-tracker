@@ -101,6 +101,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
       final picked = await _read(entry);
       if (picked == null || !mounted) return;
       await confirmAndRestore(context, picked);
+      if (mounted) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
