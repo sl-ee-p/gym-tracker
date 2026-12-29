@@ -5,14 +5,15 @@ The owner pasted Gemini's audit report (89 bugs, 34 performance items, then UX i
 ## Current state
 - **Branch** `fix/audit-2026-12-29`, worktree `~/projects/gym-tracker-audit`, from `feature/body` 11d5550. Pushed, not merged, version NOT bumped (1.26.4+66; the Body plan has 1.27.0 with its merge). The Body screen's own handoff is below, unchanged.
 - **Checks:** analyze clean, 1653 tests, coach reports the same on synthetic and real data. Pass on the spare Redmi with a fresh debug build of 4e3fd5a, dark, Italian, no errors in the log: `docs/device-checks.md` (last group). Screenshots: `~/scratch/audit/shots/`.
-- `~/projects/gym-tracker-body` holds another session's uncommitted figure experiment (`body_figure.dart`, its test, `body_perf_test.dart`), waiting for the owner's go for a phone speed test. Not touched; `body_figure.dart` wasn't edited here, so it merges cleanly.
+- **The `gym-tracker-body` worktree is removed** (owner, 29 Dec); `feature/body` is wholly in this branch, and the scripts in `~/scratch/body` and `~/scratch/food` now point here. Its figure experiment (send only the points the viewer sees) is on `exp/figure-fewer-points`, **measured and not taken**: on the spare Redmi, two runs each, turning with a month of worked muscles went from 119-120 to 97-101 frames a second, with 65-81 gaps against 0-1. The raster thread gains a little, the UI thread's slow frames go from about 4 to 8 ms. Not measured on the owner's phone, where the raster thread is the slow one.
+- **Debug on the spare Redmi, not the owner's phone** (owner, 29 Dec, for now). It sleeps 8 s after a scripted wake unless it is touched: swipe once first.
 
 ## Next
-1. The owner's go for their phone (Vulkan): see "Not verified".
-2. The owner's word on the figure's look and on the figure experiment, then version 1.27.0 and the merge of `feature/body` with this branch.
+1. On the spare: what "Not verified" lists.
+2. The owner's word on the figure's look, then version 1.27.0 and the merge of this branch (it holds `feature/body`).
 
 ## Not verified
-- The owner's phone. Light theme and English on this branch.
+- The owner's phone (Vulkan; not to be used for now). Light theme and English on this branch.
 - On a phone: a restore with Undo, a merge of two exercises, a template start, a HEIC photo, a new day in the background, frame times after the performance changes. All but the frame times have tests.
 
 ## Tools (`~/scratch/audit/bin/`)
