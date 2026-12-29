@@ -40,6 +40,13 @@ class CoachService {
   double? profileBodyWeightKg;
   final ReadinessModel model;
 
+  /// Counts the changes to what the coach reads. Set by [CoachProvider]: the
+  /// whole history and the weigh-ins are then read once per change and not
+  /// once per question. Null (tools, tests) reads them every time.
+  int? generation;
+  final _lifts = _PerGeneration<Map<int, SteeredLift>>();
+  final _weighIns = _PerGeneration<List<BodyWeightEntry>>();
+
   /// True for exercises the coach can steer: weight × reps, not timed.
   static bool supports(Exercise exercise) =>
       exercise.isWeightBased && exercise.isRepsBased && !exercise.isTimeBased;
@@ -146,10 +153,13 @@ class CoachService {
     );
   }
 
-  Future<List<BodyWeightEntry>> _bodyWeights() async => [
-    for (final e in await _weights.getAllWeightEntries())
-      (date: e.date, kg: e.weight),
-  ];
+  Future<List<BodyWeightEntry>> _bodyWeights() => _weighIns.of(
+    generation,
+    () async => [
+      for (final e in await _weights.getAllWeightEntries())
+        (date: e.date, kg: e.weight),
+    ],
+  );
 
   /// Completed workouts of the last [todayWindowDays] days, for the Today hub.
   Future<List<TrainedSession>> recentSessions({DateTime? now}) =>
@@ -178,8 +188,10 @@ class CoachService {
   /// Every steered lift's whole history, on effective load for a bodyweight
   /// or assisted one ([BodyLoad.acrossLifts]; left out without a body
   /// weight), by exercise id.
-  Future<Map<int, ({List<CoachExposure> history, bool repsBothSides})>>
-  _steeredLifts() async {
+  Future<Map<int, SteeredLift>> _steeredLifts() =>
+      _lifts.of(generation, _readSteeredLifts);
+
+  Future<Map<int, SteeredLift>> _readSteeredLifts() async {
     final byExercise = <int, List<Map<String, dynamic>>>{};
     for (final row in await _repository.getCoachWorkingSets()) {
       byExercise.putIfAbsent(row['exerciseId'] as int, () => []).add(row);
@@ -358,6 +370,31 @@ class CoachService {
           workoutSessionId: entry.key,
         ),
     ];
+  }
+}
+
+/// One lift's history as the whole-history questions read it.
+typedef SteeredLift = ({List<CoachExposure> history, bool repsBothSides});
+
+/// Keeps the last answer until the generation changes. One that failed is
+/// asked for again.
+class _PerGeneration<T> {
+  int? _generation;
+  Future<T>? _answer;
+
+  Future<T> of(int? generation, Future<T> Function() read) {
+    if (generation == null) return read();
+    final kept = _answer;
+    if (kept != null && _generation == generation) return kept;
+    _generation = generation;
+    final answer = _answer = read();
+    answer.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_answer, answer)) _answer = null;
+      },
+    );
+    return answer;
   }
 }
 

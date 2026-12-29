@@ -49,15 +49,17 @@ class MeasurementRepository {
   /// enough for the overview's "latest value, and change since last time".
   /// Types with no entries are absent.
   Future<Map<MeasurementType, List<BodyMeasurement>>> getLatestPerType() async {
-    final rows = await _dbHelper.query(
-      'body_measurements',
-      orderBy: 'date DESC, id DESC',
-    );
+    final rows = await _dbHelper.rawQuery('''
+      SELECT * FROM (
+        SELECT *, ROW_NUMBER() OVER (
+          PARTITION BY type ORDER BY date DESC, id DESC
+        ) AS place FROM body_measurements
+      ) WHERE place <= 2 ORDER BY date DESC, id DESC
+    ''');
     final result = <MeasurementType, List<BodyMeasurement>>{};
     for (final measurement
         in rows.map(BodyMeasurement.fromMap).whereType<BodyMeasurement>()) {
-      final entries = result.putIfAbsent(measurement.type, () => []);
-      if (entries.length < 2) entries.add(measurement);
+      result.putIfAbsent(measurement.type, () => []).add(measurement);
     }
     return result;
   }

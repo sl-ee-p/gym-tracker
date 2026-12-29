@@ -29,7 +29,9 @@ import '../utils/app_date.dart';
 class CoachProvider extends ChangeNotifier {
   CoachProvider({CoachService? service, CoachReviewStore? reviewStore})
     : _service = service ?? CoachService(),
-      _reviewStore = reviewStore ?? CoachReviewStore();
+      _reviewStore = reviewStore ?? CoachReviewStore() {
+    _service.generation = _generation;
+  }
 
   final CoachService _service;
   final CoachReviewStore _reviewStore;
@@ -252,7 +254,7 @@ class CoachProvider extends ChangeNotifier {
   /// Marks every report stale and reloads the ones on screen after the
   /// current build, never during it. Stale reports stay shown meanwhile.
   void _refresh() {
-    _generation++;
+    _service.generation = ++_generation;
     if (!_enabled) return;
     final keys = _exercises.keys.toList();
     scheduleMicrotask(() {

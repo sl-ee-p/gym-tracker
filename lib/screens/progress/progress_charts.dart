@@ -171,10 +171,10 @@ class _RecentEntriesListState extends State<RecentEntriesList> {
   Widget build(BuildContext context) {
     // Newest-first for display only; the caller's ascending list (required
     // for the charts) is never mutated or reassigned.
-    final descending = widget.ascendingData.reversed.toList();
-    final visibleCount = _visibleCount.clamp(0, descending.length);
-    final visible = descending.take(visibleCount).toList();
-    final remaining = descending.length - visibleCount;
+    final total = widget.ascendingData.length;
+    final visibleCount = _visibleCount.clamp(0, total);
+    final visible = widget.ascendingData.reversed.take(visibleCount);
+    final remaining = total - visibleCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

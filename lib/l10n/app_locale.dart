@@ -43,6 +43,9 @@ class AppLocale {
     });
   }
 
+  /// Tells a background isolate, which starts in English, the app's locale.
+  static void setInIsolate(Locale locale) => _current = locale;
+
   /// For tests.
   @visibleForTesting
   static void reset() => _current = const Locale('en');

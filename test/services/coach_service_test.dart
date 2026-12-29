@@ -17,6 +17,19 @@ import 'package:gym_app/services/workout_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+/// Counts the reads of the whole history; the first [failures] throw.
+class _CountingRepository extends WorkoutRepository {
+  int reads = 0;
+  int failures = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> getCoachWorkingSets() async {
+    reads++;
+    if (failures-- > 0) throw StateError('no database');
+    return super.getCoachWorkingSets();
+  }
+}
+
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
@@ -534,6 +547,42 @@ void main() {
       );
       expect(records, isNotEmpty);
       expect(records.every((r) => r.loadType == LoadType.assisted), isTrue);
+    });
+  });
+
+  group('the whole history', () {
+    test('is read once per change', () async {
+      final repository = _CountingRepository();
+      final service = CoachService(repository: repository)..generation = 1;
+      final workout = await log(0, [(100, 5, false)]);
+      await repo.saveReadiness(
+        workout,
+        ReadinessCheckIn(date: day0, sleep: 3, soreness: 3, energy: 3),
+      );
+      await Future.wait([
+        service.detectedDeloadWeeks(),
+        service.contextHistory(),
+        service.readinessCalibration(),
+      ]);
+      await service.contextHistory();
+      expect(repository.reads, 1);
+
+      service.generation = 2;
+      await service.contextHistory();
+      expect(repository.reads, 2);
+    });
+
+    test('is read again after a failure, and always without a count', () async {
+      final repository = _CountingRepository()..failures = 1;
+      final service = CoachService(repository: repository)..generation = 1;
+      await expectLater(service.detectedDeloadWeeks(), throwsStateError);
+      await service.detectedDeloadWeeks();
+      expect(repository.reads, 2);
+
+      service.generation = null;
+      await service.detectedDeloadWeeks();
+      await service.detectedDeloadWeeks();
+      expect(repository.reads, 4);
     });
   });
 }

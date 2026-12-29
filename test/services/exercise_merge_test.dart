@@ -110,6 +110,20 @@ void main() {
     },
   );
 
+  test('a workout with only the duplicate keeps its numbers', () async {
+    final w1 = await workout(1);
+    final w2 = await workout(2);
+    await set(w1, pulley, 1, setNumber: 2);
+    await set(w1, pulley, 2, setNumber: 3);
+    await set(w2, pulldown, 3);
+    await set(w2, pulley, 4);
+    await repo.mergeExercises(pulley, pulldown);
+    expect(
+      [for (final s in await setsOf(pulldown)) s['setNumber']],
+      [2, 3, 1, 2],
+    );
+  });
+
   test(
     'templates: replaced in place, or dropped when the target is there',
     () async {

@@ -120,16 +120,19 @@ class DashboardTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // watch, not read: reordering or hiding a block in the customise screen
-    // has to repaint this immediately.
-    final userProvider = context.watch<UserProvider>();
-    final layout = HomeLayoutCodec.parse(userProvider.homeLayout);
+    // Listened to, not read: reordering or hiding a block in the customise
+    // screen has to repaint this immediately. Only these two: the profile
+    // also changes for every rest timer and backup.
+    final layout = HomeLayoutCodec.parse(
+        context.select<UserProvider, String?>((user) => user.homeLayout));
+    final hasTarget = context
+        .select<UserProvider, bool>((user) => user.targetWeight != null);
     final blocks = layout
         .visible
         // No goal, no card — dropped here rather than rendered empty, so it
         // doesn't leave a gap between its neighbours.
         .where((block) =>
-            block != HomeBlock.weightGoal || userProvider.targetWeight != null)
+            block != HomeBlock.weightGoal || hasTarget)
         // Some screens' tests run without the body data.
         .where((block) =>
             block != HomeBlock.body ||
@@ -462,6 +465,7 @@ class DashboardTab extends StatelessWidget {
         if (recentWorkouts.isEmpty) {
           return const SizedBox.shrink();
         }
+        final namer = workoutNamerOf(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -478,7 +482,7 @@ class DashboardTab extends StatelessWidget {
                 ),
                 title: Text(workoutDisplayName(
                   AppLocalizations.of(context),
-                  workoutNamerOf(context),
+                  namer,
                   workout,
                   workoutProvider.cachedSetsFor(workout.id!),
                 )),

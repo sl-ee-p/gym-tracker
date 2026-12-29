@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -13,6 +15,16 @@ import '../l10n/load_format.dart';
 import '../l10n/workout_title.dart';
 import '../utils/workout_naming.dart';
 import 'workout_template_repository.dart';
+
+/// What the report is made of, for the isolate that lays it out.
+typedef _ReportData = ({
+  Locale locale,
+  List<WorkoutSession> completed,
+  Map<int, List<ExerciseSet>> setsByWorkout,
+  Map<int, Exercise> exercisesById,
+  WorkoutNamer namer,
+  String weightUnit,
+});
 
 /// Builds the printable workout-history report.
 ///
@@ -58,6 +70,27 @@ class PdfReportService {
       setsByWorkout.putIfAbsent(set.workoutSessionId, () => []).add(set);
     }
 
+    // Laying out and compressing a hundred workouts would freeze the screen.
+    return compute(_layOut, (
+      locale: AppLocale.current,
+      completed: completed,
+      setsByWorkout: setsByWorkout,
+      exercisesById: exercisesById,
+      namer: namer,
+      weightUnit: weightUnit,
+    ));
+  }
+
+  static Future<Uint8List> _layOut(_ReportData data) {
+    AppLocale.setInIsolate(data.locale);
+    final (
+      locale: _,
+      :completed,
+      :setsByWorkout,
+      :exercisesById,
+      :namer,
+      :weightUnit,
+    ) = data;
     final document = pw.Document(
       title: AppLocale.l10n.pdfDocTitle,
       author: 'PlateLog',

@@ -74,24 +74,28 @@ class WorkoutHeatmap extends StatelessWidget {
     final endOfCurrentWeek = addDays(today, 7 - today.weekday);
     final gridStartNumber = epochDay(endOfCurrentWeek) - (weeksToShow * 7 - 1);
 
-    return CustomPaint(
-      size: sizeFor(
-        weeksToShow: weeksToShow,
-        cellSize: cellSize,
-        cellGap: cellGap,
-      ),
-      painter: _HeatmapPainter(
-        gridStartNumber: gridStartNumber,
-        weeksToShow: weeksToShow,
-        todayNumber: todayNumber,
-        workoutDayNumbers: workoutDays.map(epochDay).toSet(),
-        deloadDayNumbers: _deloadDays(workoutDays, deloadWeeks)
-            .map(epochDay)
-            .toSet(),
-        workoutColor: context.semanticColors.success,
-        emptyColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        cellSize: cellSize,
-        cellGap: cellGap,
+    // A picture of its own: hundreds of cells that Home would otherwise draw
+    // again on every frame it scrolls.
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: sizeFor(
+          weeksToShow: weeksToShow,
+          cellSize: cellSize,
+          cellGap: cellGap,
+        ),
+        painter: _HeatmapPainter(
+          gridStartNumber: gridStartNumber,
+          weeksToShow: weeksToShow,
+          todayNumber: todayNumber,
+          workoutDayNumbers: workoutDays.map(epochDay).toSet(),
+          deloadDayNumbers: _deloadDays(workoutDays, deloadWeeks)
+              .map(epochDay)
+              .toSet(),
+          workoutColor: context.semanticColors.success,
+          emptyColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          cellSize: cellSize,
+          cellGap: cellGap,
+        ),
       ),
     );
   }

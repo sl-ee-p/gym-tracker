@@ -214,35 +214,38 @@ class _RestDonePillState extends State<_RestDonePill>
   @override
   Widget build(BuildContext context) {
     final semantic = context.semanticColors;
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, child) => Transform.scale(
-        scale: 1.0 + 0.05 * _pulse.value,
-        // As one picture, or the letters wobble (see RestTimerWidget).
-        filterQuality: _pulse.value > 0 ? FilterQuality.medium : null,
-        child: child,
-      ),
-      child: _Pill(
-        background: semantic.successContainer,
-        onTap: widget.onAcknowledge,
-        semanticLabel: AppLocalizations.of(context).restFinished,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // A zero-width space: nothing to see, and as tall as the
-            // countdown it takes the place of.
-            Text('\u200B', style: NumericTextStyles.title()),
-            Icon(Icons.check_circle,
-                size: 20, color: semantic.onSuccessContainer),
-            const SizedBox(width: AppSpacing.xs),
-            Text(
-              AppLocalizations.of(context).restDone,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: semantic.onSuccessContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ],
+    // By itself, or the bar around it is drawn again with every beat.
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, child) => Transform.scale(
+          scale: 1.0 + 0.05 * _pulse.value,
+          // As one picture, or the letters wobble (see RestTimerWidget).
+          filterQuality: _pulse.value > 0 ? FilterQuality.medium : null,
+          child: child,
+        ),
+        child: _Pill(
+          background: semantic.successContainer,
+          onTap: widget.onAcknowledge,
+          semanticLabel: AppLocalizations.of(context).restFinished,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A zero-width space: nothing to see, and as tall as the
+              // countdown it takes the place of.
+              Text('\u200B', style: NumericTextStyles.title()),
+              Icon(Icons.check_circle,
+                  size: 20, color: semantic.onSuccessContainer),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                AppLocalizations.of(context).restDone,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: semantic.onSuccessContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );

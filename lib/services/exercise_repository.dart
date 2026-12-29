@@ -344,10 +344,13 @@ class ExerciseRepository {
         throw StateError('Both exercises must exist to merge them.');
       }
 
+      // Only where a workout has both do the numbers clash.
       final workouts = [
         for (final row in await txn.rawQuery(
-          'SELECT DISTINCT workoutSessionId FROM exercise_sets WHERE exerciseId = ?',
-          [sourceId],
+          'SELECT DISTINCT workoutSessionId FROM exercise_sets '
+          'WHERE exerciseId = ? AND workoutSessionId IN '
+          '(SELECT workoutSessionId FROM exercise_sets WHERE exerciseId = ?)',
+          [sourceId, targetId],
         ))
           row['workoutSessionId'] as int,
       ];
@@ -355,6 +358,7 @@ class ExerciseRepository {
         'UPDATE exercise_sets SET exerciseId = ? WHERE exerciseId = ?',
         [targetId, sourceId],
       );
+      final renumber = txn.batch();
       for (final workoutId in workouts) {
         final rows = await txn.query(
           'exercise_sets',
@@ -364,10 +368,11 @@ class ExerciseRepository {
           orderBy: 'timestamp ASC, id ASC',
         );
         for (var i = 0; i < rows.length; i++) {
-          await txn.update('exercise_sets', {'setNumber': i + 1},
+          renumber.update('exercise_sets', {'setNumber': i + 1},
               where: 'id = ?', whereArgs: [rows[i]['id']]);
         }
       }
+      await renumber.commit(noResult: true);
 
       // Both tables are unique per (workout, exercise): the target's row
       // wins where the workout has both. A superset's groupId is its anchor

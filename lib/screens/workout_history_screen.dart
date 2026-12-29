@@ -230,7 +230,6 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   void _onSearchChanged(String _) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), _reload);
-    setState(() {});
   }
 
   bool get _filtered =>
@@ -313,27 +312,32 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              decoration: InputDecoration(
-                hintText: l10n.historySearchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: l10n.historyClearSearch,
-                        onPressed: () {
-                          _clearSearch();
-                          _reload();
-                        },
-                      ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            // Only the field follows each letter: the list waits for the
+            // search.
+            child: ValueListenableBuilder(
+              valueListenable: _searchController,
+              builder: (context, typed, _) => TextField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  hintText: l10n.historySearchHint,
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: typed.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear),
+                          tooltip: l10n.historyClearSearch,
+                          onPressed: () {
+                            _clearSearch();
+                            _reload();
+                          },
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  isDense: true,
                 ),
-                filled: true,
-                isDense: true,
               ),
             ),
           ),
@@ -653,10 +657,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   }
 
   Map<String, dynamic> _getWorkoutStats(List<ExerciseSet> sets) {
-    final loadTypes = {
-      for (final e in context.read<ExerciseProvider>().exercises)
-        if (e.id != null) e.id!: e.loadType,
-    };
+    final exercises = context.read<ExerciseProvider>();
     return {
       'exercises': sets.map((set) => set.exerciseId).toSet().length,
       // Working sets, as Analytics counts them (P2-M3, D2).
@@ -664,7 +665,9 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       'volume': sets.where((set) => !set.isWarmup).fold(
             0.0,
             (total, set) => total +
-                set.volumeFor(loadTypes[set.exerciseId] ?? LoadType.external),
+                set.volumeFor(
+                    exercises.getExerciseById(set.exerciseId)?.loadType ??
+                        LoadType.external),
           ),
     };
   }

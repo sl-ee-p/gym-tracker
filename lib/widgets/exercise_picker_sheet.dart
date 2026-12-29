@@ -119,6 +119,43 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
   /// member order (and therefore its anchor/id) once this is returned.
   late final Set<int> _selectedIds = {...widget.preselectedIds};
 
+  /// The last search and what it was made from. The sheet is built again on
+  /// every frame the keyboard moves and on every box ticked.
+  ({List<Exercise> available, List<Exercise> results})? _found;
+  (List<Exercise>, String, String)? _foundFor;
+
+  ({List<Exercise> available, List<Exercise> results}) _search(
+      List<Exercise> exercises, AppLocalizations l10n) {
+    final key = (exercises, _searchQuery, l10n.localeName);
+    final found = _found;
+    if (found != null && key == _foundFor) return found;
+    final restrictToIds = widget.restrictToIds;
+    final available = exercises
+        .where((exercise) =>
+            exercise.id != null &&
+            !widget.excludeExerciseIds.contains(exercise.id) &&
+            (restrictToIds == null || restrictToIds.contains(exercise.id)))
+        .toList();
+    _foundFor = key;
+    return _found = (
+      available: available,
+      results: ExerciseProvider.sortFavoritesFirst(ExerciseSearch.search(
+        _searchQuery,
+        available,
+        storedNames: storedNamesMatching(l10n, _searchQuery),
+      )),
+    );
+  }
+
+  @override
+  void didUpdateWidget(ExercisePickerSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.excludeExerciseIds, oldWidget.excludeExerciseIds) ||
+        !identical(widget.restrictToIds, oldWidget.restrictToIds)) {
+      _found = null;
+    }
+  }
+
   void _toggleSelected(Exercise exercise) {
     if (exercise.id == null) return;
     setState(() {
@@ -206,21 +243,8 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
   Widget build(BuildContext context) {
     return Consumer<ExerciseProvider>(
       builder: (context, exerciseProvider, child) {
-        final restrictToIds = widget.restrictToIds;
-        final available = exerciseProvider.activeExercises
-            .where((exercise) =>
-                exercise.id != null &&
-                !widget.excludeExerciseIds.contains(exercise.id) &&
-                (restrictToIds == null || restrictToIds.contains(exercise.id)))
-            .toList();
-
-        final results = ExerciseProvider.sortFavoritesFirst(
-            ExerciseSearch.search(
-          _searchQuery,
-          available,
-          storedNames: storedNamesMatching(
-              AppLocalizations.of(context), _searchQuery),
-        ));
+        final (:available, :results) = _search(
+            exerciseProvider.activeExercises, AppLocalizations.of(context));
         final canCreateNamed = _searchQuery.trim().isNotEmpty;
 
         return SafeArea(
