@@ -130,7 +130,10 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Coach tab: every card fills in. **IT** *(coach_today; done on the spare Redmi, 29 Dec 2026)*
 - Body: a glass of water added and taken away, 30 days, Shape; Back goes to the first tab, then Home. **IT** *(done on the spare Redmi, 29 Dec 2026)*
 - The PDF report in the app's language, and "Back up now". **IT** *(pdf_report_service, backups; done on the spare Redmi, 29 Dec 2026)*
-- A restore and its Undo, a merge, a template start, a HEIC photo, a new day in the background. *(pending)*
+- Light theme and English: every tab, Body, Settings. *(done on the spare Redmi, 29 Dec 2026)*
+- A double tap on "Start workout" makes one workout, with the template's exercises; a set logged and the workout finished. *(start_workout; done on the spare Redmi, 29 Dec 2026)*
+- Merge two exercises: sets moved, records worked out again; Undo puts both back. Restore a daily copy, then Undo: the data and the theme follow. *(exercise merge, backups; done on the spare Redmi, 29 Dec 2026, checked in the database)*
+- A HEIC photo, a new day in the background. *(pending)*
 
 ## L10n and themes
 

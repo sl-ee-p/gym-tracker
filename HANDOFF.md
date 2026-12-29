@@ -3,18 +3,19 @@
 The owner pasted Gemini's audit report (89 bugs, 34 performance items, then UX ideas and features) with "Fix this stuff". Each claim was checked against the code first. Done: section 1 (bugs) and section 2 (performance). Sections 3-5 (UX redesigns, improvements, new features) were told to the owner as suggestions, not built. What was done and what was dropped, item by item: `docs/plans/10-audit-2026-12-29.md`.
 
 ## Current state
-- **Branch** `fix/audit-2026-12-29`, worktree `~/projects/gym-tracker-audit`, from `feature/body` 11d5550. Pushed, not merged, version NOT bumped (1.26.4+66; the Body plan has 1.27.0 with its merge). The Body screen's own handoff is below, unchanged.
+- **Branch** `fix/audit-2026-12-29`, from `feature/body` 11d5550. Pushed, not merged, version NOT bumped (1.26.4+66; the Body plan has 1.27.0 with its merge). The Body screen's own handoff is below, unchanged.
 - **Checks:** analyze clean, 1653 tests, coach reports the same on synthetic and real data. Pass on the spare Redmi with a fresh debug build of 4e3fd5a, dark, Italian, no errors in the log: `docs/device-checks.md` (last group). Screenshots: `~/scratch/audit/shots/`.
-- **The `gym-tracker-body` worktree is removed** (owner, 29 Dec); `feature/body` is wholly in this branch, and the scripts in `~/scratch/body` and `~/scratch/food` now point here. Its figure experiment (send only the points the viewer sees) is on `exp/figure-fewer-points`, **measured and not taken**: on the spare Redmi, two runs each, turning with a month of worked muscles went from 119-120 to 97-101 frames a second, with 65-81 gaps against 0-1. The raster thread gains a little, the UI thread's slow frames go from about 4 to 8 ms. Not measured on the owner's phone, where the raster thread is the slow one.
+- **No more worktrees** (owner, 29 Dec): only `~/projects/gym-tracker` is left, and the scripts in `~/scratch` point there. It is on `gemini/coach-overhaul` with some 2,300 uncommitted lines of Gemini's (80 files, two new ones) and three commits that are on no remote: save those, with the owner's word, before checking this branch out there. The debug APK of 4e3fd5a (no app code changed since) is in `~/scratch/audit/apk/`. `feature/body` is wholly in this branch. Its figure experiment (send only the points the viewer sees) is on `exp/figure-fewer-points`, **measured and not taken**: on the spare Redmi, two runs each, turning with a month of worked muscles went from 119-120 to 97-101 frames a second, with 65-81 gaps against 0-1. The raster thread gains a little, the UI thread's slow frames go from about 4 to 8 ms. Not measured on the owner's phone, where the raster thread is the slow one.
 - **Debug on the spare Redmi, not the owner's phone** (owner, 29 Dec, for now). It sleeps 8 s after a scripted wake unless it is touched: swipe once first.
 
 ## Next
-1. On the spare: what "Not verified" lists.
-2. The owner's word on the figure's look, then version 1.27.0 and the merge of this branch (it holds `feature/body`).
+1. The owner's word on Gemini's uncommitted work in `~/projects/gym-tracker`, then check this branch out there.
+2. Small bug: after a restore, Settings → Backups shows "Last backup" from the restored profile (an hour old in the test) next to a newer "Last verified backup".
+3. The owner's word on the figure's look, then version 1.27.0 and the merge of this branch (it holds `feature/body`).
 
 ## Not verified
-- The owner's phone (Vulkan; not to be used for now). Light theme and English on this branch.
-- On a phone: a restore with Undo, a merge of two exercises, a template start, a HEIC photo, a new day in the background, frame times after the performance changes. All but the frame times have tests.
+- The owner's phone (Vulkan; not to be used for now).
+- On a phone: a HEIC photo, a new day in the background, the frame times of the performance changes. The first two have tests.
 
 ## Tools (`~/scratch/audit/bin/`)
 - `ci.sh <name>`: stages everything, runs analyze and the full suite on a copy of exactly that (5-7 min, in the background), prints the tree. If `git write-tree` still gives it, `git commit` commits what was tested.
