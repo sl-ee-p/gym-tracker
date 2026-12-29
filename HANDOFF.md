@@ -5,14 +5,16 @@
 - **The figure** is Blender Studio's CC0 sculpt, man and woman, matte, lit in Cycles and baked into a texture. Worked muscles turn red. Reworked in the night of 28 Dec from Gemini's notes: eyes closed, warm stone instead of chalk, light baked by itself on a plain body, softer reds, clothes that stay clothes, smooth soft bodies, lamps with more depth. Not taken from the notes: a tighter shine (reads as metal). The tape reads the lifter's girths within 0.10% over 280 bodies.
 - **Phone pass** on the spare Redmi (OpenGL, IT and EN, dark and light): 115 fps in a debug build on its 120 Hz screen, no frames at rest, every tab, camera and gallery. What it covered is marked in `docs/device-checks.md`.
 - **The macro tracker** (B8, 29 Dec): the protein square is now kcal and three macros, still one of four. `lib/food/` (maths, 232 common foods, search), `food_repository.dart`, `macros_screen.dart`, `food_screen.dart`, `food_sheets.dart`. Rules and sources: `docs/BODY.md` § 4.
+- **Smoothness on the owner's phone** (b3c941a, 29 Dec): the owner saw lag when adding food and, for a while, when turning the figure afterwards. After a quiet page Android runs the app on the slow cores (seen in `/proc` during the run). Now half the work per frame plus performance hints while the figure moves (`lib/services/frame_hints.dart`, `docs/BODY.md` § 1): 119 frames a second with 0 to 3 gaps right after the food list. Saving a food: worst frame 24–36 ms before, 7–11 now; opening the list still has one frame of about 27 ms.
+- **Gemini is working in this same folder** (29 Dec, `agy`): `assets/body/*` and `tool/body_figure/*` are its uncommitted changes. Commit only your own paths; test and build from a clean `git worktree`.
 - **Schema v18 was changed in place**, as it never shipped: `foods`, `food_entries`, three target columns, no `protein` in `daily_habits`. A phone that ran an earlier build of this branch must go back to v17 data (or be cleared) first. The spare Redmi had one: done, and its 87 workouts and 1,452 sets upgraded v17 → v18.
 - **Gemini's review** (d5ffb9e): each fix was checked, the new tests fail on the old code.
 - **Then fixed** (89f2875 and after): a photo recovered after a kill keeps its view; an old open workout isn't today's; sets past the plan are counted; no duplicate girths in inches; saving a plan offers to move the weekly goal; the dark blotch on the shorts (a mask in `figure.py`, no bake needed).
-- **Checks:** analyze `--fatal-infos` clean, 1563/1563 tests; the fixes were repeated on the spare Redmi, except inches and sets past the plan (tests only). The macro tracker was used there in IT and EN, dark and light.
+- **Checks:** analyze `--fatal-infos` clean, 1566/1566 tests; the fixes were repeated on the spare Redmi, except inches and sets past the plan (tests only). The macro tracker was used there in IT and EN, dark and light.
 
 ## Next
-1. **The owner's eye on the look.** New colours take about 10 minutes (delete `ok_colour_*` in the build folder, run `make.sh`), a full rebuild 28; the lamps (`lib/body/body_lighting.dart`) take seconds.
-2. **The owner's phone:** it draws with Vulkan. Smoothness and clean edges there. Installed 29 Dec as `com.slp.platelog.macros` ("PL-Macros", profile build of 28b3bcc, empty, never launched by me); the owner looks when there is time. `com.slp.platelog.body` was already there (28 Dec 23:24, not ours, not readable): left alone, and it may hold the old v18, so never install this branch over it.
+1. **The look:** better, still "a little strange", left as it is for now (owner, 29 Dec). New colours take about 10 minutes (delete `ok_colour_*` in the build folder, run `make.sh`), a full rebuild 28; the lamps (`lib/body/body_lighting.dart`) take seconds.
+2. **The owner's phone:** it draws with Vulkan. Smoothness and clean edges there. Installed 29 Dec as `com.slp.platelog.macros` ("PL-Macros", profile build of b3c941a); the owner's word on the smoothness is due. `com.slp.platelog.body` was already there (28 Dec 23:24, not ours, not readable): left alone, and it may hold the old v18, so never install this branch over it.
 3. The privacy policy covers photos, food and the body profile in the local commit 18559a5 on `gh-pages`, NOT pushed: the owner's word publishes it, before the release.
 4. Then version 1.27.0 and the merge.
 
@@ -21,6 +23,7 @@
 - The coach guard on real data (no coach code changed).
 
 ## Tools
+- `integration_test/body_perf_test.dart` measures the figure and the food list on a phone; `~/scratch/food/bin/perf_build.sh <name>` (`TREE=` for another checkout) builds it as `com.slp.platelog.perf`, `perf.sh <apk> <ip:port> [runs]` runs it, prints the lines and removes it; `cores.sh` with `corr.py` shows the cores and clocks. `ui.py` taps by text on the Redmi (HyperOS blocks taps on the owner's phone).
 - `~/scratch/body/preview.sh` draws the figure alone into `preview.png` in seconds (`SEX=male,female`, `BODIES=1` for five body types). `shots.sh [dark_en|light_it]` photographs every tab, with `HOMEPAGE=1` Home. Both copy a test into the project for the run and delete it.
 - `~/scratch/body/phone/`: `frames.dart` reads frame times from a running debug build, `rec.sh`, `shot.sh`, `sheet.sh`.
 - The official Blender 4.5 is in `~/scratch/body/src/blender-app`; the build folder is `~/scratch/body/build3` (complete, from one run of `make.sh`); the Python with numpy is `~/icon-gen/venv`; `final.sh` calls it all. `sheet_run.sh <name>` renders twelve views, `lamp_run.sh <name>` six of the man for trying lamps.
