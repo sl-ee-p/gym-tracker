@@ -1,7 +1,7 @@
 # Handoff: PlateLog, 1.28.0+68: the last session above the set fields (P4-M2) (2026-12-30)
 
 ## Current state
-- **Branch** `feature/p4-m2-last-session`, from `main` 1.27.0+67, pushed, not merged: waiting for the owner's word.
+- **Branch** `feature/p4-m2-last-session`, from `main` 1.27.0+67, pushed, not merged: waiting for the owner's word. The owner paused here on 30 Dec.
 - **What it does** and what was left out: `docs/roadmap-2026-12.md`, P4-M2. Two layout bugs were fixed on the way: Add Set under the Rest Timer button after a first set on a small phone, and the button over the weight field with the keyboard open on the Workout tab.
 - **Checks:** analyze clean, 1667 tests, a pass on the spare Redmi (`docs/device-checks.md`, "Set entry").
 
@@ -9,8 +9,12 @@
 1. The owner's word, then merge to `main` (fast-forward).
 2. P4-M4 (Undo last set, effort high), P4-M5 (the rest timer survives the process, high), what is left of P4-M3 (medium), or the P1-M9 release.
 
-## Not verified
-- The owner's phone. On any phone: an assisted lift, pounds, a superset, a workout logged after the fact, TalkBack. All but TalkBack have tests.
+## Checks still to run
+- **CI** on this branch: not looked at.
+- **P4-M2, on a phone** (all but TalkBack have tests): an assisted lift, pounds, a superset, a workout logged after the fact, the workout opened from Home with the keyboard up, TalkBack.
+- **Since 1.27.0, on a phone:** a HEIC photo, a photo of a real person, a new day while the app is in the background, frame times after the audit's performance changes.
+- **The owner's phone** (Vulkan), when they say so: the figure's edges and smoothness, then the rest. It has 1.26.3 from Play. Never install over `com.slp.platelog.body`.
+- **A release build** of 1.27.0 or later: never made. Only on the owner's word (`tool/build_release.sh`, `docs/quality-bar.md`).
 
 ---
 
