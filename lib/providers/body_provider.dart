@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../body/weight_trend.dart' as trend;
+import '../body/weight_trend.dart' show DayWeight;
 import '../coach/today_plan.dart';
 import '../models/body_measurement.dart';
 import '../food/macros.dart';
@@ -14,6 +16,7 @@ import '../services/measurement_repository.dart';
 import '../services/weight_repository.dart';
 import '../services/workout_repository.dart';
 import '../utils/app_date.dart';
+import '../utils/daily_weight.dart' as daily;
 
 /// What the Body screen and its Home card read from the database: the recent
 /// workouts' sets, the measurements, the weigh-ins, the habits and the food.
@@ -51,6 +54,8 @@ class BodyProvider extends ChangeNotifier {
   List<TrainedSession> _sessions = const [];
   List<BodyMeasurement> _measured = const [];
   List<WeightEntry> _weighIns = const [];
+  List<DayWeight> _dailyWeights = const [];
+  List<DayWeight> _weightTrend = const [];
   Map<String, DailyHabits> _habits = const {};
   List<DateTime> _workoutDates = const [];
   List<Food> _foods = const [];
@@ -74,6 +79,10 @@ class BodyProvider extends ChangeNotifier {
 
   /// Every weigh-in, oldest first.
   List<WeightEntry> get weighIns => _weighIns;
+
+  /// The last weigh-in of each day, oldest first, and the trend through them.
+  List<DayWeight> get dailyWeights => _dailyWeights;
+  List<DayWeight> get weightTrend => _weightTrend;
 
   /// Every distinct calendar date with a completed workout, oldest first.
   List<DateTime> get workoutDates => _workoutDates;
@@ -172,6 +181,8 @@ class BodyProvider extends ChangeNotifier {
       _sessions = results[0]! as List<TrainedSession>;
       _measured = results[1]! as List<BodyMeasurement>;
       _weighIns = results[2]! as List<WeightEntry>;
+      _dailyWeights = daily.dailyWeights(_weighIns);
+      _weightTrend = trend.weightTrend(_dailyWeights);
       _habits = {
         for (final day in results[3]! as List<DailyHabits>) day.day: day,
         ..._tapped,

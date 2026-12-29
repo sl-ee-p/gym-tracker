@@ -5223,7 +5223,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyReadNote =>
-      'Il grasso usa la formula della US Navy, che può sbagliare di diversi punti. PlateLog orienta l’allenamento, non fa diagnosi.';
+      'Il grasso usa la formula col metro della US Navy, o la formula RFM quando c’è solo la vita: entrambe possono sbagliare di diversi punti. PlateLog orienta l’allenamento, non fa diagnosi.';
 
   @override
   String get bodyReadIncomplete =>
@@ -5824,4 +5824,105 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get homeWelcomeUnnamed => 'Ciao!';
+
+  @override
+  String get bodyTrend => 'Tendenza';
+
+  @override
+  String get bodyWeighed => 'Pesate';
+
+  @override
+  String get bodyTrendHint =>
+      'La linea toglie gli alti e bassi quotidiani di acqua e cibo.';
+
+  @override
+  String bodyRate(String change, String percent) {
+    return '$change a settimana ($percent%)';
+  }
+
+  @override
+  String get bodyRateNeeds =>
+      'Per il ritmo settimanale servono almeno quattro pesate nelle ultime tre settimane, con dieci giorni tra la prima e l’ultima.';
+
+  @override
+  String bodyPaceGood(String goal) {
+    return 'Un buon ritmo per “$goal”.';
+  }
+
+  @override
+  String bodyPaceZone(String goal, String low, String high) {
+    return 'Per “$goal” l’ideale è tra $low% e $high% a settimana.';
+  }
+
+  @override
+  String get bodyPaceFast =>
+      'Oltre l’1% a settimana, col grasso se ne va anche il muscolo: mangia un po’ di più.';
+
+  @override
+  String get bodyFatWaist => 'grasso, dalla vita';
+
+  @override
+  String get bodyWaistToHips => 'vita ÷ fianchi';
+
+  @override
+  String get bodyFatMass => 'grasso';
+
+  @override
+  String get bodyLeanMass => 'massa magra';
+
+  @override
+  String get bodyLeanIndex => 'indice di magro (FFMI)';
+
+  @override
+  String get bodyReadWaistHigh =>
+      'La vita supera i sei decimi dell’altezza, la fascia che i medici considerano alta. Vale la pena fare un controllo, e contano anche pochi centimetri in meno.';
+
+  @override
+  String get bodyReadWaistSite =>
+      'I medici la misurano a metà tra costole e fianchi, qualche centimetro in più del punto più stretto: lì potrebbe superare la metà.';
+
+  @override
+  String bodySides(String left, String right, String unit, String percent) {
+    return 'S $left · D $right $unit ($percent%)';
+  }
+
+  @override
+  String get bodySidesHint =>
+      'Fino a mezzo centimetro può dipendere dal metro.';
+
+  @override
+  String get bodyGirthsTitle => 'Giri nel tempo';
+
+  @override
+  String get bodyGirthsEmpty =>
+      'Misurato in due giorni diversi, qui diventa una curva.';
+
+  @override
+  String get bodyArms => 'Braccia';
+
+  @override
+  String get bodyThighs => 'Cosce';
+
+  @override
+  String get bodyLeanChoice => 'Massa magra';
+
+  @override
+  String get bodyRange12Weeks => '12 settimane';
+
+  @override
+  String get bodyRangeYear => '1 anno';
+
+  @override
+  String get bodyRangeAll => 'Tutto';
+
+  @override
+  String bodyChartSummary(
+    String name,
+    String first,
+    String from,
+    String last,
+    String to,
+  ) {
+    return '$name: $first il $from, $last il $to';
+  }
 }

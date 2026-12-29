@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../body/weight_trend.dart';
 import '../coach/body_load.dart';
 import '../metrics/metrics.dart';
 import '../models/achievement.dart';
@@ -11,6 +12,7 @@ import '../services/exercise_repository.dart';
 import '../services/workout_repository.dart';
 import '../services/weight_repository.dart';
 import '../utils/app_date.dart';
+import '../utils/daily_weight.dart';
 import '../utils/personal_records.dart';
 import '../l10n/app_locale.dart';
 
@@ -21,6 +23,7 @@ class ProgressProvider extends ChangeNotifier {
   // Chart data
   List<Map<String, dynamic>> _exerciseProgressData = [];
   List<Map<String, dynamic>> _weightProgressData = [];
+  double? _weeklyWeightChange;
 
   // Streak / frequency heatmap data — deliberately independent of the
   // date-range filter below: always a fixed trailing window, not coupled
@@ -59,7 +62,11 @@ class ProgressProvider extends ChangeNotifier {
   
   // Getters
   List<Map<String, dynamic>> get exerciseProgressData => _exerciseProgressData;
+  /// Each with its 'trend': the weight without the daily ups and downs.
   List<Map<String, dynamic>> get weightProgressData => _weightProgressData;
+
+  /// The kg gained or lost a week lately; null with too few weigh-ins.
+  double? get weeklyWeightChange => _weeklyWeightChange;
   List<DateTime> get workoutDates => _workoutDates;
   int get workoutsThisWeek => _workoutsThisWeek;
   List<Achievement> get achievements => _achievements;
@@ -268,17 +275,31 @@ class ProgressProvider extends ChangeNotifier {
       // time", and substituting a year here quietly capped it — so "All Time"
       // hid older entries on this tab while the exercise tab, which has no
       // such fallback, showed everything.
+      // From the first one, whatever the range: the trend carries over from
+      // what came before it.
       final entries = await _weightRepository.getWeightEntriesByDateRange(
-        startDate ?? _startDate,
+        null,
         endDate ?? _endDate,
       );
       if (load != _weightLoad) return;
 
-      _weightProgressData = entries.map((entry) => {
-        'date': entry.date,
-        'weight': entry.weight,
-        'notes': entry.notes,
-      }).toList();
+      final daily = dailyWeights(entries);
+      final trend = {
+        for (final each in weightTrend(daily)) each.day: each.kg,
+      };
+      _weeklyWeightChange =
+          weeklyRate(daily, today: epochDay(DateTime.now()));
+      final start = startDate ?? _startDate;
+      _weightProgressData = [
+        for (final entry in entries)
+          if (start == null || !entry.date.isBefore(start))
+            {
+              'date': entry.date,
+              'weight': entry.weight,
+              'trend': trend[epochDay(entry.date)],
+              'notes': entry.notes,
+            },
+      ];
       
       // Sort by date (should already be sorted, but just in case)
       _weightProgressData.sort((a, b) => 
@@ -491,8 +512,10 @@ class ProgressProvider extends ChangeNotifier {
     final first = _weightProgressData.first;
     final last = _weightProgressData.last;
     
-    final startWeight = first['weight'] as double;
-    final endWeight = last['weight'] as double;
+    // Of the trend: the first and the last weigh-in alone can be a kilo off
+    // each.
+    final startWeight = first['trend'] as double;
+    final endWeight = last['trend'] as double;
     final change = endWeight - startWeight;
     final changePercent = startWeight > 0 ? (change / startWeight) * 100 : 0.0;
     

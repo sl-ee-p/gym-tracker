@@ -5,6 +5,7 @@ import '../../body/body_math.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
 import '../../body/training_plan.dart';
+import '../../body/weight_trend.dart';
 import '../../coach/today_plan.dart';
 import '../../food/macros.dart';
 import '../../l10n/app_localizations.dart';
@@ -72,6 +73,8 @@ class BodyState {
     required this.now,
     required this.shape,
     required this.weightKg,
+    required this.trendKg,
+    required this.weeklyKg,
     required this.habits,
     required this.eaten,
     required this.workout,
@@ -89,6 +92,12 @@ class BodyState {
 
   /// The latest weigh-in; null when there is none.
   final double? weightKg;
+
+  /// The weight without the daily ups and downs; null without a weigh-in.
+  final double? trendKg;
+
+  /// How much it changes in a week; null with too few recent weigh-ins.
+  final double? weeklyKg;
   final DailyHabits habits;
 
   /// What was eaten today.
@@ -178,6 +187,33 @@ class BodyState {
             ? 0
             : (day[macro] / targets[macro]).clamp(0, 1),
   };
+
+  /// The change a week in percent of the weight; not for under 18s.
+  double? get weeklyPercent => isMinor || weeklyKg == null || trendKg == null
+      ? null
+      : weeklyKg! / trendKg! * 100;
+
+  /// Eating less is not for someone already slim: their goal keeps the
+  /// weight where it is.
+  bool get isLeanEnough =>
+      settings.goal == BodyGoal.leaner &&
+      isComplete &&
+      shape.bodyMassIndex < 21;
+
+  /// Fat and the rest, by the best body fat there is; null for under 18s,
+  /// and while the body fat is only a guess.
+  BodyComposition? get composition =>
+      isMinor ||
+          !BodyShape.acceptsHeight(settings.heightCm) ||
+          !BodyShape.acceptsWeight(weightKg) ||
+          shape.bodyFatSource == BodyFatSource.guess
+      ? null
+      : BodyComposition(
+          weightKg: trendKg ?? weightKg!,
+          fatPercent: shape.bodyFat,
+          heightCm: shape.heightCm,
+          sex: shape.sex,
+        );
 
   DayScore get score => DayScore(
     setsDone: workout?.done ?? 0,
@@ -293,6 +329,8 @@ class BodyState {
         bodyFatPercent: body.latest(MeasurementType.bodyFat)?.value,
       ),
       weightKg: user.currentWeight,
+      trendKg: body.weightTrend.lastOrNull?.kg,
+      weeklyKg: weeklyRate(body.dailyWeights, today: epochDay(now)),
       habits: body.today,
       eaten: body.macrosOn(now),
       workout: _workout(

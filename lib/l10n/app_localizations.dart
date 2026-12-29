@@ -7642,7 +7642,7 @@ abstract class AppLocalizations {
   /// Shape tab, small print.
   ///
   /// In en, this message translates to:
-  /// **'Body fat uses the US Navy formula, which can be several points off. PlateLog guides training; it doesn’t diagnose.'**
+  /// **'Body fat uses the US Navy tape formula, or the RFM formula when only the waist is measured: both can be several points off. PlateLog guides training; it doesn’t diagnose.'**
   String get bodyReadNote;
 
   /// Shape tab, nothing to read yet.
@@ -8574,6 +8574,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Welcome back!'**
   String get homeWelcomeUnnamed;
+
+  /// In the weight chart's legend and tooltip: the smoothed weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend'**
+  String get bodyTrend;
+
+  /// In the weight chart's legend and tooltip: the weigh-ins themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Weighed'**
+  String get bodyWeighed;
+
+  /// Under the weight chart.
+  ///
+  /// In en, this message translates to:
+  /// **'The line leaves out the daily ups and downs of water and food.'**
+  String get bodyTrendHint;
+
+  /// How fast the weight changes, e.g. "−0.4 kg a week (−0.5%)".
+  ///
+  /// In en, this message translates to:
+  /// **'{change} a week ({percent}%)'**
+  String bodyRate(String change, String percent);
+
+  /// Instead of the weekly pace, when there are too few weigh-ins.
+  ///
+  /// In en, this message translates to:
+  /// **'For your weekly pace: four weigh-ins or more in the last three weeks, at least ten days apart from first to last.'**
+  String get bodyRateNeeds;
+
+  /// The weekly change of weight suits the goal, e.g. "Less fat".
+  ///
+  /// In en, this message translates to:
+  /// **'A good pace for “{goal}”.'**
+  String bodyPaceGood(String goal);
+
+  /// The weekly change of weight is outside what suits the goal. low and high carry their sign.
+  ///
+  /// In en, this message translates to:
+  /// **'For “{goal}”, between {low}% and {high}% a week works best.'**
+  String bodyPaceZone(String goal, String low, String high);
+
+  /// The lifter loses weight too fast.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 1% a week, muscle goes with the fat: eat a little more.'**
+  String get bodyPaceFast;
+
+  /// Under a body fat percentage worked out from the waist and the height only.
+  ///
+  /// In en, this message translates to:
+  /// **'body fat, from the waist'**
+  String get bodyFatWaist;
+
+  /// A ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'waist ÷ hips'**
+  String get bodyWaistToHips;
+
+  /// Under a weight in kg: how much of the body is fat.
+  ///
+  /// In en, this message translates to:
+  /// **'fat'**
+  String get bodyFatMass;
+
+  /// Under a weight in kg: everything but the fat.
+  ///
+  /// In en, this message translates to:
+  /// **'fat-free'**
+  String get bodyLeanMass;
+
+  /// Under the fat-free mass index.
+  ///
+  /// In en, this message translates to:
+  /// **'fat-free index (FFMI)'**
+  String get bodyLeanIndex;
+
+  /// Reading of a waist to height ratio of 0.6 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'Your waist is over six tenths of your height, the range doctors call high. It is worth a check-up, and even a few centimetres less count.'**
+  String get bodyReadWaistHigh;
+
+  /// For a woman whose waist, at its narrowest, is just under half her height.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctors measure it halfway between ribs and hips, a few centimetres more than your narrowest point: there it may be over half.'**
+  String get bodyReadWaistSite;
+
+  /// Left and right arm or thigh, and how much more or less the right one is, e.g. "L 36.2 · R 36.8 cm (+1.7%)".
+  ///
+  /// In en, this message translates to:
+  /// **'L {left} · R {right} {unit} ({percent}%)'**
+  String bodySides(String left, String right, String unit, String percent);
+
+  /// Under the difference between a left and a right girth.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to half a centimetre can be the tape itself.'**
+  String get bodySidesHint;
+
+  /// Title of a chart card.
+  ///
+  /// In en, this message translates to:
+  /// **'Girths over time'**
+  String get bodyGirthsTitle;
+
+  /// In the chart card of a girth with fewer than two values.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured on two different days, it becomes a curve here.'**
+  String get bodyGirthsEmpty;
+
+  /// Choice of the girth chart: left and right arm.
+  ///
+  /// In en, this message translates to:
+  /// **'Arms'**
+  String get bodyArms;
+
+  /// Choice of the girth chart: left and right thigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Thighs'**
+  String get bodyThighs;
+
+  /// Choice of the girth chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat-free mass'**
+  String get bodyLeanChoice;
+
+  /// How far back a chart goes.
+  ///
+  /// In en, this message translates to:
+  /// **'12 weeks'**
+  String get bodyRange12Weeks;
+
+  /// How far back a chart goes.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get bodyRangeYear;
+
+  /// How far back a chart goes.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get bodyRangeAll;
+
+  /// A chart in words, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {first} on {from}, {last} on {to}'**
+  String bodyChartSummary(
+    String name,
+    String first,
+    String from,
+    String last,
+    String to,
+  );
 }
 
 class _AppLocalizationsDelegate

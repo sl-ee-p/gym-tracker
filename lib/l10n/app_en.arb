@@ -6883,7 +6883,7 @@
       }
     }
   },
-  "bodyReadNote": "Body fat uses the US Navy formula, which can be several points off. PlateLog guides training; it doesn’t diagnose.",
+  "bodyReadNote": "Body fat uses the US Navy tape formula, or the RFM formula when only the waist is measured: both can be several points off. PlateLog guides training; it doesn’t diagnose.",
   "@bodyReadNote": {
     "description": "Shape tab, small print."
   },
@@ -7704,5 +7704,164 @@
   "homeWelcomeUnnamed": "Welcome back!",
   "@homeWelcomeUnnamed": {
     "description": "Home greeting while the lifter has not typed a name."
+  },
+  "bodyTrend": "Trend",
+  "@bodyTrend": {
+    "description": "In the weight chart's legend and tooltip: the smoothed weight."
+  },
+  "bodyWeighed": "Weighed",
+  "@bodyWeighed": {
+    "description": "In the weight chart's legend and tooltip: the weigh-ins themselves."
+  },
+  "bodyTrendHint": "The line leaves out the daily ups and downs of water and food.",
+  "@bodyTrendHint": {
+    "description": "Under the weight chart."
+  },
+  "bodyRate": "{change} a week ({percent}%)",
+  "@bodyRate": {
+    "description": "How fast the weight changes, e.g. \"−0.4 kg a week (−0.5%)\".",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyRateNeeds": "For your weekly pace: four weigh-ins or more in the last three weeks, at least ten days apart from first to last.",
+  "@bodyRateNeeds": {
+    "description": "Instead of the weekly pace, when there are too few weigh-ins."
+  },
+  "bodyPaceGood": "A good pace for “{goal}”.",
+  "@bodyPaceGood": {
+    "description": "The weekly change of weight suits the goal, e.g. \"Less fat\".",
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPaceZone": "For “{goal}”, between {low}% and {high}% a week works best.",
+  "@bodyPaceZone": {
+    "description": "The weekly change of weight is outside what suits the goal. low and high carry their sign.",
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPaceFast": "Over 1% a week, muscle goes with the fat: eat a little more.",
+  "@bodyPaceFast": {
+    "description": "The lifter loses weight too fast."
+  },
+  "bodyFatWaist": "body fat, from the waist",
+  "@bodyFatWaist": {
+    "description": "Under a body fat percentage worked out from the waist and the height only."
+  },
+  "bodyWaistToHips": "waist ÷ hips",
+  "@bodyWaistToHips": {
+    "description": "A ratio."
+  },
+  "bodyFatMass": "fat",
+  "@bodyFatMass": {
+    "description": "Under a weight in kg: how much of the body is fat."
+  },
+  "bodyLeanMass": "fat-free",
+  "@bodyLeanMass": {
+    "description": "Under a weight in kg: everything but the fat."
+  },
+  "bodyLeanIndex": "fat-free index (FFMI)",
+  "@bodyLeanIndex": {
+    "description": "Under the fat-free mass index."
+  },
+  "bodyReadWaistHigh": "Your waist is over six tenths of your height, the range doctors call high. It is worth a check-up, and even a few centimetres less count.",
+  "@bodyReadWaistHigh": {
+    "description": "Reading of a waist to height ratio of 0.6 or more."
+  },
+  "bodyReadWaistSite": "Doctors measure it halfway between ribs and hips, a few centimetres more than your narrowest point: there it may be over half.",
+  "@bodyReadWaistSite": {
+    "description": "For a woman whose waist, at its narrowest, is just under half her height."
+  },
+  "bodySides": "L {left} · R {right} {unit} ({percent}%)",
+  "@bodySides": {
+    "description": "Left and right arm or thigh, and how much more or less the right one is, e.g. \"L 36.2 · R 36.8 cm (+1.7%)\".",
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "bodySidesHint": "Up to half a centimetre can be the tape itself.",
+  "@bodySidesHint": {
+    "description": "Under the difference between a left and a right girth."
+  },
+  "bodyGirthsTitle": "Girths over time",
+  "@bodyGirthsTitle": {
+    "description": "Title of a chart card."
+  },
+  "bodyGirthsEmpty": "Measured on two different days, it becomes a curve here.",
+  "@bodyGirthsEmpty": {
+    "description": "In the chart card of a girth with fewer than two values."
+  },
+  "bodyArms": "Arms",
+  "@bodyArms": {
+    "description": "Choice of the girth chart: left and right arm."
+  },
+  "bodyThighs": "Thighs",
+  "@bodyThighs": {
+    "description": "Choice of the girth chart: left and right thigh."
+  },
+  "bodyLeanChoice": "Fat-free mass",
+  "@bodyLeanChoice": {
+    "description": "Choice of the girth chart."
+  },
+  "bodyRange12Weeks": "12 weeks",
+  "@bodyRange12Weeks": {
+    "description": "How far back a chart goes."
+  },
+  "bodyRangeYear": "1 year",
+  "@bodyRangeYear": {
+    "description": "How far back a chart goes."
+  },
+  "bodyRangeAll": "All",
+  "@bodyRangeAll": {
+    "description": "How far back a chart goes."
+  },
+  "bodyChartSummary": "{name}: {first} on {from}, {last} on {to}",
+  "@bodyChartSummary": {
+    "description": "A chart in words, for a screen reader.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
   }
 }

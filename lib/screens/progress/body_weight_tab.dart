@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/chart_axis.dart';
 import '../../widgets/weight_goal_card.dart';
+import '../body/weight_note.dart';
 import '../../l10n/l10n_format.dart';
 import 'progress_charts.dart';
 import '../../widgets/loading_indicator.dart';
@@ -109,6 +110,15 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
         }
 
         final trend = progressProvider.calculateWeightTrend();
+        String change() => formatChange(
+            (trend['change'] as double).abs(), weightUnit).replaceFirst('+', '');
+        final weekly = progressProvider.weeklyWeightChange;
+        // As on the Body screen, not for under 18s.
+        final weeklyPercent =
+            weekly == null ||
+                context.watch<UserProvider>().body.isMinorIn(DateTime.now().year)
+            ? null
+            : weekly / (weightData.last['trend'] as double) * 100;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -148,14 +158,24 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
                             const SizedBox(width: 8),
                             Text(
                               switch (trend['trend']) {
-                                'increasing' => AppLocalizations.of(context).progressTrendUp(formatWeight((trend['change'] as double).abs(), unit: weightUnit)),
-                                'decreasing' => AppLocalizations.of(context).progressTrendDown(formatWeight((trend['change'] as double).abs(), unit: weightUnit)),
-                                _ => AppLocalizations.of(context).progressTrendStable(formatWeight((trend['change'] as double).abs(), unit: weightUnit)),
+                                'increasing' => AppLocalizations.of(context).progressTrendUp(change()),
+                                'decreasing' => AppLocalizations.of(context).progressTrendDown(change()),
+                                _ => AppLocalizations.of(context).progressTrendStable(change()),
                               },
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ],
                         ),
+                        if (weeklyPercent != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            AppLocalizations.of(context).bodyRate(
+                              formatChange(weekly!, weightUnit),
+                              formatSigned(weeklyPercent),
+                            ),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -178,6 +198,13 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
                       SizedBox(
                         height: 220,
                         child: _buildWeightChart(context, weightData),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        AppLocalizations.of(context).bodyTrendHint,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -238,9 +265,12 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
     // Body-weight entries are stored in kg like everything else; plot in the
     // display unit so this chart and WeightTrackingScreen agree.
     final spots = <FlSpot>[];
+    final trend = <FlSpot>[];
     for (var i = 0; i < weightData.length; i++) {
       final kg = (weightData[i]['weight'] as num?)?.toDouble() ?? 0;
       spots.add(FlSpot(i.toDouble(), kgToUnit(kg, unit)));
+      trend.add(FlSpot(
+          i.toDouble(), kgToUnit(weightData[i]['trend'] as double, unit)));
     }
 
     // The goal joins the axis range, so its line is on the chart even while
@@ -249,6 +279,7 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
     final target = targetKg == null ? null : kgToUnit(targetKg, unit);
     final axis = computeNiceAxis([
       ...spots.map((s) => s.y),
+      ...trend.map((s) => s.y),
       ?target,
     ]);
     final xBounds = computeXBounds(spots.length);
@@ -292,9 +323,13 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
             final date = weightData[index]['date'] as DateTime;
             final weight = (weightData[index]['weight'] as num).toDouble();
             final note = weightData[index]['notes'] as String?;
+            final smooth = weightData[index]['trend'] as double;
             return TooltipContent(
               header: L10nFormat.date(date),
-              value: formatWeight(weight, unit: unit),
+              value:
+                  '${formatWeight(weight, unit: unit)}\n'
+                  '${AppLocalizations.of(context).bodyTrend} '
+                  '${formatTenth(kgToUnit(smooth, unit))} $unit',
               note: note,
             );
           },
@@ -343,25 +378,33 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: spots,
+            // The trend is the line; the weigh-ins are the dots around it.
+            spots: trend,
             // See the note on the exercise chart: a spline through sparse
             // points invents maxima and minima the data doesn't contain.
             isCurved: false,
             color: secondary,
             barWidth: 3,
+            // No dots, so no tooltip of its own.
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(
+              show: true,
+              color: secondary.withValues(alpha: 0.2),
+            ),
+          ),
+          LineChartBarData(
+            spots: spots,
+            color: Colors.transparent,
+            barWidth: 0,
             dotData: FlDotData(
               show: true,
               getDotPainter: (spot, percent, bar, index) =>
                   FlDotCirclePainter(
-                radius: spots.length <= 20 ? 4 : 2.5,
-                color: secondary,
+                radius: spots.length <= 20 ? 3.5 : 2.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 strokeWidth: 1.5,
                 strokeColor: Theme.of(context).colorScheme.surface,
               ),
-            ),
-            belowBarData: BarAreaData(
-              show: true,
-              color: secondary.withValues(alpha: 0.2),
             ),
           ),
         ],

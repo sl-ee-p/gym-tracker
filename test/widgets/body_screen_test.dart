@@ -26,10 +26,14 @@ import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/body/body_labels.dart';
 import 'package:gym_app/screens/body/body_screen.dart';
+import 'package:gym_app/screens/body/girths_card.dart';
 import 'package:gym_app/screens/body/macros_screen.dart';
 import 'package:gym_app/screens/body/muscle_sheet.dart';
+import 'package:gym_app/screens/body/progress_panel.dart';
 import 'package:gym_app/screens/body/shape_edit.dart';
+import 'package:gym_app/screens/body/shape_panel.dart';
 import 'package:gym_app/screens/body/today_panel.dart';
+import 'package:gym_app/screens/body/weight_note.dart';
 import 'package:gym_app/services/body_photo_store.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/habit_repository.dart';
@@ -196,6 +200,35 @@ void main() {
     return lookupAppLocalizations(Locale(language));
   }
 
+  /// Five weeks of losing half a kilo a week, and what the tape said.
+  Future<void> logBody() async {
+    final now = DateTime.now();
+    for (var days = 35; days >= 1; days -= 2) {
+      await db.insert('weight_entries', {
+        // A kilo of water every other time.
+        'weight': 80.0 - (35 - days) / 14 + (days % 4 == 1 ? 1 : 0),
+        'date': now.subtract(Duration(days: days)).toIso8601String(),
+      });
+    }
+    for (final (type, cm, days) in [
+      ('waist', 88.0, 30),
+      ('leftArm', 36.0, 30),
+      ('rightArm', 36.0, 30),
+      ('neck', 38.0, 3),
+      ('hips', 96.0, 3),
+      ('leftArm', 36.0, 3),
+      ('rightArm', 36.9, 3),
+      ('leftThigh', 57.0, 40),
+      ('rightThigh', 58.0, 3),
+    ]) {
+      await db.insert('body_measurements', {
+        'type': type,
+        'value': cm,
+        'date': now.subtract(Duration(days: days)).toIso8601String(),
+      });
+    }
+  }
+
   Future<void> openTab(WidgetTester tester, String label) async {
     await tester.tap(find.widgetWithText(Tab, label));
     await settle(tester);
@@ -203,6 +236,7 @@ void main() {
 
   for (final language in ['en', 'it']) {
     testWidgets('every tab, top to bottom, in $language', (tester) async {
+      await tester.runAsync(logBody);
       final l10n = await open(tester, language);
       expect(find.text(l10n.bodyTitle), findsOneWidget);
       for (final tab in [
@@ -261,6 +295,82 @@ void main() {
       (node.value, node.increasedValue, node.decreasedValue),
       ('50%', '60%', '40%'),
     );
+  });
+
+  testWidgets('progress goes by the trend, not by two weigh-ins', (
+    tester,
+  ) async {
+    await tester.runAsync(logBody);
+    final l10n = await open(tester, 'en');
+    await openTab(tester, l10n.bodyTabProgress);
+    // The first weigh-in was a kilo low and the last a kilo high: apart they
+    // are 1.4 kg.
+    final state = tester
+        .widget<ProgressPanel>(find.byType(ProgressPanel))
+        .state;
+    expect(state.weeklyKg, closeTo(-.5, .12));
+    final body = tester.element(find.byType(BodyScene)).read<BodyProvider>();
+    final trend = body.weightTrend;
+    expect(trend.last.kg - trend.first.kg, closeTo(-2.4, .35));
+    expect(
+      find.textContaining(
+        l10n.bodyProgressSince(
+          formatChange(trend.last.kg - trend.first.kg, 'kg'),
+          '',
+        ),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    // Losing on a plan to gain: told what suits the goal, no more.
+    expect(
+      find.text(
+        l10n.bodyPaceZone(l10n.bodyGoalMuscle, '+0.25', '+0.5'),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('left and right are compared when measured together', (
+    tester,
+  ) async {
+    await tester.runAsync(logBody);
+    final l10n = await open(tester, 'en');
+    await openTab(tester, l10n.bodyTabShape);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await settle(tester);
+    expect(
+      find.text(
+        l10n.bodySides('36', '36.9', 'cm', '+2.5'),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    // The thighs were measured five weeks apart.
+    final body = tester.element(find.byType(ShapePanel)).read<BodyProvider>();
+    expect(sidesOf(body, BodyGirth.thigh), isNull);
+  });
+
+  testWidgets('no fat, lean mass or pace under 18', (tester) async {
+    await tester.runAsync(logBody);
+    final l10n = await open(tester, 'en');
+    await openTab(tester, l10n.bodyTabShape);
+    final lean = find.text(l10n.bodyLeanMass, skipOffstage: false);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await settle(tester);
+    expect(lean, findsOneWidget);
+    final user = tester.element(find.byType(ShapePanel)).read<UserProvider>();
+    await tester.runAsync(
+      () => user.updateBody(
+        (b) => b.copyWith(birthYear: () => DateTime.now().year - 16),
+      ),
+    );
+    await settle(tester);
+    expect(lean, findsNothing);
+    await openTab(tester, l10n.bodyTabProgress);
+    expect(find.textContaining('a week (', skipOffstage: false), findsNothing);
+    expect(find.text(l10n.bodyLeanChoice, skipOffstage: false), findsNothing);
   });
 
   testWidgets('a glass of water is counted and kept', (tester) async {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../body/body_math.dart';
 import '../../body/body_shape.dart';
 import '../../l10n/app_localizations.dart';
+import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/body_regions.dart';
@@ -11,9 +12,11 @@ import '../../utils/length_format.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/body/body_state.dart';
 import 'body_labels.dart';
+import 'girths_card.dart';
 import 'panel_parts.dart';
 import 'plan_labels.dart';
 import 'shape_edit.dart';
+import 'weight_note.dart';
 
 /// Under the figure on Shape: the numbers it is made from, and what they say.
 class ShapePanel extends StatelessWidget {
@@ -33,6 +36,7 @@ class ShapePanel extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final user = context.watch<UserProvider>();
+    final body = context.watch<BodyProvider>();
     final settings = state.settings;
     final shape = state.shape;
     final lengthUnit = lengthUnitFor(user.weightUnit);
@@ -99,7 +103,7 @@ class ShapePanel extends StatelessWidget {
         PanelCard(
           title: l10n.bodyTape,
           children: [
-            for (final girth in BodyGirth.values)
+            for (final girth in BodyGirth.values) ...[
               _ValueRow(
                 label: girth.label(l10n),
                 // A tenth of what is shown, as in the figure's callouts.
@@ -110,6 +114,17 @@ class ShapePanel extends StatelessWidget {
                     : l10n.bodyEstimated,
                 onTap: () => editGirth(context, state, girth),
               ),
+              if (sidesOf(body, girth) case final sides?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Text(
+                    sidesText(l10n, sides, lengthUnit),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             PanelNote(l10n.bodyTapeHint),
           ],
@@ -190,6 +205,7 @@ class _Reading extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final shape = state.shape;
+    final unit = context.select<UserProvider, String>((u) => u.weightUnit);
     final known =
         BodyShape.acceptsHeight(state.settings.heightCm) &&
         BodyShape.acceptsWeight(state.weightKg);
@@ -206,9 +222,15 @@ class _Reading extends StatelessWidget {
           switch (reading) {
             BodyReading.underweight => l10n.bodyReadUnderweight,
             BodyReading.waistOverHalf => l10n.bodyReadWaistOver,
+            BodyReading.waistHigh => l10n.bodyReadWaistHigh,
             BodyReading.waistFine => l10n.bodyReadWaistFine,
             BodyReading.measureForBodyFat => l10n.bodyReadMeasure,
           },
+      // Seven centimetres and a half more at the navel (docs/BODY.md § 2).
+      if (shape.sex == BodySex.female &&
+          shape.waistToHeight < .5 &&
+          shape.waistToHeight + 7.5 / shape.heightCm >= .5)
+        l10n.bodyReadWaistSite,
       if (behind.isNotEmpty)
         l10n.bodyReadBehind(
           behind.map((r) => r.label(l10n).toLowerCase()).join(', '),
@@ -217,20 +239,43 @@ class _Reading extends StatelessWidget {
     return PanelCard(
       title: l10n.bodyReadingTitle,
       children: [
-        PanelFigures([
+        PanelFigures(perRow: 3, [
           if (!state.isMinor)
             PanelFigure(
               value: '${shape.bodyFat.round()}%',
-              label: shape.bodyFatPercent != null
-                  ? l10n.bodyFatLogged
-                  : shape.hasTapeBodyFat
-                  ? l10n.bodyFatTape
-                  : l10n.bodyFatGuess,
+              label: switch (shape.bodyFatSource) {
+                BodyFatSource.logged => l10n.bodyFatLogged,
+                BodyFatSource.tape => l10n.bodyFatTape,
+                BodyFatSource.waist => l10n.bodyFatWaist,
+                BodyFatSource.guess => l10n.bodyFatGuess,
+              },
             ),
+          if (state.composition case final parts?) ...[
+            PanelFigure(
+              value: '${formatTenth(kgToUnit(parts.fatKg, unit))} $unit',
+              label: l10n.bodyFatMass,
+            ),
+            PanelFigure(
+              value: '${formatTenth(kgToUnit(parts.leanKg, unit))} $unit',
+              label: l10n.bodyLeanMass,
+            ),
+            PanelFigure(
+              value: formatTenth(parts.leanIndex),
+              label: l10n.bodyLeanIndex,
+            ),
+          ],
           PanelFigure(
             value: formatDecimal(shape.waistToHeight),
             label: l10n.bodyWaistToHeight,
           ),
+          if (shape.measured.containsAll(const [
+            BodyGirth.waist,
+            BodyGirth.hips,
+          ]))
+            PanelFigure(
+              value: formatDecimal(shape.waistToHips),
+              label: l10n.bodyWaistToHips,
+            ),
           PanelFigure(
             value: formatDecimal(shape.chestToWaist),
             label: l10n.bodyChestToWaist,

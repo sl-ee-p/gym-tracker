@@ -53,7 +53,15 @@ The US Navy tape formula (Hodgdon and Beckett, 1984), in cm:
 - men: `495 / (1.0324 − 0.19077 log₁₀(waist − neck) + 0.15456 log₁₀ height) − 450`
 - women: `495 / (1.29579 − 0.35004 log₁₀(waist + hips − neck) + 0.22100 log₁₀ height) − 450`
 
-Clamped to 4–55%. A test compares it with the inch form the US military publishes: they agree within a point. It can be several points off for one person, and reads low at high body fat. A logged body fat wins over it.
+Clamped to 4–55%. A test compares it with the inch form the US military publishes: they agree within a point. It can be several points off for one person, and reads low at high body fat.
+
+**Which one is used** (`BodyFatSource`), and the app says which: a logged body fat; the tape formula with every girth it needs measured; with only the waist, the relative fat mass, `64 − 20 × height / waist`, plus 12 for women (Woolcott and Bergman 2018, fitted on DXA scans of 12,581 Americans); else the tape formula on estimated girths, a rough guess. The RFM's waists were taken at the top of the hip bone: 7.5 cm are added to a woman's, measured here at the narrowest point (§ 2).
+
+**Fat, fat-free mass and FFMI** use the weight's trend (§ 5) and are shown for adults with a body fat better than a guess. FFMI is the fat-free kilos over the height squared; for a man `6.3 × (1.80 − height)` is added (Kouri 1995, who measured men only).
+
+**Waist to height** has NICE's bands (NG246): under 0.5, 0.5 to 0.59, 0.6 and over. They are for a waist halfway between rib and hip; a woman's narrowest point reads less, and she is told so when that decides it.
+
+**Left and right** are compared when they were measured within two weeks of each other. The figure itself stays symmetric.
 
 ## 4. Food
 
@@ -64,3 +72,13 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **Common foods.** 232 of them in `lib/food/food_catalog.dart`, with values from USDA FoodData Central, SR Legacy (public domain). The list, the names in both languages, the usual amounts and the weight of a piece are in `tool/foods/foods.csv`; `tool/foods/make_foods.py <folder>` writes the Dart file and the `foodNames` strings from it. Carbs are without fibre, as European labels print them: the USDA counts it in. A brand can differ: its label wins, as a food of one's own.
 - **What was eaten keeps its own numbers** (`food_entries`), so correcting or deleting a food changes nothing already logged.
 - **No barcodes:** looking one up needs the internet, and the app has no permission for it.
+
+## 5. The weight's trend
+
+`lib/body/weight_trend.dart`, used in Body → Progress and in Progress → Body Weight.
+
+- **Why:** weight swings by half a kilo to a kilo and a half from day to day with water, salt and food: 0.35% within a week on average (Turicchi 2020), about 0.45 kg around menstruation (Kanellakis 2023).
+- **The trend** is an exponential average that knows about gaps: after `n` days without a weigh-in the next one counts `1 − e^(−n/7)`, 13% after a day and 86% after two weeks. The last weigh-in of a day counts.
+- **Its start.** Such an average runs a week behind a steady change. Started on the first weigh-in it has to fall behind first, and shows only 59% of the change after two weeks and 78% after four (simulated). So it starts as far behind as it will be, by the line through the first two weeks.
+- **The pace a week** is the slope of the weigh-ins themselves over the last three weeks, not of the trend. It needs four of them over ten days.
+- **What suits the goal**, in percent of body weight a week: −0.8 to −0.4 to lose fat (Garthe 2011: at 0.7% athletes kept, and gained, muscle; at 1.4% they didn't), +0.25 to +0.5 to gain muscle, +0.15 to +0.35 after a year of training (Iraki 2019, Slater 2019), ±0.25 otherwise. Losing over 1% is pointed out whatever the goal. Nothing of this is shown under 18.

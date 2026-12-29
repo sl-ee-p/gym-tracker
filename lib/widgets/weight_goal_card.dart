@@ -34,14 +34,24 @@ class WeightGoalCard extends StatelessWidget {
     if (progress == null) {
       if (!showWhenEmpty) return const SizedBox.shrink();
       return Card(
-        child: ListTile(
-          leading: const Icon(Icons.flag_outlined),
-          title: Text(AppLocalizations.of(context).goalNone),
-          subtitle: Text(AppLocalizations.of(context).goalNoneBody),
-          trailing: TextButton(
-            onPressed: () => showTargetWeightDialog(context),
-            child: Text(AppLocalizations.of(context).goalSet),
-          ),
+        // The button under the words: beside them the Italian ones were left
+        // a column a few letters wide.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(AppLocalizations.of(context).goalNone),
+              subtitle: Text(AppLocalizations.of(context).goalNoneBody),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 4),
+              child: TextButton(
+                onPressed: () => showTargetWeightDialog(context),
+                child: Text(AppLocalizations.of(context).goalSet),
+              ),
+            ),
+          ],
         ),
       );
     }

@@ -84,9 +84,7 @@ class PlanPanel extends StatelessWidget {
               isSelected: (g) => g == settings.goal,
               onTap: (g) => change((b) => b.copyWith(goal: g)),
             ),
-            if (settings.goal == BodyGoal.leaner &&
-                state.isComplete &&
-                state.shape.bodyMassIndex < 21) ...[
+            if (state.isLeanEnough) ...[
               const SizedBox(height: AppSpacing.xs),
               PanelNote(l10n.bodyGoalLeanEnough),
             ],

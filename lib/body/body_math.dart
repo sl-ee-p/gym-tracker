@@ -211,8 +211,9 @@ enum BodyReading {
   /// BMI under 18.5: eat first, and see a doctor before training hard.
   underweight,
 
-  /// Waist over half the height.
+  /// Waist over half the height, or six tenths of it.
   waistOverHalf,
+  waistHigh,
   waistFine,
 
   /// Neck, waist (and hips) not measured: the body fat is a guess.
@@ -221,10 +222,12 @@ enum BodyReading {
   static List<BodyReading> of(BodyShape shape) => [
     if (shape.bodyMassIndex < 18.5)
       underweight
-    else if (shape.waistToHeight >= .5)
-      waistOverHalf
     else
-      waistFine,
+      switch (WaistBand.of(shape.waistToHeight)) {
+        WaistBand.fine => waistFine,
+        WaistBand.increased => waistOverHalf,
+        WaistBand.high => waistHigh,
+      },
     if (!shape.hasTapeBodyFat && shape.bodyFatPercent == null)
       measureForBodyFat,
   ];

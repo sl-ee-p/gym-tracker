@@ -152,4 +152,58 @@ void main() {
       isFalse,
     );
   });
+
+  group('body fat from the best there is', () {
+    BodyShape man(Map<BodyGirth, double> girths, {double? logged}) =>
+        BodyShape.resolve(
+          heightCm: 180,
+          weightKg: 80,
+          girths: girths,
+          bodyFatPercent: logged,
+        );
+
+    test('logged, then the tape, then the waist, then a guess', () {
+      expect(man({}).bodyFatSource, BodyFatSource.guess);
+      expect(man({BodyGirth.waist: 90}).bodyFatSource, BodyFatSource.waist);
+      const tape = {BodyGirth.waist: 90.0, BodyGirth.neck: 38.0};
+      expect(man(tape).bodyFatSource, BodyFatSource.tape);
+      expect(man(tape, logged: 15).bodyFatSource, BodyFatSource.logged);
+      expect(man(tape, logged: 15).bodyFat, 15);
+      // A woman's tape formula needs the hips too.
+      final woman = BodyShape.resolve(sex: BodySex.female, girths: tape);
+      expect(woman.bodyFatSource, BodyFatSource.waist);
+    });
+
+    test('the waist formula as published', () {
+      // 64 - 20 x 180/90, and 12 more for a woman whose waist at the hip bone
+      // is 80: 72.5 at its narrowest.
+      expect(man({BodyGirth.waist: 90}).bodyFat, closeTo(24, 1e-9));
+      expect(
+        relativeFatMass(sex: BodySex.female, heightCm: 164, waistCm: 72.5),
+        closeTo(35, 1e-9),
+      );
+      expect(relativeFatMass(sex: BodySex.male, heightCm: 200, waistCm: 60), 4);
+    });
+  });
+
+  test('fat, lean and the lean index', () {
+    BodyComposition of(BodySex sex, double cm) =>
+        BodyComposition(weightKg: 80, fatPercent: 15, heightCm: cm, sex: sex);
+    final man = of(BodySex.male, 180);
+    expect((man.fatKg, man.leanKg), (12, 68));
+    expect(man.leanIndex, closeTo(68 / 3.24, 1e-9));
+    expect(of(BodySex.male, 170).leanIndex, closeTo(68 / 2.89 + .63, 1e-9));
+    expect(of(BodySex.female, 170).leanIndex, closeTo(68 / 2.89, 1e-9));
+  });
+
+  test('the bands of the waist', () {
+    expect(WaistBand.of(.499), WaistBand.fine);
+    expect(WaistBand.of(.5), WaistBand.increased);
+    expect(WaistBand.of(.6), WaistBand.high);
+  });
+
+  test('a side against the other', () {
+    const arms = SideDifference(left: 36, right: 36.9);
+    expect(arms.percent, closeTo(2.5, 1e-9));
+  });
 }

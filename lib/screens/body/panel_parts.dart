@@ -95,20 +95,35 @@ class PanelFigure extends StatelessWidget {
 }
 
 class PanelFigures extends StatelessWidget {
-  const PanelFigures(this.figures, {super.key});
+  const PanelFigures(this.figures, {super.key, this.perRow});
 
   final List<PanelFigure> figures;
 
+  /// In rows of this many, under one another; null for a single row.
+  final int? perRow;
+
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final (i, figure) in figures.indexed) ...[
-        if (i > 0) const SizedBox(width: AppSpacing.md),
-        Expanded(child: figure),
+  Widget build(BuildContext context) {
+    final perRow = this.perRow ?? figures.length;
+    return Column(
+      children: [
+        for (var from = 0; from < figures.length; from += perRow) ...[
+          if (from > 0) const SizedBox(height: AppSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = from; i < from + perRow; i++) ...[
+                if (i > from) const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: i < figures.length ? figures[i] : const SizedBox(),
+                ),
+              ],
+            ],
+          ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
 /// One choice out of a few, as chips that wrap: Italian words don't fit a

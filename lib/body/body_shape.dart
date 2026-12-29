@@ -32,6 +32,35 @@ enum BodyGirth {
   bool accepts(double? cm) => cm != null && cm >= min && cm <= max;
 }
 
+/// Where a body fat percentage comes from, the best first.
+enum BodyFatSource {
+  /// Typed in: a scan, calipers, a scale.
+  logged,
+
+  /// The tape formula, with every girth it uses measured.
+  tape,
+
+  /// The waist alone ([relativeFatMass]).
+  waist,
+
+  /// The tape formula on estimated girths: little more than the BMI.
+  guess,
+}
+
+/// How a waist compares with the height: NICE's bands (NG246).
+enum WaistBand {
+  /// Under half the height.
+  fine,
+  increased,
+  high;
+
+  static WaistBand of(double waistToHeight) => waistToHeight < .5
+      ? fine
+      : waistToHeight < .6
+      ? increased
+      : high;
+}
+
 /// A whole body in numbers: sex, height, weight and every girth.
 ///
 /// [BodyShape.resolve] fills in what the lifter hasn't measured.
@@ -149,16 +178,30 @@ class BodyShape {
 
   double get bodyMassIndex => bmi(heightCm: heightCm, weightKg: weightKg);
 
-  /// Body fat for the figure's look: the logged value, else [navyBodyFat].
-  double get bodyFat =>
-      bodyFatPercent ??
-      navyBodyFat(
-        sex: sex,
-        heightCm: heightCm,
-        neckCm: this[BodyGirth.neck],
-        waistCm: this[BodyGirth.waist],
-        hipsCm: this[BodyGirth.hips],
-      );
+  BodyFatSource get bodyFatSource => bodyFatPercent != null
+      ? BodyFatSource.logged
+      : hasTapeBodyFat
+      ? BodyFatSource.tape
+      : measured.contains(BodyGirth.waist)
+      ? BodyFatSource.waist
+      : BodyFatSource.guess;
+
+  /// Body fat from the best there is ([bodyFatSource]).
+  double get bodyFat => switch (bodyFatSource) {
+    BodyFatSource.logged => bodyFatPercent!,
+    BodyFatSource.waist => relativeFatMass(
+      sex: sex,
+      heightCm: heightCm,
+      waistCm: this[BodyGirth.waist],
+    ),
+    BodyFatSource.tape || BodyFatSource.guess => navyBodyFat(
+      sex: sex,
+      heightCm: heightCm,
+      neckCm: this[BodyGirth.neck],
+      waistCm: this[BodyGirth.waist],
+      hipsCm: this[BodyGirth.hips],
+    ),
+  };
 
   /// Whether every girth the tape formula uses was measured.
   bool get hasTapeBodyFat =>
@@ -168,6 +211,7 @@ class BodyShape {
 
   double get waistToHeight => this[BodyGirth.waist] / heightCm;
   double get chestToWaist => this[BodyGirth.chest] / this[BodyGirth.waist];
+  double get waistToHips => this[BodyGirth.waist] / this[BodyGirth.hips];
 
   /// The same body judged by the tape alone.
   BodyShape get withoutLoggedFat => BodyShape(
@@ -231,4 +275,60 @@ double navyBodyFat({
             .19077 * log10(math.max(10, waistCm - neckCm)) +
             .15456 * log10(heightCm);
   return (495 / density - 450).clamp(4.0, 55.0);
+}
+
+/// Body fat from the height and the waist alone (RFM: Woolcott and Bergman
+/// 2018). Its waists were taken at the top of the hip bone; a woman's here is
+/// the narrowest point, some 7.5 cm less (`docs/BODY.md` § 2), so that is put
+/// back. Clamped like [navyBodyFat].
+double relativeFatMass({
+  required BodySex sex,
+  required double heightCm,
+  required double waistCm,
+}) {
+  final female = sex == BodySex.female;
+  final waist = waistCm + (female ? 7.5 : 0);
+  return (64 - 20 * heightCm / waist + (female ? 12 : 0)).clamp(4.0, 55.0);
+}
+
+/// A weight taken apart by its body fat, in kg.
+class BodyComposition {
+  const BodyComposition({
+    required this.weightKg,
+    required this.fatPercent,
+    required this.heightCm,
+    required this.sex,
+  });
+
+  final double weightKg;
+  final double fatPercent;
+  final double heightCm;
+  final BodySex sex;
+
+  double get fatKg => weightKg * fatPercent / 100;
+
+  /// Everything but the fat: muscle, but bones, organs and water too.
+  double get leanKg => weightKg - fatKg;
+
+  /// The lean kilos for the height (FFMI), as BMI is for the weight. A man's
+  /// is set to a height of 1.80 m (Kouri 1995, who measured men only).
+  double get leanIndex {
+    final metres = heightCm / 100;
+    final index = leanKg / (metres * metres);
+    return sex == BodySex.male ? index + 6.3 * (1.8 - metres) : index;
+  }
+}
+
+/// A left and a right measured about the same time, in cm.
+class SideDifference {
+  const SideDifference({required this.left, required this.right});
+
+  final double left;
+  final double right;
+
+  /// Measured further apart than this, a difference may be the time between.
+  static const mostDays = 14;
+
+  /// The right against the left, in percent.
+  double get percent => (right / left - 1) * 100;
 }

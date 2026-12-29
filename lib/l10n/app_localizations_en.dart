@@ -5191,7 +5191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyReadNote =>
-      'Body fat uses the US Navy formula, which can be several points off. PlateLog guides training; it doesn’t diagnose.';
+      'Body fat uses the US Navy tape formula, or the RFM formula when only the waist is measured: both can be several points off. PlateLog guides training; it doesn’t diagnose.';
 
   @override
   String get bodyReadIncomplete =>
@@ -5789,4 +5789,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWelcomeUnnamed => 'Welcome back!';
+
+  @override
+  String get bodyTrend => 'Trend';
+
+  @override
+  String get bodyWeighed => 'Weighed';
+
+  @override
+  String get bodyTrendHint =>
+      'The line leaves out the daily ups and downs of water and food.';
+
+  @override
+  String bodyRate(String change, String percent) {
+    return '$change a week ($percent%)';
+  }
+
+  @override
+  String get bodyRateNeeds =>
+      'For your weekly pace: four weigh-ins or more in the last three weeks, at least ten days apart from first to last.';
+
+  @override
+  String bodyPaceGood(String goal) {
+    return 'A good pace for “$goal”.';
+  }
+
+  @override
+  String bodyPaceZone(String goal, String low, String high) {
+    return 'For “$goal”, between $low% and $high% a week works best.';
+  }
+
+  @override
+  String get bodyPaceFast =>
+      'Over 1% a week, muscle goes with the fat: eat a little more.';
+
+  @override
+  String get bodyFatWaist => 'body fat, from the waist';
+
+  @override
+  String get bodyWaistToHips => 'waist ÷ hips';
+
+  @override
+  String get bodyFatMass => 'fat';
+
+  @override
+  String get bodyLeanMass => 'fat-free';
+
+  @override
+  String get bodyLeanIndex => 'fat-free index (FFMI)';
+
+  @override
+  String get bodyReadWaistHigh =>
+      'Your waist is over six tenths of your height, the range doctors call high. It is worth a check-up, and even a few centimetres less count.';
+
+  @override
+  String get bodyReadWaistSite =>
+      'Doctors measure it halfway between ribs and hips, a few centimetres more than your narrowest point: there it may be over half.';
+
+  @override
+  String bodySides(String left, String right, String unit, String percent) {
+    return 'L $left · R $right $unit ($percent%)';
+  }
+
+  @override
+  String get bodySidesHint => 'Up to half a centimetre can be the tape itself.';
+
+  @override
+  String get bodyGirthsTitle => 'Girths over time';
+
+  @override
+  String get bodyGirthsEmpty =>
+      'Measured on two different days, it becomes a curve here.';
+
+  @override
+  String get bodyArms => 'Arms';
+
+  @override
+  String get bodyThighs => 'Thighs';
+
+  @override
+  String get bodyLeanChoice => 'Fat-free mass';
+
+  @override
+  String get bodyRange12Weeks => '12 weeks';
+
+  @override
+  String get bodyRangeYear => '1 year';
+
+  @override
+  String get bodyRangeAll => 'All';
+
+  @override
+  String bodyChartSummary(
+    String name,
+    String first,
+    String from,
+    String last,
+    String to,
+  ) {
+    return '$name: $first on $from, $last on $to';
+  }
 }

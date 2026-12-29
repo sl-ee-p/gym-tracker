@@ -1,13 +1,12 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../body/body_math.dart';
 import '../../body/body_region.dart';
+import '../../body/weight_trend.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
 import '../../models/body_measurement.dart';
-import '../../models/weight_entry.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_date.dart';
@@ -16,8 +15,10 @@ import '../../utils/body_regions.dart';
 import '../../utils/length_format.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/body/body_state.dart';
-import '../../widgets/chart_axis.dart';
+import 'girths_card.dart';
+import 'panel_chart.dart';
 import 'panel_parts.dart';
+import 'weight_note.dart';
 
 /// Under the figure on Progress: the weight curve, the last five weeks, the
 /// sets per muscle and the measurements logged.
@@ -32,55 +33,67 @@ class ProgressPanel extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final body = context.watch<BodyProvider>();
     final unit = context.select<UserProvider, String>((u) => u.weightUnit);
-    // Twelve weeks: long enough for a trend, short enough to see one.
-    final from = addDays(state.now, -BodyProvider.historyDays);
-    final weighIns = [
-      for (final entry in body.weighIns)
-        if (!entry.date.isBefore(from)) entry,
+    // Twelve weeks: long enough for a trend, short enough to see one. The
+    // trend itself comes from every weigh-in, or it would start anew each day.
+    final from = epochDay(state.now) - BodyProvider.historyDays;
+    List<DayValue> recent(List<DayWeight> days) => [
+      for (final each in days)
+        if (each.day >= from) (day: each.day, value: kgToUnit(each.kg, unit)),
     ];
-    // The chart has a place a day: the last of each.
-    final daily = {for (final entry in weighIns) epochDay(entry.date): entry}
-        .values
-        .toList();
+    final weighed = recent(body.dailyWeights);
+    final trend = recent(body.weightTrend);
+    final scheme = Theme.of(context).colorScheme;
+    String weight(double value) => '${formatTenth(value)} $unit';
+    String date(int day) =>
+        L10nFormat.monthDay(addDays(state.now, day - epochDay(state.now)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: AppSpacing.md),
         Text(
-          _headline(l10n, weighIns, unit),
+          _headline(l10n, trend, unit, date),
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.md),
         PanelCard(
           title: l10n.bodyWeight,
           children: [
-            if (daily.length < 2)
+            if (trend.length < 2)
               PanelNote(l10n.bodyWeightEmpty)
             else ...[
               const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                height: 160,
-                child: _WeightChart(entries: daily, unit: unit),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Padding(
-                padding: const EdgeInsets.only(left: 40),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final entry in [weighIns.first, weighIns.last])
-                      Text(
-                        L10nFormat.monthDay(entry.date),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
+              PanelChart(
+                format: weight,
+                semanticLabel: l10n.bodyChartSummary(
+                  l10n.bodyWeight,
+                  weight(trend.first.value),
+                  date(trend.first.day),
+                  weight(trend.last.value),
+                  date(trend.last.day),
                 ),
+                series: [
+                  ChartSeries(
+                    points: weighed,
+                    color: scheme.onSurfaceVariant,
+                    name: l10n.bodyWeighed,
+                    isFaint: true,
+                  ),
+                  ChartSeries(
+                    points: trend,
+                    color: scheme.primary,
+                    name: l10n.bodyTrend,
+                  ),
+                ],
               ),
+              const SizedBox(height: AppSpacing.md),
+              WeightRateNote(state: state, unit: unit),
+              const SizedBox(height: AppSpacing.sm),
+              PanelNote(l10n.bodyTrendHint),
             ],
           ],
         ),
+        const SizedBox(height: AppSpacing.lg),
+        GirthsCard(state: state),
         const SizedBox(height: AppSpacing.lg),
         _FiveWeeks(state: state, body: body),
         const SizedBox(height: AppSpacing.lg),
@@ -93,105 +106,19 @@ class ProgressPanel extends StatelessWidget {
 
   static String _headline(
     AppLocalizations l10n,
-    List<WeightEntry> entries,
+    List<DayValue> trend,
     String unit,
+    String Function(int day) date,
   ) {
-    if (entries.length < 2) return l10n.bodyProgressTitle;
-    final change = entries.last.weight - entries.first.weight;
-    final since = L10nFormat.monthDay(entries.first.date);
-    final shown = (kgToUnit(change.abs(), unit) * 10).roundToDouble() / 10;
+    if (trend.length < 2) return l10n.bodyProgressTitle;
+    // The points are in the unit already.
+    final change = trend.last.value - trend.first.value;
+    final shown = (change.abs() * 10).roundToDouble() / 10;
+    final since = date(trend.first.day);
     if (shown == 0) return l10n.bodyProgressSteady(since);
     return l10n.bodyProgressSince(
       '${change > 0 ? '+' : '−'}${formatDecimal(shown)} $unit',
       since,
-    );
-  }
-}
-
-class _WeightChart extends StatelessWidget {
-  const _WeightChart({required this.entries, required this.unit});
-
-  final List<WeightEntry> entries;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final spots = [
-      for (final entry in entries)
-        FlSpot(epochDay(entry.date).toDouble(), kgToUnit(entry.weight, unit)),
-    ];
-    final values = [for (final spot in spots) spot.y];
-    final axisY = computeNiceAxis(values);
-    final axis = theme.textTheme.bodySmall?.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
-    return LineChart(
-      LineChartData(
-        minY: axisY.minY,
-        maxY: axisY.maxY,
-        gridData: FlGridData(
-          drawVerticalLine: false,
-          horizontalInterval: axisY.interval,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: scheme.outlineVariant.withValues(alpha: .5),
-            strokeWidth: 1,
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(),
-          rightTitles: const AxisTitles(),
-          bottomTitles: const AxisTitles(),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 40,
-              interval: axisY.interval,
-              getTitlesWidget: (value, meta) => Text(
-                formatChartAxisValue(value, interval: axisY.interval),
-                style: axis,
-              ),
-            ),
-          ),
-        ),
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => scheme.inverseSurface,
-            getTooltipItems: (touched) => [
-              for (final spot in touched)
-                LineTooltipItem(
-                  '${formatDecimal((spot.y * 10).roundToDouble() / 10)} $unit\n'
-                  '${L10nFormat.monthDay(entries[spot.spotIndex].date)}',
-                  theme.textTheme.bodySmall!.copyWith(
-                    color: scheme.onInverseSurface,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            color: scheme.primary,
-            barWidth: 3,
-            isStrokeCapRound: true,
-            dotData: FlDotData(
-              checkToShowDot: (spot, _) => spot == spots.last,
-              getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                radius: 5,
-                color: scheme.secondary,
-                strokeWidth: 0,
-              ),
-            ),
-            belowBarData: BarAreaData(
-              show: true,
-              color: scheme.primary.withValues(alpha: .12),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

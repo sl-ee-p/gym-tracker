@@ -1,10 +1,37 @@
 # Plan 11: Expanding Body & Habit Tracking
 
-**Status:** Proposal (not started).
+**Status:** checked on 2026-12-29 (section 0); being built on `feature/body-habits`, see the progress log at the end.
 **Baseline:** `main` 1.27.0+67 (post-Plan 9 [`09-body.md`](09-body.md) and Plan 10 [`10-audit-2026-12-29.md`](10-audit-2026-12-29.md), schema v18).
 **Target schema:** v19 (core habits, meals, fiber, and settings) + optional v20/manifest gate for Health Connect.
 
 **Goal:** Turn Plan 9's foundation (the 3D anatomy figure, three fixed daily habits, basic macro log, static 12-week forecast, and progress photos) into a scientifically rigorous, low-friction, privacy-preserving body composition, recovery, and habit system—deeply integrated with PlateLog's training log while respecting every existing architectural invariant.
+
+---
+
+## 0. Checked before building (2026-12-29)
+
+The audit of the code in section 1 is right. These points of the plan are not, or can't be built as written; what is built instead is in the last column. Where a section below disagrees, this table wins.
+
+| # | What the plan says | What was found | What is built |
+|---|---|---|---|
+| V1 | H2: the change in weight is the EWMA's last value minus its first; the rate is the slope of the EWMA | An EWMA that starts on the first weigh-in lags behind, and reports too little: simulated on a steady loss with daily noise, 59% of the real change after 2 weeks, 78% after 4, 92% after 12. The slope over 14 to 21 days has the same fault | The EWMA starts with its lag already in it, taken from the line through the first two weeks (then 101 to 106%). The rate is the slope of the weigh-ins themselves |
+| V2 | H4: maintenance from the EWMA's difference over the window | Same fault: a 500 kcal deficit would read as about 300 in the first weeks | The slope of the weigh-ins in the window |
+| V3 | H2: normalised FFMI adds `6.1 × (1.8 − H)` | Kouri et al. (1995) use **6.3**, and measured men only | 6.3, shown for men; women get the plain FFMI |
+| V4 | H2: RFM from the waist | RFM was fitted on NHANES waists, taken at the top of the hip bone. The app has women measure the narrowest point, about 7.5 cm less (`BODY.md` § 2): RFM would read 4 to 5 points too low | 7.5 cm are added to a woman's waist for RFM; a man's, at the navel, goes in as it is |
+| V5 | H2: NICE's bands | They start at 0.4 and are for a waist halfway between rib and hip; a woman's narrowest point reads lower | The three bands, with that said in the note for women. Nothing is called healthy below 0.4 |
+| V6 | H3: 1.8 g/kg is "the upper bound of Morton's 95% CI" | The interval commonly quoted for the 1.62 goes up to 2.2. 1.8 is a choice inside it | 1.8, described as a choice |
+| V7 | H3: +10% on training days, the rest days pay for it | With 6 training days the one rest day would lose **60%** of its food, with 5 days 25% | A rest day never loses more than 15%: at 5 days +6%, at 6 days +2.5%. Never under the floors of H4 |
+| V8 | H4: no deficit under BMI 20, "tightened from 21" | 20 is looser than 21, not tighter | 21 stays |
+| V9 | H4: the weekly estimate moves by 100 kcal at most, and nothing is stored | Without a memory there is no "last week" to compare with | The estimate is replayed week by week from the logs, so it needs no stored state and a restore can't break it. It changes on Mondays only |
+| V10 | H4: a day under 40% of the basal need is not counted | Forgetting dinner still leaves 60 to 70% | Also not counted: a day under half of the lifter's usual (median) day |
+| V11 | H4: the forecast takes 22 to 25 kcal per kg lost **and** 5% for adaptation | Hall's rule (100 kJ, 24 kcal, a day per kg) already holds the adaptation | 24 kcal per kg only |
+| V12 | H4: 1.20 as the resting multiplier, 0.035 per 1,000 steps | 0.035 × basal is about 60 kcal per 1,000 steps for a 75 kg man, net walking costs 35 to 40 | The estimate used today holds at 8,000 steps (where both formulas agree) and moves by 0.5 kcal per kg for each 1,000 steps more or less |
+| V13 | Section 5: rows for water, sleep and steps are seeded in `habit_definitions` | A restore empties every table and loads the file's: a v18 backup has no such rows, so they would be gone after any restore of one | No seeded rows: a habit without a row has its defaults, as today. A row is written when the lifter changes something |
+| V14 | Section 5: `habit_logs` has the primary key (`day`, `habitId`) | `BackupInspector` needs an integer `id` in every row | An `id`, and a unique index on the two |
+| V15 | H5: sleep of 7.25 to 7.5 h has no answer | A gap between the ranges | Measured against the lifter's own target, without a gap |
+| V16 | H6: "the primary muscle is listed first" | True for the app's own lifts. For a lift the lifter made, see the outcome of H6 | See H6 |
+| V17 | H6: "over 20 sets: caution, per Pelland" | They found smaller and smaller gains, not harm. The paper itself could not be opened (403), its abstract only | "Little more to gain", not a warning |
+| V18 | Section 2: 0.4 to 0.5 kg around the period, Turicchi (2020) | That is Kanellakis et al. (2023), *Am. J. Hum. Biol.*. Turicchi is *PLOS ONE*, and found 0.35% within a week | Sources corrected in `BODY.md` |
 
 ---
 
@@ -450,3 +477,9 @@ CREATE INDEX idx_meal_template_items_tpl ON meal_template_items(templateId);
 26. **Turicchi, J., O'Driscoll, R., Horgan, G., et al. (2020).** Weekly, seasonal and holiday body weight fluctuation patterns among individuals engaged in a European multi-centre behavioural weight loss maintenance intervention. *PLOS ONE* / *European Journal of Clinical Nutrition*.
 27. **Watson, N. F., Badr, M. S., Belenky, G., et al. (2015).** Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. *Sleep*, 38(6), 843–844.
 28. **Woolcott, O. O., & Bergman, R. N. (2018).** Relative fat mass (RFM) as a new estimator of whole-body fat percentage — A cross-sectional study in American adult individuals. *Scientific Reports*, 8:10980.
+
+---
+
+## 9. Progress log
+
+- **H2, 1.29.0+69 (2026-12-29).** The trend, the weekly pace and what suits the goal; body fat from the waist alone, fat and fat-free mass, FFMI, waist to hips, NICE's bands; left against right; girths over time. In Body → Shape and Progress, and Progress → Body Weight. The hints for the tape (H2, 4) were there already (`bodyHow*`). Rules and sources: `docs/BODY.md` §§ 3 and 5. Fixed on the way: the empty weight goal card, whose Italian words had a column a few letters wide.
