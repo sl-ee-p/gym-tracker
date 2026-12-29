@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes lib/food/food_catalog.dart and the two `foodName` strings from
+"""Writes lib/food/food_catalog.dart and the two `foodNames` strings from
 foods.csv and USDA FoodData Central's SR Legacy (public domain, CC0).
 
     tool/foods/make_foods.py <folder with food.csv and food_nutrient.csv>
@@ -75,14 +75,16 @@ def main() -> None:
 
     for language in ("en", "it"):
         path = ROOT / f"lib/l10n/app_{language}.arb"
-        cases = " ".join(f"{food['key']}{{{food[language]}}}" for food in foods)
+        # One string, not an ICU select: that builds all its cases on every call.
+        names = "|".join(f"{food['key']}={food[language]}" for food in foods)
+        assert names.count("=") == len(foods) == names.count("|") + 1
         text, count = re.subn(
-            r'^  "foodName": ".*"(,?)$',
-            lambda match: f'  "foodName": "{{food, select, {cases} other{{}}}}"{match[1]}',
+            r'^  "foodNames": ".*"(,?)$',
+            lambda match: f'  "foodNames": "{names}"{match[1]}',
             path.read_text(encoding="utf-8"),
             flags=re.MULTILINE,
         )
-        assert count == 1, f'{path} needs a "foodName" line'
+        assert count == 1, f'{path} needs a "foodNames" line'
         path.write_text(text, encoding="utf-8")
 
 

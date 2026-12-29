@@ -15,7 +15,7 @@ class Food {
 
   final int? id;
 
-  /// Its name in the `foodName` string.
+  /// Its name in the `foodNames` string.
   final String? key;
 
   /// As typed; empty for the app's own, which are named in the app's

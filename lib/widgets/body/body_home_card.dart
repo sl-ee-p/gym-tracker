@@ -36,8 +36,17 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
     });
   }
 
+  /// What was built last, kept while another page covers it (`BodyScreen`).
+  Widget? _card;
+
   @override
   Widget build(BuildContext context) {
+    final card = _card;
+    if (card != null && !TickerMode.valuesOf(context).enabled) return card;
+    return _card = _build(context);
+  }
+
+  Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);

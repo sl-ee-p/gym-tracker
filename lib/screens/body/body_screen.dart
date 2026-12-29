@@ -114,8 +114,18 @@ class _BodyScreenState extends State<BodyScreen>
     await showMuscleSheet(context, region);
   }
 
+  /// What was built last. Under another page it is kept as it is: saving a
+  /// food there would otherwise build this one, and the figure, each time.
+  Widget? _page;
+
   @override
   Widget build(BuildContext context) {
+    final page = _page;
+    if (page != null && !TickerMode.valuesOf(context).enabled) return page;
+    return _page = _build(context);
+  }
+
+  Widget _build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = BodyState.of(context);
     if (context.select<BodyProvider, bool>((body) => body.isLoaded)) {
@@ -128,6 +138,9 @@ class _BodyScreenState extends State<BodyScreen>
         if (!didPop) _tabs.animateTo(0);
       },
       child: Scaffold(
+        // Only the sheets over it have fields: the stage stays as tall as it
+        // is, or every step of the keyboard would paint it again.
+        resizeToAvoidBottomInset: false,
         bottomNavigationBar: const SystemNavBarSpacer(),
         appBar: AppBar(
           title: Text(l10n.bodyTitle),
@@ -288,15 +301,15 @@ class _BodyScreenState extends State<BodyScreen>
                   ),
                   const SizedBox(width: AppSpacing.sm),
                 ],
-                ListenableBuilder(
-                  listenable: _scene,
-                  builder: (context, _) => StagePills(
+                ValueListenableBuilder(
+                  valueListenable: _scene.facing,
+                  builder: (context, facing, _) => StagePills(
                     choices: {
                       BodySceneController.front: l10n.bodyViewFront,
                       BodySceneController.side: l10n.bodyViewSide,
                       BodySceneController.back: l10n.bodyViewBack,
                     },
-                    selected: _scene.facing,
+                    selected: facing,
                     onSelected: _scene.turnTo,
                   ),
                 ),

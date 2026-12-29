@@ -35,11 +35,16 @@ class _FoodScreenState extends State<FoodScreen> {
   /// The common foods with their names, looked up once per language.
   List<(Food, String)> _common = const [];
 
+  /// The lifter's own and the common ones, and the own it was made from.
+  FoodIndex<(Food, String)>? _index;
+  List<Food>? _indexed;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final l10n = AppLocalizations.of(context);
     _common = [for (final food in foodCatalog) (food, food.label(l10n))];
+    _index = null;
   }
 
   @override
@@ -131,7 +136,10 @@ class _FoodScreenState extends State<FoodScreen> {
         ),
       ];
     } else {
-      final found = searchFoods(_query.text, all, (item) => item.$2);
+      if (!identical(_indexed, body.foods)) _index = null;
+      _indexed = body.foods;
+      final index = _index ??= FoodIndex(all, (item) => item.$2);
+      final found = index.search(_query.text);
       rows = [
         if (found.isEmpty)
           () => Padding(
@@ -143,6 +151,9 @@ class _FoodScreenState extends State<FoodScreen> {
     }
 
     return Scaffold(
+      // The keyboard slides over the list, which ends with room for it: a
+      // list that shrinks along builds rows on every step.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Text(l10n.macroAdd),
         bottom: PreferredSize(
@@ -180,8 +191,10 @@ class _FoodScreenState extends State<FoodScreen> {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.sm,
         ),
-        itemCount: rows.length + 1,
-        itemBuilder: (context, index) => index > 0
+        itemCount: rows.length + 2,
+        itemBuilder: (context, index) => index > rows.length
+            ? const _KeyboardRoom()
+            : index > 0
             ? rows[index - 1]()
             : Row(
                 children: [
@@ -208,6 +221,15 @@ class _FoodScreenState extends State<FoodScreen> {
       ),
     );
   }
+}
+
+/// As tall as the keyboard: the last food can be scrolled clear of it.
+class _KeyboardRoom extends StatelessWidget {
+  const _KeyboardRoom();
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: MediaQuery.viewInsetsOf(context).bottom);
 }
 
 class _FoodRow extends StatelessWidget {

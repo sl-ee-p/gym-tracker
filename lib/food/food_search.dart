@@ -1,34 +1,46 @@
-/// Finds foods by name: whole words or their beginnings, in any order,
-/// accents and capitals aside, and a plural for its singular: "uova" finds
-/// "Uovo". Those that start with what was asked come first, then the
-/// shortest names.
-List<T> searchFoods<T>(
-  String query,
-  Iterable<T> foods,
-  String Function(T) nameOf,
-) {
-  final asked = [for (final word in _words(query)) (word, _stem(word))];
-  if (asked.isEmpty) return foods.toList();
-  bool fits(String word, (String, String) ask) =>
-      word.startsWith(ask.$1) || _stem(word) == ask.$2;
+/// Foods with their names taken apart, ready to be searched on every letter
+/// typed.
+class FoodIndex<T> {
+  FoodIndex(Iterable<T> foods, String Function(T) nameOf)
+    : _foods = [
+        for (final food in foods)
+          (
+            food,
+            [for (final word in _words(nameOf(food))) (word, _stem(word))],
+          ),
+      ];
 
-  final hits = <({T food, int later, int words, int at})>[];
-  for (final (at, food) in foods.indexed) {
-    final words = _words(nameOf(food));
-    if (!asked.every((ask) => words.any((word) => fits(word, ask)))) continue;
-    hits.add((
-      food: food,
-      later: fits(words.first, asked.first) ? 0 : 1,
-      words: words.length,
-      at: at,
-    ));
+  final List<(T, List<_Word>)> _foods;
+
+  /// Whole words or their beginnings, in any order, accents and capitals
+  /// aside, and a plural for its singular: "uova" finds "Uovo". Those that
+  /// start with what was asked come first, then the shortest names.
+  List<T> search(String query) {
+    final asked = [for (final word in _words(query)) (word, _stem(word))];
+    if (asked.isEmpty) return [for (final (food, _) in _foods) food];
+    bool fits(_Word word, _Word ask) =>
+        word.$1.startsWith(ask.$1) || word.$2 == ask.$2;
+
+    final hits = <({T food, int later, int words, int at})>[];
+    for (final (at, (food, words)) in _foods.indexed) {
+      if (!asked.every((ask) => words.any((word) => fits(word, ask)))) continue;
+      hits.add((
+        food: food,
+        later: fits(words.first, asked.first) ? 0 : 1,
+        words: words.length,
+        at: at,
+      ));
+    }
+    hits.sort((a, b) {
+      if (a.later != b.later) return a.later - b.later;
+      return a.words != b.words ? a.words - b.words : a.at - b.at;
+    });
+    return [for (final hit in hits) hit.food];
   }
-  hits.sort((a, b) {
-    if (a.later != b.later) return a.later - b.later;
-    return a.words != b.words ? a.words - b.words : a.at - b.at;
-  });
-  return [for (final hit in hits) hit.food];
 }
+
+/// A word and its stem.
+typedef _Word = (String, String);
 
 const _plain = {
   'à': 'a', 'á': 'a', 'â': 'a', 'ä': 'a', 'è': 'e', 'é': 'e', 'ê': 'e', //
@@ -44,10 +56,12 @@ List<String> _words(String text) => [
           .split('')
           .map((c) => _plain[c] ?? c)
           .join()
-          .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+          .split(_gaps))
     if (word.isNotEmpty) word,
 ];
 
-String _stem(String word) => word.length < 4
-    ? word
-    : word.replaceFirst(RegExp(r'(ies|es|[aeiosy])$'), '');
+String _stem(String word) =>
+    word.length < 4 ? word : word.replaceFirst(_ending, '');
+
+final _gaps = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+final _ending = RegExp(r'(ies|es|[aeiosy])$');

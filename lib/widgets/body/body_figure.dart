@@ -60,9 +60,9 @@ class BodyCamera {
 class BodyFigure {
   BodyFigure(this.mesh)
     : assert(mesh.vertexCount + mesh.patches.length <= 0x10000),
-      _screen = Float32List((mesh.vertexCount + mesh.patches.length) * 2),
+      _screen = Float32List(_fours(mesh.vertexCount + mesh.patches.length) * 8),
       _texture = Float32List((mesh.vertexCount + mesh.patches.length) * 2),
-      _depth = Float32List(mesh.vertexCount),
+      _depth = Float32List(_fours(mesh.vertexCount) * 4),
       _colours = Int32List(mesh.vertexCount + mesh.patches.length),
       _cover = Uint8List(mesh.patches.length) {
     final count = mesh.vertexCount, patches = mesh.patches;
@@ -95,6 +95,7 @@ class BodyFigure {
   /// How much of its muscle's colour each patch vertex shows, 0 to 255.
   final Uint8List _cover;
   final List<bool> _works = List.filled(BodyRegion.values.length, false);
+  bool _anyWorks = false;
   double? _scan;
 
   /// Colours the muscles by how much they worked: [heat] per [BodyRegion], 0
@@ -109,6 +110,7 @@ class BodyFigure {
       // The first set already shows; from there it deepens.
       share[r] = math.min(1, h * 6) * (.4 + .6 * math.min(1, h));
     }
+    _anyWorks = _works.contains(true);
     final patches = mesh.patches;
     for (var i = 0; i < patches.length; i++) {
       _cover[i] = (patches.weights[i] * share[patches.regions[i]] * 255)
@@ -120,8 +122,44 @@ class BodyFigure {
   late double _sin;
   late BodyCamera _camera;
 
+  // The mesh again, a list per coordinate, so four vertices at a time can be
+  // worked on. Rounded up to whole fours; so are [_screen] and [_depth].
+  late final Float32x4List _px = _column(mesh.positions, 0);
+  late final Float32x4List _py = _column(mesh.positions, 1);
+  late final Float32x4List _pz = _column(mesh.positions, 2);
+  late final Float32x4List _nx = _column(mesh.normals, 0);
+  late final Float32x4List _ny = _column(mesh.normals, 1);
+  late final Float32x4List _nz = _column(mesh.normals, 2);
+
+  static Float32x4List _column(Float32List of, int at) {
+    final count = of.length ~/ 3;
+    final out = Float32List(_fours(count) * 4);
+    for (var v = 0; v < count; v++) {
+      out[v] = of[v * 3 + at];
+    }
+    return out.buffer.asFloat32x4List();
+  }
+
+  static int _fours(int count) => (count + 3) ~/ 4;
+
+  late final Float32x4List _screens = _screen.buffer.asFloat32x4List();
+  late final Float32x4List _depths = _depth.buffer.asFloat32x4List();
+
+  /// Where each vertex's light is in the table, as the lowest bits of floats.
+  late final Float32x4List _column4 = Float32x4List(_depths.length);
+  late final Float32x4List _row4 = Float32x4List(_depths.length);
+  late final Int32List _columnBits = _column4.buffer.asInt32List();
+  late final Int32List _rowBits = _row4.buffer.asInt32List();
+
+  /// What the vertices' light was made for: it doesn't change with the breath.
+  (double, BodyLighting, double?)? _litFor;
+
   /// Turns the figure by [angle] radians, projects it and lights it.
   /// [breath] (0 to 1) fills the chest a little.
+  ///
+  /// This, [_sort] and [triangles] are most of a frame: some 24,000 vertices
+  /// and 44,000 triangles, 120 times a second, at times on a phone's slow
+  /// cores. Hence four at a time, and locals for every field.
   void pose(
     BodyCamera camera,
     BodyLighting lighting,
@@ -131,61 +169,112 @@ class BodyFigure {
     _camera = camera;
     _cos = math.cos(angle);
     _sin = math.sin(angle);
-    final p = mesh.positions, n = mesh.normals;
-    final centreX = camera.size.width / 2, centreY = camera.size.height / 2;
-    final eyeY = camera._tall * .56, distance = camera._distance;
-    final tilt = camera._sin, level = camera._cos, focal = camera._focal;
-    final low = 100 * mesh.heightScale, high = 150 * mesh.heightScale;
-    final scan = _scan;
-    for (var v = 0, i = 0, o = 0; v < _depth.length; v++, i += 3, o += 2) {
-      final nx = n[i], ny = n[i + 1], nz = n[i + 2];
-      var x = p[i], y = p[i + 1], z = p[i + 2];
-      if (breath > 0 && y > low && y < high) {
-        final t = (y - low) / (high - low);
-        final swell = t * t * (1 - t) * 6.75 * breath * .42;
-        x += nx * swell;
-        y += ny * swell;
-        z += nz * swell;
-      }
-      final turnedX = x * _cos + z * _sin;
-      final turnedZ = z * _cos - x * _sin;
-      final dy = y - eyeY, dz = distance - turnedZ;
-      final depth = dz * level - dy * tilt;
-      final k = focal / depth;
-      _screen[o] = centreX + turnedX * k;
-      _screen[o + 1] = centreY - (dy * level + dz * tilt) * k;
-      _depth[v] = depth;
-
-      var u = nx * _cos + nz * _sin;
-      var w = ny;
-      if (nz * _cos - nx * _sin < 0) {
-        // Just past the edge: lit like the edge.
-        final l = math.sqrt(u * u + w * w);
-        if (l > 0) {
-          u /= l;
-          w /= l;
-        }
-      }
-      var light = lighting.at(u, w);
-      if (scan != null) {
-        final below = scan - p[i + 1];
-        if (below > -2 && below < 30) {
-          final s = below < 0 ? (below + 2) / 2 : math.pow(1 - below / 30, 2);
-          light = mixRgb(light, 0xffffff, s.toDouble());
-        }
-      }
-      _colours[v] = 0xff000000 | light;
+    _project(camera, breath);
+    final litFor = (angle, lighting, _scan);
+    if (litFor != _litFor) {
+      _litFor = litFor;
+      _light(lighting);
     }
-    final patches = mesh.patches, count = mesh.vertexCount;
-    for (var i = 0; i < patches.length; i++) {
-      final cover = _cover[i];
-      if (!_works[patches.regions[i]]) continue;
-      final v = patches.vertices[i], to = count + i;
-      _screen[to * 2] = _screen[v * 2];
-      _screen[to * 2 + 1] = _screen[v * 2 + 1];
-      _colours[to] = cover << 24 | _colours[v] & 0xffffff;
+
+    if (_anyWorks) {
+      final patches = mesh.patches, count = mesh.vertexCount;
+      final vertices = patches.vertices, regions = patches.regions;
+      final screen = _screen, colours = _colours;
+      final cover = _cover, works = _works;
+      for (var i = 0; i < vertices.length; i++) {
+        if (!works[regions[i]]) continue;
+        final v = vertices[i], to = count + i;
+        screen[to * 2] = screen[v * 2];
+        screen[to * 2 + 1] = screen[v * 2 + 1];
+        colours[to] = cover[i] << 24 | colours[v] & 0xffffff;
+      }
     }
     _sort();
+  }
+
+  void _project(BodyCamera camera, double breath) {
+    final px = _px, py = _py, pz = _pz, nx = _nx, ny = _ny, nz = _nz;
+    final screens = _screens, depths = _depths;
+    final cos = Float32x4.splat(_cos), sin = Float32x4.splat(_sin);
+    final centreX = Float32x4.splat(camera.size.width / 2);
+    final centreY = Float32x4.splat(camera.size.height / 2);
+    final eyeY = Float32x4.splat(camera._tall * .56);
+    final distance = Float32x4.splat(camera._distance);
+    final tilt = Float32x4.splat(camera._sin);
+    final level = Float32x4.splat(camera._cos);
+    final focal = Float32x4.splat(camera._focal);
+    final low = Float32x4.splat(100 * mesh.heightScale);
+    final perHeight = Float32x4.splat(1 / (50 * mesh.heightScale));
+    final swells = Float32x4.splat(6.75 * breath * .42);
+    final none = Float32x4.zero(), one = Float32x4.splat(1);
+    final breathes = breath > 0;
+    for (var i = 0; i < depths.length; i++) {
+      var x = px[i], y = py[i], z = pz[i];
+      if (breathes) {
+        // 0 at 100 cm and below, and at 150 cm and above.
+        final t = ((y - low) * perHeight).clamp(none, one);
+        final swell = t * t * (one - t) * swells;
+        x += nx[i] * swell;
+        y += ny[i] * swell;
+        z += nz[i] * swell;
+      }
+      final dy = y - eyeY, dz = distance - (z * cos - x * sin);
+      final depth = dz * level - dy * tilt;
+      final k = focal / depth;
+      final right = centreX + (x * cos + z * sin) * k;
+      final down = centreY - (dy * level + dz * tilt) * k;
+      // x, y, x, y: as the canvas wants them.
+      final low2 = right.shuffleMix(down, Float32x4.xyxy);
+      final high2 = right.shuffleMix(down, Float32x4.zwzw);
+      screens[i * 2] = low2.shuffle(Float32x4.xzyw);
+      screens[i * 2 + 1] = high2.shuffle(Float32x4.xzyw);
+      depths[i] = depth;
+    }
+  }
+
+  /// The light on every vertex of the body as it is turned now.
+  void _light(BodyLighting lighting) {
+    final nx = _nx, ny = _ny, nz = _nz, columns = _column4, rows = _row4;
+    final cos = Float32x4.splat(_cos), sin = Float32x4.splat(_sin);
+    const side = BodyLighting.side;
+    final none = Float32x4.zero(), one = Float32x4.splat(1);
+    final half = Float32x4.splat(side / 2);
+    final most = Float32x4.splat(side - 1);
+    final least = Float32x4.splat(1e-12);
+    // At 2^23 a float's last bit is worth one: added to a number, its lowest
+    // bits are that number rounded. Less a half, that is rounded down.
+    final round = Float32x4.splat(8388608);
+    final down = Float32x4.splat(.5);
+    for (var i = 0; i < nx.length; i++) {
+      final x = nx[i], z = nz[i];
+      var u = x * cos + z * sin;
+      var w = ny[i];
+      // Just past the edge: lit like the edge.
+      final past = (z * cos - x * sin).lessThan(none);
+      final length = (u * u + w * w).max(least).sqrt();
+      u = past.select(u / length, u);
+      w = past.select(w / length, w);
+      columns[i] = ((u + one) * half - down).clamp(none, most) + round;
+      rows[i] = ((one - w) * half - down).clamp(none, most) + round;
+    }
+
+    final table = lighting.table, colours = _colours, scan = _scan;
+    final columnBits = _columnBits, rowBits = _rowBits;
+    final count = mesh.vertexCount;
+    for (var v = 0; v < count; v++) {
+      colours[v] =
+          0xff000000 |
+          table[(rowBits[v] & (side - 1)) << BodyLighting.sideBits |
+              columnBits[v] & (side - 1)];
+    }
+    if (scan == null) return;
+    final p = mesh.positions;
+    for (var v = 0; v < count; v++) {
+      final below = scan - p[v * 3 + 1];
+      if (below <= -2 || below >= 30) continue;
+      final s = below < 0 ? (below + 2) / 2 : math.pow(1 - below / 30, 2);
+      colours[v] = 0xff000000 | mixRgb(colours[v], 0xffffff, s.toDouble());
+    }
   }
 
   static const _buckets = 1024;
@@ -202,37 +291,40 @@ class BodyFigure {
   /// Triangles facing the viewer, farthest first (a counting sort).
   void _sort() {
     final indices = mesh.indices;
+    final screen = _screen, depths = _depth;
+    final bucketOf = _bucketOf, starts = _starts, order = _order;
     var near = double.infinity, far = 0.0;
-    for (final d in _depth) {
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      final d = depths[v];
       if (d < near) near = d;
       if (d > far) far = d;
     }
     final k = (_buckets - 1) / math.max(.001, far - near) / 3;
-    _starts.fillRange(0, _starts.length, 0);
+    starts.fillRange(0, starts.length, 0);
     const hidden = 0xffff;
-    for (var t = 0, i = 0; t < _bucketOf.length; t++, i += 3) {
+    for (var t = 0, i = 0; t < bucketOf.length; t++, i += 3) {
       final a = indices[i], b = indices[i + 1], c = indices[i + 2];
-      final ax = _screen[a * 2], ay = _screen[a * 2 + 1];
+      final ax = screen[a * 2], ay = screen[a * 2 + 1];
       final turn =
-          (_screen[b * 2] - ax) * (_screen[c * 2 + 1] - ay) -
-          (_screen[b * 2 + 1] - ay) * (_screen[c * 2] - ax);
+          (screen[b * 2] - ax) * (screen[c * 2 + 1] - ay) -
+          (screen[b * 2 + 1] - ay) * (screen[c * 2] - ax);
       // Counter-clockwise from outside, and the screen's y runs down.
       if (turn >= 0) {
-        _bucketOf[t] = hidden;
+        bucketOf[t] = hidden;
         continue;
       }
-      final sum = _depth[a] + _depth[b] + _depth[c];
+      final sum = depths[a] + depths[b] + depths[c];
       final bucket = ((far * 3 - sum) * k).toInt();
-      _bucketOf[t] = bucket;
-      _starts[bucket + 1]++;
+      bucketOf[t] = bucket;
+      starts[bucket + 1]++;
     }
     for (var b = 0; b < _buckets; b++) {
-      _starts[b + 1] += _starts[b];
+      starts[b + 1] += starts[b];
     }
-    _drawn = _starts[_buckets];
-    for (var t = 0; t < _bucketOf.length; t++) {
-      final bucket = _bucketOf[t];
-      if (bucket != hidden) _order[_starts[bucket]++] = t;
+    _drawn = starts[_buckets];
+    for (var t = 0; t < bucketOf.length; t++) {
+      final bucket = bucketOf[t];
+      if (bucket != hidden) order[starts[bucket]++] = t;
     }
   }
 
@@ -241,21 +333,26 @@ class BodyFigure {
   ui.Vertices triangles() {
     final indices = mesh.indices, patches = mesh.patches;
     final starts = patches.starts, corners = patches.corners;
-    final count = mesh.vertexCount;
+    final regions = patches.regions;
+    final count = mesh.vertexCount, drawn = _drawn;
+    final order = _order, to = _corners, works = _works, any = _anyWorks;
     var out = 0;
-    for (var n = 0; n < _drawn; n++) {
-      final t = _order[n], i = t * 3;
-      _corners[out++] = indices[i];
-      _corners[out++] = indices[i + 1];
-      _corners[out++] = indices[i + 2];
+    for (var n = 0; n < drawn; n++) {
+      final t = order[n], i = t * 3;
+      to[out] = indices[i];
+      to[out + 1] = indices[i + 1];
+      to[out + 2] = indices[i + 2];
+      out += 3;
+      if (!any) continue;
       for (var c = starts[t]; c < starts[t + 1]; c += 3) {
-        if (!_works[patches.regions[corners[c]]]) continue;
-        _corners[out++] = count + corners[c];
-        _corners[out++] = count + corners[c + 1];
-        _corners[out++] = count + corners[c + 2];
+        if (!works[regions[corners[c]]]) continue;
+        to[out] = count + corners[c];
+        to[out + 1] = count + corners[c + 1];
+        to[out + 2] = count + corners[c + 2];
+        out += 3;
       }
     }
-    final used = _works.contains(true) ? _colours.length : count;
+    final used = any ? _colours.length : count;
     return ui.Vertices.raw(
       ui.VertexMode.triangles,
       Float32List.sublistView(_screen, 0, used * 2),

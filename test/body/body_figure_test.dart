@@ -11,6 +11,13 @@ import 'package:gym_app/body/body_shape.dart';
 import 'package:gym_app/body/body_template.dart';
 import 'package:gym_app/widgets/body/body_figure.dart';
 
+/// The light on a surface facing right by [x] and up by [y], 0xRRGGBB.
+int lampAt(BodyLighting lamps, double x, double y) {
+  const side = BodyLighting.side;
+  int cell(double v) => (v * side / 2).toInt().clamp(0, side - 1);
+  return lamps.table[cell(1 - y) * side + cell(x + 1)];
+}
+
 void main() {
   const size = Size(300, 540);
   final cold = List<double>.filled(BodyRegion.values.length, 0);
@@ -37,7 +44,7 @@ void main() {
           ),
         );
         double bright(double x, double y) {
-          final rgb = lamps.at(x, y);
+          final rgb = lampAt(lamps, x, y);
           return ((rgb >> 16) + (rgb >> 8 & 0xff) + (rgb & 0xff)) / 765;
         }
 

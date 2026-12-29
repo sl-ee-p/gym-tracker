@@ -17,7 +17,9 @@ A figure built from the lifter's own measurements, whose muscles turn red with t
 
 - **Checked** on 280 bodies (both sexes, 150 to 200 cm, BMI 17 to 44, girths mixed by up to ±12%): 0.10% off at worst. `test/body/body_mesh_test.dart` holds it under 0.3%.
 
-**Drawing it** (`body_figure.dart`). One textured `drawVertices` call per frame. The canvas has no depth buffer, so triangles are sorted from far to near. The lamps that stand still while the body turns (key, fill, one on each edge, in the theme's colours) are a small table by surface direction (`BodyLighting`), looked up per vertex. A worked muscle is drawn once more on top from the right half of the picture, fading out across the triangles it shares with its neighbours.
+**Drawing it** (`body_figure.dart`). One textured `drawVertices` call per frame. The canvas has no depth buffer, so triangles are sorted from far to near. The lamps that stand still while the body turns (key, fill, one on each edge, in the theme's colours) are a small table by surface direction (`BodyLighting`), looked up per vertex. Four vertices are worked on at a time, since a phone may run this on its slow cores. A worked muscle is drawn once more on top from the right half of the picture, fading out across the triangles it shares with its neighbours.
+
+**Keeping it smooth.** A phone sets its clocks by how busy it was: after a quiet page, a turning figure starts on the slow cores and drops frames, and doing *less* work per frame makes the phone slower still. So while it moves, `FrameHints` (`frame_hints.dart`) tells Android how long the frames take and may take (its performance hints, Android 13 and later, where the phone has them). Breathing runs at 30 frames a second. A page under another one is not built again. Measure with `integration_test/body_perf_test.dart` on a real phone, under another application id; without hints, look at the gaps, not at the build times.
 
 ## 2. Girths that weren't measured
 
@@ -51,6 +53,6 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 
 - **Targets.** Energy and protein are the Plan tab's: Mifflin-St Jeor with the goal, and 1.6 g per kg. Fat is 30% of the energy, the middle of the 20–35% EFSA recommends to adults, and carbs are what is left, so the four always add up. The lifter can set their own energy, protein and fat (from 1,200 kcal). Not for under 18s, who see three squares.
 - **The day's score** still counts protein only: eating more or less than the energy target gains and loses nothing.
-- **Common foods.** 232 of them in `lib/food/food_catalog.dart`, with values from USDA FoodData Central, SR Legacy (public domain). The list, the names in both languages, the usual amounts and the weight of a piece are in `tool/foods/foods.csv`; `tool/foods/make_foods.py <folder>` writes the Dart file and the `foodName` strings from it. Carbs are without fibre, as European labels print them: the USDA counts it in. A brand can differ: its label wins, as a food of one's own.
+- **Common foods.** 232 of them in `lib/food/food_catalog.dart`, with values from USDA FoodData Central, SR Legacy (public domain). The list, the names in both languages, the usual amounts and the weight of a piece are in `tool/foods/foods.csv`; `tool/foods/make_foods.py <folder>` writes the Dart file and the `foodNames` strings from it. Carbs are without fibre, as European labels print them: the USDA counts it in. A brand can differ: its label wins, as a food of one's own.
 - **What was eaten keeps its own numbers** (`food_entries`), so correcting or deleting a food changes nothing already logged.
 - **No barcodes:** looking one up needs the internet, and the app has no permission for it.

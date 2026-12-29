@@ -100,11 +100,10 @@ void main() {
 
   group('search', () {
     List<String> find(AppLocalizations l10n, String query) => [
-      for (final food in searchFoods(
-        query,
+      for (final food in FoodIndex(
         foodCatalog,
         (food) => food.label(l10n),
-      ))
+      ).search(query))
         food.key!,
     ];
 

@@ -65,13 +65,12 @@ class BodyLighting {
   static const _side = 128;
   final Int32List _table;
 
-  /// What to multiply the texture with where the surface faces right by [x]
-  /// and up by [y], 0xRRGGBB. Both are parts of a unit vector.
-  int at(double x, double y) {
-    final col = ((x + 1) * (_side / 2)).toInt().clamp(0, _side - 1);
-    final row = ((1 - y) * (_side / 2)).toInt().clamp(0, _side - 1);
-    return _table[row * _side + col];
-  }
+  /// What to multiply the texture with, 0xRRGGBB, [side] by [side]: columns
+  /// for a surface facing left to right (-1 to 1), rows for up to down. Rows
+  /// and columns are [sideBits] of an index each.
+  Int32List get table => _table;
+  static const side = _side;
+  static const sideBits = 7;
 
   /// [rgb] at full brightness, [strength] of the way from white.
   static List<double> _tint(int rgb, double strength) {

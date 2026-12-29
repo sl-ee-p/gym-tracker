@@ -125,10 +125,19 @@ extension FoodEntryL10n on FoodEntry {
 /// The app's own foods in its language, the lifter's as typed. A key this
 /// version doesn't know (a backup from a newer one) falls back to the name.
 String foodLabel(AppLocalizations l, String? key, String name) {
-  final common = key == null ? '' : l.foodName(key);
-  if (common.isNotEmpty) return common;
-  return name.isEmpty ? l.foodNumbers : name;
+  final common = key == null ? null : _commonFoods(l)[key];
+  return common ?? (name.isEmpty ? l.foodNumbers : name);
 }
+
+/// The names in `foodNames` by key, taken apart once per language.
+Map<String, String> _commonFoods(AppLocalizations l) =>
+    _foodNames[l.localeName] ??= {
+      for (final food in l.foodNames.split('|'))
+        food.substring(0, food.indexOf('=')): food.substring(
+          food.indexOf('=') + 1,
+        ),
+    };
+final _foodNames = <String, Map<String, String>>{};
 
 String feelLabel(AppLocalizations l, int? energy) => switch (energy) {
   1 => l.bodyFeel1,

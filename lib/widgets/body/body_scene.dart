@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +10,7 @@ import '../../body/body_light.dart';
 import '../../body/body_lighting.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
+import '../../services/frame_hints.dart';
 import 'body_assets.dart';
 import 'body_figure.dart';
 import 'body_stage.dart';
@@ -47,7 +48,23 @@ class BodySceneController extends ChangeNotifier {
   double get angle => _angle;
 
   /// Which of [front], [side] and [back] it is turned to, or is turning to.
-  double get facing {
+  /// Tells its listeners only when that changes.
+  ValueListenable<double> get facing => _facing;
+  final _facing = ValueNotifier<double>(front);
+
+  @override
+  void notifyListeners() {
+    _facing.value = _nearest;
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _facing.dispose();
+    super.dispose();
+  }
+
+  double get _nearest {
     final angle = _target ?? _angle;
     double away(double view) {
       final d = (angle - view) % (2 * math.pi);
@@ -88,6 +105,7 @@ class BodySceneController extends ChangeNotifier {
 
   /// Moves on by [dt] seconds; false when nothing moves any more.
   bool _advance(double dt, {required bool still}) {
+    _facing.value = _nearest;
     var moving = false;
     final target = _target;
     if (target != null) {
@@ -180,10 +198,16 @@ class _BodySceneState extends State<BodyScene>
 
   final _frame = _Frame();
   Duration _last = Duration.zero;
+  double _firstStep = 1 / 60;
   double _idle = 0;
   bool _still = false;
 
   static const _livelyFor = 40.0;
+
+  /// Breathing moves the chest by a few pixels in four seconds: thirty
+  /// frames a second show it, and leave the phone cool for the turning.
+  static const _breath = Duration(milliseconds: 33);
+  Timer? _nextBreath;
 
   @override
   void initState() {
@@ -217,6 +241,7 @@ class _BodySceneState extends State<BodyScene>
 
   @override
   void dispose() {
+    _nextBreath?.cancel();
     _controller.removeListener(_wake);
     _own?.dispose();
     _ticker.dispose();
@@ -261,15 +286,22 @@ class _BodySceneState extends State<BodyScene>
 
   void _wake() {
     _idle = 0;
-    if (!_ticker.isActive && _frame.isReady) {
-      _last = Duration.zero;
-      _ticker.start();
-    }
+    _start(1 / 60);
+  }
+
+  /// Starts the frames, the first [step] seconds after the last one.
+  void _start(double step) {
+    _nextBreath?.cancel();
+    if (_ticker.isActive || !_frame.isReady) return;
+    _last = Duration.zero;
+    _firstStep = step;
+    _ticker.start();
   }
 
   void _tick(Duration elapsed) {
+    FrameHints.instance?.frame();
     final dt = _last == Duration.zero
-        ? 1 / 60
+        ? _firstStep
         : math.min(.05, (elapsed - _last).inMicroseconds / 1e6);
     _last = elapsed;
     final frame = _frame;
@@ -313,7 +345,12 @@ class _BodySceneState extends State<BodyScene>
     }
     frame.angle = _controller.angle;
     frame.changed();
-    if (!moving && !lively) _ticker.stop();
+    if (moving) return;
+    _ticker.stop();
+    FrameHints.instance?.rest();
+    if (lively) {
+      _nextBreath = Timer(_breath, () => _start(_breath.inMilliseconds / 1000));
+    }
   }
 
   @override
@@ -466,11 +503,65 @@ class _Frame extends ChangeNotifier {
     return _stage!;
   }
 
+  ui.Image? _plateLight;
+  Object? _plateLightFor;
+  double _lastScore = -1;
+
+  /// The lit rim and the feet's shadow, over the plate. Blurred, so costly:
+  /// kept as a picture once the score has settled.
+  void paintPlateLight(Canvas canvas, BodyStage stage) {
+    final settled = score == _lastScore;
+    _lastScore = score;
+    if (!settled) {
+      canvas
+        ..save()
+        ..translate(origin.dx, origin.dy);
+      stage
+        ..paintScore(canvas, score)
+        ..paintFeet(canvas);
+      canvas.restore();
+      return;
+    }
+    // On whole pixels of the screen, or it would soften as it settles.
+    final area = stage.plateArea.shift(origin);
+    final left = (area.left * pixelRatio).floor();
+    final top = (area.top * pixelRatio).floor();
+    final key = (origin, camera, palette, pixelRatio, score);
+    if (_plateLight == null || _plateLightFor != key) {
+      _plateLight?.dispose();
+      final recorder = ui.PictureRecorder();
+      final into = Canvas(recorder)
+        ..translate(-left.toDouble(), -top.toDouble())
+        ..scale(pixelRatio)
+        ..translate(origin.dx, origin.dy);
+      stage
+        ..paintScore(into, score)
+        ..paintFeet(into);
+      final picture = recorder.endRecording();
+      _plateLight = picture.toImageSync(
+        (area.right * pixelRatio).ceil() - left,
+        (area.bottom * pixelRatio).ceil() - top,
+      );
+      picture.dispose();
+      _plateLightFor = key;
+    }
+    canvas
+      ..save()
+      ..scale(1 / pixelRatio)
+      ..drawImage(
+        _plateLight!,
+        Offset(left.toDouble(), top.toDouble()),
+        Paint(),
+      )
+      ..restore();
+  }
+
   void changed() => notifyListeners();
 
   @override
   void dispose() {
     _stage?.dispose();
+    _plateLight?.dispose();
     super.dispose();
   }
 }
@@ -500,9 +591,8 @@ class _ScenePainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRect(Offset.zero & size);
+    frame.paintPlateLight(canvas, stage);
     canvas.translate(frame.origin.dx, frame.origin.dy);
-    stage.paintScore(canvas, frame.score);
-    stage.paintFeet(canvas);
     if (figure != null) {
       final triangles = figure.triangles();
       canvas.drawVertices(triangles, BodyFigure.blend, frame.skin);

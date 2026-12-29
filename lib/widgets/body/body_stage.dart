@@ -181,6 +181,23 @@ class BodyStage {
     canvas.drawPath(_ring(14, 0), face(.03));
   }
 
+  /// Where [paintScore] and [paintFeet] paint, glow included.
+  ui.Rect get plateArea {
+    final feet = camera.feet;
+    final r = plateRadius * camera.scale * 1.25;
+    final top = math.min(
+      camera.project(0, 0, -plateRadius).dy,
+      camera.project(0, 0, 4).dy - 15 * camera.scale * .32,
+    );
+    final glow = plateRadius * camera.scale * .2;
+    return ui.Rect.fromLTRB(
+      feet.dx - r,
+      top - glow,
+      feet.dx + r,
+      camera.project(0, 0, plateRadius).dy + glow,
+    );
+  }
+
   /// The lit part of the rim, [score] from 0 to 1, starting at the back and
   /// running clockwise.
   void paintScore(ui.Canvas canvas, double score) {

@@ -546,7 +546,7 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // At once: 150 g.
-        final chicken = l10n.foodName('chickenBreastRaw');
+        final chicken = foodLabel(l10n, 'chickenBreastRaw', '');
         await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)));
         await settle(tester);
         await reaches(tester, 180);
@@ -567,6 +567,25 @@ void main() {
         expect(find.text(l10n.macroTileProtein('81')), findsOneWidget);
       });
     }
+
+    testWidgets('under the food list the figure’s page is left alone, and is '
+        'up to date when it shows again', (tester) async {
+      final l10n = await open(tester, 'en');
+      final before = stateOf(tester);
+      await tester.tap(find.byTooltip(l10n.macroAdd));
+      await settle(tester);
+      final chicken = foodLabel(l10n, 'chickenBreastRaw', '');
+      await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)));
+      await reaches(tester, 180);
+      await settle(tester);
+      final header = find.byType(TodayHeader, skipOffstage: false);
+      expect(
+        identical(tester.widget<TodayHeader>(header).state, before),
+        isTrue,
+      );
+      await tapText(tester, l10n.commonDone);
+      expect(stateOf(tester).eaten.kcal, 180);
+    });
 
     testWidgets('an entry is changed, deleted and brought back', (
       tester,
@@ -589,7 +608,7 @@ void main() {
       expect(find.byType(MacrosScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      final egg = l10n.foodName('egg');
+      final egg = foodLabel(l10n, 'egg', '');
       await tapText(tester, egg);
       await type(tester, {0: '150'});
       await tapText(tester, l10n.commonSave);
@@ -713,7 +732,7 @@ void main() {
       await settle(tester);
       await tapText(tester, l10n.macroAdd);
       final beef = find.byTooltip(
-        l10n.foodAddThis(l10n.foodName('chickenBreastRaw')),
+        l10n.foodAddThis(foodLabel(l10n, 'chickenBreastRaw', '')),
       );
       await tester.tap(beef);
       await settle(tester);
