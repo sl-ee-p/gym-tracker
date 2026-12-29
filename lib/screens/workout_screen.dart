@@ -486,9 +486,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       // that must not rebuild at that rate.
       floatingActionButton: ListenableBuilder(
         listenable: _restTimerOpen,
-        builder: (context, _) => Consumer2<WorkoutProvider, RestTimerController>(
+        builder: (context, _) => _WithKeyboard(
+        builder: (context, keyboardOpen) =>
+            Consumer2<WorkoutProvider, RestTimerController>(
         builder: (context, workoutProvider, restTimer, child) {
-          final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
           // Hidden while a timer is active: the header pill is then both the
           // status display and the way back into the sheet, and two competing
           // affordances would disagree about state. Hidden under the
@@ -506,6 +507,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             label: Text(AppLocalizations.of(context).restTimerTitle),
           );
         },
+        ),
         ),
       ),
     );
@@ -1047,6 +1049,50 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ),
     );
   }
+}
+
+/// Builds again when the keyboard opens or closes. Asks the view: on the
+/// Workout tab the shell's Scaffold has already taken the keyboard's height
+/// out of MediaQuery.
+class _WithKeyboard extends StatefulWidget {
+  const _WithKeyboard({required this.builder});
+
+  final Widget Function(BuildContext context, bool keyboardOpen) builder;
+
+  @override
+  State<_WithKeyboard> createState() => _WithKeyboardState();
+}
+
+class _WithKeyboardState extends State<_WithKeyboard>
+    with WidgetsBindingObserver {
+  bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _open = View.of(context).viewInsets.bottom > 0;
+  }
+
+  @override
+  void didChangeMetrics() {
+    final open = View.of(context).viewInsets.bottom > 0;
+    if (open != _open) setState(() => _open = open);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _open);
 }
 
 /// Keeps a row of the workout built while it is scrolled out of sight. There

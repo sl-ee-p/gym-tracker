@@ -944,6 +944,7 @@ Must · M, medium.
   - `WorkoutRepository.getLastSessions`: 4 ms on five years. Read again only when a finished workout changes.
   - Left out: where the lift came in that workout. The coach's reason says it when it matters (P3-M6).
   - Fixed on the way: after the first set on a small phone, Add Set could end 4 px under the Rest Timer button. The form gave up scrolling while the field's own scroll was still running.
+  - Also fixed: on the Workout tab the Rest Timer button still covered the weight field with the keyboard open. The 1.26.0 fix only worked on the pushed page (the shell's Scaffold takes the keyboard out of `MediaQuery`).
 
 #### P4-M3 · Faster, safer set entry
 Should · M, medium.

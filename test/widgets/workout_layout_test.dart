@@ -76,6 +76,7 @@ void main() {
   Future<(WorkoutProvider, CoachProvider)> open(
     WidgetTester tester, {
     bool readiness = false,
+    bool tab = false,
   }) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
@@ -135,7 +136,10 @@ void main() {
             AppLocale.update(Localizations.localeOf(context));
             return child!;
           },
-          home: const WorkoutScreen(),
+          // The shell's Scaffold around it, as on the Workout tab.
+          home: tab
+              ? const Scaffold(body: WorkoutScreen())
+              : const WorkoutScreen(),
         ),
       ),
     );
@@ -185,19 +189,23 @@ void main() {
     );
   });
 
-  testWidgets('360 × 640: the Rest Timer button makes way for the keyboard', (
-    tester,
-  ) async {
-    await open(tester);
-    await settle(tester, () => find.byType(SetInputForm).evaluate().isNotEmpty);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
-    await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsNothing);
-    tester.view.resetViewInsets();
-    await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-  });
+  for (final tab in [false, true]) {
+    testWidgets('360 × 640: the Rest Timer button makes way for the keyboard'
+        '${tab ? ' on the tab' : ''}', (tester) async {
+      await open(tester, tab: tab);
+      await settle(
+        tester,
+        () => find.byType(SetInputForm).evaluate().isNotEmpty,
+      );
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsNothing);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+    });
+  }
 
   testWidgets('360 × 640: after every set the fields and Add Set are back on '
       'screen, clear of the Rest Timer button', (tester) async {
