@@ -88,6 +88,28 @@ void main() {
         figure.paint(cold);
       });
 
+      // The raster thread pays for every point: with all the muscles' copies
+      // sent along, turning fell from 120 to 75 frames a second after a set.
+      test('sends only what the viewer sees, and only worked muscles', () {
+        int sent(List<double> heat) {
+          figure
+            ..paint(heat)
+            ..pose(camera, lighting, .4)
+            ..triangles().dispose();
+          return figure.sent;
+        }
+
+        final whole = figure.mesh.vertexCount;
+        final rest = sent(cold);
+        expect(rest, lessThan(whole * .65));
+        final chest = sent([...cold]..[BodyRegion.chest.index] = 1);
+        expect(chest, greaterThan(rest));
+        expect(chest, lessThan(rest * 1.15));
+        final all = sent(List.filled(cold.length, 1));
+        expect(all, lessThan(whole));
+        figure.paint(cold);
+      });
+
       test('a tap finds the muscle that is drawn there', () {
         for (final region in BodyRegion.values) {
           var found = false;

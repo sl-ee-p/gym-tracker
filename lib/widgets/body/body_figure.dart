@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
+
 import '../../body/body_light.dart';
 import '../../body/body_lighting.dart';
 import '../../body/body_mesh.dart';
@@ -60,10 +62,10 @@ class BodyCamera {
 class BodyFigure {
   BodyFigure(this.mesh)
     : assert(mesh.vertexCount + mesh.patches.length <= 0x10000),
-      _screen = Float32List(_fours(mesh.vertexCount + mesh.patches.length) * 8),
+      _screen = Float32List(_fours(mesh.vertexCount) * 8),
       _texture = Float32List((mesh.vertexCount + mesh.patches.length) * 2),
       _depth = Float32List(_fours(mesh.vertexCount) * 4),
-      _colours = Int32List(mesh.vertexCount + mesh.patches.length),
+      _colours = Int32List(mesh.vertexCount),
       _cover = Uint8List(mesh.patches.length) {
     final count = mesh.vertexCount, patches = mesh.patches;
     for (var i = 0; i < mesh.texture.length; i++) {
@@ -83,12 +85,14 @@ class BodyFigure {
 
   final BodyMesh mesh;
 
-  // The body's vertices, then the muscles' patches: the same points again,
-  // drawn over the body triangle by triangle so that nearer parts still hide
-  // both.
+  /// Where each vertex is on the screen and its light.
   final Float32List _screen;
-  final Float32List _texture;
   final Int32List _colours;
+
+  /// Where each lies on the texture, then the muscles' patches: the same
+  /// points again, drawn over the body triangle by triangle so that nearer
+  /// parts still hide both.
+  final Float32List _texture;
 
   final Float32List _depth;
 
@@ -176,19 +180,6 @@ class BodyFigure {
       _light(lighting);
     }
 
-    if (_anyWorks) {
-      final patches = mesh.patches, count = mesh.vertexCount;
-      final vertices = patches.vertices, regions = patches.regions;
-      final screen = _screen, colours = _colours;
-      final cover = _cover, works = _works;
-      for (var i = 0; i < vertices.length; i++) {
-        if (!works[regions[i]]) continue;
-        final v = vertices[i], to = count + i;
-        screen[to * 2] = screen[v * 2];
-        screen[to * 2 + 1] = screen[v * 2 + 1];
-        colours[to] = cover[i] << 24 | colours[v] & 0xffffff;
-      }
-    }
     _sort();
   }
 
@@ -328,36 +319,76 @@ class BodyFigure {
     }
   }
 
+  // What one frame sends to be drawn: only the points of triangles facing the
+  // viewer, and of muscles that worked. Every point sent costs the raster
+  // thread as much as a visible one, and that thread has the least room.
+  late final int _most = mesh.vertexCount + mesh.patches.length;
+  late final Uint16List _place = Uint16List(_most);
+  late final Float32List _outScreen = Float32List(_most * 2);
+  late final Float32List _outTexture = Float32List(_most * 2);
+  late final Int32List _outColours = Int32List(_most);
+  // A point's x and y in one step.
+  late final Int64List _screenPairs = _screen.buffer.asInt64List();
+  late final Int64List _texturePairs = _texture.buffer.asInt64List();
+  late final Int64List _outScreenPairs = _outScreen.buffer.asInt64List();
+  late final Int64List _outTexturePairs = _outTexture.buffer.asInt64List();
+  int _sent = 0;
+
+  /// How many points the last [triangles] held.
+  @visibleForTesting
+  int get sent => _sent;
+
   /// The posed triangles, for a paint holding the figure's texture and
   /// [blend]. The caller disposes them.
   ui.Vertices triangles() {
     final indices = mesh.indices, patches = mesh.patches;
     final starts = patches.starts, corners = patches.corners;
-    final regions = patches.regions;
+    final regions = patches.regions, under = patches.vertices;
     final count = mesh.vertexCount, drawn = _drawn;
     final order = _order, to = _corners, works = _works, any = _anyWorks;
-    var out = 0;
+    final cover = _cover, colours = _colours, place = _place;
+    final screen = _screenPairs, texture = _texturePairs;
+    final outScreen = _outScreenPairs, outTexture = _outTexturePairs;
+    final outColours = _outColours;
+    const nowhere = 0xffff;
+    place.fillRange(0, any ? _most : count, nowhere);
+    var out = 0, sent = 0;
     for (var n = 0; n < drawn; n++) {
-      final t = order[n], i = t * 3;
-      to[out] = indices[i];
-      to[out + 1] = indices[i + 1];
-      to[out + 2] = indices[i + 2];
-      out += 3;
+      final t = order[n];
+      for (var i = t * 3; i < t * 3 + 3; i++) {
+        final v = indices[i];
+        var at = place[v];
+        if (at == nowhere) {
+          at = place[v] = sent++;
+          outScreen[at] = screen[v];
+          outTexture[at] = texture[v];
+          outColours[at] = colours[v];
+        }
+        to[out++] = at;
+      }
       if (!any) continue;
       for (var c = starts[t]; c < starts[t + 1]; c += 3) {
         if (!works[regions[corners[c]]]) continue;
-        to[out] = count + corners[c];
-        to[out + 1] = count + corners[c + 1];
-        to[out + 2] = count + corners[c + 2];
-        out += 3;
+        for (var i = c; i < c + 3; i++) {
+          final copy = corners[i];
+          var at = place[count + copy];
+          if (at == nowhere) {
+            at = place[count + copy] = sent++;
+            final v = under[copy];
+            outScreen[at] = screen[v];
+            outTexture[at] = texture[count + copy];
+            outColours[at] = cover[copy] << 24 | colours[v] & 0xffffff;
+          }
+          to[out++] = at;
+        }
       }
     }
-    final used = any ? _colours.length : count;
+    _sent = sent;
     return ui.Vertices.raw(
       ui.VertexMode.triangles,
-      Float32List.sublistView(_screen, 0, used * 2),
-      textureCoordinates: Float32List.sublistView(_texture, 0, used * 2),
-      colors: Int32List.sublistView(_colours, 0, used),
+      Float32List.sublistView(_outScreen, 0, sent * 2),
+      textureCoordinates: Float32List.sublistView(_outTexture, 0, sent * 2),
+      colors: Int32List.sublistView(_outColours, 0, sent),
       indices: Uint16List.sublistView(_corners, 0, out),
     );
   }
