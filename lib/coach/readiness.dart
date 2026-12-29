@@ -11,6 +11,7 @@ import '../metrics/metrics.dart';
 import 'dart:math' as math;
 
 import 'coach_models.dart';
+import 'today_plan.dart' show calendarDaysBetween;
 
 /// Answers are 1 (bad: slept badly, very sore, low energy) to 3 (good).
 class ReadinessCheckIn {
@@ -115,6 +116,7 @@ class ReadinessSession {
     required this.date,
     required this.sets,
     this.repsBothSides = false,
+    this.light = false,
   });
 
   final int workoutId;
@@ -124,6 +126,11 @@ class ReadinessSession {
 
   /// The reps are totals of two sides.
   final bool repsBothSides;
+
+  /// Light for this lift ([ProgressionEngine.lightSessionDates]). On a low day
+  /// that is what the day did, so it counts; the next session isn't stronger
+  /// for coming after it.
+  final bool light;
 }
 
 /// What the lifter's low days have shown so far.
@@ -155,37 +162,42 @@ class ReadinessModel {
 
   bool isLow(ReadinessCheckIn c) => c.score <= config.lowScore;
 
-  /// Mean change of each lift's top-set e1RM in [workoutId] against that
-  /// lift's previous session in [sessions] (any order), or null.
-  double? performance(int workoutId, List<ReadinessSession> sessions) {
+  /// Mean change of each lift's top-set e1RM against that lift's previous
+  /// session that wasn't light, by workout; [sessions] in any order. A
+  /// workout with nothing to compare isn't in it.
+  Map<int, double> performances(List<ReadinessSession> sessions) {
     final byLift = <int, List<ReadinessSession>>{};
     for (final s in sessions) {
       byLift.putIfAbsent(s.exerciseId, () => []).add(s);
     }
-    final changes = <double>[];
+    final changes = <int, List<double>>{};
     for (final list in byLift.values) {
       list.sort((a, b) => a.date.compareTo(b.date));
-      final i = list.indexWhere((s) => s.workoutId == workoutId);
-      if (i <= 0) continue;
-      final today = list[i];
-      final before = list[i - 1];
-      if (today.date.difference(before.date).inDays > config.lookbackDays) {
-        continue;
+      ReadinessSession? before;
+      for (final today in list) {
+        if (before != null &&
+            calendarDaysBetween(before.date, today.date) <=
+                config.lookbackDays) {
+          final now = _topE1rm(today);
+          final then = _topE1rm(before);
+          if (now != null && then != null) {
+            (changes[today.workoutId] ??= []).add(now / then - 1);
+          }
+        }
+        if (!today.light) before = today;
       }
-      final now = _topE1rm(today);
-      final then = _topE1rm(before);
-      if (now == null || then == null) continue;
-      changes.add(now / then - 1);
     }
-    if (changes.isEmpty) return null;
-    return changes.reduce((a, b) => a + b) / changes.length;
+    return {
+      for (final MapEntry(key: id, value: list) in changes.entries)
+        id: list.reduce((a, b) => a + b) / list.length,
+    };
   }
 
   static double? _topE1rm(ReadinessSession session) {
     double? best;
     for (final s in session.sets) {
-      if (s.weightKg <= 0 || s.reps <= 0) continue;
       final reps = repsPerSide(s.reps, bothSides: session.repsBothSides);
+      if (s.weightKg <= 0 || reps < 1) continue;
       final e = s.weightKg * (1 + reps / 30);
       if (best == null || e > best) best = e;
     }

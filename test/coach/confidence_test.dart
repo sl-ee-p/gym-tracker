@@ -26,7 +26,9 @@ CoachReport _report({
   List<CoachReason> reasons = const [],
   int exposures = 12,
   bool suggestion = true,
+  int? basisWorkoutId,
 }) => CoachReport(
+  basisWorkoutId: basisWorkoutId,
   status: status,
   range: const RepRange(8, 10, learned: true),
   step: 2.5,
@@ -233,6 +235,31 @@ void main() {
         ),
         ConfidenceLevel.moderate,
       );
+    });
+
+    test('of two workouts in a day, the one the plan builds on', () {
+      CoachFeedback rated(int workout, CoachRating rating) => CoachFeedback(
+        date: _ago(7),
+        action: CoachAction.addReps,
+        weightKg: 50,
+        repsMin: 8,
+        repsMax: 8,
+        rating: rating,
+        workoutSessionId: workout,
+      );
+      ConfidenceLevel level(int basis) => _model
+          .of(
+            _report(action: CoachAction.addWeight, basisWorkoutId: basis),
+            topSets: _weekly(12),
+            now: _now,
+            ratings: [
+              rated(1, CoachRating.tooHard),
+              rated(2, CoachRating.right),
+            ],
+          )
+          .level;
+      expect(level(1), ConfidenceLevel.moderate);
+      expect(level(2), ConfidenceLevel.high);
     });
 
     test('only the last session counts, and never a deload', () {

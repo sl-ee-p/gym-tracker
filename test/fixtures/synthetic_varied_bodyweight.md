@@ -1,6 +1,6 @@
 # Coach backtest: bodyweight lifts
 
-Engine version: 3.
+Engine version: 4.
 
 Backup: `synthetic_varied.json`. Body-weight entries: 32. Weights are **added** kg (assistance for an assisted lift); the engine ran on body weight ± that.
 

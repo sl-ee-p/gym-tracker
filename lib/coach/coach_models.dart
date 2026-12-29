@@ -72,7 +72,7 @@ class CoachEquipment {
   final double minWeightKg;
 
   /// Nothing heavier makes sense: body weight for an assisted lift, which
-  /// then has no assistance left. Only the context shift reads it.
+  /// then has no assistance left.
   final double? maxWeightKg;
 }
 

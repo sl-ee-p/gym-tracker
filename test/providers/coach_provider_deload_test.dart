@@ -79,6 +79,30 @@ void main() {
     expect(service.calls.last.last.end, DateTime(2026, 12, 14));
   });
 
+  test("ending a block's deload week early ends the block", () async {
+    final coach = CoachProvider(service: _FakeService(const []))
+      ..update(unit: 'kg', defaultBarWeightKg: 20);
+    await coach.startTrainingBlock(4, now: today);
+    final block = (await CoachReviewStore().trainingBlock())!;
+
+    // Another week's end leaves it alone.
+    final other = DeloadWindow(DateTime(2026, 11, 2), DateTime(2026, 11, 9));
+    await coach.endDeloadWeek(other, now: DateTime(2026, 11, 5));
+    expect(await CoachReviewStore().trainingBlock(), block);
+
+    final start = block.deloadWeek.start;
+    await coach.endDeloadWeek(
+      block.deloadWeek,
+      now: DateTime(start.year, start.month, start.day + 2, 9),
+    );
+    expect(await CoachReviewStore().trainingBlock(), isNull);
+    coach.deloadWeeks();
+    for (var i = 0; i < 5; i++) {
+      await _settle();
+    }
+    expect(coach.trainingBlock, isNull);
+  });
+
   test('the store forgets weeks older than half a year', () async {
     final store = CoachReviewStore();
     await store.saveDeloadWeek(old, now: today);

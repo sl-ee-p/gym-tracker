@@ -153,6 +153,35 @@ void main() {
     expect(deleted.suggestions.single.templateId, isNull);
   });
 
+  test('two groups from two workouts of one template are one nudge', () {
+    // Chest last in one Push, Triceps in a later one, both from template 42.
+    TrainedSession push(DateTime day, Map<int, int> sets) => TrainedSession(
+      date: day,
+      name: 'Push',
+      workingSets: sets,
+      workoutId: _nextId++,
+      templateId: 42,
+    );
+    final sessions = [
+      for (final s in _fourWeeks())
+        if (s.workingSets.containsKey(1))
+          push(s.date, s.date.weekday == DateTime.monday ? {1: 16} : {2: 12})
+        else
+          s,
+      _pull(12, 8),
+      _pull(12, 10),
+    ];
+    final r = const WeeklyReviewer().review(
+      sessions: sessions,
+      muscleGroups: _muscles,
+      now: _now,
+      templateIds: {42},
+    );
+    final s = r.suggestions.single;
+    expect(s.templateId, 42);
+    expect([s.group, ...s.alsoGroups], unorderedEquals(['Chest', 'Triceps']));
+  });
+
   test('on Monday nothing is behind yet', () {
     final r = _review(_fourWeeks(), now: DateTime(2026, 12, 7, 9));
     expect(r.daysElapsed, 1);

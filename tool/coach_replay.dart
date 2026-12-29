@@ -206,29 +206,28 @@ class CoachReplay {
 
   /// CoachService.readinessCalibration as a workout starts at [start].
   ReadinessCalibration readinessCalibration(DateTime start) {
+    final weeks = deloadWeeks(start, starting: true);
     final past = [
       for (final MapEntry(key: id, value: c) in data.checkIns.entries)
         if (c.date.isBefore(start)) (id, c),
     ];
-    final sessions = [
+    final performances = _readiness.performances([
       for (final MapEntry(key: id, value: history) in _steeredLifts(
         start,
         starting: true,
       ).entries)
-        for (final x in history)
-          ReadinessSession(
-            workoutId: x.workoutSessionId!,
-            exerciseId: id,
-            date: x.date,
-            sets: x.sets,
-            repsBothSides: data.exercises[id]!.repsBothSides,
-          ),
-    ];
+        ...engine.readinessSessions(
+          exerciseId: id,
+          history: history,
+          deloadWeeks: weeks,
+          repsBothSides: data.exercises[id]!.repsBothSides,
+        ),
+    ]);
     return _readiness.calibrate([
       for (final (id, checkIn) in past)
         ReadinessOutcome(
           checkIn: checkIn,
-          performance: _readiness.performance(id, sessions),
+          performance: performances[id],
           ratings: [
             for (final r in data.ratings)
               if (r.workoutId == id && r.feedback.action != CoachAction.deload)

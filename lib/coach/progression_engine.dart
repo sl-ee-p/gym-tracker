@@ -4,6 +4,7 @@ import '../metrics/metrics.dart' show repsPerSide;
 import '../models/analytics.dart';
 import 'coach_goal.dart';
 import 'coach_models.dart';
+import 'deload_week.dart' show minDeloadDays;
 import 'load_grid.dart';
 import 'next_set.dart';
 import 'readiness.dart';
@@ -15,7 +16,7 @@ export 'coach_goal.dart';
 /// Which rules made a piece of advice. Bump it with any change that moves the
 /// coach's output on purpose, in the commit that regenerates the backtest
 /// reports (every report prints it) and says why in docs/COACH.md.
-const int engineVersion = 3;
+const int engineVersion = 4;
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.
@@ -379,11 +380,10 @@ class ProgressionEngine {
     double? change;
     int? changeDays;
     if (trend.length >= 2) {
-      final cutoff = trend.last.date.subtract(
-        Duration(days: c.changeLookbackDays),
-      );
       final earlier = trend.lastWhere(
-        (p) => !p.date.isAfter(cutoff),
+        (p) =>
+            calendarDaysBetween(p.date, trend.last.date) >=
+            c.changeLookbackDays,
         orElse: () => trend.first,
       );
       if (!identical(earlier, trend.last) && earlier.averageKg > 0) {
@@ -484,6 +484,13 @@ class ProgressionEngine {
           suggestion = make(CoachAction.resume, preU, range.lo, range.hi);
         }
       }
+    } else if (basis != null &&
+        basis.flagged &&
+        _restWeekBetween(deloadWeeks, last.date, now)) {
+      // Not trained at all in the deload week: rest is a deload too, and
+      // asking a stalled lift for another right after it makes no sense.
+      status = CoachStatus.holding;
+      suggestion = resumeUnder(toUnit(basis.top.weightKg));
     } else if (last.deload) {
       // Mid-deload or just finished one.
       var done = 0;
@@ -1023,13 +1030,11 @@ class ProgressionEngine {
   ) {
     double toUnit(double kg) =>
         _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg);
-    final ladderFrom = sessions.last.date.subtract(
-      Duration(days: config.ladderWindowDays),
-    );
     return LoadGrid.learn(
       usedWeights: [
         for (final s in sessions)
-          if (!s.date.isBefore(ladderFrom))
+          if (calendarDaysBetween(s.date, sessions.last.date) <=
+              config.ladderWindowDays)
             for (final set in s.working) toUnit(set.weightKg),
       ],
       unit: unit,
@@ -1212,6 +1217,11 @@ class ProgressionEngine {
         start = i;
         breakStart = i;
         deloadDone = 0;
+      } else if (i > 0 &&
+          _restWeekBetween(deloadWeeks, sessions[i - 1].date, s.date)) {
+        // Rested through a deload week, the lift starts afresh as well.
+        start = i;
+        deloadDone = 0;
       }
 
       // Inside a deload week across lifts, a session is compared with the
@@ -1260,9 +1270,8 @@ class ProgressionEngine {
         for (var j = start; j < i; j++)
           if (!sessions[j].light && sessions[j].score != null) sessions[j],
       ];
-      final bestFrom = s.date.subtract(Duration(days: c.bestWindowDays));
       final priorBest = window
-          .where((p) => !p.date.isBefore(bestFrom))
+          .where((p) => calendarDaysBetween(p.date, s.date) <= c.bestWindowDays)
           .map((p) => p.score!)
           .fold<double?>(null, (m, v) => m == null || v > m ? v : m);
       // The first session of a window is the baseline: neither a best nor
@@ -1280,10 +1289,11 @@ class ProgressionEngine {
           : (prevInWindow ? prevCounted.stallCount : 0) + 1;
       // Stall: the recent block is no better than the block before it.
       final counted = [...window, if (s.score != null) s];
-      final recentFrom = s.date.subtract(Duration(days: c.stallDays));
       final block = math.max(
         c.stallExposures,
-        counted.where((p) => p.date.isAfter(recentFrom)).length,
+        counted
+            .where((p) => calendarDaysBetween(p.date, s.date) < c.stallDays)
+            .length,
       );
       if (s.score != null && counted.length >= 2 * block) {
         double best(Iterable<_Session> xs) =>
@@ -1301,12 +1311,13 @@ class ProgressionEngine {
       // Regression: this and the previous counted session both clearly
       // below the best of the weeks before them.
       if (prevInWindow && s.score != null && prevCounted.score != null) {
-        final regFrom = prevCounted.date.subtract(
-          Duration(days: c.regressionWindowDays),
-        );
         _Session? ref;
         for (final p in window) {
-          if (identical(p, prevCounted) || p.date.isBefore(regFrom)) continue;
+          if (identical(p, prevCounted) ||
+              calendarDaysBetween(p.date, prevCounted.date) >
+                  c.regressionWindowDays) {
+            continue;
+          }
           if (ref == null || p.score! > ref.score!) ref = p;
         }
         // Regression means doing worse at the same weight. Lighter sessions
@@ -1382,8 +1393,7 @@ class ProgressionEngine {
     return [
       for (final e in history)
         if (contexts[e.workoutSessionId] case final context?)
-          if (!light.contains(e.date) &&
-              _windowOf(deloadWeeks, e.date) == null)
+          if (!light.contains(e.date) && _windowOf(deloadWeeks, e.date) == null)
             ContextSession(
               exerciseId: exerciseId,
               date: e.date,
@@ -1391,6 +1401,29 @@ class ProgressionEngine {
               context: context,
               repsBothSides: repsBothSides,
             ),
+    ];
+  }
+
+  /// One lift's [history] for [ReadinessModel.performances]: without what
+  /// was lifted in [deloadWeeks], and its light sessions marked.
+  List<ReadinessSession> readinessSessions({
+    required int exerciseId,
+    required List<CoachExposure> history,
+    List<DeloadWindow> deloadWeeks = const [],
+    bool repsBothSides = false,
+  }) {
+    final light = lightSessionDates(history).toSet();
+    return [
+      for (final e in history)
+        if (_windowOf(deloadWeeks, e.date) == null)
+          ReadinessSession(
+            workoutId: e.workoutSessionId!,
+            exerciseId: exerciseId,
+            date: e.date,
+            sets: e.sets,
+            repsBothSides: repsBothSides,
+            light: light.contains(e.date),
+          ),
     ];
   }
 
@@ -1408,6 +1441,19 @@ class ProgressionEngine {
     return null;
   }
 
+  /// Whether a deload week of at least [minDeloadDays] days (one ended early
+  /// is shorter) went by whole between two dates, neither in it.
+  static bool _restWeekBetween(
+    List<DeloadWindow> windows,
+    DateTime from,
+    DateTime to,
+  ) => windows.any(
+    (w) =>
+        from.isBefore(w.start) &&
+        !to.isBefore(w.end) &&
+        calendarDaysBetween(w.start, w.end) >= minDeloadDays,
+  );
+
   /// Days of a deload week left after today; [end] is the first day after
   /// the week.
   static int _daysLeft(DateTime now, DateTime end) =>
@@ -1418,9 +1464,12 @@ class ProgressionEngine {
   int _deloadLengthAt(List<_Session> sessions, int index) {
     if (index == 0) return 1;
     final ref = sessions[index - 1].date;
-    final from = ref.subtract(const Duration(days: 28));
     var count = 0;
-    for (var j = index - 1; j >= 0 && sessions[j].date.isAfter(from); j--) {
+    for (
+      var j = index - 1;
+      j >= 0 && calendarDaysBetween(sessions[j].date, ref) < 28;
+      j--
+    ) {
       count++;
     }
     return count > 4 ? 2 : 1;

@@ -372,12 +372,16 @@ class WeeklyReviewer {
     }
     volume.sort(_bySeverity);
 
-    // Groups the same workout would train fold into one suggestion; a
+    // Groups the same workout or template would train fold into one; a
     // dismissed group stays out of the others' "also" list too.
     final merged = <ReviewSuggestion>[];
     for (final s in volume) {
       if (dismissed.contains(s.key)) continue;
-      final i = merged.indexWhere((m) => m.workoutId == s.workoutId);
+      final i = merged.indexWhere(
+        (m) =>
+            m.workoutId == s.workoutId ||
+            (s.templateId != null && m.templateId == s.templateId),
+      );
       if (i < 0) {
         merged.add(s);
       } else {

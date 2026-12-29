@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import '../metrics/metrics.dart' show estimateOneRepMax, repsPerSide;
 import 'coach_models.dart';
+import 'today_plan.dart' show calendarDaysBetween;
 
 /// The place of one lift in one workout, from the working sets logged before
 /// its own first one. In a superset, only those before it started.
@@ -222,7 +223,7 @@ class ContextModel {
         final now = scored[i];
         final before = [
           for (var j = i - 1; j >= 0 && j >= i - config.levelSessions; j--)
-            if (now.session.date.difference(scored[j].session.date).inDays <=
+            if (calendarDaysBetween(scored[j].session.date, now.session.date) <=
                 config.lookbackDays)
               scored[j],
         ];

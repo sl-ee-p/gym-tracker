@@ -243,13 +243,13 @@ void main() {
         );
 
     test('mean top-set e1RM change against each lift\'s previous session', () {
-      final p = _model.performance(2, [
+      final p = _model.performances([
         s(1, 10, 0, 100, 8),
         s(2, 10, 7, 100, 5), // weaker
         s(1, 11, 0, 50, 10),
         s(2, 11, 7, 50, 10), // same
         s(2, 12, 7, 30, 10), // no previous session
-      ]);
+      ])[2];
       final weaker = (100 * (1 + 5 / 30)) / (100 * (1 + 8 / 30)) - 1;
       expect(p, closeTo(weaker / 2, 1e-9));
     });
@@ -263,15 +263,36 @@ void main() {
         repsBothSides: true,
       );
       expect(
-        _model.performance(2, [both(1, 0, 20), both(2, 7, 16)]),
+        _model.performances([both(1, 0, 20), both(2, 7, 16)])[2],
         closeTo((1 + 8 / 30) / (1 + 10 / 30) - 1, 1e-9),
       );
+      // One rep in all is not a rep on each side.
+      expect(_model.performances([both(1, 0, 20), both(2, 7, 1)]), isEmpty);
     });
 
-    test('null without a previous session in the lookback', () {
+    test('a light session counts for its day, not against the next', () {
+      ReadinessSession light(int w, int day) => ReadinessSession(
+        workoutId: w,
+        exerciseId: 10,
+        date: _d(day),
+        sets: const [CoachSet(weightKg: 80, reps: 8)],
+        light: true,
+      );
+      final p = _model.performances([
+        s(1, 10, 0, 100, 8),
+        light(2, 7),
+        light(3, 10),
+        s(4, 10, 14, 100, 8),
+      ]);
+      expect(p[2], closeTo(-.2, 1e-9));
+      expect(p[3], closeTo(-.2, 1e-9));
+      expect(p[4], closeTo(0, 1e-9));
+    });
+
+    test('nothing without a previous session in the lookback', () {
       expect(
-        _model.performance(2, [s(1, 10, 0, 100, 8), s(2, 10, 60, 100, 5)]),
-        isNull,
+        _model.performances([s(1, 10, 0, 100, 8), s(2, 10, 60, 100, 5)]),
+        isEmpty,
       );
     });
   });

@@ -10,7 +10,13 @@ import '../utils/exercise_search.dart';
 class ExerciseProvider extends ChangeNotifier {
   final ExerciseRepository _repository = ExerciseRepository();
   
-  List<Exercise> _exercises = [];
+  /// Replaced whole on every change, never edited in place: what is built
+  /// from it ([_index], the coach) can tell a change by identity.
+  List<Exercise> _exercises = const [];
+  List<Exercise>? _indexed;
+  List<Exercise> _active = const [];
+  List<Exercise> _archived = const [];
+  Map<int, Exercise> _byId = const {};
   List<ExerciseCategory> _categories = [];
   List<Exercise> _filteredExercises = [];
   
@@ -26,11 +32,15 @@ class ExerciseProvider extends ChangeNotifier {
   List<Exercise> get exercises => _exercises;
 
   /// The library without archived exercises: pickers, the Coach board.
-  List<Exercise> get activeExercises =>
-      exercises.where((e) => !e.isArchived).toList();
+  List<Exercise> get activeExercises {
+    _index();
+    return _active;
+  }
 
-  List<Exercise> get archivedExercises =>
-      exercises.where((e) => e.isArchived).toList();
+  List<Exercise> get archivedExercises {
+    _index();
+    return _archived;
+  }
 
   /// The Exercises screen shows the archived ones instead of the library.
   bool get showArchived => _showArchived;
@@ -39,6 +49,16 @@ class ExerciseProvider extends ChangeNotifier {
   int? get selectedCategoryId => _selectedCategoryId;
   String get searchQuery => _searchQuery;
   bool get isLoading => _loadsRunning > 0;
+
+  /// Sorts out [exercises] once, not on every look-up.
+  void _index() {
+    final all = exercises;
+    if (identical(all, _indexed)) return;
+    _indexed = all;
+    _active = List.unmodifiable(all.where((e) => !e.isArchived));
+    _archived = List.unmodifiable(all.where((e) => e.isArchived));
+    _byId = {for (final e in all) ?e.id: e};
+  }
 
   // Load data
   Future<void> loadCategories() async {
@@ -60,7 +80,9 @@ class ExerciseProvider extends ChangeNotifier {
     notifyListeners();
     
     try {
-      _exercises = await _repository.getAllExercises(categoryId: categoryId);
+      _exercises = List.unmodifiable(
+        await _repository.getAllExercises(categoryId: categoryId),
+      );
       _applyFilters();
     } catch (e) {
       debugPrint('Error loading exercises: $e');
@@ -79,11 +101,10 @@ class ExerciseProvider extends ChangeNotifier {
 
   // Category operations
   ExerciseCategory? getCategoryById(int id) {
-    try {
-      return _categories.firstWhere((cat) => cat.id == id);
-    } catch (e) {
-      return null;
+    for (final category in _categories) {
+      if (category.id == id) return category;
     }
+    return null;
   }
 
   // The three category mutations below rethrow rather than swallowing.
@@ -163,11 +184,8 @@ class ExerciseProvider extends ChangeNotifier {
 
   // Exercise operations
   Exercise? getExerciseById(int id) {
-    try {
-      return _exercises.firstWhere((exercise) => exercise.id == id);
-    } catch (e) {
-      return null;
-    }
+    _index();
+    return _byId[id];
   }
 
   /// The exercise already using [name], ignoring [excludingId] (the row being
@@ -206,7 +224,7 @@ class ExerciseProvider extends ChangeNotifier {
     try {
       final id = await _repository.insertExercise(exercise);
       final newExercise = exercise.copyWith(id: id);
-      _exercises.add(newExercise);
+      _exercises = List.unmodifiable([..._exercises, newExercise]);
       _applyFilters();
       notifyListeners();
     } catch (e) {
@@ -221,12 +239,9 @@ class ExerciseProvider extends ChangeNotifier {
 
     try {
       await _repository.updateExercise(exercise);
-      final index = _exercises.indexWhere((ex) => ex.id == exercise.id);
-      if (index != -1) {
-        _exercises[index] = exercise;
-        _applyFilters();
-        notifyListeners();
-      }
+      _replace(exercise.id!, (_) => exercise);
+      _applyFilters();
+      notifyListeners();
     } catch (e) {
       debugPrint('Error updating exercise: $e');
       rethrow;
@@ -235,7 +250,7 @@ class ExerciseProvider extends ChangeNotifier {
 
   Future<void> deleteExercise(int id) async {
     await _repository.deleteExercise(id);
-    _exercises.removeWhere((exercise) => exercise.id == id);
+    _remove(id);
     _applyFilters();
     notifyListeners();
   }
@@ -251,7 +266,7 @@ class ExerciseProvider extends ChangeNotifier {
     if (archived) {
       _replace(id, (e) => e.copyWith(archivedAt: archivedAt));
     } else {
-      _exercises.removeWhere((exercise) => exercise.id == id);
+      _remove(id);
     }
     _applyFilters();
     notifyListeners();
@@ -274,7 +289,7 @@ class ExerciseProvider extends ChangeNotifier {
   /// change too, so the caller reloads every provider afterwards.
   Future<MergeCounts> merge(int sourceId, int targetId) async {
     final counts = await BackupService.mergeUndoable(sourceId, targetId);
-    _exercises.removeWhere((exercise) => exercise.id == sourceId);
+    _remove(sourceId);
     _applyFilters();
     notifyListeners();
     return counts;
@@ -301,10 +316,15 @@ class ExerciseProvider extends ChangeNotifier {
     return rewritten;
   }
 
-  void _replace(int id, Exercise Function(Exercise) change) {
-    final index = _exercises.indexWhere((ex) => ex.id == id);
-    if (index != -1) _exercises[index] = change(_exercises[index]);
-  }
+  void _replace(int id, Exercise Function(Exercise) change) =>
+      _exercises = List.unmodifiable([
+        for (final e in _exercises) e.id == id ? change(e) : e,
+      ]);
+
+  void _remove(int id) => _exercises = List.unmodifiable([
+        for (final e in _exercises)
+          if (e.id != id) e,
+      ]);
 
   void setShowArchived(bool value) {
     _showArchived = value;
@@ -315,12 +335,9 @@ class ExerciseProvider extends ChangeNotifier {
   Future<void> setFavorite(int exerciseId, bool isFavorite) async {
     try {
       await _repository.setFavorite(exerciseId, isFavorite);
-      final index = _exercises.indexWhere((ex) => ex.id == exerciseId);
-      if (index != -1) {
-        _exercises[index] = _exercises[index].copyWith(isFavorite: isFavorite);
-        _applyFilters();
-        notifyListeners();
-      }
+      _replace(exerciseId, (e) => e.copyWith(isFavorite: isFavorite));
+      _applyFilters();
+      notifyListeners();
     } catch (e) {
       debugPrint('Error setting favorite: $e');
     }

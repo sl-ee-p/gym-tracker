@@ -1,6 +1,6 @@
 # Coach backtest: weekly review, day by day
 
-Engine version: 3.
+Engine version: 4.
 
 Backup: `synthetic_varied.json`. Each day as the Coach tab stood at 23:59, from what was logged by then. Nothing is dismissed, no training block runs, and templates and exercises are the backup's own, whatever they were on the day.
 
@@ -123,11 +123,11 @@ Sets and workouts done / the usual at the end of the week.
 | 2026-01-30 Fri | 3 | Shoulders and core (13 d, rest 5) | Shoulders 0.05, Abs 0.71, Core 0.71, Rear Delts 0.71 |  |
 | 2026-01-31 Sat | 4 | Back and biceps (4 d, rest 2) |  |  |
 | 2026-02-01 Sun | 4 | Back and biceps (5 d, rest 3) |  |  |
-| 2026-02-02 Mon | 1 | Back and biceps (6 d, rest 4) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | deload Dips (6 sessions, 1 lifts) → open |
-| 2026-02-03 Tue | 2 | Legs (5 d, rest 5) | Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Dips (6 sessions, 1 lifts) → open |
-| 2026-02-04 Wed | 2 | Legs (6 d, rest 6) | Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | deload Dips (6 sessions, 1 lifts) → open |
-| 2026-02-05 Thu | 3 | Shoulders and core (5 d, rest 4) | Abs 0.57, Core 0.57, Rear Delts 0.57 | deload Dips (6 sessions, 1 lifts) → open |
-| 2026-02-06 Fri | 3 | Shoulders and core (6 d, rest 5) | Shoulders 0.05, Abs 0.71, Core 0.71, Rear Delts 0.71 | deload Dips (6 sessions, 1 lifts) → open |
+| 2026-02-02 Mon | 1 | Back and biceps (6 d, rest 4) | Back 0.14, Biceps 0.14, Glutes 0.14, Quadriceps 0.14, Abs 0.14, Calves 0.14, Core 0.14, Hamstrings 0.14, Rear Delts 0.14 | deload Dips (6 sessions, 2 lifts) → open |
+| 2026-02-03 Tue | 2 | Legs (5 d, rest 5) | Glutes 0.29, Quadriceps 0.29, Abs 0.29, Calves 0.29, Core 0.29, Hamstrings 0.29, Rear Delts 0.29 | deload Dips (6 sessions, 2 lifts) → open |
+| 2026-02-04 Wed | 2 | Legs (6 d, rest 6) | Glutes 0.43, Quadriceps 0.43, Abs 0.43, Calves 0.43, Core 0.43, Hamstrings 0.43, Rear Delts 0.43 | deload Dips (6 sessions, 2 lifts) → open |
+| 2026-02-05 Thu | 3 | Shoulders and core (5 d, rest 4) | Abs 0.57, Core 0.57, Rear Delts 0.57 | deload Dips (6 sessions, 2 lifts) → open |
+| 2026-02-06 Fri | 3 | Shoulders and core (6 d, rest 5) | Shoulders 0.05, Abs 0.71, Core 0.71, Rear Delts 0.71 | deload Dips (6 sessions, 2 lifts) → open |
 | 2026-02-07 Sat | 4 | Back and biceps (4 d, rest 2) |  | deload Bench Press (6 sessions, 2 lifts) → open |
 | 2026-02-08 Sun | 4 | Back and biceps (5 d, rest 3) |  | deload Bench Press (6 sessions, 2 lifts) → open |
 | 2026-02-09 Mon | 1 | Back and biceps (6 d, rest 4) |  | deload week from 2026-02-09 |

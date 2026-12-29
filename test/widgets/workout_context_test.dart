@@ -103,7 +103,9 @@ class _FakeService extends CoachService {
   Future<List<DeloadWindow>> detectedDeloadWeeks() async => const [];
 
   @override
-  Future<ReadinessCalibration> readinessCalibration() async =>
+  Future<ReadinessCalibration> readinessCalibration({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async =>
       model.calibrate(const []);
 
   @override

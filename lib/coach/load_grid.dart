@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../utils/plate_calculator.dart';
 import 'coach_models.dart';
 
@@ -15,6 +17,7 @@ class LoadGrid {
     required this.ladder,
     required this.equipment,
     required this.minWeight,
+    required this.maxWeight,
   });
 
   /// [usedWeights] are the display-unit weights of recent working sets.
@@ -41,6 +44,10 @@ class LoadGrid {
             ? equipment.minWeightKg * coachLbsPerKg
             : equipment.minWeightKg,
       ),
+      maxWeight: switch (equipment.maxWeightKg) {
+        null => double.infinity,
+        final kg => _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg),
+      },
     );
   }
 
@@ -51,6 +58,10 @@ class LoadGrid {
 
   /// [CoachEquipment.minWeightKg] in the display unit.
   final double minWeight;
+
+  /// [CoachEquipment.maxWeightKg] in the display unit: an assisted lift with
+  /// no assistance left. Infinite without one.
+  final double maxWeight;
 
   static const List<double> _kgSteps = [1, 1.25, 2, 2.5, 5];
   static const List<double> _lbsSteps = [2.5, 5, 10];
@@ -98,10 +109,16 @@ class LoadGrid {
     ladder: {...ladder, ...weights.map(_round2)}.toList()..sort(),
     equipment: equipment,
     minWeight: minWeight,
+    maxWeight: maxWeight,
   );
 
-  /// [steps] increments above [from].
+  /// [steps] increments above [from], up to [maxWeight].
   double up(double from, {int steps = 1}) {
+    final to = _up(from, steps);
+    return to > maxWeight ? math.max(from, maxWeight) : to;
+  }
+
+  double _up(double from, int steps) {
     final target = from + steps * step;
     if (equipment.plateLoaded) return _plateFloor(target + 0.001);
     if (steps == 1) {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'coach_models.dart';
 import 'progression_engine.dart' show CoachConfig;
+import 'today_plan.dart' show calendarDaysBetween;
 
 /// One logged body weight, in kg.
 typedef BodyWeightEntry = ({DateTime date, double kg});
@@ -39,6 +40,7 @@ class BodyLoad {
     required CoachConfig config,
   }) {
     if (type == LoadType.external || bodyWeightKg == null) return null;
+    if (bodyWeightKg <= 0) return null;
     return BodyLoad(
       type: type,
       bodyWeightKg: bodyWeightKg,
@@ -67,7 +69,7 @@ class BodyLoad {
       bodyWeights,
       fallbackKg: fallbackKg,
     );
-    if (kg == null) return null;
+    if (kg == null || kg <= 0) return null;
     return BodyLoad(
       type: type,
       bodyWeightKg: kg,
@@ -107,7 +109,8 @@ class BodyLoad {
         latestBefore = e;
       }
     }
-    if (nearest != null && gap(nearest) <= Duration(days: windowDays)) {
+    if (nearest != null &&
+        calendarDaysBetween(nearest.date, at).abs() <= windowDays) {
       return nearest;
     }
     return latestBefore ?? nearest;
@@ -331,6 +334,38 @@ class BodyLoad {
       repsMax: repsMax,
       secondSetReps: s.secondSetReps,
       reasons: reasons,
+    );
+  }
+
+  /// [report] with the plan the lifter was shown, on effective load: where
+  /// the reps climb first, that is body weight and one more rep, not the step
+  /// the engine asked for. [ProgressionEngine.nextSet] compares today's sets
+  /// with it.
+  CoachReport planAsShown(CoachReport report) {
+    final s = report.suggestion;
+    if (s == null) return report;
+    final shown = _suggestionToLogged(
+      s,
+      report.lastTopSet,
+      sides: report.range.bothSides ? 2 : 1,
+    );
+    if (shown.action == s.action) return report;
+    final weight = _round2(
+      _assisted
+          ? _bodyWeightUnit - shown.weight
+          : _bodyWeightUnit + shown.weight,
+    );
+    return report.withSuggestion(
+      CoachSuggestion(
+        action: shown.action,
+        weight: weight,
+        weightKg: unit == 'lbs' ? weight / coachLbsPerKg : weight,
+        repsMin: shown.repsMin,
+        repsMax: shown.repsMax,
+        secondSetReps: shown.secondSetReps,
+        // None of a cautious cut: undoing one mid-session adds weight.
+        reasons: const [],
+      ),
     );
   }
 

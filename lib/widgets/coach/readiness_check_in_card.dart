@@ -33,6 +33,15 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
   int? _energy;
 
   @override
+  void didUpdateWidget(ReadinessCheckInCard old) {
+    super.didUpdateWidget(old);
+    // Another workout, another day: nothing tapped for the last one holds.
+    if (old.workoutId != widget.workoutId) {
+      _sleep = _soreness = _energy = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final asks = context.select<UserProvider, bool>((u) => u.readinessPrompt);
     final coach = context.watch<CoachProvider>();

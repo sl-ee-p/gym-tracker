@@ -1,6 +1,6 @@
 # Coach backtest: workout context
 
-Engine version: 3.
+Engine version: 4.
 
 Backup: `synthetic_varied.json`. Tuning 2025-11-24 to 2026-05-06, holdout 2026-05-07 to 2026-06-30.
 
@@ -55,28 +55,28 @@ The top set's e1RM against the lift's recent level, by how many more (or fewer) 
 
 | Shift | Sessions | Lighter | Heavier | Weight exact | Reps in target ±1 | Fits | Too hard | Too light |
 |---|---|---|---|---|---|---|---|---|
-| off | 300 | 0 | 0 | 54% | 75% | 77% | 17% | 7% |
-| **on** | 300 | 40 | 10 | 47% | 81% | 77% | 15% | 8% |
+| off | 301 | 0 | 0 | 53% | 75% | 76% | 17% | 7% |
+| **on** | 301 | 40 | 10 | 47% | 81% | 77% | 15% | 8% |
 | - moved lighter, before | 40 | 0 | 0 | 60% | 50% | 65% | 35% | 0% |
 | - moved lighter, after | 40 | 40 | 0 | 25% | 100% | 68% | 18% | 15% |
 | - moved heavier, before | 10 | 0 | 0 | 50% | 80% | 80% | 0% | 20% |
 | - moved heavier, after | 10 | 0 | 10 | 0% | - | 90% | 10% | 0% |
-| lighter at 0.75 step | 300 | 30 | 10 | 49% | 80% | 78% | 15% | 7% |
+| lighter at 0.75 step | 301 | 30 | 10 | 48% | 80% | 77% | 16% | 7% |
 | - moved lighter, before | 30 | 0 | 0 | 60% | 44% | 60% | 40% | 0% |
 | - moved lighter, after | 30 | 30 | 0 | 27% | 100% | 67% | 23% | 10% |
 | - moved heavier, before | 10 | 0 | 0 | 50% | 80% | 80% | 0% | 20% |
 | - moved heavier, after | 10 | 0 | 10 | 0% | - | 90% | 10% | 0% |
-| lighter at 1 step | 300 | 20 | 10 | 51% | 79% | 77% | 16% | 7% |
+| lighter at 1 step | 301 | 20 | 10 | 50% | 79% | 77% | 17% | 7% |
 | - moved lighter, before | 20 | 0 | 0 | 50% | 30% | 55% | 45% | 0% |
 | - moved lighter, after | 20 | 20 | 0 | 35% | 100% | 55% | 35% | 10% |
 | - moved heavier, before | 10 | 0 | 0 | 50% | 80% | 80% | 0% | 20% |
 | - moved heavier, after | 10 | 0 | 10 | 0% | - | 90% | 10% | 0% |
-| heavier at 0.5 step | 300 | 40 | 31 | 42% | 82% | 75% | 17% | 7% |
+| heavier at 0.5 step | 301 | 40 | 31 | 41% | 81% | 75% | 18% | 7% |
 | - moved lighter, before | 40 | 0 | 0 | 60% | 50% | 65% | 35% | 0% |
 | - moved lighter, after | 40 | 40 | 0 | 25% | 100% | 68% | 18% | 15% |
 | - moved heavier, before | 31 | 0 | 0 | 71% | 77% | 81% | 6% | 13% |
 | - moved heavier, after | 31 | 0 | 31 | 0% | - | 65% | 35% | 0% |
-| heavier at 0.75 step | 300 | 40 | 20 | 45% | 82% | 77% | 16% | 7% |
+| heavier at 0.75 step | 301 | 40 | 20 | 44% | 82% | 77% | 16% | 7% |
 | - moved lighter, before | 40 | 0 | 0 | 60% | 50% | 65% | 35% | 0% |
 | - moved lighter, after | 40 | 40 | 0 | 25% | 100% | 68% | 18% | 15% |
 | - moved heavier, before | 20 | 0 | 0 | 65% | 69% | 75% | 5% | 20% |

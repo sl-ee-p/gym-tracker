@@ -180,11 +180,16 @@ class ConfidenceModel {
     final s = report.suggestion!;
     if (s.reasons.any((r) => r.code == CoachReasonCode.lastRating)) return true;
     if (topSets.isEmpty || s.action == CoachAction.deload) return false;
+    // By the workout the plan builds on when both are known: two can share a
+    // day, and the last one may have been a light one left aside.
+    final basis = report.basisWorkoutId;
     final last = ratings
         .where(
           (r) =>
               r.action != CoachAction.deload &&
-              calendarDaysBetween(r.date, topSets.last.date) == 0,
+              (r.workoutSessionId != null && basis != null
+                  ? r.workoutSessionId == basis
+                  : calendarDaysBetween(r.date, topSets.last.date) == 0),
         )
         .lastOrNull;
     return switch (last?.rating) {

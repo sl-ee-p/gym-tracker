@@ -56,8 +56,9 @@ class _FakeService extends CoachService {
   Future<List<WeekRecord>> recentRecords({DateTime? now}) async => const [];
 
   @override
-  Future<ReadinessCalibration> readinessCalibration() async =>
-      model.calibrate(const []);
+  Future<ReadinessCalibration> readinessCalibration({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => model.calibrate(const []);
 }
 
 Future<void> _settle() async {
@@ -77,7 +78,9 @@ void main() {
     double? bodyWeight = 80,
     String unit = 'kg',
     DateTime? backfill,
+    List<Exercise> exercises = const [],
   }) => coach.update(
+    exercises: exercises,
     unit: unit,
     defaultBarWeightKg: 20,
     bodyWeightKg: bodyWeight,
@@ -125,6 +128,37 @@ void main() {
     update(history: 2, weighIns: 2, bodyWeight: 81, unit: 'lbs');
     await _settle();
     expect(service.analysed.last, 'Press lbs');
+  });
+
+  test('an edit of what a lift is reloads what is read across lifts', () async {
+    update(exercises: [press]);
+    await _settle();
+    service.analysed.clear();
+    update(exercises: [press.copyWith(isFavorite: true)]);
+    await _settle();
+    expect(service.analysed, isEmpty);
+    update(exercises: [press.copyWith(loadType: LoadType.assisted)]);
+    await _settle();
+    expect(service.analysed, hasLength(1));
+    update(
+      exercises: [
+        press.copyWith(loadType: LoadType.assisted, repsBothSides: true),
+      ],
+    );
+    await _settle();
+    expect(service.analysed, hasLength(2));
+  });
+
+  test('another unit is told even with no report to reload', () async {
+    final idle = CoachProvider(service: service)
+      ..update(unit: 'kg', defaultBarWeightKg: 20);
+    await _settle();
+    var told = 0;
+    idle
+      ..addListener(() => told++)
+      ..update(unit: 'lbs', defaultBarWeightKg: 20);
+    await _settle();
+    expect(told, 1);
   });
 
   test('a result overtaken by a unit change is not shown', () async {

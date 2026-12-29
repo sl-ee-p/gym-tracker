@@ -1,6 +1,6 @@
 # Coach backtest: outcomes
 
-Engine version: 3.
+Engine version: 4.
 
 Backup: `synthetic_history.json`. 589 scored sessions (one lift in one workout) from 2025-08-01 to 2026-06-30. Left out: 30 still building a baseline, 73 in a deload, 15 without a target or a working set.
 

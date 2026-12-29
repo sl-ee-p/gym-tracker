@@ -38,6 +38,10 @@ class CoachProvider extends ChangeNotifier {
   final Set<String> _loading = {};
   final Map<String, Exercise> _exercises = {};
   int _generation = 0;
+
+  /// Counts the times the database was replaced ([reset]): what was being
+  /// looked up by workout then is another workout's now.
+  int _epoch = 0;
   String _unit = 'kg';
   double _defaultBarWeightKg = 20;
   bool _enabled = true;
@@ -66,8 +70,8 @@ class CoachProvider extends ChangeNotifier {
   /// the fact (plan 3, H3), so it plans from what came before it only.
   DateTime? _asOfFor(int? workoutId) =>
       workoutId != null && workoutId == _backfillWorkoutId
-          ? _backfillStart
-          : null;
+      ? _backfillStart
+      : null;
 
   /// The Settings switch. When off, nothing is loaded and the card and the
   /// workout row show nothing; stored feedback is kept for when it's back.
@@ -121,8 +125,10 @@ class CoachProvider extends ChangeNotifier {
   int? _activeWorkoutId;
   List<int> _activeOrder = const [];
 
-  /// Exercise id → its muscle groups, to notice an edit.
-  final Map<int, String> _muscles = {};
+  /// Exercise id → what the coach reads of it across lifts, to notice an
+  /// edit; and the list last compared.
+  final Map<int, String> _traits = {};
+  List<Exercise>? _comparedExercises;
 
   /// Called by the proxy provider whenever the workouts or the profile
   /// notify, which includes every set logged. The reports are marked stale
@@ -130,8 +136,9 @@ class CoachProvider extends ChangeNotifier {
   /// [weighInVersion] say so for the workouts and the weigh-ins. Without a
   /// [historyVersion] every call counts as a change. [activeSets] are the
   /// sets of [activeWorkoutId] so far: what came before a lift can move its
-  /// target (docs/COACH.md § 19) without a reload. An edit of a muscle group
-  /// in [exercises] changes that for past workouts too.
+  /// target (docs/COACH.md § 19) without a reload. An edit in [exercises] of
+  /// the muscle groups, or of what the numbers mean, changes that for past
+  /// workouts too.
   void update({
     required String unit,
     required double defaultBarWeightKg,
@@ -154,13 +161,18 @@ class CoachProvider extends ChangeNotifier {
       ]..sort(_byLogged))
         set.exerciseId,
     ];
-    var musclesEdited = false;
-    for (final e in exercises) {
-      if (e.id == null) continue;
-      final groups = e.muscleGroups.join(',');
-      final before = _muscles[e.id!];
-      if (before != null && before != groups) musclesEdited = true;
-      _muscles[e.id!] = groups;
+    var traitsEdited = false;
+    if (!identical(exercises, _comparedExercises)) {
+      _comparedExercises = exercises;
+      for (final e in exercises) {
+        if (e.id == null) continue;
+        final traits =
+            '${e.muscleGroups.join(',')}|${e.isWeightBased}|${e.isRepsBased}'
+            '|${e.isTimeBased}|${e.repsBothSides}|${e.loadType.name}';
+        final before = _traits[e.id!];
+        if (before != null && before != traits) traitsEdited = true;
+        _traits[e.id!] = traits;
+      }
     }
 
     // Layoffs and deload weeks are counted to today, so a report made
@@ -174,7 +186,7 @@ class CoachProvider extends ChangeNotifier {
         backfillWorkoutId != _backfillWorkoutId ||
         backfillStart != _backfillStart ||
         enabled != _enabled ||
-        musclesEdited ||
+        traitsEdited ||
         today != _day;
     _historyVersion = historyVersion;
     _weighInVersion = weighInVersion;
@@ -204,8 +216,9 @@ class CoachProvider extends ChangeNotifier {
     if (settingsChanged) _analyses.clear();
     if (changed || settingsChanged) _refresh();
     // Screens that only watch the coach (the charts' deload weeks) hear of
-    // the switch; after the build this may run in.
-    if (switched) {
+    // the switch, and of another goal or unit when no report is there to
+    // reload; after the build this may run in.
+    if (switched || settingsChanged) {
       scheduleMicrotask(() {
         if (!_disposed) notifyListeners();
       });
@@ -291,15 +304,19 @@ class CoachProvider extends ChangeNotifier {
     final report = reportFor(exercise);
     final analysis = _analyses[_key(exercise)];
     if (report == null || analysis == null) return report;
-    final shifted = _inContext(exercise, analysis, analysis.engineReport, before);
+    final shifted = _inContext(
+      exercise,
+      analysis,
+      analysis.engineReport,
+      before,
+    );
     return identical(shifted, analysis.engineReport)
         ? report
         : analysis.toLogged(shifted);
   }
 
   /// The working sets [exerciseId] usually gets; null until the first load.
-  int? usualSetsFor(int exerciseId) =>
-      _contextHistory()?.usualSets(exerciseId);
+  int? usualSetsFor(int exerciseId) => _contextHistory()?.usualSets(exerciseId);
 
   CoachReport _inContext(
     Exercise exercise,
@@ -356,10 +373,9 @@ class CoachProvider extends ChangeNotifier {
 
   /// How much history stands behind [sessionReportFor] (docs/COACH.md § 17);
   /// null until that has loaded. The check-in doesn't change it.
-  Confidence? confidenceFor(Exercise exercise, {int? workoutId}) =>
-      _enabled
-          ? _analyses[_key(exercise, _asOfFor(workoutId))]?.confidence
-          : null;
+  Confidence? confidenceFor(Exercise exercise, {int? workoutId}) => _enabled
+      ? _analyses[_key(exercise, _asOfFor(workoutId))]?.confidence
+      : null;
 
   /// [sessionReportFor] before it goes back to logged weights: on effective
   /// load for a bodyweight or assisted lift, where both shifts and the next
@@ -399,7 +415,9 @@ class CoachProvider extends ChangeNotifier {
       final generation = _generation;
       scheduleMicrotask(() async {
         try {
-          final calibration = await _service.readinessCalibration();
+          final calibration = await _service.readinessCalibration(
+            deloadWeeks: await _loadDeloadWeeks(),
+          );
           if (_disposed) return;
           // Stale already: notifying gets it asked for again.
           if (generation == _generation) {
@@ -424,10 +442,11 @@ class CoachProvider extends ChangeNotifier {
     if (!_checkIns.containsKey(workoutId) &&
         !_checkInsLoading.contains(workoutId)) {
       _checkInsLoading.add(workoutId);
+      final epoch = _epoch;
       scheduleMicrotask(() async {
         try {
           final checkIn = await _service.readinessFor(workoutId);
-          if (_disposed) return;
+          if (_disposed || epoch != _epoch) return;
           // An answer saved while this loaded wins.
           if (!_checkIns.containsKey(workoutId)) {
             _checkIns[workoutId] = checkIn;
@@ -436,7 +455,7 @@ class CoachProvider extends ChangeNotifier {
         } catch (e) {
           debugPrint('Coach: could not read a check-in: $e');
         } finally {
-          _checkInsLoading.remove(workoutId);
+          if (epoch == _epoch) _checkInsLoading.remove(workoutId);
         }
       });
     }
@@ -504,8 +523,10 @@ class CoachProvider extends ChangeNotifier {
       return null;
     }
     final bodyLoad = analysis.bodyLoad;
+    final plan =
+        _engineSessionReport(exercise, workoutId) ?? analysis.engineReport;
     final advice = _service.engine.nextSet(
-      _engineSessionReport(exercise, workoutId) ?? analysis.engineReport,
+      bodyLoad?.planAsShown(plan) ?? plan,
       today: bodyLoad?.setsToEngine(today) ?? today,
       history: analysis.history,
       equipment: analysis.equipment,
@@ -583,11 +604,13 @@ class CoachProvider extends ChangeNotifier {
       var planned = const <DeloadWindow>[];
       var detected = const <DeloadWindow>[];
       TrainingBlock? block;
+      var whole = true;
       try {
         block = await _reviewStore.trainingBlock().timeout(
           const Duration(seconds: 2),
         );
       } catch (e) {
+        whole = false;
         debugPrint('Coach: could not read the training block: $e');
       }
       try {
@@ -596,13 +619,16 @@ class CoachProvider extends ChangeNotifier {
           const Duration(seconds: 2),
         );
       } catch (e) {
+        whole = false;
         debugPrint('Coach: could not read planned deload weeks: $e');
       }
       try {
         detected = await _service.detectedDeloadWeeks();
       } catch (e) {
+        whole = false;
         debugPrint('Coach: could not detect deload weeks: $e');
       }
+      if (!whole) _retryDeloadWeeks(generation);
       final merged = const DeloadWeekPlanner().merge(planned, detected);
       final stale = generation != _generation;
       final changed = !listEquals(merged, _deloadWeeks) || block != _block;
@@ -620,17 +646,39 @@ class CoachProvider extends ChangeNotifier {
     }();
   }
 
+  Timer? _deloadRetry;
+  int _deloadRetries = 0;
+
+  /// A store too slow at startup must not hide a planned deload week until
+  /// the next workout is finished: everything is made again shortly after, a
+  /// few times at most.
+  void _retryDeloadWeeks(int generation) {
+    if (_disposed || generation != _generation || _deloadRetries >= 3) return;
+    _deloadRetries++;
+    _deloadRetry?.cancel();
+    _deloadRetry = Timer(Duration(seconds: 5 * _deloadRetries), () {
+      if (generation == _generation) _changed();
+    });
+  }
+
   /// Starts a deload week today: every report re-plans as a deload.
   Future<void> startDeloadWeek({DateTime? now}) => _saveDeloadWeek(
     const DeloadWeekPlanner().startingOn(now ?? DateTime.now()),
   );
 
   /// Ends a planned deload week early: from today on, progression is
-  /// normal again.
-  Future<void> endDeloadWeek(DeloadWindow week, {DateTime? now}) {
-    final today = now ?? DateTime.now();
-    return _saveDeloadWeek(
-      DeloadWindow(week.start, DateTime(today.year, today.month, today.day)),
+  /// normal again. The training block it was the last week of is over too.
+  Future<void> endDeloadWeek(DeloadWindow week, {DateTime? now}) async {
+    try {
+      final block = await _reviewStore.trainingBlock();
+      if (block?.deloadWeek.start == week.start) {
+        await _reviewStore.saveTrainingBlock(null);
+      }
+    } catch (e) {
+      debugPrint('Coach: could not end the training block: $e');
+    }
+    await _saveDeloadWeek(
+      DeloadWindow(week.start, startOfDay(now ?? DateTime.now())),
     );
   }
 
@@ -831,10 +879,11 @@ class CoachProvider extends ChangeNotifier {
     final key = (workoutId, exerciseId);
     if (!_ratings.containsKey(key) && !_ratingsLoading.contains(key)) {
       _ratingsLoading.add(key);
+      final epoch = _epoch;
       scheduleMicrotask(() async {
         try {
           final rating = await _service.ratingFor(workoutId, exerciseId);
-          if (_disposed) return;
+          if (_disposed || epoch != _epoch) return;
           // A tap that landed while this loaded wins.
           if (!_ratings.containsKey(key)) {
             _ratings[key] = rating;
@@ -843,7 +892,7 @@ class CoachProvider extends ChangeNotifier {
         } catch (e) {
           debugPrint('Coach: could not read a rating: $e');
         } finally {
-          _ratingsLoading.remove(key);
+          if (epoch == _epoch) _ratingsLoading.remove(key);
         }
       });
     }
@@ -892,6 +941,9 @@ class CoachProvider extends ChangeNotifier {
   /// (a restore, a clear, an Undo): a workout id may now name another
   /// workout, and the review dismissals may have come back from a backup.
   void reset() {
+    _epoch++;
+    _checkInsLoading.clear();
+    _ratingsLoading.clear();
     _evict((_) => true);
     _sessions = null;
     _records = null;
@@ -920,6 +972,7 @@ class CoachProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _deloadRetry?.cancel();
     super.dispose();
   }
 }

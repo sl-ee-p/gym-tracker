@@ -46,7 +46,9 @@ class _FakeService extends CoachService {
       stored = checkIn;
 
   @override
-  Future<ReadinessCalibration> readinessCalibration() async => calibration;
+  Future<ReadinessCalibration> readinessCalibration({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => calibration;
 
   @override
   Future<int> ratingCount({int? exerciseId}) async => ratings;

@@ -84,8 +84,10 @@ class CoachService {
       exercise.id!,
       endDate: asOf?.subtract(const Duration(microseconds: 1)),
     );
-    final feedback =
-        await _repository.getCoachFeedback(exercise.id!, before: asOf);
+    final feedback = await _repository.getCoachFeedback(
+      exercise.id!,
+      before: asOf,
+    );
     final others = await _repository.getRecentCoachRatings(
       excludeExerciseId: exercise.id!,
       before: asOf,
@@ -217,27 +219,28 @@ class CoachService {
 
   /// What the lifter's past check-ins say about their low days (docs/
   /// COACH.md § 14): each check-in's workout scored by its lifts' e1RM
-  /// against their previous sessions, plus that workout's ratings.
-  Future<ReadinessCalibration> readinessCalibration() async {
+  /// against their previous sessions, plus that workout's ratings. What was
+  /// lifted in [deloadWeeks] is left out: it was light on purpose.
+  Future<ReadinessCalibration> readinessCalibration({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async {
     final history = await _repository.getReadinessHistory();
     if (history.isEmpty) return model.calibrate(const []);
-    final sessions = [
+    final performances = model.performances([
       for (final MapEntry(key: id, value: lift)
           in (await _steeredLifts()).entries)
-        for (final e in lift.history)
-          ReadinessSession(
-            workoutId: e.workoutSessionId!,
-            exerciseId: id,
-            date: e.date,
-            sets: e.sets,
-            repsBothSides: lift.repsBothSides,
-          ),
-    ];
+        ...engine.readinessSessions(
+          exerciseId: id,
+          history: lift.history,
+          deloadWeeks: deloadWeeks,
+          repsBothSides: lift.repsBothSides,
+        ),
+    ]);
     return model.calibrate([
       for (final (workoutId, checkIn, ratings) in history)
         ReadinessOutcome(
           checkIn: checkIn,
-          performance: model.performance(workoutId, sessions),
+          performance: performances[workoutId],
           ratings: ratings,
         ),
     ]);
@@ -257,8 +260,10 @@ class CoachService {
     final past = <int, Map<int, WorkoutContext>>{};
     final setCounts = <int, List<int>>{};
     for (final MapEntry(key: workoutId, value: order) in orders.entries) {
-      for (final MapEntry(key: id, value: context)
-          in WorkoutContext.ofWorkout(order, muscles).entries) {
+      for (final MapEntry(key: id, value: context) in WorkoutContext.ofWorkout(
+        order,
+        muscles,
+      ).entries) {
         (past[id] ??= {})[workoutId] = context;
         (setCounts[id] ??= []).add(order.where((x) => x == id).length);
       }
