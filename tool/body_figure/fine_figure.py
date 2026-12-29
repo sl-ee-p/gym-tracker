@@ -43,6 +43,9 @@ F = dict(
 
 
 NAVEL = 105.7
+# how much darker the skin is in the hollows round each muscle, the others 0.2. The app's mesh is too coarse to
+# show them, and the room's light too even
+HOLLOW = dict(abs1=1, abs2=1, abs3=1, abs4=0.4, pec=0.6, delt=0.5, rdelt=0.4)
 
 
 def build(sex, define=1.0):
@@ -108,15 +111,6 @@ def build(sex, define=1.0):
     pit = ease((2.2 - np.hypot(H[:, 0], H[:, 1] - NAVEL)) / 1.2) * (H[:, 2] > 8)
     H = soften(H, quads, pit, 30)
 
-    # clothes have a thickness, their elastic bands a little more
-    arm = ip(m["arm"])
-    cloth, band, hem = clothes(sex, H, arm)
-    c = [H[quads[:, i]] for i in range(4)]
-    fn = np.cross(c[2] - c[0], c[3] - c[1])
-    hn = np.stack([np.bincount(quads.T.ravel(), np.tile(fn[:, i], 4), len(H)) for i in range(3)], 1)
-    hn[H[:, 0] < 0.05, 0] = 0
-    H = H + unit(hn) * (0.14 * ease((cloth + 0.18) / 0.42) + 0.065 * ease((cloth + 0.1) / 0.3) * ease((band + 0.15) / 0.3))[:, None]
-
     # male bind position of every fine vertex, where the muscles were traced
     if sex == "male":
         mb = hb[ids]
@@ -128,6 +122,23 @@ def build(sex, define=1.0):
         under_bust(S, mb)
     own = S.argmax(1)
     s = S.max(1)
+
+    # clothes have a thickness, their elastic bands a little more
+    arm = ip(m["arm"])
+    cloth, band, hem = clothes(sex, H, arm)
+    c = [H[quads[:, i]] for i in range(4)]
+    fn = np.cross(c[2] - c[0], c[3] - c[1])
+    hn = np.stack([np.bincount(quads.T.ravel(), np.tile(fn[:, i], 4), len(H)) for i in range(3)], 1)
+    hn[H[:, 0] < 0.05, 0] = 0
+    H = H + unit(hn) * (0.14 * ease((cloth + 0.18) / 0.42) + 0.065 * ease((cloth + 0.1) / 0.3) * ease((band + 0.15) / 0.3))[:, None]
+
+    # one soft valley from belly to belly, and only where two of them meet: an outline would look drawn on. On the
+    # midline the other one is the same muscle's twin
+    twin = np.maximum(np.sort(S, 1)[:, -2], s - 2 * np.abs(mb[:, 0]))
+    near = np.exp(S / 0.3)
+    hollow = (near * [HOLLOW.get(k, 0.2) for k in mu.NAMES]).sum(1) / near.sum(1)
+    hollow *= ease((1.1 - s) / 1.4) * ease((s + 1.6) / 1.3) * ease((twin + 1.8) / 1.2) * (1 if sex == "male" else 0.5)
+    hollow = soften(np.repeat(hollow[:, None], 3, 1), quads, np.ones(len(s)), 9)[:, 0]
     fib = np.zeros(len(mb))
     alo = np.zeros(len(mb))
     for k, name in enumerate(mu.NAMES):
@@ -177,6 +188,7 @@ def build(sex, define=1.0):
         occ=ip(m["occ"]),
         arm=arm,
         lash=lash,
+        hollow=hollow,
         cloth=cloth,
         band=band,
         hem=hem,

@@ -417,8 +417,8 @@ def crotch(p, more=0.0):
 
 T = Topo()
 CFG = dict(
-    male=dict(arm=13.5, foot=12.0, toe=10, amp=0.90, rel=0.42),
-    female=dict(arm=12.5, foot=10.0, toe=8, amp=0.45, rel=0.28),
+    male=dict(arm=13.5, foot=12.0, toe=10, amp=0.90, rel=0.70),
+    female=dict(arm=12.5, foot=10.0, toe=8, amp=0.45, rel=0.46),
 )
 
 
@@ -500,21 +500,21 @@ def bake(sex, define=1.0, posed=True):
         [max(0.8, np.percentile(S[own == k, k], 97)) if (own == k).any() else 1 for k in range(S.shape[1])]
     )[own]
     name = np.array(mu.NAMES)[own]
-    g = np.where(np.char.startswith(name.astype(str), "abs"), 0.24, 0.14)
+    g = np.where(np.char.startswith(name.astype(str), "abs"), 0.58, 0.11)
     g = np.where(np.isin(name, ["pec", "lat", "infra", "trapU", "gmax"]), 0.10, g)
     b = np.where(
         np.char.startswith(name.astype(str), "abs"),
-        0.28,
+        0.52,
         np.where(
             np.isin(name, ["delt", "rdelt", "bic", "triL", "triM", "gastL", "gastM", "vmed", "vlat", "rfem"]),
-            0.22,
-            0.14,
+            0.17,
+            0.11,
         ),
     )
-    relief = b * np.sqrt(np.clip(s / deep, 0, 1)) * (s > 0) - g * np.exp(-((s / 1.15) ** 2))
+    relief = b * np.sqrt(np.clip(s / deep, 0, 1)) * (s > 0) - g * np.exp(-((s / 1.0) ** 2))
     mid = ease((1.4 - ax) / 1.4) * ease((y - 100) / 4) * ease((124 - y) / 3) * (z > 5)
-    relief -= 0.14 * mid
-    relief = T.lap(P, relief, 4) * body * (1 - pelvis * 0.8)
+    relief -= 0.18 * mid
+    relief = T.lap(P, relief, 2) * body * (1 - pelvis * 0.8)
     if sex == "female":
         relief *= 1 - 0.75 * bust
     D = c["amp"] * detail * 1.0 + c["rel"] * relief

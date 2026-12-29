@@ -60,6 +60,7 @@ def body(sex, heat=None, name="body", soft=False, pack=False):
         worked=hv,
         bare=h["bare"],
         lash=h["lash"],
+        hollow=h["hollow"],
         cloth=h["cloth"],
         band=h["band"],
         hem=h["hem"],
@@ -167,10 +168,11 @@ class N:
             s.t.links.new(v, s.b.inputs[k])
 
 
-def material(base, hot, cloth, fibre=1.0, edge=(-0.3, 0.1), groove=0.28, rough=0.52, sss=0.06, plain=None, name="m"):
+def material(base, hot, cloth, fibre=1.0, hollow=0.7, edge=(-0.3, 0.1), groove=0.28, rough=0.52, sss=0.06, plain=None, name="m"):
     """the figure's one material: plain matte stone at rest, red fibres where a muscle works, matte clothes.
     [edge]: where a muscle's red begins and is full, in cm inside its outline. The app fades a worked muscle out
     from 0.45 cm outside it, across whole triangles, so any red out there would show them as a ragged edge.
+    [hollow]: how much of the shade between the muscles shows.
     [plain]: one tone everywhere, for baking the light by itself"""
     mat = bpy.data.materials.new(name)
     n = N(mat)
@@ -194,6 +196,8 @@ def material(base, hot, cloth, fibre=1.0, edge=(-0.3, 0.1), groove=0.28, rough=0
     grain = n.noise(obj, 180.0, 2, 0.5)
     c = n.mix(n.m("MULTIPLY", grain, 0.035), base, tuple(x * 0.94 for x in base))
     c = n.mix(n.m("MULTIPLY", n.attr("lash"), 0.5), c, tuple(x * 0.45 for x in base))
+    hollows = n.m("MULTIPLY", n.m("MULTIPLY", n.attr("hollow"), body), hollow)
+    c = n.mix(hollows, c, tuple(x * y for x, y in zip(base, (0.52, 0.50, 0.485))))
     # a worked muscle: darker between its strands and just inside its outline
     hc = n.mix(n.m("MULTIPLY", n.m("SUBTRACT", 1.0, line), 0.8 * fibre), hot, tuple(x * 0.5 for x in hot))
     rim = n.m("SUBTRACT", 1.0, n.smooth(sd, 0.05, 0.6))

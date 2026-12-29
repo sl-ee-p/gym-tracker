@@ -57,12 +57,13 @@ for job in jobs:
     dome()
     lean = soft == "lean"
     o = body(sex, {k: 1.0 for k in REG} if kind == "worked" else None, soft=not lean, pack=True)
-    # under fat no fibres show, and a muscle's edge is softer
+    # under fat neither fibres nor hollows show, and a muscle's edge is softer
     mat = material(
         base=(0.485, 0.430, 0.382),
         hot=(0.50, 0.054, 0.040),
         cloth=(0.070, 0.078, 0.086),
         fibre=1.0 if lean else 0.0,
+        hollow=0.7 if lean else 0.0,
         edge=(-0.3, 0.1) if lean else (-0.4, 0.3),
         groove=0.28 if lean else 0.08,
         plain=None if flat else (PLAIN,) * 3,
