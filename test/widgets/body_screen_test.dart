@@ -454,10 +454,13 @@ void main() {
       await user.updateCurrentWeight(80.3);
     });
     await settle(tester);
-    unawaited(editWeight(context, stateOf(tester)));
+    var saved = false;
+    unawaited(
+      editWeight(context, stateOf(tester)).whenComplete(() => saved = true),
+    );
     await settle(tester);
     await tester.tap(find.text(l10n.commonSave));
-    await settle(tester);
+    await waitFor(tester, () => saved);
     expect(user.currentWeight, 80.3);
     expect(body.weighIns.last.weight, 80.3);
   });
