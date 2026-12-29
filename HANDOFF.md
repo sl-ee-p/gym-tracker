@@ -14,7 +14,7 @@
 
 ## Next
 1. **The look:** the owner's eye on the second pass. Pictures: `~/scratch/body/v3/look/final/cmp_*.png` (shipped, Gemini's, new). The definition, before and after: `fin.png` and, on the phone, `phone2.png` there. New colours take about 10 minutes (delete `ok_colour_*` in `~/scratch/body/v3/final2`, run `make.sh`), a full rebuild 25; the lamps (`lib/body/body_lighting.dart`) take seconds.
-2. **The owner's phone:** it draws with Vulkan. Smoothness and clean edges there. Installed 29 Dec as `com.slp.platelog.macros` ("PL-Macros", profile build of b3c941a), with the old figure. The next one waits in `~/scratch/food/main/pl-macros-0682c4e.apk`. `com.slp.platelog.body` was already there (28 Dec 23:24, not ours, not readable): left alone, and it may hold the old v18, so never install this branch over it.
+2. **The owner's phone:** it draws with Vulkan. `com.slp.platelog.macros` ("PL-Macros", profile build of 52f63f7, the new figure) was installed on 29 Dec at 14:10, a fresh install without data: the earlier copy was gone. Waiting for the owner's eyes on clean edges, smoothness and the look. APK: `~/scratch/food/main/pl-macros-52f63f7.apk`. The phone had to be paired again with a code. `com.slp.platelog.body` was already there (28 Dec 23:24, not ours, not readable): left alone, and it may hold the old v18, so never install this branch over it.
 3. The privacy policy with photos, food and the body profile is live (18559a5, 29 Dec, the owner's go).
 4. Then version 1.27.0 and the merge.
 
