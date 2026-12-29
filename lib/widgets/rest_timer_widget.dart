@@ -88,6 +88,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
     _controller?.removeListener(_onControllerChanged);
     _controller = controller..addListener(_onControllerChanged);
+    _lastPhase = controller.phase;
     unawaited(controller.refreshAlertProblem());
 
     if (!_seededSelection) {
@@ -108,16 +109,22 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     super.dispose();
   }
 
+  RestTimerPhase? _lastPhase;
+
   void _onControllerChanged() {
     if (!mounted) return;
     final controller = _controller;
     // When returning to idle (e.g. tapping "Change time" after starting a
     // rest), re-sync the setup picker with lastUsedDuration instead of
-    // keeping a stale initial selection.
-    if (controller != null && controller.phase == RestTimerPhase.idle) {
+    // keeping a stale initial selection. Only then: it also notifies while
+    // idle (the alert check on opening), over what was picked meanwhile.
+    if (controller != null &&
+        controller.phase == RestTimerPhase.idle &&
+        _lastPhase != RestTimerPhase.idle) {
       _selectedDuration =
           RestTimerController.clampDuration(controller.lastUsedDuration);
     }
+    _lastPhase = controller?.phase;
     _syncToController();
     setState(() {});
   }

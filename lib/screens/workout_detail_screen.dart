@@ -23,6 +23,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../l10n/workout_title.dart';
 import '../widgets/loading_indicator.dart';
+import '../widgets/start_workout.dart';
 
 class WorkoutDetailScreen extends StatefulWidget {
   final WorkoutSession workout;
@@ -183,15 +184,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     );
   }
 
-  /// Every provider, read now: Delete's Undo runs after this screen closed.
+  /// With the providers read now: Delete's Undo runs after this screen closed.
   Future<void> Function() _reloader() {
     final user = context.read<UserProvider>();
-    final exercises = context.read<ExerciseProvider>();
     final workouts = context.read<WorkoutProvider>();
     final progress = context.read<ProgressProvider>();
-    return () => reloadAllData(
+    return () => reloadAfterHistoryEdit(
           userProvider: user,
-          exerciseProvider: exercises,
           workoutProvider: workouts,
           progressProvider: progress,
         );
@@ -245,7 +244,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   /// A date, then a time. The sets move with the workout.
   Future<void> _changeDate() async {
     final l10n = AppLocalizations.of(context);
-    final now = DateTime.now();
+    var now = DateTime.now();
     final day = await showDatePicker(
       context: context,
       initialDate: _workout.date.isAfter(now) ? now : _workout.date,
@@ -260,6 +259,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     );
     if (time == null || !mounted) return;
     final date = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    // The clock went on while the pickers were open.
+    now = DateTime.now();
     if (date.isAfter(now)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.detailDateInFuture)),
@@ -728,23 +729,12 @@ Future<void> repeatPastWorkout(
 
   if (confirmed != true || !context.mounted) return;
 
-  try {
-    await workoutProvider.duplicateWorkout(sourceWorkout.id!);
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).detailRepeatError('$e'))),
-      );
-    }
-    return;
-  }
-
-  if (context.mounted) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-    );
-  }
+  await startWorkoutWith(
+    context,
+    (workouts) => workouts.duplicateWorkout(sourceWorkout.id!),
+  );
 }
+
 /// Names of the distinct exercises in [workoutId], in the order
 /// [WorkoutProvider.duplicateWorkout] will add them, for the repeat
 /// confirmation dialog. Returns an empty list if anything goes wrong — the
@@ -756,17 +746,19 @@ Future<List<String>> _exerciseNamesForWorkout(
   try {
     final workoutProvider = context.read<WorkoutProvider>();
     final exerciseProvider = context.read<ExerciseProvider>();
-    final deleted = AppLocalizations.of(context).commonDeletedExercise;
     final sets = await workoutProvider.getWorkoutSets(workoutId);
     // Same ordering duplicateWorkout uses: getWorkoutSets returns
     // "exerciseId, setNumber" order, which is not the order exercises were
     // actually performed in, and the dialog should list what will happen.
+    // Archived and deleted exercises stay behind, so they aren't listed.
     final ordered = [...sets]..sort(ExerciseSet.byTimeLogged);
     final seen = <int>{};
     return [
       for (final set in ordered)
         if (seen.add(set.exerciseId))
-          exerciseProvider.getExerciseById(set.exerciseId)?.name ?? deleted,
+          if (exerciseProvider.getExerciseById(set.exerciseId)
+              case final exercise? when !exercise.isArchived)
+            exercise.name,
     ];
   } catch (e) {
     debugPrint('Could not list exercises for repeat confirmation: $e');

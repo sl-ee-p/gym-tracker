@@ -56,13 +56,14 @@ const String repsPerSideSql =
 /// Returns null above [maxMeaningfulReps]. Every 1RM formula is fitted to low
 /// rep ranges and drifts badly beyond about ten — a 20-rep set would estimate
 /// a number the lifter has no chance of hitting, which is worse than showing
-/// no estimate at all.
+/// no estimate at all. Null too without a load: nothing says nothing about
+/// a maximum.
 double? estimateOneRepMax(
   double weightKg,
   int reps, {
   int maxMeaningfulReps = 12,
 }) {
-  if (reps < 1 || reps > maxMeaningfulReps) return null;
+  if (reps < 1 || reps > maxMeaningfulReps || weightKg <= 0) return null;
   return weightKg * (1 + reps / 30);
 }
 

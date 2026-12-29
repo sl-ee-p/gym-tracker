@@ -217,7 +217,8 @@ class ExerciseProvider extends ChangeNotifier {
   // form dialog used to pop with "Exercise added successfully" while the row
   // silently didn't exist.
 
-  Future<void> addExercise(Exercise exercise) async {
+  /// Returns it with its id.
+  Future<Exercise> addExercise(Exercise exercise) async {
     final clash = findByName(exercise.name);
     if (clash != null) throw DuplicateExerciseNameException(clash.name);
 
@@ -227,6 +228,7 @@ class ExerciseProvider extends ChangeNotifier {
       _exercises = List.unmodifiable([..._exercises, newExercise]);
       _applyFilters();
       notifyListeners();
+      return newExercise;
     } catch (e) {
       debugPrint('Error adding exercise: $e');
       rethrow;

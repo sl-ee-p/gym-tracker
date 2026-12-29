@@ -4,6 +4,8 @@ import '../metrics/metrics.dart';
 import '../models/achievement.dart';
 import '../models/exercise.dart';
 import '../models/progress_date_range.dart';
+import '../models/user_profile.dart';
+import '../models/weight_entry.dart';
 import '../models/workout_session.dart';
 import '../services/exercise_repository.dart';
 import '../services/workout_repository.dart';
@@ -19,8 +21,6 @@ class ProgressProvider extends ChangeNotifier {
   // Chart data
   List<Map<String, dynamic>> _exerciseProgressData = [];
   List<Map<String, dynamic>> _weightProgressData = [];
-  Map<String, dynamic> _workoutStats = {};
-  Map<String, dynamic> _weightStats = {};
 
   // Streak / frequency heatmap data — deliberately independent of the
   // date-range filter below: always a fixed trailing window, not coupled
@@ -45,7 +45,6 @@ class ProgressProvider extends ChangeNotifier {
   Map<String, dynamic>? _exerciseRecords;
   List<RepMax> _exerciseRepMaxes = const [];
   bool _weightLoaded = false;
-  int _statsLoadingCount = 0;
 
   /// The latest load of each chart. A slower, older one (another exercise or
   /// range picked meanwhile) must not overwrite it.
@@ -61,8 +60,6 @@ class ProgressProvider extends ChangeNotifier {
   // Getters
   List<Map<String, dynamic>> get exerciseProgressData => _exerciseProgressData;
   List<Map<String, dynamic>> get weightProgressData => _weightProgressData;
-  Map<String, dynamic> get workoutStats => _workoutStats;
-  Map<String, dynamic> get weightStats => _weightStats;
   List<DateTime> get workoutDates => _workoutDates;
   int get workoutsThisWeek => _workoutsThisWeek;
   List<Achievement> get achievements => _achievements;
@@ -93,8 +90,6 @@ class ProgressProvider extends ChangeNotifier {
 
   bool get isExerciseLoading => _isExerciseLoading;
   bool get isWeightLoading => _isWeightLoading;
-  bool get isStatsLoading => _statsLoadingCount > 0;
-  bool get isLoading => isExerciseLoading || isWeightLoading || isStatsLoading;
   String? get exerciseError => _exerciseError;
   String? get weightError => _weightError;
 
@@ -122,28 +117,30 @@ class ProgressProvider extends ChangeNotifier {
     notifyListeners();
     
     try {
-      final rawData = await _workoutRepository.getExerciseProgressData(
-        exerciseId,
-        startDate: startDate ?? _startDate,
-        endDate: endDate ?? _endDate,
-      );
       final exercise = await ExerciseRepository().getExerciseById(exerciseId);
       final loadType = exercise?.loadType ?? LoadType.external;
       final bothSides = exercise?.repsBothSides ?? false;
-      final bodyWeights = loadType == LoadType.external
-          ? const <BodyWeightEntry>[]
-          : [
-              for (final e in await _weightRepository.getAllWeightEntries())
-                (date: e.date, kg: e.weight),
-            ];
+      final external = loadType == LoadType.external;
+      final (rawData, records, repMaxes, weighIns, profile) = await (
+        _workoutRepository.getExerciseProgressData(
+          exerciseId,
+          startDate: startDate ?? _startDate,
+          endDate: endDate ?? _endDate,
+        ),
+        getPersonalRecords(exerciseId),
+        getRepMaxes(exerciseId, loadType),
+        external
+            ? Future.value(const <WeightEntry>[])
+            : _weightRepository.getAllWeightEntries(),
+        external
+            ? Future<UserProfile?>.value()
+            : _weightRepository.getUserProfile(),
+      ).wait;
+      if (load != _exerciseLoad) return;
+      final bodyWeights = [for (final e in weighIns) (date: e.date, kg: e.weight)];
       // With no weigh-in to go by, the profile's body weight, as the coach
       // uses (P2-M3, D8).
-      final profileKg = loadType == LoadType.external
-          ? null
-          : (await _weightRepository.getUserProfile())?.currentWeight;
-      final records = await getPersonalRecords(exerciseId);
-      final repMaxes = await getRepMaxes(exerciseId);
-      if (load != _exerciseLoad) return;
+      final profileKg = profile?.currentWeight;
       _exerciseRecords = records;
       _exerciseRepMaxes = repMaxes;
       _exerciseLoadType = loadType;
@@ -177,10 +174,10 @@ class ProgressProvider extends ChangeNotifier {
         String? maxWeightNote;
 
         // Tracks whether any non-warm-up set that day actually carried a
-        // weight. A bodyweight or time-based exercise has weight NULL on
+        // weight. A time-based exercise, or crunches, has weight NULL on
         // every set, and coercing those to 0 charted a flat line along the
-        // axis that looked like real data. Days with no weighted set are
-        // dropped below instead.
+        // axis that looked like real data. Without one the day has no top
+        // set, and without reps either there is nothing to chart.
         var hasWeightedSet = false;
         // Best Epley estimate of the day. Null when no set qualifies — a
         // 20-rep set has no meaningful 1RM estimate, see estimateOneRepMax.
@@ -192,6 +189,7 @@ class ProgressProvider extends ChangeNotifier {
           final note = (set['notes'] as String?)?.trim();
 
           if (!isWorkingSet(set['isWarmup'])) continue;
+          totalReps += reps;
           if (weight == null) continue;
 
           hasWeightedSet = true;
@@ -200,7 +198,6 @@ class ProgressProvider extends ChangeNotifier {
             maxWeightNote = (note != null && note.isNotEmpty) ? note : null;
           }
           totalVolume += setVolume(LoadType.external, weight, reps);
-          totalReps += reps;
 
           final estimate = estimateOneRepMax(
               weight, repsPerSide(reps, bothSides: bothSides));
@@ -210,7 +207,7 @@ class ProgressProvider extends ChangeNotifier {
           }
         }
 
-        if (!hasWeightedSet) return;
+        if (!hasWeightedSet && totalReps == 0) return;
 
         // Collect every note recorded that day so they remain readable from
         // the chart even when they belong to a non-max-weight set.
@@ -226,7 +223,7 @@ class ProgressProvider extends ChangeNotifier {
           // open it. A day with two workouts collapses into one point; the
           // last one logged is the one this opens.
           'workoutId': (sets.last['workoutId'] as num?)?.toInt(),
-          'maxWeight': maxWeight,
+          'maxWeight': hasWeightedSet ? maxWeight : null,
           'estimated1RM': maxEstimated1RM,
           'totalVolume': totalVolume,
           'totalReps': totalReps,
@@ -299,50 +296,6 @@ class ProgressProvider extends ChangeNotifier {
         _isWeightLoading = false;
         notifyListeners();
       }
-    }
-  }
-
-  // Load workout statistics
-  Future<void> loadWorkoutStatistics({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    _statsLoadingCount++;
-    notifyListeners();
-
-    try {
-      _workoutStats = await _workoutRepository.getWorkoutStatistics(
-        startDate: startDate ?? _startDate,
-        endDate: endDate ?? _endDate,
-      );
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading workout statistics: $e');
-    } finally {
-      _statsLoadingCount = (_statsLoadingCount - 1).clamp(0, 999999).toInt();
-      notifyListeners();
-    }
-  }
-
-  // Load weight statistics
-  Future<void> loadWeightStatistics({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    _statsLoadingCount++;
-    notifyListeners();
-
-    try {
-      _weightStats = await _weightRepository.getWeightStatistics(
-        startDate: startDate ?? _startDate,
-        endDate: endDate ?? _endDate,
-      );
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading weight statistics: $e');
-    } finally {
-      _statsLoadingCount = (_statsLoadingCount - 1).clamp(0, 999999).toInt();
-      notifyListeners();
     }
   }
 
@@ -422,9 +375,9 @@ class ProgressProvider extends ChangeNotifier {
 
   /// The exercise's best weight at 1/3/5/8/10/12+ reps, all-time. Empty on
   /// error — the card simply doesn't show.
-  Future<List<RepMax>> getRepMaxes(int exerciseId) async {
+  Future<List<RepMax>> getRepMaxes(int exerciseId, LoadType type) async {
     try {
-      return await _repMaxesFor(exerciseId);
+      return await _repMaxesFor(exerciseId, type);
     } catch (e) {
       debugPrint('Error loading rep maxes: $e');
       return const [];
@@ -497,11 +450,8 @@ class ProgressProvider extends ChangeNotifier {
   /// [computeRepMaxes] in the exercise's own terms: added weight for a
   /// bodyweight lift (placeholders as none), least assistance for an
   /// assisted one.
-  Future<List<RepMax>> _repMaxesFor(int exerciseId) async {
+  Future<List<RepMax>> _repMaxesFor(int exerciseId, LoadType type) async {
     final sets = await _workoutRepository.getRepMaxSets(exerciseId);
-    final type = (await ExerciseRepository().getExerciseById(exerciseId))
-            ?.loadType ??
-        LoadType.external;
     switch (type) {
       case LoadType.external:
         return computeRepMaxes(sets);
@@ -544,7 +494,7 @@ class ProgressProvider extends ChangeNotifier {
     final startWeight = first['weight'] as double;
     final endWeight = last['weight'] as double;
     final change = endWeight - startWeight;
-    final changePercent = (change / startWeight) * 100;
+    final changePercent = startWeight > 0 ? (change / startWeight) * 100 : 0.0;
     
     String trend;
     if (change > 0.5) {
@@ -561,39 +511,6 @@ class ProgressProvider extends ChangeNotifier {
       'changePercent': changePercent,
       'startWeight': startWeight,
       'endWeight': endWeight,
-      'startDate': first['date'],
-      'endDate': last['date'],
-    };
-  }
-
-  Map<String, dynamic> calculateExerciseTrend() {
-    if (_exerciseProgressData.length < 2) {
-      return {'trend': 'insufficient_data'};
-    }
-
-    final first = _exerciseProgressData.first;
-    final last = _exerciseProgressData.last;
-    
-    final startMaxWeight = first['maxWeight'] as double;
-    final endMaxWeight = last['maxWeight'] as double;
-    final change = endMaxWeight - startMaxWeight;
-    final changePercent = startMaxWeight > 0 ? (change / startMaxWeight) * 100 : 0;
-    
-    String trend;
-    if (change > 0) {
-      trend = 'increasing';
-    } else if (change < 0) {
-      trend = 'decreasing';
-    } else {
-      trend = 'stable';
-    }
-
-    return {
-      'trend': trend,
-      'change': change,
-      'changePercent': changePercent,
-      'startMaxWeight': startMaxWeight,
-      'endMaxWeight': endMaxWeight,
       'startDate': first['date'],
       'endDate': last['date'],
     };
@@ -652,8 +569,6 @@ class ProgressProvider extends ChangeNotifier {
     await Future.wait([
       if (exerciseId != null) loadExerciseProgress(exerciseId),
       loadWeightProgress(),
-      loadWorkoutStatistics(),
-      loadWeightStatistics(),
       // The heatmap data used to be loaded only from the two widgets that
       // display it, and refreshed only because switching nav tabs happens to
       // remount the dashboard. Loading it here means it is correct on first
@@ -661,6 +576,19 @@ class ProgressProvider extends ChangeNotifier {
       loadHeatmapData(),
     ]);
   }
+
+  /// After finished workouts were edited, moved or deleted: the figures again,
+  /// of the same exercise.
+  Future<void> reload() => loadAllProgressData(exerciseId: _selectedExerciseId);
+
+  /// After a weigh-in changed: the body weight is also part of what is lifted
+  /// on a bodyweight or assisted exercise.
+  Future<void> reloadBodyWeight() => Future.wait([
+        loadWeightProgress(),
+        if (_selectedExerciseId case final id?
+            when _exerciseLoadType != LoadType.external)
+          loadExerciseProgress(id),
+      ]);
 
   /// Everything the heatmap card shows: the day grid, this week's progress
   /// toward the goal, and the achievements feed. Always a fixed trailing

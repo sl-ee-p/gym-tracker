@@ -24,6 +24,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
 import '../l10n/workout_title.dart';
 import '../widgets/loading_indicator.dart';
+import '../widgets/start_workout.dart';
 
 class WorkoutHistoryScreen extends StatefulWidget {
   const WorkoutHistoryScreen({super.key});
@@ -57,6 +58,9 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   bool _loading = true;
   bool _hasMore = false;
   int _generation = 0;
+
+  /// The last read failed. What was there stays, with a way to try again.
+  bool _failed = false;
 
   WorkoutProvider? _provider;
   int? _historyVersion;
@@ -98,6 +102,25 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final loaded = _workouts.length;
     if (loaded == 0) return _reload();
     final generation = ++_generation;
+    await _guard(generation, () => _rereadPages(generation, loaded));
+  }
+
+  /// Runs a read of the list: if it throws, says so instead of loading
+  /// forever.
+  Future<void> _guard(int generation, Future<void> Function() read) async {
+    try {
+      await read();
+    } catch (e) {
+      debugPrint('Could not read the history: $e');
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  Future<void> _rereadPages(int generation, int loaded) async {
     final provider = context.read<WorkoutProvider>();
     final counts = await provider.historyMonthCounts(_query());
     if (!mounted || generation != _generation) return;
@@ -112,6 +135,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       _addPage(page, sets);
       _hasMore = page.length == limit;
       _loading = false;
+      _failed = false;
     });
   }
 
@@ -125,8 +149,9 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   void _onScroll() {
     if (_hasMore &&
         !_loading &&
+        !_failed &&
         _scrollController.position.extentAfter < 600) {
-      _loadPage();
+      _nextPage();
     }
   }
 
@@ -157,16 +182,22 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final generation = ++_generation;
     // The old results stay up until the new ones are here.
     setState(() => _loading = true);
-    final provider = context.read<WorkoutProvider>();
-    final counts = await provider.historyMonthCounts(_query());
-    if (!mounted || generation != _generation) return;
-    await _loadPage(generation: generation, counts: counts);
+    await _guard(generation, () async {
+      final provider = context.read<WorkoutProvider>();
+      final counts = await provider.historyMonthCounts(_query());
+      if (!mounted || generation != _generation) return;
+      await _loadPage(generation, counts: counts);
+    });
+  }
+
+  Future<void> _nextPage() async {
+    final generation = _generation;
+    setState(() => _loading = true);
+    await _guard(generation, () => _loadPage(generation));
   }
 
   /// The next page, or with [counts] the first one of a new search.
-  Future<void> _loadPage({int? generation, Map<String, int>? counts}) async {
-    final current = generation ?? _generation;
-    if (generation == null) setState(() => _loading = true);
+  Future<void> _loadPage(int generation, {Map<String, int>? counts}) async {
     final provider = context.read<WorkoutProvider>();
     final page = await provider.searchHistory(
       _query(),
@@ -174,7 +205,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       offset: counts == null ? _workouts.length : 0,
     );
     final sets = await provider.setsForWorkouts([for (final w in page) w.id!]);
-    if (!mounted || current != _generation) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       if (counts != null) {
         _monthCounts = counts;
@@ -185,7 +216,14 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       _addPage(page, sets);
       _hasMore = page.length == _pageSize;
       _loading = false;
+      _failed = false;
     });
+  }
+
+  void _clearSearch() {
+    // Or it reads once more what is being read now.
+    _debounce?.cancel();
+    _searchController.clear();
   }
 
   void _onSearchChanged(String _) {
@@ -202,7 +240,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
       _recordsOnly;
 
   void _clearFilters() {
-    _searchController.clear();
+    _clearSearch();
     _exercise = null;
     _categoryId = null;
     _range = ProgressDateRange.all;
@@ -243,17 +281,14 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     );
     if (time == null || !mounted) return;
     final start = DateTime(day.year, day.month, day.day, time.hour, time.minute);
-    if (start.isAfter(now)) {
+    // Not [now]: the clock went on while the pickers were open.
+    if (start.isAfter(DateTime.now())) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.detailDateInFuture)),
       );
       return;
     }
-    await workouts.startBackfill(start);
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-    );
+    await startWorkoutWith(context, (workouts) => workouts.startBackfill(start));
   }
 
   Future<void> _pickExercise() async {
@@ -298,7 +333,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                         icon: const Icon(Icons.clear),
                         tooltip: l10n.historyClearSearch,
                         onPressed: () {
-                          _searchController.clear();
+                          _clearSearch();
                           _reload();
                         },
                       ),
@@ -400,11 +435,26 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     );
   }
 
+  Widget _buildFailed(AppLocalizations l10n, VoidCallback retry) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(l10n.historyLoadError, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            FilledButton.tonal(
+              onPressed: retry,
+              child: Text(l10n.commonRetry),
+            ),
+          ],
+        ),
+      );
+
   Widget _buildResults(AppLocalizations l10n) {
     if (_loading && _workouts.isEmpty) {
       return const LoadingIndicator();
     }
     if (_workouts.isEmpty) {
+      if (_failed) return _buildFailed(l10n, _reload);
       return _filtered ? _buildNoMatches(l10n) : _buildEmpty(l10n);
     }
     final namer = workoutNamerOf(context);
@@ -425,8 +475,11 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         // The bottom clears the "Log a past workout" button.
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-        itemCount: rows.length + (_hasMore ? 1 : 0),
+        itemCount: rows.length + (_hasMore || _failed ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == rows.length && _failed) {
+            return _buildFailed(l10n, _refresh);
+          }
           if (index == rows.length) {
             return const Padding(
               padding: EdgeInsets.all(16),

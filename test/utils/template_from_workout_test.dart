@@ -72,6 +72,16 @@ void main() {
     expect(draft.setCounts, [1, 2, 1, 1]);
   });
 
+  test('a superset keeps its own order, whichever was logged first', () {
+    final draft = templateDraftFromWorkout(
+      sets: [set(4, 0), set(1, 1), set(2, 2)],
+      groups: [group(4, 2, 1), group(2, 2, 0)],
+      categoryOfExercise: {1: 1, 2: 1, 4: 2},
+    );
+    expect(draft.exerciseIds, [2, 4, 1]);
+    expect(draft.exerciseGroupIds, [2, 2, null]);
+  });
+
   test('a group left with one member (the other deleted) goes standalone', () {
     final draft = templateDraftFromWorkout(
       sets: [set(1, 0), set(2, 1)],

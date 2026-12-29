@@ -186,8 +186,9 @@ class PdfReportService {
     WorkoutNamer namer,
     String weightUnit,
   ) {
+    // In the order they were done, like the workout's own page.
     final byExercise = <int, List<ExerciseSet>>{};
-    for (final set in sets) {
+    for (final set in [...sets]..sort(ExerciseSet.byTimeLogged)) {
       byExercise.putIfAbsent(set.exerciseId, () => []).add(set);
     }
 
@@ -287,9 +288,14 @@ class PdfReportService {
     return [
       _ascii(exerciseName),
       set.isWarmup ? 'W' : '${set.setNumber}',
-      set.weight != null
-          ? _ascii(formatLoad(set.weight!, unit: weightUnit, type: loadType))
-          : (set.duration != null ? set.formattedDuration : '-'),
+      switch ((set.weight, set.duration)) {
+        (null, null) => '-',
+        (null, _) => set.formattedDuration,
+        (final weight?, final duration) => _ascii([
+            formatLoad(weight, unit: weightUnit, type: loadType),
+            if (duration != null) set.formattedDuration,
+          ].join(', ')),
+      },
       set.reps == null
           ? '-'
           : (set.hasPartialReps

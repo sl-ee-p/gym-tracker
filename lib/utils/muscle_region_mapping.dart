@@ -394,6 +394,9 @@ const Set<String> _posteriorGroupKeys = <String>{
   'upper back',
   'calves',
   'calf',
+  'triceps',
+  'tricep',
+  'tris',
 };
 
 /// Which view to open [exercise] on.

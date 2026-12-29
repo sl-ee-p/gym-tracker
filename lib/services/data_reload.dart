@@ -36,14 +36,30 @@ Future<void> reloadAllData({
   await bodyProvider?.reload();
 
   unawaited(userProvider.syncReminders());
-  unawaited(HomeWidgetService.refresh(
-    workoutDays: progressProvider.workoutDates.toSet(),
-    workoutsThisWeek: progressProvider.workoutsThisWeek,
-    weeklyGoal: userProvider.weeklyWorkoutGoal,
-    themeMode: userProvider.themeMode,
-    accentLight: userProvider.accentColorLight,
-    accentDark: userProvider.accentColorDark,
-    highlightLight: userProvider.highlightColorLight,
-    highlightDark: userProvider.highlightColorDark,
-  ));
+  _refreshWidget(userProvider, progressProvider);
 }
+
+/// After one finished workout was moved, deleted or put back, which
+/// [WorkoutProvider] has done and read again itself: the records of the sets
+/// in a running one, the charts, and the home-screen widget.
+Future<void> reloadAfterHistoryEdit({
+  required UserProvider userProvider,
+  required WorkoutProvider workoutProvider,
+  required ProgressProvider progressProvider,
+}) async {
+  await workoutProvider.loadActiveWorkout();
+  await progressProvider.reload();
+  _refreshWidget(userProvider, progressProvider);
+}
+
+void _refreshWidget(UserProvider user, ProgressProvider progress) =>
+    unawaited(HomeWidgetService.refresh(
+      workoutDays: progress.workoutDates.toSet(),
+      workoutsThisWeek: progress.workoutsThisWeek,
+      weeklyGoal: user.weeklyWorkoutGoal,
+      themeMode: user.themeMode,
+      accentLight: user.accentColorLight,
+      accentDark: user.accentColorDark,
+      highlightLight: user.highlightColorLight,
+      highlightDark: user.highlightColorDark,
+    ));

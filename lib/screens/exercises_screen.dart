@@ -328,15 +328,10 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     
     if (exercise == null) return;
     
-    final result = await showDialog<bool>(
+    await showDialog<Exercise>(
       context: context,
       builder: (context) => ExerciseFormDialog(exercise: exercise),
     );
-    
-    if (result == true && mounted) {
-      // Exercise was successfully updated, refresh the UI
-      setState(() {});
-    }
   }
 
   void _deleteExercise(int exerciseId) async {
@@ -404,7 +399,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    await exerciseProvider.deleteOrArchive(exerciseId);
+    try {
+      await exerciseProvider.deleteOrArchive(exerciseId);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.exercisesDeleteFailed('$e'))),
+      );
+      return;
+    }
     messenger.showSnackBar(SnackBar(
       content: Text(l10n.exercisesArchived(name)),
       // With an action, Flutter keeps a SnackBar up until dismissed.
@@ -454,10 +456,11 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    // Even if the lifter leaves the screen meanwhile.
+    final reload = providerReloader(context);
     try {
       await exerciseProvider.merge(source.id!, target.id!);
-      if (!mounted) return;
-      await reloadProviders(context);
+      await reload();
       messenger.showSnackBar(SnackBar(
         content: Text(l10n.exercisesMerged(source.name, target.name)),
       ));
@@ -469,15 +472,10 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   }
 
   void _addExercise() async {
-    final result = await showDialog<bool>(
+    await showDialog<Exercise>(
       context: context,
       builder: (context) => const ExerciseFormDialog(),
     );
-    
-    if (result == true && mounted) {
-      // Exercise was successfully added, refresh the UI
-      setState(() {});
-    }
   }
 }
 

@@ -243,7 +243,7 @@ class PlanPanel extends StatelessWidget {
             .where((c) => c.name == movement.category)
             .followedBy(exercises.categories)
             .first;
-        await exercises.addExercise(
+        final added = await exercises.addExercise(
           Exercise(
             name: name,
             categoryId: category.id!,
@@ -253,7 +253,7 @@ class PlanPanel extends StatelessWidget {
                 : LoadType.external,
           ),
         );
-        ids[name] = exercises.findByName(name)!.id!;
+        ids[name] = added.id!;
       }
       // Newest first in the list: the last day goes in first.
       for (final (day, lifts) in week.reversed) {

@@ -193,42 +193,13 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
       return;
     }
 
-    final result = await showDialog<bool>(
+    final created = await showDialog<Exercise>(
       context: context,
       builder: (context) => ExerciseFormDialog(
         initialName: requestedName.isEmpty ? null : requestedName,
       ),
     );
-
-    if (result != true || !mounted) return;
-
-    if (requestedName.isNotEmpty) {
-      final updated = context
-          .read<ExerciseProvider>()
-          .exercises
-          .where((exercise) =>
-              exercise.id != null &&
-              !widget.excludeExerciseIds.contains(exercise.id))
-          .toList();
-
-      final createdMatch = updated
-          .where((exercise) =>
-              Exercise.normalizeName(exercise.name) ==
-              Exercise.normalizeName(requestedName))
-          .toList()
-        ..sort((a, b) => (b.id ?? 0).compareTo(a.id ?? 0));
-
-      if (createdMatch.isNotEmpty) {
-        if (mounted) _resolveCreatedOrFound(createdMatch.first);
-        return;
-      }
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).pickerCreated)),
-      );
-    }
+    if (created != null && mounted) _resolveCreatedOrFound(created);
   }
 
   @override

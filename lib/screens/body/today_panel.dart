@@ -6,6 +6,7 @@ import '../../providers/body_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../utils/app_spacing.dart';
 import '../../widgets/body/body_state.dart';
+import '../../widgets/start_workout.dart';
 import '../workout_screen.dart';
 import 'body_labels.dart';
 import 'panel_parts.dart';
@@ -171,26 +172,18 @@ class _SetsCard extends StatelessWidget {
   final BodyState state;
 
   Future<void> _go(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final workouts = context.read<WorkoutProvider>();
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    if (!workouts.hasActiveWorkout) {
-      final template = state.workout?.templateId;
-      try {
-        await (template == null
-            ? workouts.startWorkout()
-            : workouts.startWorkoutFromTemplate(template));
-      } catch (e) {
-        debugPrint('Body: could not start the workout: $e');
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.coachNextStartFailed)),
-        );
-        return;
-      }
+    if (context.read<WorkoutProvider>().hasActiveWorkout) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const WorkoutScreen()),
+      );
+      return;
     }
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => const WorkoutScreen()),
+    final template = state.workout?.templateId;
+    await startWorkoutWith(
+      context,
+      (workouts) => template == null
+          ? workouts.startWorkout()
+          : workouts.startWorkoutFromTemplate(template),
     );
   }
 

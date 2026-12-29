@@ -7,6 +7,7 @@ import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../widgets/back_handler.dart';
 import 'analytics_tab.dart';
 import 'workout_history_screen.dart';
 import '../l10n/enum_labels.dart';
@@ -64,8 +65,6 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
 
     final futures = <Future<void>>[
       progressProvider.loadWeightProgress(),
-      progressProvider.loadWorkoutStatistics(),
-      progressProvider.loadWeightStatistics(),
     ];
     if (progressProvider.selectedExerciseId != null) {
       futures.insert(
@@ -87,16 +86,13 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
   /// Back steps to the first tab before leaving the screen, mirroring how the
   /// bottom nav behaves in HomeScreen — a tab switch isn't a route, so without
   /// this the gesture skips straight past three tabs of context.
-  void _handleSystemBack(bool didPop, Object? result) {
-    if (didPop) return;
-    _tabController.animateTo(0);
-  }
+  void _handleSystemBack() => _tabController.animateTo(0);
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: _tabIndex == 0,
-      onPopInvokedWithResult: _handleSystemBack,
+    return BackHandler(
+      enabled: _tabIndex != 0,
+      onBack: _handleSystemBack,
       child: Scaffold(
         // Zero as a tab, where the shell's bar has taken the inset.
         bottomNavigationBar: const SystemNavBarSpacer(),

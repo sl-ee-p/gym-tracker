@@ -100,56 +100,6 @@ class WeightRepository {
     );
   }
 
-  // Weight Statistics
-  Future<Map<String, dynamic>> getWeightStatistics({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    String whereClause = '1=1';
-    List<dynamic> whereArgs = [];
-
-    if (startDate != null) {
-      whereClause += ' AND date >= ?';
-      whereArgs.add(startDate.toIso8601String());
-    }
-
-    if (endDate != null) {
-      whereClause += ' AND date <= ?';
-      whereArgs.add(endDate.toIso8601String());
-    }
-
-    // $whereClause is interpolated three times below (two subqueries plus
-    // the outer WHERE), so its bound values must be repeated to match, in
-    // the same order each time.
-    final results = await _dbHelper.rawQuery('''
-      SELECT
-        COUNT(*) as totalEntries,
-        MIN(weight) as minWeight,
-        MAX(weight) as maxWeight,
-        AVG(weight) as avgWeight,
-        (SELECT weight FROM weight_entries WHERE $whereClause ORDER BY date ASC LIMIT 1) as firstWeight,
-        (SELECT weight FROM weight_entries WHERE $whereClause ORDER BY date DESC LIMIT 1) as lastWeight
-      FROM weight_entries
-      WHERE $whereClause
-    ''', [...whereArgs, ...whereArgs, ...whereArgs]);
-
-    if (results.isEmpty) return {};
-    
-    final stats = results.first;
-    final firstWeight = (stats['firstWeight'] as num?)?.toDouble();
-    final lastWeight = (stats['lastWeight'] as num?)?.toDouble();
-    
-    double? weightChange;
-    if (firstWeight != null && lastWeight != null) {
-      weightChange = lastWeight - firstWeight;
-    }
-
-    return {
-      ...stats,
-      'weightChange': weightChange,
-    };
-  }
-
   // User Profile management
   Future<UserProfile?> getUserProfile() async {
     final maps = await _dbHelper.query(

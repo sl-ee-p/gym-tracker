@@ -10,7 +10,9 @@ import 'exercises_screen.dart';
 import 'progress_screen.dart';
 import 'weight_tracking_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/back_handler.dart';
 import '../widgets/coach/coach_tab.dart';
+import '../widgets/start_workout.dart';
 import 'settings_screen.dart';
 import 'workout_detail_screen.dart';
 import 'templates_screen.dart';
@@ -55,20 +57,17 @@ class _HomeScreenState extends State<HomeScreen> {
   /// only leaves the app from Home, which is what every other Android app with
   /// a bottom nav does.
   ///
-  /// `canPop: false` means "we intend to handle this ourselves": Flutter then
-  /// calls [onPopInvokedWithResult] with `didPop == false` instead of popping.
+  /// [BackHandler] leaves it to the tab first, if that has somewhere to go
+  /// back to itself (Progress's own tabs, the open rest timer).
   /// Pushed routes (Settings, Templates, workout detail) sit above this and
   /// still pop normally.
-  void _handleSystemBack(bool didPop, Object? result) {
-    if (didPop) return;
-    setState(() => _selectedIndex = 0);
-  }
+  void _handleSystemBack() => setState(() => _selectedIndex = 0);
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: _selectedIndex == 0,
-      onPopInvokedWithResult: _handleSystemBack,
+    return BackHandler(
+      enabled: _selectedIndex != 0,
+      onBack: _handleSystemBack,
       child: Scaffold(
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
@@ -330,14 +329,10 @@ class DashboardTab extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: () async {
-                      await workoutProvider.startWorkout();
-                      if (context.mounted) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-                        );
-                      }
-                    },
+                    onPressed: () => startWorkoutWith(
+                      context,
+                      (workouts) => workouts.startWorkout(),
+                    ),
                     icon: const Icon(Icons.add),
                     label: Text(AppLocalizations.of(context).commonStartWorkout),
                   ),

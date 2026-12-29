@@ -11,6 +11,7 @@ import '../../screens/templates_screen.dart';
 import '../../screens/workout_screen.dart';
 import '../../services/coach_service.dart';
 import '../../utils/app_spacing.dart';
+import '../start_workout.dart';
 import 'coach_text.dart';
 import 'coach_today.dart';
 
@@ -165,22 +166,10 @@ class _Pick extends StatelessWidget {
   static bool _countsOnOrder(CoachReport? report) =>
       report?.suggestion?.reasons.any(CoachText.isContextShift) ?? false;
 
-  Future<void> _start(BuildContext context, int templateId) async {
-    final l10n = AppLocalizations.of(context);
-    try {
-      await context.read<WorkoutProvider>().startWorkoutFromTemplate(
-        templateId,
-      );
-    } catch (e) {
-      debugPrint('Coach: could not start template $templateId: $e');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.coachNextStartFailed)));
-      }
-      return;
-    }
-    if (context.mounted) _openWorkout(context);
-  }
+  Future<void> _start(BuildContext context, int templateId) => startWorkoutWith(
+    context,
+    (workouts) => workouts.startWorkoutFromTemplate(templateId),
+  );
 
   void _openWorkout(BuildContext context) =>
       Navigator.of(context)

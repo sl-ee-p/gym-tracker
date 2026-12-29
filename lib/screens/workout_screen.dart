@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../dialogs/save_as_template_dialog.dart';
@@ -24,6 +25,8 @@ import '../widgets/rest_timer_widget.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/workout_header_clock.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../widgets/back_handler.dart';
+import '../widgets/start_workout.dart';
 import '../widgets/warmup_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/backup_errors.dart';
@@ -144,9 +147,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   FilledButton.icon(
                     // No name: an unnamed workout shows a derived one
                     // (plan 3, H2), like a start from Home.
-                    onPressed: () async {
-                      await workoutProvider.startWorkout();
-                    },
+                    onPressed: () => startWorkoutWith(
+                      context,
+                      (workouts) => workouts.startWorkout(),
+                      open: false,
+                    ),
                     icon: const Icon(Icons.add),
                     label: Text(AppLocalizations.of(context).commonStartWorkout),
                   ),
@@ -321,6 +326,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         // it.
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                         itemCount: groupedRows.length + 1,
+                        // By exercise: one removed or grouped must not hand
+                        // its place, and what it keeps, to the next.
+                        findChildIndexCallback: (key) {
+                          final row = groupedRows
+                              .indexWhere((row) => _rowKey(row) == key);
+                          return row < 0 ? null : (row == 0 ? 0 : row + 1);
+                        },
                         itemBuilder: (context, index) {
                           // The coach's readiness check-in, before the first
                           // set, goes under the first exercise: above it, it
@@ -336,6 +348,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
                           if (row.length == 1) {
                             return _KeptAlive(
+                              key: _rowKey(row),
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 24),
                                 child: _buildExerciseEntry(row.first),
@@ -348,6 +361,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           // together than the gap between unrelated
                           // exercises, so the group reads as a single unit.
                           return _KeptAlive(
+                            key: _rowKey(row),
                             child: Padding(
                             padding: const EdgeInsets.only(bottom: 24),
                             child: Container(
@@ -416,23 +430,44 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           Positioned.fill(
             child: ValueListenableBuilder(
               valueListenable: _restTimerOpen,
-              builder: (context, open, child) => open ? child! : const SizedBox.shrink(),
-              child: Container(
-                color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.5),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: RepaintBoundary(
-                        child: SingleChildScrollView(
-                          child: RestTimerWidget(
-                            onDismiss: () => _restTimerOpen.value = false,
+              // Back and a tap beside it close it, like any sheet. The rest
+              // goes on.
+              builder: (context, open, child) => BackHandler(
+                enabled: open,
+                onBack: _closeRestTimer,
+                child: open ? child! : const SizedBox.shrink(),
+              ),
+              child: BlockSemantics(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: GestureDetector(
+                        excludeFromSemantics: true,
+                        onTap: _closeRestTimer,
+                        child: ColoredBox(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .scrim
+                              .withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: RepaintBoundary(
+                            child: SingleChildScrollView(
+                              child: RestTimerWidget(
+                                onDismiss: _closeRestTimer,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -476,6 +511,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
 
+  static Key _rowKey(List<int> row) => ValueKey(row.join('-'));
+
+  void _closeRestTimer() => _restTimerOpen.value = false;
+
   void _openRestTimer() {
     // The weight/reps fields are usually still focused when this fires — from
     // the FAB, from the "Start Rest Timer" SnackBar action after logging a
@@ -518,14 +557,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (sets == null || !mounted) return;
 
     try {
-      for (final set in sets) {
-        await workoutProvider.addSet(
-          exerciseId: exercise.id!,
-          weight: set.weightKg,
-          reps: set.reps,
-          isWarmup: true,
-        );
-      }
+      await workoutProvider.addWarmups(exercise.id!, sets);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -544,13 +576,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     var saveAsTemplate = false;
     // A past workout isn't timed: Finish asks how long it took.
     final backfill = context.read<WorkoutProvider>().isBackfill;
-    var minutesText = '60';
+    var minutes = 60;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).workoutComplete),
-        content: StatefulBuilder(
-          builder: (context, setDialogState) => Column(
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(AppLocalizations.of(context).workoutComplete),
+          content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -558,8 +590,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               if (backfill) ...[
                 const SizedBox(height: 12),
                 _MinutesField(
-                  initial: minutesText,
-                  onChanged: (text) => minutesText = text,
+                  initial: '$minutes',
+                  onChanged: (text) => setDialogState(
+                    () => minutes = int.tryParse(text) ?? 0,
+                  ),
                 ),
               ],
               const SizedBox(height: 8),
@@ -574,21 +608,23 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               ),
             ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(AppLocalizations.of(context).commonCancel),
+            ),
+            FilledButton(
+              // Not with an empty or a zero duration.
+              onPressed: backfill && minutes <= 0
+                  ? null
+                  : () => Navigator.of(context).pop(true),
+              child: Text(AppLocalizations.of(context).workoutCompleteConfirmButton),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(AppLocalizations.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(AppLocalizations.of(context).workoutCompleteConfirmButton),
-          ),
-        ],
       ),
     );
 
-    final minutes = int.tryParse(minutesText.trim());
     if (confirmed != true || !mounted) return;
 
     final progressProvider = context.read<ProgressProvider>();
@@ -599,9 +635,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final finished = context.read<WorkoutProvider>().activeWorkout;
     try {
       await context.read<WorkoutProvider>().completeWorkout(
-            duration: backfill
-                ? Duration(minutes: minutes != null && minutes > 0 ? minutes : 60)
-                : null,
+            duration: backfill ? Duration(minutes: minutes) : null,
           );
     } catch (e) {
       messenger.showSnackBar(
@@ -633,7 +667,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       highlightDark: userProvider.highlightColorDark,
     ));
 
-    await _runAutoBackup(userProvider);
+    // Not waited for: the template is asked for now, not once storage has
+    // written the backup.
+    final backup = _runAutoBackup(userProvider);
 
     if (saveAsTemplate && finished?.id != null && mounted) {
       await saveWorkoutAsTemplate(
@@ -643,6 +679,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         workoutCategoryId: finished.categoryId,
       );
     }
+    await backup;
   }
 
   /// Writes the rolling backup after a workout is completed.
@@ -656,11 +693,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (!userProvider.autoBackupEnabled) return;
 
     final outcome = await BackupService.run();
+    // Also when the lifter has left the screen meanwhile.
+    if (outcome.succeeded) await userProvider.recordBackupAt(DateTime.now());
     if (!mounted) return;
 
     if (outcome.succeeded) {
-      await userProvider.recordBackupAt(DateTime.now());
-      if (outcome.shrank && mounted) {
+      if (outcome.shrank) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(AppLocalizations.of(context).workoutBackupShrank),
           duration: const Duration(seconds: 10),
@@ -673,6 +711,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context).workoutBackupFailed),
+        duration: const Duration(seconds: 8),
+        // With an action, Flutter keeps a SnackBar up until dismissed.
+        persist: false,
         action: SnackBarAction(
           label: AppLocalizations.of(context).commonDetails,
           onPressed: () {
@@ -806,18 +847,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
   }
 
+  /// The exercises that could join [exerciseId]'s superset: those already in
+  /// it would change nothing.
+  static Set<int> _groupCandidates(WorkoutProvider workout, int exerciseId) =>
+      workout.getCurrentWorkoutExercises().toSet()
+        ..remove(exerciseId)
+        ..removeAll(workout.groupMembersFor(exerciseId) ?? const []);
+
   /// "Group with…" from an existing card's overflow menu: picks other
   /// exercises already in this workout to join [exerciseId]'s group,
   /// creating one if it doesn't already have one.
   Future<void> _groupWithAnother(int exerciseId) async {
     final workoutProvider = context.read<WorkoutProvider>();
-    final otherExerciseIds = workoutProvider.getCurrentWorkoutExercises().toSet()
-      ..remove(exerciseId);
-
     final selected = await showMultiExercisePickerSheet(
       context,
       title: AppLocalizations.of(context).workoutGroupWith,
-      restrictToIds: otherExerciseIds,
+      restrictToIds: _groupCandidates(workoutProvider, exerciseId),
       minSelection: 1,
     );
 
@@ -889,7 +934,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               },
               onRemoveExercise: () =>
                   workoutProvider.removeExerciseFromWorkout(exerciseId),
-              onGroupWith: () => _groupWithAnother(exerciseId),
+              onGroupWith: _groupCandidates(workoutProvider, exerciseId).isEmpty
+                  ? null
+                  : () => _groupWithAnother(exerciseId),
               // The generator works from a bar: a body or an assistance
               // machine has no lighter version of itself.
               onGenerateWarmups: exercise.loadType == LoadType.external
@@ -997,7 +1044,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 /// are only a few, and building one again (the set form above all) took
 /// several frames in the middle of a scroll.
 class _KeptAlive extends StatefulWidget {
-  const _KeptAlive({required this.child});
+  const _KeptAlive({super.key, required this.child});
 
   final Widget child;
 
@@ -1058,6 +1105,10 @@ class _MinutesFieldState extends State<_MinutesField> {
       controller: _controller,
       onChanged: widget.onChanged,
       keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(4),
+      ],
       decoration: InputDecoration(
         labelText: l10n.workoutBackfillDuration,
         suffixText: l10n.workoutBackfillMinutes,

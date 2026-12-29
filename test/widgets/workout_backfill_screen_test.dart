@@ -139,7 +139,21 @@ void main() {
     await tester.tap(find.text(it.workoutComplete));
     await tester.pumpAndSettle();
     expect(find.text(it.workoutBackfillDuration), findsOneWidget);
+    // Nothing to save as a duration: it used to be stored as an hour.
+    for (final text in ['', '0', 'abc']) {
+      await tester.enterText(find.byType(TextField).last, text);
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(
+                FilledButton, it.workoutCompleteConfirmButton))
+            .enabled,
+        isFalse,
+        reason: text,
+      );
+    }
     await tester.enterText(find.byType(TextField).last, '42');
+    await tester.pump();
     await tester.tap(find.text(it.workoutCompleteConfirmButton));
     // Until the whole finish flow is over: the history reload and the
     // automatic backup, with its check, run after the workout stops being

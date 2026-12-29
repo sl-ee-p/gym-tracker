@@ -76,6 +76,50 @@ void main() {
     return id;
   }
 
+  // Until the first was written there was nothing to stop a second.
+  test('two taps start one workout, told once', () async {
+    final [a, b, c, ...] = ids;
+    final source = await logged([a, b, c], groups: [
+      [a, b],
+    ]);
+    final workouts = WorkoutProvider();
+    var told = 0;
+    workouts.addListener(() => told++);
+    final first = workouts.duplicateWorkout(source);
+    expect(workouts.isStarting, isTrue);
+    await expectLater(workouts.startWorkout(), throwsException);
+    await first;
+    expect(workouts.isStarting, isFalse);
+    expect(told, 1);
+    expect(workouts.groupedWorkoutRows(), [
+      [a, b],
+      [c],
+    ]);
+    final open = await helper.query(
+      'workout_sessions',
+      where: 'isCompleted = 0',
+    );
+    expect(open, hasLength(1));
+
+    // The form doesn't stay on an exercise that is gone.
+    workouts.selectExercise(c);
+    await workouts.removeExerciseFromWorkout(c);
+    expect(workouts.selectedExerciseId, isNull);
+  });
+
+  test('a template from a workout leaves archived exercises out', () async {
+    final [a, b, ...] = ids;
+    final source = await logged([a, b]);
+    await helper.update(
+      'exercises',
+      {'archivedAt': '2026-12-02T10:00:00.000'},
+      where: 'id = ?',
+      whereArgs: [a],
+    );
+    final draft = await WorkoutProvider().templateDraftFor(source);
+    expect(draft.exerciseIds, [b]);
+  });
+
   test('a superset workout repeats with its groups', () async {
     final [a, b, c, d, ...] = ids;
     final source = await logged(

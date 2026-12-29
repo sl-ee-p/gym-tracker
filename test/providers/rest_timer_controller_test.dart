@@ -16,8 +16,13 @@ class _FakeAlerts implements RestTimerAlerts {
   int haptics = 0;
   bool disposed = false;
 
+  bool chimeFails = false;
+
   @override
-  Future<void> chime() async => chimes++;
+  Future<void> chime() async {
+    if (chimeFails) throw StateError('no audio focus');
+    chimes++;
+  }
 
   @override
   void haptic() => haptics++;
@@ -128,6 +133,13 @@ void main() {
   void advance(Duration by) => clock = clock.add(by);
 
   group('countdown', () {
+    test("the phone's clock set back doesn't lengthen it", () {
+      controller.start(const Duration(seconds: 90));
+      advance(const Duration(hours: -1));
+      expect(controller.remaining, const Duration(seconds: 90));
+      expect(controller.progress, 0);
+    });
+
     test('starts running with the full duration remaining', () {
       controller.start(const Duration(seconds: 90));
 
@@ -294,6 +306,22 @@ void main() {
       // The scheduled notification already announced it; chiming here would
       // announce the same rest twice.
       expect(alerts.chimes, 0);
+    });
+
+    test('ended from the notification, it makes no sound', () {
+      controller.start(const Duration(seconds: 60));
+      controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+      controller.adjust(const Duration(seconds: -60));
+      expect(controller.isCompleted, isTrue);
+      expect((alerts.chimes, alerts.haptics), (0, 0));
+    });
+
+    test('a chime that cannot play is not an error of the app', () async {
+      alerts.chimeFails = true;
+      controller.start(const Duration(seconds: 30));
+      controller.adjust(const Duration(seconds: -60));
+      await pumpEventQueue();
+      expect(controller.isCompleted, isTrue);
     });
 
     test('with sound off a finished rest buzzes but does not chime', () {

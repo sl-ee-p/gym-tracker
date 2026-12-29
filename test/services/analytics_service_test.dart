@@ -156,6 +156,44 @@ void main() {
     });
   });
 
+  group('muscleGroupVolume', () {
+    test('has no entry for lifts that add no volume, nor a week of them', () async {
+      final press = await insertExercise(name: 'A press', muscleGroups: 'Chest,Triceps');
+      final pullUp = await db.insert('exercises', {
+        'name': 'A pull-up',
+        'categoryId': 1,
+        'muscleGroups': 'Back',
+        'loadType': 'bodyweight',
+      });
+      final first = await insertWorkout(date: DateTime(2026, 1, 5, 18));
+      await insertSet(workoutId: first, exerciseId: press, weight: 50, reps: 8);
+      await insertSet(workoutId: first, exerciseId: press, weight: 50, reps: 6);
+      await insertSet(workoutId: first, exerciseId: pullUp, weight: 10, reps: 8);
+      final second = await insertWorkout(date: DateTime(2026, 1, 12, 18));
+      await insertSet(workoutId: second, exerciseId: pullUp, weight: 0, reps: 8);
+
+      final weeks = await service.muscleGroupVolume();
+      expect(weeks.single.weekStart, DateTime(2026, 1, 5));
+      expect(weeks.single.volumeByGroup, {'Chest': 700, 'Triceps': 700});
+      // By sets they do count.
+      final balance = await service.muscleGroupBalance();
+      expect({for (final b in balance) b.muscleGroup: b.sets},
+          {'Chest': 2, 'Triceps': 2, 'Back': 2});
+    });
+
+    test('the last day of the range is part of it', () async {
+      final press = await insertExercise(name: 'A press', muscleGroups: 'Chest');
+      final workout = await insertWorkout(date: DateTime(2026, 1, 9, 18));
+      await insertSet(workoutId: workout, exerciseId: press, weight: 50, reps: 8);
+      Future<int> found(DateTime end) async => (await service.muscleGroupVolume(
+            startDate: DateTime(2026, 1, 5),
+            endDate: end,
+          )).length;
+      expect(await found(DateTime(2026, 1, 9)), 1);
+      expect(await found(DateTime(2026, 1, 8)), 0);
+    });
+  });
+
   group('muscleGroupBalance', () {
     test('a multi-muscle-group exercise counts a set toward each group',
         () async {
@@ -291,6 +329,19 @@ void main() {
 
       expect(weeks.first.weekStart, DateTime(2026, 1, 5),
           reason: "the Monday of the earliest workout's week");
+    });
+
+    test('a gap longer than the weeks shown is judged all the same', () async {
+      await insertWorkout(date: DateTime(2025, 1, 7));
+      await insertWorkout(date: DateTime(2026, 1, 14));
+      final weeks = await service.weeklyGoalAdherence(
+        goal: 1,
+        now: DateTime(2026, 1, 26),
+      );
+      expect(weeks, hasLength(26));
+      expect(weeks.where((w) => w.workouts > 0).single.weekStart,
+          DateTime(2026, 1, 12));
+      expect(weeks.last.weekStart, DateTime(2026, 1, 19));
     });
 
     test('a range ending on a Sunday keeps its last week, one ending '

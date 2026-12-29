@@ -8628,6 +8628,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Body photos are not touched: delete them from Body → Photos.'**
   String get bodyClearKeepsPhotos;
+
+  /// History: the list could not be read. A Retry button is next to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your workouts.'**
+  String get historyLoadError;
 }
 
 class _AppLocalizationsDelegate

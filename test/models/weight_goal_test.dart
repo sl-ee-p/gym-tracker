@@ -49,6 +49,17 @@ void main() {
     });
   });
 
+  test('what would read "0 kg to lose" is reached', () {
+    for (final (target, current) in [(80.0, 80.004), (75.0, 74.996)]) {
+      final progress = WeightGoalProgress.compute(
+          targetKg: target, startKg: current > target ? 90 : 70, currentKg: current);
+      expect(progress.reached, isTrue, reason: '$current');
+    }
+    final near = WeightGoalProgress.compute(
+        targetKg: 80, startKg: 90, currentKg: 80.01);
+    expect(near.reached, isFalse);
+  });
+
   test('has no fraction without a starting weight', () {
     final progress = WeightGoalProgress.compute(targetKg: 80, currentKg: 85);
 

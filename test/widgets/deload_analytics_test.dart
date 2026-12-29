@@ -14,6 +14,7 @@ import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/analytics/training_trend_card.dart';
 import 'package:gym_app/screens/analytics/week_over_week_card.dart';
 import 'package:gym_app/screens/analytics_tab.dart';
@@ -136,6 +137,7 @@ void main() {
           ChangeNotifierProvider.value(value: user),
           ChangeNotifierProvider.value(value: exercises),
           ChangeNotifierProvider.value(value: progress),
+          ChangeNotifierProvider(create: (_) => WorkoutProvider()),
           ChangeNotifierProvider.value(value: coach),
         ],
         child: app(home, locale),

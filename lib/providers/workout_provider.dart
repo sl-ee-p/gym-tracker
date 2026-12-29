@@ -238,7 +238,7 @@ class WorkoutProvider extends ChangeNotifier {
 
   /// Starts logging a workout that happened at [start] (plan 3, H3).
   Future<void> startBackfill(DateTime start) =>
-      _startWorkout(at: start, backfill: true);
+      _starting(() => _startWorkout(at: start, backfill: true));
 
   /// When a set logged now is stamped: now, or in a backfill two minutes
   /// after the latest set so far (one minute after the start for the
@@ -259,17 +259,64 @@ class WorkoutProvider extends ChangeNotifier {
   }
 
   // Workout management
+
+  /// A workout is being started: from the tap until it is there with its
+  /// exercises.
+  bool get isStarting => _isStarting;
+  bool _isStarting = false;
+
+  /// Every way to start one goes through here. Until the first is written
+  /// there is no active workout to see, so a second tap would add another.
+  Future<void> _starting(Future<void> Function() start) async {
+    if (_activeWorkout != null || _isStarting) {
+      throw Exception('A workout is already active');
+    }
+    _isStarting = true;
+    try {
+      await _batch(start);
+    } finally {
+      _isStarting = false;
+    }
+  }
+
+  int _batches = 0;
+  bool _changedInBatch = false;
+
+  /// Tells the listeners once, at the end, of everything [work] changes: a
+  /// template of six lifts would otherwise rebuild every screen 17 times.
+  Future<T> _batch<T>(Future<T> Function() work) async {
+    _batches++;
+    try {
+      return await work();
+    } finally {
+      _batches--;
+      if (_batches == 0 && _changedInBatch) {
+        _changedInBatch = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    if (_batches > 0) {
+      _changedInBatch = true;
+      return;
+    }
+    super.notifyListeners();
+  }
+
   Future<void> startWorkout({
     String? workoutName,
     int? categoryId,
     int? templateId,
   }) =>
-      _startWorkout(
-        workoutName: workoutName,
-        categoryId: categoryId,
-        templateId: templateId,
-        at: DateTime.now(),
-      );
+      _starting(() => _startWorkout(
+            workoutName: workoutName,
+            categoryId: categoryId,
+            templateId: templateId,
+            at: DateTime.now(),
+          ));
 
   Future<void> _startWorkout({
     String? workoutName,
@@ -279,10 +326,6 @@ class WorkoutProvider extends ChangeNotifier {
     bool backfill = false,
   }) async {
     try {
-      if (_activeWorkout != null) {
-        throw Exception('A workout is already active');
-      }
-
       final workout = WorkoutSession(
         date: at,
         name: workoutName,
@@ -334,11 +377,10 @@ class WorkoutProvider extends ChangeNotifier {
   ///
   /// Throws if a workout is already active or [sourceWorkoutSessionId]
   /// can't be found.
-  Future<void> duplicateWorkout(int sourceWorkoutSessionId) async {
-    if (_activeWorkout != null) {
-      throw Exception('A workout is already active');
-    }
+  Future<void> duplicateWorkout(int sourceWorkoutSessionId) =>
+      _starting(() => _duplicateWorkout(sourceWorkoutSessionId));
 
+  Future<void> _duplicateWorkout(int sourceWorkoutSessionId) async {
     final sourceWorkout = await _repository.getWorkoutById(sourceWorkoutSessionId);
     if (sourceWorkout == null) {
       throw Exception('Source workout not found');
@@ -363,10 +405,11 @@ class WorkoutProvider extends ChangeNotifier {
         ? sourceTemplateId
         : null;
 
-    await startWorkout(
+    await _startWorkout(
       workoutName: sourceWorkout.name,
       categoryId: sourceWorkout.categoryId,
       templateId: templateId,
+      at: DateTime.now(),
     );
 
     for (final exerciseId in validExerciseIds) {
@@ -597,6 +640,22 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  /// Logs the warm-up [sets] of [exerciseId], shown together.
+  Future<void> addWarmups(
+    int exerciseId,
+    Iterable<({double weightKg, int reps})> sets,
+  ) =>
+      _batch(() async {
+        for (final set in sets) {
+          await addSet(
+            exerciseId: exerciseId,
+            weight: set.weightKg,
+            reps: set.reps,
+            isWarmup: true,
+          );
+        }
+      });
+
   /// Saves an edited set — in the active workout or any past one — and
   /// returns it with its re-resolved `isPersonalRecord` flag.
   ///
@@ -656,6 +715,7 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  /// Deletes a set of the running workout.
   Future<void> deleteSet(int setId) async {
     try {
       final deleted = _currentSets.where((set) => set.id == setId).firstOrNull;
@@ -683,7 +743,9 @@ class WorkoutProvider extends ChangeNotifier {
           if (sets[i].setNumber != i + 1) {
             final updatedSet = sets[i].copyWith(setNumber: i + 1);
             await _repository.updateSet(updatedSet);
-            _currentSets[_currentSets.indexWhere((s) => s.id == sets[i].id)] = updatedSet;
+            // The workout may have been finished meanwhile.
+            final at = _currentSets.indexWhere((s) => s.id == updatedSet.id);
+            if (at != -1) _currentSets[at] = updatedSet;
           }
         }
       }
@@ -779,6 +841,7 @@ class WorkoutProvider extends ChangeNotifier {
       await ungroupExercise(exerciseId);
     }
     _currentWorkoutExercises.remove(exerciseId);
+    if (_selectedExerciseId == exerciseId) _selectedExerciseId = null;
     notifyListeners();
   }
 
@@ -790,7 +853,10 @@ class WorkoutProvider extends ChangeNotifier {
   /// contiguous, so grouping doesn't visually jump a card to the end of the
   /// list — see [_makeGroupContiguous]. A member of another group leaves it
   /// first, so what remains there is still a proper group.
-  Future<void> groupExercises(List<int> exerciseIds) async {
+  Future<void> groupExercises(List<int> exerciseIds) =>
+      _batch(() => _groupExercises(exerciseIds));
+
+  Future<void> _groupExercises(List<int> exerciseIds) async {
     final members = exerciseIds.toSet().toList();
     if (members.length < 2) {
       throw ArgumentError('A group needs at least 2 exercises');
@@ -1022,9 +1088,10 @@ class WorkoutProvider extends ChangeNotifier {
     return templateDraftFromWorkout(
       sets: sets,
       groups: groups,
+      // An archived exercise would be skipped by every start.
       categoryOfExercise: {
         for (final e in exercises)
-          if (e.id != null) e.id!: e.categoryId,
+          if (e.id != null && !e.isArchived) e.id!: e.categoryId,
       },
     );
   }
@@ -1127,10 +1194,10 @@ class WorkoutProvider extends ChangeNotifier {
   /// Modeled directly on [duplicateWorkout], seeding from a [WorkoutTemplate]
   /// instead of a past logged [WorkoutSession]. Same dangling-exercise-id
   /// defense: filters out ids no longer in the exercise library.
-  Future<void> startWorkoutFromTemplate(int templateId) async {
-    if (_activeWorkout != null) {
-      throw Exception('A workout is already active');
-    }
+  Future<void> startWorkoutFromTemplate(int templateId) =>
+      _starting(() => _startWorkoutFromTemplate(templateId));
+
+  Future<void> _startWorkoutFromTemplate(int templateId) async {
     final template = await _templateRepository.getTemplateById(templateId);
     if (template == null) {
       throw Exception('Template not found');
@@ -1144,10 +1211,11 @@ class WorkoutProvider extends ChangeNotifier {
         .toSet();
     final validExerciseIds = template.exerciseIds.where(existingIds.contains).toList();
 
-    await startWorkout(
+    await _startWorkout(
       workoutName: template.name,
       categoryId: template.categoryId,
       templateId: template.id,
+      at: DateTime.now(),
     );
     for (final exerciseId in validExerciseIds) {
       await addExerciseToWorkout(exerciseId);

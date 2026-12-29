@@ -37,6 +37,7 @@ class ConsistencyCard extends StatelessWidget {
         goal.toDouble(),
       ],
       startAtZero: true,
+      wholeNumbers: true,
     );
     final xLabelStep = weeks.length <= 8 ? 1 : (weeks.length / 8).ceil();
 

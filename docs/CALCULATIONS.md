@@ -44,15 +44,15 @@ A **working set** is one with `isWarmup = 0`. Every volume, rep, e1RM and record
 
 Computed in:
 - SQL: `services/analytics_service.dart: AnalyticsService._volumeWeight` (and an inline copy in `DatabaseHelper.exportWorkoutsAsCsv`, D12), used by `periodSummary`, `categoryVolume`, `workoutTotals`, `repRangeBreakdown`.
-- Dart, same rule: `AnalyticsService._rowVolumeWeight` (`muscleGroupVolume`, `muscleGroupBalance`); `models/exercise_set.dart: ExerciseSet.volumeFor(LoadType)`, used by the Workout Details header (`workout_detail_screen.dart`), the History list (`workout_history_screen.dart`) and the PDF totals (`pdf_report_service.dart`).
+- Dart, same rule: `models/exercise_set.dart: ExerciseSet.volumeFor(LoadType)`, used by the Workout Details header (`workout_detail_screen.dart`), the History list (`workout_history_screen.dart`) and the PDF totals (`pdf_report_service.dart`).
 
 **Exception, Progress:** the exercise chart (`providers/progress_provider.dart`) uses the logged weight for an external lift and the **effective load** for bodyweight/assisted ones (`_bodyLoadDay`), so a pull-up day has volume there and none in Analytics. Deliberate (it charts one lift's work), but see D4.
 
-**Muscle groups:** `muscleGroupVolume` and `muscleGroupBalance` give a set's full volume (and, for balance, one set) to **each** tagged group; an exercise with no group goes to "Untagged" (volume) or is skipped (balance). The group totals can sum to more than the workout total (D7).
+**Muscle groups:** `muscleGroupVolume` and `muscleGroupBalance` give a set's full volume (and, for balance, one set) to **each** tagged group; an exercise with no group goes to "Untagged" (volume) or is skipped (balance). A lift that adds no volume (bodyweight, assisted, no weight logged) has no entry in the volume card, and a week of nothing else isn't on it; the balance counts its sets. The group totals can sum to more than the workout total (D7).
 
 ## 2. Sets and reps
 - **Sets:** the count of working sets everywhere: Analytics, History, Workout Details, the PDF, the Progress chart and the workouts CSV (since P2-M3; D2, D3).
-- **Reps:** the sum of full reps of working sets (`periodSummary`, `workoutTotals`, Progress `totalReps`).
+- **Reps:** the sum of full reps of working sets (`periodSummary`, `workoutTotals`, Progress `totalReps`), logged with a weight or without. A lift logged by reps alone (Crunches) has no top set, volume or e1RM in Progress, only these.
 - **Average weight** (Progress, external): `totalVolume / totalReps`.
 - **Rep-range bands** (`AnalyticsService.repRangeBreakdown`, `models/analytics.dart: RepRangeBand`): 1–5 strength, 6–12 hypertrophy, 13+ endurance, by reps per side (§ 0.5; sets with 0 or no logged reps are left out); completed workouts only. Deload weeks are left out (§ 5).
 

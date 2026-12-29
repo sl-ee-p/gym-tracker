@@ -433,11 +433,7 @@ class _WeightTrackingScreenState extends State<WeightTrackingScreen> {
 
   Future<void> _refreshProgressData() async {
     if (!mounted) return;
-    final progressProvider = context.read<ProgressProvider>();
-    await Future.wait([
-      progressProvider.loadWeightProgress(),
-      progressProvider.loadWeightStatistics(),
-    ]);
+    await context.read<ProgressProvider>().reloadBodyWeight();
   }
 
   String _formatDate(DateTime date) {

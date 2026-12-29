@@ -1419,5 +1419,6 @@
   "bodyPhotoMine": "Le tue foto",
   "bodyPhotoCompare": "Prima e dopo",
   "bodyPhotoCompareHint": "Trascina sull’immagine. Le due foto sono allineate a testa e piedi.",
-  "bodyClearKeepsPhotos": "Le foto del corpo non vengono toccate: eliminale da Corpo → Foto."
+  "bodyClearKeepsPhotos": "Le foto del corpo non vengono toccate: eliminale da Corpo → Foto.",
+  "historyLoadError": "Impossibile caricare gli allenamenti."
 }

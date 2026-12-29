@@ -191,6 +191,22 @@ void main() {
       return timer;
     }
 
+    testWidgets('what is picked stays when the alert check comes in', (
+      tester,
+    ) async {
+      final timer = await open(tester);
+      final before = timer.lastUsedDuration;
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pump();
+      timer.notifyListeners();
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.pump();
+      expect(timer.totalDuration, greaterThan(before));
+      timer.stop();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('the picker fits a 360 dp phone', (tester) async {
       await open(tester);
       expect(tester.takeException(), isNull);

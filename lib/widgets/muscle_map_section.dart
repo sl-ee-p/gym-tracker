@@ -69,6 +69,9 @@ class MuscleMapSection extends StatelessWidget {
           ),
 
         MuscleDiagram(
+          // Another exercise opens on its own side, also when the last one was
+          // turned round and both prefer the same.
+          key: ValueKey(exercise.id),
           activeMuscles: activeMuscles,
           initialView: preferredViewForExercise(exercise),
         ),

@@ -30,7 +30,7 @@ class ExerciseDetailsScreen extends StatelessWidget {
   const ExerciseDetailsScreen({super.key, required this.exerciseId});
 
   Future<void> _editExercise(BuildContext context, Exercise exercise) async {
-    await showDialog<bool>(
+    await showDialog<Exercise>(
       context: context,
       builder: (context) => ExerciseFormDialog(exercise: exercise),
     );

@@ -171,7 +171,7 @@ void main() {
             {for (final k in d.keys.toList()..sort()) k: d[k]},
         ],
         'repMaxes': [
-          for (final m in await progress.getRepMaxes(id))
+          for (final m in await progress.getRepMaxes(id, types[id]!))
             [m.reps, m.weightKg, m.date],
         ],
       };

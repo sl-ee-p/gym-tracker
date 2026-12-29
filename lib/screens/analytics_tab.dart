@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../coach/coach_models.dart' show DeloadWindow;
+import '../models/exercise.dart';
 import '../providers/coach_provider.dart';
+import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
+import '../providers/workout_provider.dart';
 import '../services/analytics_service.dart';
 import '../utils/app_spacing.dart';
 import 'analytics/analytics_common.dart';
@@ -34,7 +37,14 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
   late final ProgressProvider _progressProvider;
   late final UserProvider _userProvider;
   late final CoachProvider _coachProvider;
+  late final WorkoutProvider _workoutProvider;
+  late final ExerciseProvider _exerciseProvider;
   Future<AnalyticsSnapshot>? _snapshot;
+
+  /// The finished workouts and the library the snapshot was built from: a set
+  /// corrected, or a lift given another muscle group, changes the figures.
+  int? _loadedHistory;
+  List<Exercise>? _loadedExercises;
 
   /// The range the current snapshot was built for. The app-bar date filter
   /// lives on ProgressProvider, and this tab has no other way to notice it
@@ -57,21 +67,41 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
     _progressProvider = context.read<ProgressProvider>();
     _userProvider = context.read<UserProvider>();
     _coachProvider = context.read<CoachProvider>();
+    _workoutProvider = context.read<WorkoutProvider>();
+    _exerciseProvider = context.read<ExerciseProvider>();
+    _workoutProvider.addListener(_onDataChanged);
+    _exerciseProvider.addListener(_onDataChanged);
     _progressProvider.addListener(_onProgressChanged);
     _userProvider.addListener(_onUserChanged);
     _coachProvider.addListener(_onCoachChanged);
     _loadedStart = _progressProvider.startDate;
     _loadedEnd = _progressProvider.endDate;
     _loadedGoal = _userProvider.weeklyWorkoutGoal;
+    _loadedHistory = _workoutProvider.historyVersion;
+    _loadedExercises = _exerciseProvider.exercises;
     _snapshot = _load();
   }
 
   @override
   void dispose() {
+    _workoutProvider.removeListener(_onDataChanged);
+    _exerciseProvider.removeListener(_onDataChanged);
     _progressProvider.removeListener(_onProgressChanged);
     _userProvider.removeListener(_onUserChanged);
     _coachProvider.removeListener(_onCoachChanged);
     super.dispose();
+  }
+
+  void _onDataChanged() {
+    if (!mounted) return;
+    final history = _workoutProvider.historyVersion;
+    final exercises = _exerciseProvider.exercises;
+    if (history == _loadedHistory && identical(exercises, _loadedExercises)) {
+      return;
+    }
+    _loadedHistory = history;
+    _loadedExercises = exercises;
+    _reload();
   }
 
   /// ProgressProvider notifies for every domain it owns, so reload only when

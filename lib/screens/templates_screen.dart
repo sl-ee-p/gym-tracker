@@ -5,8 +5,8 @@ import '../providers/exercise_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import 'template_editor_screen.dart';
-import 'workout_screen.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../widgets/start_workout.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
@@ -198,22 +198,10 @@ class _TemplateCard extends StatelessWidget {
       return;
     }
 
-    try {
-      await workoutProvider.startWorkoutFromTemplate(template.id!);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).templatesStartError('$e'))),
-        );
-      }
-      return;
-    }
-
-    if (context.mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-      );
-    }
+    await startWorkoutWith(
+      context,
+      (workouts) => workouts.startWorkoutFromTemplate(template.id!),
+    );
   }
 
   Future<void> _confirmDelete(BuildContext context) async {

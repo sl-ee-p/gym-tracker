@@ -60,10 +60,27 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final members = _exerciseGroupIds.entries.where((e) => e.value == anchor).map((e) => e.key).toList();
       if (members.length < 2) {
         members.forEach(_exerciseGroupIds.remove);
-      } else {
-        _makeGroupContiguous(anchor);
+        continue;
       }
+      // Or the anchor itself is what was removed.
+      final kept = members.contains(anchor) ? anchor : members.first;
+      for (final id in members) {
+        _exerciseGroupIds[id] = kept;
+      }
+      _makeGroupContiguous(kept);
     }
+  }
+
+  /// The exercises that could join [exerciseId]'s superset: those already in
+  /// it would change nothing.
+  Set<int> _groupCandidates(int exerciseId) {
+    final anchor = _exerciseGroupIds[exerciseId];
+    return {
+      for (final id in _exerciseIds)
+        if (id != exerciseId &&
+            (anchor == null || _exerciseGroupIds[id] != anchor))
+          id,
+    };
   }
 
   @override
@@ -112,12 +129,10 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   /// [exerciseId]'s group, creating one (anchored on [exerciseId]) if it
   /// doesn't already have one.
   Future<void> _groupWithAnother(int exerciseId) async {
-    final otherIds = _exerciseIds.toSet()..remove(exerciseId);
-
     final selected = await showMultiExercisePickerSheet(
       context,
       title: AppLocalizations.of(context).workoutGroupWith,
-      restrictToIds: otherIds,
+      restrictToIds: _groupCandidates(exerciseId),
       minSelection: 1,
     );
 
@@ -250,11 +265,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       final setCounts = [for (final id in _exerciseIds) _setCounts[id]];
       final notes = _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null;
       final provider = context.read<WorkoutProvider>();
+      // One deleted since is shown as none, so none is what is saved.
+      final categories = context.read<ExerciseProvider>().categories;
+      final categoryId =
+          categories.any((c) => c.id == _categoryId) ? _categoryId : null;
       final initial = widget.initial;
       if (initial != null) {
         await provider.updateTemplate(initial.edited(
           name: name,
-          categoryId: _categoryId,
+          categoryId: categoryId,
           notes: notes,
           exerciseIds: List.of(_exerciseIds),
           exerciseGroupIds: exerciseGroupIds,
@@ -263,7 +282,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
       } else {
         await provider.createTemplate(
           name: name,
-          categoryId: _categoryId,
+          categoryId: categoryId,
           notes: notes,
           exerciseIds: _exerciseIds,
           exerciseGroupIds: exerciseGroupIds,
@@ -472,11 +491,12 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         trailing: AppOverflowMenu(
           tooltip: AppLocalizations.of(context).exercisesOptions,
           items: [
-            AppMenuItem(
-              label: AppLocalizations.of(context).workoutGroupWith,
-              icon: Icons.link,
-              onSelected: () => _groupWithAnother(exerciseId),
-            ),
+            if (_groupCandidates(exerciseId).isNotEmpty)
+              AppMenuItem(
+                label: AppLocalizations.of(context).workoutGroupWith,
+                icon: Icons.link,
+                onSelected: () => _groupWithAnother(exerciseId),
+              ),
             if (groupSize != null)
               AppMenuItem(
                 label: AppLocalizations.of(context).setsRemoveFromSuperset,

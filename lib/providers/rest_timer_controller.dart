@@ -252,7 +252,9 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
         final endTime = _endTime;
         if (endTime == null) return Duration.zero;
         final left = endTime.difference(_now());
-        return left.isNegative ? Duration.zero : left;
+        if (left.isNegative) return Duration.zero;
+        // Only with the phone's clock set back meanwhile.
+        return left > _totalDuration ? _totalDuration : left;
     }
   }
 
@@ -316,7 +318,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     // −15 s can use up a paused rest. Running it again would arm an alarm
     // for this very moment when resumed from the notification.
     if (_pausedRemaining <= Duration.zero) {
-      _complete();
+      _complete(silent: !_isForeground);
       return;
     }
     _endTime = _now().add(_pausedRemaining);
@@ -335,7 +337,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     final next = remaining + delta;
     if (next <= Duration.zero) {
       if (_phase == RestTimerPhase.running) {
-        _complete();
+        _complete(silent: !_isForeground);
       } else {
         _pausedRemaining = Duration.zero;
         _afterMutation();
@@ -432,7 +434,9 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// [silent] suppresses the chime for a completion that happened while the
   /// app was backgrounded — the scheduled notification already announced it,
-  /// and chiming again on resume would announce the same rest twice.
+  /// and chiming again on resume would announce the same rest twice. Or the
+  /// lifter ended it from the notification: a sound would only stop the music
+  /// of whatever app they are in.
   void _complete({bool silent = false}) {
     _stopTicking();
     _phase = RestTimerPhase.completed;
@@ -441,7 +445,13 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     if (!_alertsFired && !silent) {
       _alertsFired = true;
       _alerts.haptic();
-      if (_settings.soundEnabled) unawaited(_alerts.chime());
+      if (_settings.soundEnabled) {
+        unawaited(
+          _alerts.chime().catchError(
+                (Object e) => debugPrint('Could not play the chime: $e'),
+              ),
+        );
+      }
     }
     _afterMutation();
   }

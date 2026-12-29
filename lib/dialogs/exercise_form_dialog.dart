@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../models/exercise.dart';
 import 'unarchive_offer_dialog.dart';
 import '../providers/exercise_provider.dart';
+import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
+import '../providers/workout_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
@@ -387,12 +389,11 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
   Future<void> _saveExercise() async {
     // A new exercise named like an archived one: offer that one back (I5).
     if (widget.exercise == null) {
-      final clash = context.read<ExerciseProvider>().findByName(
-        _nameController.text.trim(),
-      );
+      final exercises = context.read<ExerciseProvider>();
+      final clash = exercises.findByName(_nameController.text.trim());
       if (clash != null && clash.isArchived) {
         if (await offerUnarchive(context, clash) && mounted) {
-          Navigator.pop(context, true);
+          Navigator.pop(context, exercises.getExerciseById(clash.id!));
           return;
         }
         if (!mounted) return;
@@ -434,6 +435,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           .where((group) => group.isNotEmpty)
           .toList();
 
+      final Exercise saved;
       if (widget.exercise == null) {
         // Add new exercise
         final newExercise = Exercise(
@@ -452,7 +454,7 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           loadType: _isWeightBased ? _loadType : LoadType.external,
         );
         
-        await exerciseProvider.addExercise(newExercise);
+        saved = await exerciseProvider.addExercise(newExercise);
       } else {
         // Update existing exercise
         final updatedExercise = widget.exercise!.copyWith(
@@ -471,11 +473,20 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
           loadType: _isWeightBased ? _loadType : LoadType.external,
         );
         
+        final workouts = context.read<WorkoutProvider?>();
+        final progress = context.read<ProgressProvider?>();
         await exerciseProvider.updateExercise(updatedExercise);
+        saved = updatedExercise;
+        // Its records were redone: by load type, another set can be the best.
+        if (saved.loadType != widget.exercise!.loadType) {
+          await workouts?.loadActiveWorkout();
+          await workouts?.loadWorkoutHistory();
+          await progress?.loadHeatmapData();
+        }
       }
 
       if (mounted) {
-        Navigator.pop(context, true); // Return true to indicate success
+        Navigator.pop(context, saved);
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

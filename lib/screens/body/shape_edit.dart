@@ -5,6 +5,7 @@ import '../../body/body_shape.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/body_settings.dart';
 import '../../providers/body_provider.dart';
+import '../../providers/progress_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/length_format.dart';
 import '../../utils/weight_format.dart';
@@ -78,6 +79,7 @@ Future<void> editWeight(BuildContext context, BodyState state) async {
   final l10n = AppLocalizations.of(context);
   final body = context.read<BodyProvider>();
   final user = context.read<UserProvider>();
+  final progress = context.read<ProgressProvider?>();
   final messenger = ScaffoldMessenger.of(context);
   final unit = user.weightUnit;
   final kg = state.weightKg;
@@ -104,6 +106,7 @@ Future<void> editWeight(BuildContext context, BodyState state) async {
     ).clamp(BodyShape.minWeight, BodyShape.maxWeight).toDouble();
     await body.logWeight(typedKg);
     await user.updateCurrentWeight(typedKg);
+    await progress?.reloadBodyWeight();
   } catch (e) {
     debugPrint('Body: could not save the weight: $e');
     messenger.showSnackBar(SnackBar(content: Text(l10n.weightAddError('$e'))));

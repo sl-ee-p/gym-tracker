@@ -120,6 +120,9 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   /// asks the lifter to choose one.
   bool _looked = false;
 
+  /// Choosing one right now: its figures are on their way.
+  bool _choosing = false;
+
   /// What the chart plots and how it draws it. Local rather than persisted:
   /// this is a "how do I want to look at it right now" choice, not a setting.
   ExerciseMetric _metric = ExerciseMetric.maxWeight;
@@ -146,6 +149,19 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     });
   }
 
+  /// The figures went away under the tab (a restore, a clear): its exercise
+  /// may be another one now, or gone, so it is looked for again.
+  void _lookAgain() {
+    if (!_looked || _choosing) return;
+    _choosing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      _choosing = false;
+      setState(() => _selectedExerciseId = null);
+      await _selectInitialExercise();
+    });
+  }
+
   /// Opens on the exercise passed in via [ProgressScreen.initialExerciseId]
   /// (e.g. a workout's "See stats" action), then the one the user last chose,
   /// then the one they most recently trained, then the first in the library.
@@ -160,7 +176,16 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   /// exercise: an exercise with no sets is really deleted, so a saved id can
   /// outlive it (one with sets is archived since v16 and still resolves).
   Future<void> _selectInitialExercise() async {
-    if (!mounted) return;
+    if (!mounted || _choosing) return;
+    _choosing = true;
+    try {
+      await _chooseInitialExercise();
+    } finally {
+      _choosing = false;
+    }
+  }
+
+  Future<void> _chooseInitialExercise() async {
     final exerciseProvider = context.read<ExerciseProvider>();
     final progressProvider = context.read<ProgressProvider>();
     final userProvider = context.read<UserProvider>();
@@ -216,23 +241,34 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     setState(() {
       _selectedExerciseId = id;
     });
-    // Only an explicit pick is remembered. The "most recently trained"
-    // default keeps working until the user actually chooses something.
-    await userProvider.updateLastProgressExercise(id);
-    if (!mounted) return;
-    await _loadFigures(id);
+    _choosing = true;
+    try {
+      // Only an explicit pick is remembered. The "most recently trained"
+      // default keeps working until the user actually chooses something.
+      await userProvider.updateLastProgressExercise(id);
+      if (!mounted) return;
+      await _loadFigures(id);
+    } finally {
+      _choosing = false;
+    }
   }
 
   /// A bodyweight lift's top set is mostly "nothing added", a flat line at
-  /// zero: it opens on reps instead (plan 5). An assisted lift keeps the top
-  /// set, which plots its assistance.
+  /// zero, and crunches have none at all: they open on reps instead (plan 5).
+  /// An assisted lift keeps the top set, which plots its assistance.
   void _fitMetricToLoadType() {
     if (!mounted) return;
-    final type = context.read<ProgressProvider>().exerciseLoadType;
-    if (type == LoadType.bodyweight && _metric == ExerciseMetric.maxWeight) {
+    final progress = context.read<ProgressProvider>();
+    final noTopSet = progress.exerciseLoadType == LoadType.bodyweight ||
+        _isRepsOnly(progress.exerciseProgressData);
+    if (noTopSet && _metric == ExerciseMetric.maxWeight) {
       setState(() => _metric = ExerciseMetric.totalReps);
     }
   }
+
+  /// Logged by reps alone, never with a weight.
+  static bool _isRepsOnly(List<Map<String, dynamic>> data) =>
+      data.isNotEmpty && data.every((d) => d['maxWeight'] == null);
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +370,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
               }
 
               if (progressProvider.loadedExerciseId != _selectedExerciseId) {
+                if (!progressProvider.isExerciseLoading) _lookAgain();
                 return const LoadingIndicator();
               }
 
@@ -382,10 +419,15 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                               child: Builder(builder: (context) {
                                 final assisted = progressProvider.exerciseLoadType ==
                                     LoadType.assisted;
+                                final repsOnly = _isRepsOnly(progressData);
                                 final visibleMaxWeight = progressData
-                                    .map((d) => d['maxWeight'] as double)
-                                    .reduce((a, b) =>
-                                        (assisted ? a < b : a > b) ? a : b);
+                                    .map((d) => d['maxWeight'] as double?)
+                                    .nonNulls
+                                    .fold<double?>(null, (a, b) =>
+                                        a == null || (assisted ? b < a : b > a) ? b : a);
+                                final mostReps = progressData
+                                    .map((d) => d['totalReps'] as int)
+                                    .reduce((a, b) => a > b ? a : b);
                                 final allTimeMaxWeight =
                                     (progressProvider.exerciseRecords?['maxWeight'] as num?)
                                         ?.toDouble();
@@ -394,6 +436,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                 // logged number: most assistance on an
                                 // assisted lift, so only external lifts use it.
                                 final showAllTimeCaption = allTimeMaxWeight != null &&
+                                    visibleMaxWeight != null &&
                                     loadType == LoadType.external &&
                                     allTimeMaxWeight > visibleMaxWeight;
 
@@ -410,6 +453,8 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                         const SizedBox(width: 4),
                                         Text(
                                           switch (loadType) {
+                                            _ when repsOnly => ExerciseMetric.totalReps
+                                                .localizedLabel(AppLocalizations.of(context)),
                                             LoadType.external => AppLocalizations.of(context).progressMaxWeight,
                                             LoadType.bodyweight => AppLocalizations.of(context).progressMostAdded,
                                             LoadType.assisted => AppLocalizations.of(context).progressLeastAssistance,
@@ -422,8 +467,10 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                       ],
                                     ),
                                     const SizedBox(height: 4),
-                                    _StatValue(formatLoad(visibleMaxWeight,
-                                        unit: weightUnit, type: loadType)),
+                                    _StatValue(visibleMaxWeight == null
+                                        ? AppLocalizations.of(context).commonRepCount(mostReps)
+                                        : formatLoad(visibleMaxWeight,
+                                            unit: weightUnit, type: loadType)),
                                     if (showAllTimeCaption) ...[
                                       const SizedBox(height: 2),
                                       Text(
@@ -465,8 +512,9 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                   ),
                                   const SizedBox(height: 4),
                                   _StatValue(
-                                    progressProvider.exerciseLoadType != LoadType.external &&
-                                            !progressProvider.exerciseHasBodyWeight
+                                    _isRepsOnly(progressData) ||
+                                            progressProvider.exerciseLoadType != LoadType.external &&
+                                                !progressProvider.exerciseHasBodyWeight
                                         ? '—'
                                         : formatWeight(
                                             progressData.fold(0.0,
@@ -555,7 +603,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                               ascendingData: progressData,
                               itemBuilder: (context, session) {
                                 final date = session['date'] as DateTime;
-                                final maxWeight = session['maxWeight'] as double;
+                                final maxWeight = session['maxWeight'] as double?;
                                 final totalSets = session['totalSets'] as int;
 
                                 final workoutId =
@@ -567,9 +615,12 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(formatLoad(maxWeight,
-                                          unit: weightUnit,
-                                          type: progressProvider.exerciseLoadType)),
+                                      Text(maxWeight == null
+                                          ? AppLocalizations.of(context)
+                                              .commonRepCount(session['totalReps'] as int)
+                                          : formatLoad(maxWeight,
+                                              unit: weightUnit,
+                                              type: progressProvider.exerciseLoadType)),
                                       if (workoutId != null)
                                         const Icon(Icons.chevron_right,
                                             size: 18),
@@ -861,7 +912,10 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
         ),
     ];
 
-    final axis = computeNiceAxis(spots.map((s) => s.y).toList());
+    final axis = computeNiceAxis(
+      spots.map((s) => s.y).toList(),
+      wholeNumbers: !_metric.isWeight,
+    );
     final xBounds = computeXBounds(spots.length);
     final xLabelStep = points.length <= 5 ? 1 : (points.length / 5).ceil();
     final primary = Theme.of(context).colorScheme.primary;
@@ -881,6 +935,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
         axis: computeNiceAxis(
           spots.map((s) => s.y).toList(),
           startAtZero: true,
+          wholeNumbers: !_metric.isWeight,
         ),
         xLabelStep: xLabelStep,
         unit: unit,

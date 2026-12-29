@@ -1100,34 +1100,4 @@ class WorkoutRepository {
         .map((dt) => DateTime(dt.year, dt.month, dt.day)).toSet().toList()..sort();
     return dates;
   }
-
-  // Get workout statistics
-  Future<Map<String, dynamic>> getWorkoutStatistics({
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    String whereClause = '1=1';
-    List<dynamic> whereArgs = [];
-
-    if (startDate != null) {
-      whereClause += ' AND date >= ?';
-      whereArgs.add(startDate.toIso8601String());
-    }
-
-    if (endDate != null) {
-      whereClause += ' AND date <= ?';
-      whereArgs.add(endDate.toIso8601String());
-    }
-
-    final results = await _dbHelper.rawQuery('''
-      SELECT 
-        COUNT(*) as totalWorkouts,
-        AVG(duration) as avgDuration,
-        SUM(duration) as totalDuration
-      FROM workout_sessions
-      WHERE $whereClause AND isCompleted = 1
-    ''', whereArgs);
-
-    return results.isNotEmpty ? results.first : {};
-  }
 }

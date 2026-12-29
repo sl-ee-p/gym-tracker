@@ -93,6 +93,8 @@ class _BodyweightHintCardState extends State<BodyweightHintCard> {
     );
     if (rewrite == null || !mounted) return;
     setState(() => _hidden = true);
+    // Only a rewrite changes sets.
+    final reload = rewrite ? providerReloader(context) : null;
     final int rewritten;
     try {
       rewritten = await context.read<ExerciseProvider>().markBodyweight(
@@ -107,8 +109,7 @@ class _BodyweightHintCardState extends State<BodyweightHintCard> {
       );
       return;
     }
-    if (!mounted) return;
-    if (rewritten > 0) await reloadProviders(context);
+    if (rewritten > 0) await reload?.call();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l.bodyweightHintDone(rewritten))));

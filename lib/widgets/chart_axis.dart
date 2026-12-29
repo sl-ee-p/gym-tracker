@@ -31,12 +31,22 @@ String formatChartAxisValue(
 }) {
   final sep = AppLocale.decimalSeparator;
   if (abbreviateThousands && value.abs() >= 1000) {
-    final text = '${(value / 1000).toStringAsFixed(1)}k';
+    final decimals = math.max(1, _decimalsFor(interval / 1000));
+    final text = '${(value / 1000).toStringAsFixed(decimals)}k';
     return text.replaceAll('.', sep);
   }
-  final decimals = interval < 1 ? 1 : 0;
+  final decimals = _decimalsFor(interval);
   final normalized = value.abs() < 1e-9 ? 0.0 : value;
   return normalized.toStringAsFixed(decimals).replaceAll('.', sep);
+}
+
+/// The decimals that tell two ticks [interval] apart from each other.
+int _decimalsFor(double interval) {
+  var decimals = 0;
+  for (var step = interval; step < 1 - 1e-9 && decimals < 3; step *= 10) {
+    decimals++;
+  }
+  return decimals;
 }
 
 /// Whether X-axis label at [index] (out of [length] points with spacing [step])
@@ -54,7 +64,17 @@ bool shouldShowChartXLabel(int index, int length, int step) {
 /// Computes clean axis bounds for [values]. When [startAtZero] is false the
 /// range hugs the data (so progress is easy to read instead of being squashed
 /// against a zero baseline), while still padding the line away from the edges.
-ChartAxis computeNiceAxis(List<double> values, {bool startAtZero = false}) {
+/// With [wholeNumbers] (workouts, sets, reps) no line falls between two of
+/// them: a tick at 1.5 would read as a second 1 or 2.
+ChartAxis computeNiceAxis(
+  List<double> values, {
+  bool startAtZero = false,
+  bool wholeNumbers = false,
+}) {
+  values = [
+    for (final v in values)
+      if (v.isFinite) v,
+  ];
   if (values.isEmpty) {
     return const ChartAxis(minY: 0, maxY: 10, interval: 2.5);
   }
@@ -83,7 +103,8 @@ ChartAxis computeNiceAxis(List<double> values, {bool startAtZero = false}) {
   // Keep non-negative data on a non-negative axis.
   if (lo < 0 && allNonNegative) lo = 0;
 
-  final interval = _niceNumber((hi - lo) / 4, round: true);
+  var interval = _niceNumber((hi - lo) / 4, round: true);
+  if (wholeNumbers && interval < 1) interval = 1;
 
   // Snap bounds outward to whole intervals so labels are round numbers.
   lo = (lo / interval).floorToDouble() * interval;

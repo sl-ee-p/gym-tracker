@@ -24,11 +24,7 @@ class AnalyticsService {
   /// `exercises e` joined; a set whose exercise row is gone reads external.
   static const _volumeWeight = volumeWeightSql;
 
-  /// Dart-side [_volumeWeight] for a row with `loadType` and `weight`.
-  static double? _rowVolumeWeight(Map<String, dynamic> row) {
-    return volumeWeightOfStored(
-        row['loadType'], (row['weight'] as num?)?.toDouble());
-  }
+  // A `startDate` or `endDate` below is a day of the range, both included.
 
   /// Totals for completed workouts in the half-open range [start, end).
   Future<PeriodSummary> periodSummary(DateTime start, DateTime end) async {
@@ -115,17 +111,21 @@ class AnalyticsService {
       args.add(startDate.toIso8601String());
     }
     if (endDate != null) {
-      clauses.add('ws.date <= ?');
-      args.add(endDate.toIso8601String());
+      clauses.add('ws.date < ?');
+      args.add(addDays(endDate, 1).toIso8601String());
     }
 
+    // Summed per lift and workout: years of single sets would be read here
+    // only to be added up.
     final rows = await _dbHelper.rawQuery('''
-      SELECT ws.date, e.muscleGroups, es.weight, es.reps, e.loadType
+      SELECT ws.date, e.muscleGroups,
+        SUM($_volumeWeight * es.reps) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
-      INNER JOIN exercises e ON es.exerciseId = e.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ${clauses.join(' AND ')}
-      ORDER BY ws.date ASC
+      GROUP BY ws.id, es.exerciseId
+      ORDER BY ws.date ASC, MIN(es.id) ASC
     ''', args);
 
     final names = _MuscleGroupNames();
@@ -133,17 +133,18 @@ class AnalyticsService {
     final weekStarts = <int, DateTime>{};
     for (final row in rows) {
       final date = DateTime.parse(row['date'] as String);
-      final weekStart = startOfWeek(date);
-      final key = epochDay(weekStart);
-      weekStarts[key] = weekStart;
-
-      final volume = (_rowVolumeWeight(row) ?? 0) *
-          ((row['reps'] as num).toDouble());
+      final volume = (row['volume'] as num?)?.toDouble() ?? 0;
+      // Bodyweight and assisted lifts count by sets, elsewhere: here they
+      // would only be a colour in the legend and an empty week.
+      if (volume <= 0) continue;
       final groups = names.of(row['muscleGroups'] as String?);
       // An exercise with no muscle groups tagged still represents work done,
       // so it is bucketed rather than dropped.
       final buckets = groups.isEmpty ? const ['Untagged'] : groups;
 
+      final weekStart = startOfWeek(date);
+      final key = epochDay(weekStart);
+      weekStarts[key] = weekStart;
       final week = byWeek.putIfAbsent(key, () => <String, double>{});
       for (final group in buckets) {
         week[group] = (week[group] ?? 0) + volume;
@@ -220,8 +221,8 @@ class AnalyticsService {
       args.add(startDate.toIso8601String());
     }
     if (endDate != null) {
-      clauses.add('ws.date <= ?');
-      args.add(endDate.toIso8601String());
+      clauses.add('ws.date < ?');
+      args.add(addDays(endDate, 1).toIso8601String());
     }
 
     final rows = await _dbHelper.rawQuery('''
@@ -229,7 +230,7 @@ class AnalyticsService {
              SUM($_volumeWeight * es.reps) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
-      INNER JOIN exercises e ON es.exerciseId = e.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       LEFT JOIN exercise_categories c ON e.categoryId = c.id
       WHERE ${clauses.join(' AND ')}
       GROUP BY categoryName
@@ -257,8 +258,8 @@ class AnalyticsService {
       args.add(startDate.toIso8601String());
     }
     if (endDate != null) {
-      clauses.add('ws.date <= ?');
-      args.add(endDate.toIso8601String());
+      clauses.add('ws.date < ?');
+      args.add(addDays(endDate, 1).toIso8601String());
     }
 
     final rows = await _dbHelper.rawQuery('''
@@ -314,17 +315,22 @@ class AnalyticsService {
       args.add(startDate.toIso8601String());
     }
     if (endDate != null) {
-      clauses.add('ws.date <= ?');
-      args.add(endDate.toIso8601String());
+      clauses.add('ws.date < ?');
+      args.add(addDays(endDate, 1).toIso8601String());
     }
     _leaveOut(deloadWeeks, clauses, args);
 
+    // A bodyweight or timed-hold set (no weight logged) still counts as a
+    // set of work toward the group; it just adds nothing to the volume.
     final rows = await _dbHelper.rawQuery('''
-      SELECT e.muscleGroups, es.weight, es.reps, e.loadType
+      SELECT e.muscleGroups, COUNT(es.id) as sets,
+        COALESCE(SUM($_volumeWeight * COALESCE(es.reps, 0)), 0) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
-      INNER JOIN exercises e ON es.exerciseId = e.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ${clauses.join(' AND ')}
+      GROUP BY es.exerciseId
+      ORDER BY MIN(es.id)
     ''', args);
 
     final names = _MuscleGroupNames();
@@ -333,16 +339,13 @@ class AnalyticsService {
       final groups = names.of(row['muscleGroups'] as String?);
       if (groups.isEmpty) continue;
 
-      final weight = _rowVolumeWeight(row);
-      final reps = (row['reps'] as num?)?.toDouble();
-      // A bodyweight or timed-hold set (no weight logged) still counts as a
-      // set of work toward the group; it just adds nothing to the volume.
-      final volume = (weight != null && reps != null) ? weight * reps : 0.0;
+      final sets = (row['sets'] as num).toInt();
+      final volume = (row['volume'] as num).toDouble();
 
       for (final group in groups) {
         final existing = byGroup[group];
         byGroup[group] = (
-          sets: (existing?.sets ?? 0) + 1,
+          sets: (existing?.sets ?? 0) + sets,
           volume: (existing?.volume ?? 0) + volume,
         );
       }
@@ -373,13 +376,24 @@ class AnalyticsService {
     int maxWeeks = 26,
     DateTime? now,
   }) async {
-    final totals = await workoutTotals(
-        startDate: startDate == null ? null : startOfWeek(startDate),
-        endDate: endDate);
-    if (totals.isEmpty) return [];
-
     final currentWeekStart = startOfWeek(now ?? DateTime.now());
-    final rangeStart = startOfWeek(startDate ?? totals.first.date);
+    var rangeStart = startDate == null ? null : startOfWeek(startDate);
+    if (rangeStart == null) {
+      final first = (await _dbHelper.rawQuery(
+        'SELECT MIN(date) AS date FROM workout_sessions WHERE isCompleted = 1',
+      )).first['date'] as String?;
+      if (first == null) return [];
+      rangeStart = startOfWeek(DateTime.parse(first));
+      // Weeks before these would be read only to be trimmed.
+      final oldest = addDays(
+          startOfWeek(endDate ?? currentWeekStart), -7 * (maxWeeks + 1));
+      if (rangeStart.isBefore(oldest)) rangeStart = oldest;
+    }
+    final totals =
+        await workoutTotals(startDate: rangeStart, endDate: endDate);
+    // A range nobody trained in has nothing to judge.
+    if (startDate != null && totals.isEmpty) return [];
+
     // The day after, so that a range ending on a Sunday keeps its last week.
     var rangeEndExclusive = endDate == null
         ? currentWeekStart
@@ -427,8 +441,8 @@ class AnalyticsService {
       args.add(startDate.toIso8601String());
     }
     if (endDate != null) {
-      clauses.add('ws.date <= ?');
-      args.add(endDate.toIso8601String());
+      clauses.add('ws.date < ?');
+      args.add(addDays(endDate, 1).toIso8601String());
     }
     _leaveOut(deloadWeeks, clauses, args);
 

@@ -2,6 +2,7 @@
 // back (audit I5), and merging across load types warns (audit I4). Real
 // SQLite, Italian on a 360 dp phone.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:gym_app/screens/exercises_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/widgets/exercise_picker_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
@@ -148,6 +150,75 @@ void main() {
       await tester.pumpAndSettle();
       return exercises;
     }
+
+    // It was looked for by the text searched, not the name it was saved as.
+    testWidgets('one created from the picker is picked, whatever its name', (
+      tester,
+    ) async {
+      final exercises = await pumpForm(tester);
+      final context = tester.element(find.byType(ExerciseFormDialog));
+      Exercise? picked;
+      unawaited(
+        showExercisePickerSheet(
+          context,
+          allowCreateNew: true,
+        ).then((exercise) => picked = exercise),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'panca');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(it.pickerCreateNamed('panca')));
+      await tester.pumpAndSettle();
+      final name = find.widgetWithText(TextFormField, 'panca');
+      await tester.enterText(name, 'Panca stretta');
+      await tester.tap(find.text(it.exerciseFormCategory).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(it.categoryPush).last);
+      await tester.pumpAndSettle();
+      final save = find.descendant(
+        of: find.byType(ExerciseFormDialog).last,
+        matching: find.text(it.exercisesAdd),
+      );
+      await tester.ensureVisible(save.last);
+      await tester.tap(save.last);
+      await settle(tester, () => picked != null);
+      expect(picked?.name, 'Panca stretta');
+      expect(picked?.id, exercises.findByName('panca stretta')!.id);
+    });
+
+    testWidgets('one brought back from the picker is picked too', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      final context = tester.element(find.byType(ExerciseFormDialog));
+      Exercise? picked;
+      unawaited(
+        showExercisePickerSheet(
+          context,
+          allowCreateNew: true,
+        ).then((exercise) => picked = exercise),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'lat');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(it.pickerCreateNamed('lat')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'lat'),
+        'Trazioni',
+      );
+      final save = find.descendant(
+        of: find.byType(ExerciseFormDialog).last,
+        matching: find.text(it.exercisesAdd),
+      );
+      await tester.ensureVisible(save.last);
+      await tester.tap(save.last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(it.exercisesUnarchive).last);
+      await settle(tester, () => picked != null);
+      expect(tester.takeException(), isNull);
+      expect(picked?.id, archivedId);
+    });
 
     testWidgets('saving offers Unarchive, which brings it back', (
       tester,

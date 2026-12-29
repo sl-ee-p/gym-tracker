@@ -83,7 +83,7 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
         FlSpot(i.toDouble(), _metricValue(points[i])),
     ];
     final axis = computeNiceAxis(spots.map((s) => s.y).toList(),
-        startAtZero: true);
+        startAtZero: true, wholeNumbers: _metric != _TrendMetric.volume);
     final xBounds = _trendXBounds(points.length);
     final xLabelStep = points.length <= 6 ? 1 : (points.length / 6).ceil();
     final primary = theme.colorScheme.primary;

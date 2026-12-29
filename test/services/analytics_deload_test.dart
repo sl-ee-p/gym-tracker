@@ -11,6 +11,7 @@ import 'package:gym_app/coach/deload_week.dart';
 import 'package:gym_app/models/analytics.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/utils/app_date.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -171,7 +172,11 @@ void main() {
   test('a range of deload weeks only says so', () async {
     Future<DeloadShare> share(List<DeloadWindow> deloadWeeks) async =>
         DeloadShare.of(
-          await service.workoutTotals(startDate: weeks[2], endDate: weeks[3]),
+          // Monday to Sunday: both days are part of the range.
+          await service.workoutTotals(
+            startDate: weeks[2],
+            endDate: addDays(weeks[3], -1),
+          ),
           deloadWeeks,
         );
     expect(await share([deload]), DeloadShare.all);

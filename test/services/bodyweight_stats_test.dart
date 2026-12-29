@@ -52,7 +52,7 @@ void main() {
     'isCompleted': 1,
   });
 
-  Future<int> set(int workoutId, int exerciseId, double weight, int reps) {
+  Future<int> set(int workoutId, int exerciseId, double? weight, int reps) {
     minute++;
     return db.insert('exercise_sets', {
       'workoutSessionId': workoutId,
@@ -86,6 +86,23 @@ void main() {
     expect(day['estimated1RM'], greaterThan(85));
   });
 
+  // Seeded Crunches and Burpees: "No progress data", however many were done.
+  test('progress: a lift logged by reps alone has its reps', () async {
+    final id = await exercise('Crunches', LoadType.external);
+    final a = await workout(0);
+    await set(a, id, null, 20);
+    await set(a, id, null, 15);
+    final b = await workout(7);
+    await set(b, id, null, 30);
+    final progress = ProgressProvider();
+    await progress.loadExerciseProgress(id);
+    final data = progress.exerciseProgressData;
+    expect([for (final d in data) d['totalReps']], [35, 30]);
+    expect([for (final d in data) d['maxWeight']], [null, null]);
+    expect([for (final d in data) d['estimated1RM']], [null, null]);
+    expect(data.first['totalSets'], 2);
+  });
+
   test('progress: assisted top is the least assistance; no body weight, '
       'no volume', () async {
     final id = await exercise('Assisted Dips', LoadType.assisted);
@@ -107,7 +124,7 @@ void main() {
     final w = await workout(0);
     await set(w, id, 30, 10);
     await set(w, id, 20, 5);
-    final maxes = await ProgressProvider().getRepMaxes(id);
+    final maxes = await ProgressProvider().getRepMaxes(id, LoadType.assisted);
     final byReps = {for (final m in maxes) m.reps: m.weightKg};
     expect(byReps[5], 20);
     expect(byReps[8], 30);

@@ -44,22 +44,27 @@ TemplateDraft templateDraftFromWorkout({
     }
   }
 
-  // Groups with 2+ surviving members, anchored on their first member.
-  final groupOf = {for (final g in groups) g.exerciseId: g.groupId};
+  // Groups with 2+ surviving members, in the superset's own order (its second
+  // exercise may have been logged first), anchored on their first member.
   final anchorOf = <int, int>{};
+  final membersOf = <int, List<int>>{};
+  final byOrder = [...groups]
+    ..sort((a, b) => a.groupOrder.compareTo(b.groupOrder));
   final membersByGroup = <int, List<int>>{};
-  for (final id in ids) {
-    final group = groupOf[id];
-    if (group != null) membersByGroup.putIfAbsent(group, () => []).add(id);
+  for (final g in byOrder) {
+    if (ids.contains(g.exerciseId)) {
+      membersByGroup.putIfAbsent(g.groupId, () => []).add(g.exerciseId);
+    }
   }
   for (final members in membersByGroup.values) {
     if (members.length < 2) continue;
+    membersOf[members.first] = members;
     for (final id in members) {
       anchorOf[id] = members.first;
     }
   }
 
-  // Members of a group become contiguous at their first member's place.
+  // Members of a group become contiguous where the first of them was logged.
   final exerciseIds = <int>[];
   for (final id in ids) {
     if (exerciseIds.contains(id)) continue;
@@ -67,7 +72,7 @@ TemplateDraft templateDraftFromWorkout({
     if (anchor == null) {
       exerciseIds.add(id);
     } else {
-      exerciseIds.addAll(ids.where((other) => anchorOf[other] == anchor));
+      exerciseIds.addAll(membersOf[anchor]!);
     }
   }
 

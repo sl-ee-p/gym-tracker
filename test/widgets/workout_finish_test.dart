@@ -17,6 +17,8 @@ import 'package:gym_app/screens/workout_screen.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/widgets/rest_timer_widget.dart';
+import 'package:gym_app/widgets/workout_header_clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
@@ -161,6 +163,35 @@ void main() {
     await settle(tester, () => !workouts.hasActiveWorkout);
   });
 
+  testWidgets('Back or a tap beside it closes the timer, the rest goes on', (
+    tester,
+  ) async {
+    final (workouts, timer) = await open(tester, withSet: true);
+    final sheet = find.byType(RestTimerWidget);
+    Future<void> show() async {
+      await tester.tap(find.byType(WorkoutHeaderClock));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(sheet, findsOneWidget);
+    }
+
+    await show();
+    // A screen reader is kept inside it.
+    expect(find.semantics.byLabel(en.workoutExerciseCount(1)), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sheet, findsNothing);
+    expect(find.byType(WorkoutScreen), findsOneWidget);
+
+    await show();
+    await tester.tapAt(const Offset(180, 160));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sheet, findsNothing);
+    expect(timer.isRunning, isTrue);
+    expect(workouts.hasActiveWorkout, isTrue);
+    timer.stop();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Finish stops a running rest', (tester) async {
     final (workouts, timer) = await open(tester, withSet: true);
     final prefs = await SharedPreferences.getInstance();
@@ -189,6 +220,12 @@ void main() {
       () => find.text(en.workoutBackupFailed).evaluate().isNotEmpty,
     );
     expect(find.text(en.workoutBackupFailed), findsOneWidget);
+
+    // It has an action, and those stay up unless told not to.
+    expect(
+      tester.widget<SnackBar>(find.byType(SnackBar)).persist,
+      isFalse,
+    );
 
     await tester.tap(find.text(en.commonDetails));
     await tester.pumpAndSettle();

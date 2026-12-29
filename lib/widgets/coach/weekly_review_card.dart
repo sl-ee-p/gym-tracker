@@ -11,6 +11,7 @@ import '../../screens/workout_screen.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
+import '../start_workout.dart';
 import 'coach_today.dart';
 import '../../l10n/data_labels.dart';
 import '../../l10n/load_format.dart';
@@ -337,12 +338,8 @@ class _Suggestion extends StatelessWidget {
   }
 
   Future<void> _act(BuildContext context, bool active) async {
-    final l10n = AppLocalizations.of(context);
     final s = suggestion;
     final navigator = Navigator.of(context);
-    void openWorkout() => navigator.push(
-      MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-    );
 
     if (s.action == ReviewActionKind.openExercise) {
       navigator.push(
@@ -352,23 +349,16 @@ class _Suggestion extends StatelessWidget {
       );
       return;
     }
-    if (active) return openWorkout();
-    final workouts = context.read<WorkoutProvider>();
-    try {
-      if (s.action == ReviewActionKind.startTemplate) {
-        await workouts.startWorkoutFromTemplate(s.templateId!);
-      } else {
-        await workouts.duplicateWorkout(s.workoutId!);
-      }
-    } catch (e) {
-      debugPrint('Coach: could not start a suggested workout: $e');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.coachNextStartFailed)));
-      }
+    if (active) {
+      navigator.push(MaterialPageRoute(builder: (_) => const WorkoutScreen()));
       return;
     }
-    if (context.mounted) openWorkout();
+    await startWorkoutWith(
+      context,
+      (workouts) => s.action == ReviewActionKind.startTemplate
+          ? workouts.startWorkoutFromTemplate(s.templateId!)
+          : workouts.duplicateWorkout(s.workoutId!),
+    );
   }
 }
 

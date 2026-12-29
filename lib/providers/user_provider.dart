@@ -170,8 +170,11 @@ class UserProvider extends ChangeNotifier {
 
   Future<void> clearCurrentWeight() {
     _weighInVersion++;
+    // The goal starts again from the next weigh-in: this one is gone, and may
+    // have been a typo.
     return _change(
-        (p) => p.copyWith(clearCurrentWeight: true), 'current weight');
+        (p) => p.copyWith(clearCurrentWeight: true, clearTargetWeightStart: true),
+        'current weight');
   }
 
   /// Applies [change] to the profile, writes it to the database and swaps

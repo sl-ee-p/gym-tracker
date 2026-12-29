@@ -214,7 +214,9 @@ class CategoriesScreen extends StatelessWidget {
     return showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).categoriesDeleteNamed(category.name)),
+        title: Text(AppLocalizations.of(context).categoriesDeleteNamed(
+          categoryLabel(AppLocalizations.of(context), category.name),
+        )),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

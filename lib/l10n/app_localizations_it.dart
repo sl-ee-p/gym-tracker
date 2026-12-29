@@ -5850,4 +5850,7 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get bodyClearKeepsPhotos =>
       'Le foto del corpo non vengono toccate: eliminale da Corpo → Foto.';
+
+  @override
+  String get historyLoadError => 'Impossibile caricare gli allenamenti.';
 }

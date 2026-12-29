@@ -7748,5 +7748,9 @@
   "bodyClearKeepsPhotos": "Body photos are not touched: delete them from Body → Photos.",
   "@bodyClearKeepsPhotos": {
     "description": "Added to the Clear all data dialog when there are photos."
+  },
+  "historyLoadError": "Couldn't load your workouts.",
+  "@historyLoadError": {
+    "description": "History: the list could not be read. A Retry button is next to it."
   }
 }

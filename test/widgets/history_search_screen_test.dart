@@ -128,6 +128,24 @@ void main() {
     return workouts;
   }
 
+  testWidgets('a list that cannot be read says so, and tries again', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => db.execute('ALTER TABLE exercise_sets RENAME TO away'),
+    );
+    await pump(tester);
+    await settle(tester, () => shows(it.historyLoadError));
+    expect(find.text(it.historyLoadError), findsOneWidget);
+    await tester.runAsync(
+      () => db.execute('ALTER TABLE away RENAME TO exercise_sets'),
+    );
+    await tester.tap(find.text(it.commonRetry));
+    await settle(tester, () => shows('Spinta'));
+    expect(find.text('Tirata'), findsNWidgets(2));
+    expect(find.text(it.historyLoadError), findsNothing);
+  });
+
   testWidgets('months, search and the records filter', (tester) async {
     await pump(tester);
     await settle(tester, () => shows('Spinta'));

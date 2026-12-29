@@ -318,7 +318,7 @@ class _PlanSheetState extends State<_PlanSheet> {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _start,
+              onPressed: _isStarting ? null : _start,
               child: Text(l10n.coachBlockStart),
             ),
           ),
@@ -327,12 +327,15 @@ class _PlanSheetState extends State<_PlanSheet> {
     );
   }
 
+  bool _isStarting = false;
+
   Future<void> _start() async {
+    setState(() => _isStarting = true);
     final user = context.read<UserProvider>();
     final coach = context.read<CoachProvider>();
-    final navigator = Navigator.of(context);
     if (_goal != user.coachGoal) await user.updateCoachGoal(_goal);
     await coach.startTrainingBlock(_weeks, now: CoachToday.now());
-    navigator.pop();
+    // Dismissed meanwhile, there is only the page under it left to close.
+    if (mounted) Navigator.of(context).pop();
   }
 }

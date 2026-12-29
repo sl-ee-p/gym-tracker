@@ -5812,4 +5812,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bodyClearKeepsPhotos =>
       'Body photos are not touched: delete them from Body → Photos.';
+
+  @override
+  String get historyLoadError => 'Couldn\'t load your workouts.';
 }

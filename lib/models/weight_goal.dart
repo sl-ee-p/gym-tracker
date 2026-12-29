@@ -40,9 +40,9 @@ class WeightGoalProgress {
         ? WeightGoalDirection.gain
         : WeightGoalDirection.lose;
 
-    // Tolerance below 2-decimal display precision in both kg and lbs (~2 g)
-    // so kg <-> lbs round-trip residuals never render "0 lbs to gain".
-    const epsilonKg = 0.002;
+    // What is shown with two decimals as nothing left: less than this would
+    // read "0 kg to lose".
+    const epsilonKg = 0.005;
     bool isReached(double current) => direction == WeightGoalDirection.lose
         ? current <= targetKg + epsilonKg
         : current >= targetKg - epsilonKg;
