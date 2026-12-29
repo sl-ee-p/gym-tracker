@@ -28,7 +28,7 @@ for f in sys.argv[sys.argv.index("--") + 1 :]:
     i = t.nodes.new("CompositorNodeImage")
     i.image = img
     d = t.nodes.new("CompositorNodeDenoise")
-    d.prefilter = "NONE"
+    d.prefilter = "ACCURATE"
     d.use_hdr = True
     o = t.nodes.new("CompositorNodeComposite")
     t.links.new(i.outputs[0], d.inputs[0])

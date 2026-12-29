@@ -36,17 +36,17 @@ def dome():
     t.links.new(r.outputs[0], bg.inputs[0])
     e = r.color_ramp.elements
     e[0].position = 0.0
-    e[0].color = (0.40, 0.41, 0.42, 1)
+    e[0].color = (0.50, 0.51, 0.52, 1)
     e[1].position = 1.0
-    e[1].color = (1, 0.985, 0.965, 1)
+    e[1].color = (1.0, 0.99, 0.975, 1)
     for p, c in (
-        (0.46, (0.47, 0.48, 0.49, 1)),
-        (0.56, (0.66, 0.665, 0.67, 1)),
-        (0.72, (0.95, 0.945, 0.935, 1)),
+        (0.42, (0.58, 0.585, 0.59, 1)),
+        (0.55, (0.76, 0.76, 0.755, 1)),
+        (0.75, (0.96, 0.955, 0.945, 1)),
     ):
         x = e.new(p)
         x.color = c
-    bg.inputs[1].default_value = 1.7
+    bg.inputs[1].default_value = 1.65
 
 
 for job in jobs:
@@ -57,23 +57,25 @@ for job in jobs:
     dome()
     lean = soft == "lean"
     o = body(sex, {k: 1.0 for k in REG} if kind == "worked" else None, soft=not lean, pack=True)
-    # under fat neither fibres nor tendons show, at rest or worked
+    # under fat no fibres show, and a muscle's edge is softer
     mat = material(
-        base=(0.42, 0.36, 0.31),
-        tendon=(0.50, 0.44, 0.385),
-        hot=(0.43, 0.050, 0.032),
-        cloth=(0.050, 0.056, 0.061),
-        fibre=1.0 if lean else 0.12,
-        tendons=1.0 if lean else 0.12,
-        groove=0.20 if lean else 0.04,
+        base=(0.485, 0.430, 0.382),
+        hot=(0.50, 0.054, 0.040),
+        cloth=(0.070, 0.078, 0.086),
+        fibre=1.0 if lean else 0.0,
+        edge=(-0.3, 0.1) if lean else (-0.4, 0.3),
+        groove=0.28 if lean else 0.08,
         plain=None if flat else (PLAIN,) * 3,
     )
     o.data.materials.append(mat)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.samples = spp
+    s.cycles.use_adaptive_sampling = not flat
+    s.cycles.adaptive_threshold = 0.02
     s.cycles.use_denoising = False
-    s.cycles.max_bounces = 5
+    s.cycles.max_bounces = 3
+    s.cycles.diffuse_bounces = 2
     img = bpy.data.images.new("b", size, size, float_buffer=True, alpha=True)
     img.colorspace_settings.name = "Non-Color"
     n = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -90,7 +92,7 @@ for job in jobs:
     b = s.render.bake
     b.use_pass_direct = b.use_pass_indirect = not flat
     b.use_pass_color = True
-    b.margin = max(4, size // 128)
+    b.margin = max(6, size // 96)
     b.margin_type = "EXTEND"
     bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"} if flat else {"DIRECT", "INDIRECT", "COLOR"})
     px = np.empty(size * size * 4, np.float32)

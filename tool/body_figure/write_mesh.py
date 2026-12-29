@@ -15,21 +15,28 @@ UV = {
     (f, v): tuple(np.round(np.array([x[0], 1 - x[1]]) * 65535).astype(int))
     for f, v, x in zip(u["face"].tolist(), u["vert"].tolist(), u["uv"].tolist())
 }
+
+# the strip between the lips (face -1) takes the upper lip's colour: the picture has none for it
+outer = {}
+for tri, f in zip(T.L.tolist(), T.face.tolist()):
+    for p in tri:
+        if f >= 0:
+            outer.setdefault(p, UV[(f, int(T.ids[p]))])
 first = {}
 extra = []
 uvs = [None] * T.h
 D_ = T.L.copy()
-for t, (tri, f) in enumerate(zip(T.L, T.face)):
+for t, (tri, f) in enumerate(zip(T.L.tolist(), T.face.tolist())):
     for c, p in enumerate(tri):
-        q = UV[(int(f), int(T.ids[p]))]
-        k = (int(p), q[0] // 24, q[1] // 24)
+        q = UV[(f, int(T.ids[p]))] if f >= 0 else outer[T.lips[p]]
+        k = (p, q[0] // 24, q[1] // 24)
         if k not in first:
             if uvs[p] is None:
                 uvs[p] = q
-                first[k] = int(p)
+                first[k] = p
             else:
                 first[k] = T.h + len(extra)
-                extra.append(int(p))
+                extra.append(p)
                 uvs.append(q)
         D_[t, c] = first[k]
 src = np.r_[np.arange(T.h), extra].astype(int)

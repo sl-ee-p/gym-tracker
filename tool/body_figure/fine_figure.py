@@ -42,6 +42,9 @@ F = dict(
 )
 
 
+NAVEL = 105.7
+
+
 def build(sex, define=1.0):
     q = np.load(t2.D + "interp.npz")
     bk.T = T = Topo(True)
@@ -53,7 +56,11 @@ def build(sex, define=1.0):
     Tr, W = q[sex + "_T"], q[sex + "_W"].astype(float)
     Tm, Wm = q["male_T"], q["male_W"].astype(float)
     hb = t2.r[sex + "_hi"].astype(float)
-    keep = hb[quads].mean(1)[:, 0] > 0
+    # by the sculpt's own faces, 16 quads to a corner: her midline wanders, and a quad left out lets the dark
+    # inside of the body into the light
+    ours = np.zeros(len(t2.faces), bool)
+    ours[t2.left] = True
+    keep = np.repeat(ours, t2.lt * 16)
     quads, quv = quads[keep], quv[keep]
     ids = np.unique(quads)
     re = -np.ones(len(hb), int)
@@ -73,19 +80,43 @@ def build(sex, define=1.0):
     pos, ng = m["pos"], T.normals(m["pos"])
     smooth = np.abs(m["base"] - 0).sum(1) * 0
     H = ip(pos) + unit(ip(ng)) * np.clip(off, -0.4, 0.4)[:, None]
-    # eyes closed, as in bake()
+    # eyes and mouth closed, as in bake()
     k = 175 / (m["raw_top"] - m["raw_low"])
-    eye = (socket(sex)[Tr] * W).sum(1) > 0.5
-    H = spread(drum(H, quads, eye), quads, eye)
-    swell, lash = lid(sex, H[:, 0] / k, H[:, 1] / k + m["raw_low"])
-    lash = lash * eye
-    H[:, 2] += swell * eye * k
     b = hb[ids]
+    eye = (socket(sex)[Tr] * W).sum(1) > 0.5
+    mouth = inside_mouth(sex, b, quads, (mouth_bag()[Tr] * W).sum(1) > 0.5)
+    ear = (ear_mask()[Tr] * W).sum(1) > 0.5
+    H = spread(drum(H, quads, eye), quads, eye)
+    H = close_lips(H, quads, mouth)
     ex, ey, ez, _ = t2.r[sex + "_eye"]
     rim = np.hypot(b[:, 0] - ex, (b[:, 1] - ey) * 1.12)
     front = (b[:, 2] > ez - 6) & (b[:, 2] < ez + 2.6)
-    H = soften(H, quads, np.where(eye, ease((np.hypot(H[:, 0] / k - ex, H[:, 1] / k + m["raw_low"] - ey) - 1) / 0.5), ease((2.15 - rim) / 0.35) * front), 60)
+    H = soften(H, quads, np.where(eye, 1.0, ease((2.4 - rim) / 0.6) * front), 65)
+    swell, lash = lid(sex, H[:, 0] / k, H[:, 1] / k + m["raw_low"])
+    lash = lash * eye
+    H[:, 2] += swell * eye * k
+    # the lips' fold, the nostrils, the ears and the whole face, simpler
+    nose = b[b[:, 1] > 155, 2].max()
+    fold = ease((2.8 - np.abs(b[:, 0])) / 0.6) * ease((0.6 - np.abs(b[:, 1] - LIPS[sex])) / 0.4) * (b[:, 2] > nose - 5)
+    H = soften(H, quads, np.maximum(mouth * 1.0, fold), 15)
+    nostril = ease((1.9 - np.abs(b[:, 0])) / 0.8) * ease((1.4 - np.abs(b[:, 1] - 158.5)) / 0.65) * ease((b[:, 2] - nose + 3.4) / 1.3)
+    H = soften(H, quads, nostril * 0.9, 36)
+    H = soften(H, quads, ear * 0.72, 28)
+    H = soften(H, quads, ease((b[:, 1] - 151.5) / 3.2) * 0.42, 16)
     H[:, 2] -= 0.05 * lash * k
+    # the navel is a pit two centimetres deep and a few pixels wide: a speck of dirt. Left as a dimple
+    pit = ease((2.2 - np.hypot(H[:, 0], H[:, 1] - NAVEL)) / 1.2) * (H[:, 2] > 8)
+    H = soften(H, quads, pit, 30)
+
+    # clothes have a thickness, their elastic bands a little more
+    arm = ip(m["arm"])
+    cloth, band, hem = clothes(sex, H, arm)
+    c = [H[quads[:, i]] for i in range(4)]
+    fn = np.cross(c[2] - c[0], c[3] - c[1])
+    hn = np.stack([np.bincount(quads.T.ravel(), np.tile(fn[:, i], 4), len(H)) for i in range(3)], 1)
+    hn[H[:, 0] < 0.05, 0] = 0
+    H = H + unit(hn) * (0.14 * ease((cloth + 0.18) / 0.42) + 0.065 * ease((cloth + 0.1) / 0.3) * ease((band + 0.15) / 0.3))[:, None]
+
     # male bind position of every fine vertex, where the muscles were traced
     if sex == "male":
         mb = hb[ids]
@@ -93,6 +124,8 @@ def build(sex, define=1.0):
         mb = (t2.P["male"].astype(float)[Tr] * W[..., None]).sum(1)
     mn = unit((fine["male_n"].astype(float)[Tr] * W[..., None]).sum(1))
     S = mu.paint(mb, mn)
+    if sex == "female":
+        under_bust(S, mb)
     own = S.argmax(1)
     s = S.max(1)
     fib = np.zeros(len(mb))
@@ -126,6 +159,10 @@ def build(sex, define=1.0):
             d = p - c
             fib[g] = np.arctan2(d @ sd, d @ nn) * 5.0
             alo[g] = d @ u
+    # where two of the app's areas meet, skin between them too: one may be at rest, and the app's fade from one to
+    # the other is as wide as its triangles
+    two = np.sort(by_region(S), 1)[:, -2:]
+    s = np.minimum(s, (two[:, 1] - two[:, 0]) / 2 - 0.3)
     R = np.stack([ip(m["W"][:, r]) for r in range(17)], 1)
     return dict(
         pos=H,
@@ -138,13 +175,19 @@ def build(sex, define=1.0):
         W=R,
         mb=mb,
         occ=ip(m["occ"]),
-        arm=ip(m["arm"]),
+        arm=arm,
         lash=lash,
+        cloth=cloth,
+        band=band,
+        hem=hem,
+        bare=crotch(mb, 1.2),
     )
 
 
 if __name__ == "__main__":
-    for sex, soft in [(a, b) for a in ("male", "female") for b in (0, 1)]:
+    for name in sys.argv[1:] or [f"{a}-{b}" for a in ("male", "female") for b in ("lean", "soft")]:
+        sex, soft = name.split("-")
+        soft = soft == "soft"
         h = build(sex, -0.45 if soft else 1.0)
         np.savez(
             t2.D + f'hi_{sex}{"_soft" if soft else ""}.npz',
@@ -157,4 +200,4 @@ if __name__ == "__main__":
                 for k, v in h.items()
             },
         )
-        print(sex, len(h["pos"]), len(h["quads"]), h["pos"].min(0), h["pos"].max(0))
+        print(name, len(h["pos"]), len(h["quads"]), h["pos"].min(0), h["pos"].max(0))

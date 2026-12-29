@@ -21,7 +21,7 @@ The owner's old web page ("Forma"), rebuilt inside PlateLog with every function 
 
 | | What | Status |
 |---|---|---|
-| B1 | The figure: shape, fit, material, light, plate | rebuilt on 28 Dec from a real sculpt with a baked Blender material (`docs/BODY.md` § 1); checked on the spare Redmi; waiting for the owner's eye |
+| B1 | The figure: shape, fit, material, light, plate | rebuilt on 28 Dec from a real sculpt with a baked Blender material (`docs/BODY.md` § 1); second pass on 29 Dec: Gemini's plain skin, hands at rest and sports bra, with sharp worked muscles, a closed mouth and eyes, no belly dot; checked on the spare Redmi; waiting for the owner's eye |
 | B2 | Data: schema v18 (`daily_habits`, `foods`, `food_entries`, body and plan columns), backups, provider | checked on the spare Redmi 28 Dec |
 | B3 | The Body screen and Home card: rotate, tap a muscle, periods, Today with habits and score | checked on the spare Redmi 28 Dec |
 | B4 | Body tab: labels on the figure, now and in 12 weeks, the reading | checked on the spare Redmi 28 Dec |

@@ -47,36 +47,22 @@ def body(sex, heat=None, name="body", soft=False, pack=False):
     ht = np.zeros(17)
     for k, v in (heat or {}).items():
         ht[REG.index(k)] = v
-    y, x = h["mb"][:, 1], np.abs(h["mb"][:, 0])
+    y = h["mb"][:, 1]
     W = h["W"]
     tot = W.sum(1) + 1e-6
     hv = (W * ht).sum(1) / np.maximum(tot, 1)
     ez = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-    top = 97.5 - 1.5 * np.clip(1 - x / 9, 0, 1)
-    leg = 70.5 + 0.12 * x
-    edge = np.minimum(top - y, y - leg)
-    arm = h["arm"] > 0.4
-    edge = np.where(arm, -9, edge)
-    if sex == "female":
-        z = h["mb"][:, 2]
-        dip = np.where(z > 2, 131.5, 137.0)
-        neck = 6.4 * np.sqrt(np.clip((y - dip) / (145 - dip), 0, 1))
-        arm_ = 14.6 - 0.33 * np.clip(y - 126, 0, 99) + 9 * np.clip((126.5 - y) / 2, 0, 1)
-        tp = np.minimum(
-            np.minimum(y - 119.3, arm_ - x), np.where(y > dip, (x - neck) * np.where(neck > 0.5, 1, 1), 9)
-        )
-        tp = np.where((y > dip - 1.2) & (y <= dip), np.minimum(tp, np.hypot(x, dip - y)), tp)
-        tp = np.where(y > 150, -9, np.minimum(tp, (0.45 - h["arm"]) * 7))
-        edge = np.maximum(edge, tp)
     at = dict(
         sd=h["s"],
         fib=h["fib"],
         along=h["along"],
         mid=h["own"].astype(np.float32),
         worked=hv,
-        cover=np.clip(W.max(1), 0, 1),
+        bare=h["bare"],
         lash=h["lash"],
-        cloth=edge,
+        cloth=h["cloth"],
+        band=h["band"],
+        hem=h["hem"],
         occ=h["occ"],
         soft=ez((y - 150) / 4) + ez((13 - y) / 4) + ez((93 - y) / 3) * (h["arm"] > 0.5),
     )
@@ -181,65 +167,64 @@ class N:
             s.t.links.new(v, s.b.inputs[k])
 
 
-def material(base, tendon, hot, cloth, fibre=1.0, tendons=1.0, groove=0.2, rough=0.6, sss=0.12, plain=None, name="m"):
-    """the figure's one material. [plain]: one tone everywhere, for baking the light by itself"""
+def material(base, hot, cloth, fibre=1.0, edge=(-0.3, 0.1), groove=0.28, rough=0.52, sss=0.06, plain=None, name="m"):
+    """the figure's one material: plain matte stone at rest, red fibres where a muscle works, matte clothes.
+    [edge]: where a muscle's red begins and is full, in cm inside its outline. The app fades a worked muscle out
+    from 0.45 cm outside it, across whole triangles, so any red out there would show them as a ragged edge.
+    [plain]: one tone everywhere, for baking the light by itself"""
     mat = bpy.data.materials.new(name)
     n = N(mat)
     sd = n.attr("sd")
     fib = n.attr("fib")
     al = n.attr("along")
     mid = n.attr("mid")
-    heat = n.attr("worked")
-    soft = n.attr("soft")
-    inside = n.smooth(sd, -0.25, 0.4)
-    body = n.m("SUBTRACT", 1.0, soft, clamp=True)
+    heat = n.m("MINIMUM", n.attr("worked"), 1.0, clamp=True)
+    heat = n.m("MULTIPLY", heat, n.m("SUBTRACT", 1.0, n.attr("bare"), clamp=True))
+    body = n.m("SUBTRACT", 1.0, n.attr("soft"), clamp=True)
+    obj = n.new("ShaderNodeTexCoord").outputs["Object"]
+    # 0 groove .. 1 strand
     v = n.vec(
         n.m("MULTIPLY", fib, 1.0), n.m("MULTIPLY", al, 0.045), n.m("ADD", n.m("MULTIPLY", mid, 7.3), 3.37)
     )
     st = n.noise(v, 2.3, 3, 0.55)
     fine_ = n.noise(v, 6.5, 2, 0.5)
-    stri = n.m("ADD", n.m("MULTIPLY", st, 0.65), n.m("MULTIPLY", fine_, 0.35))
-    line = n.smooth(stri, 0.34, 0.64)
+    line = n.smooth(n.m("ADD", n.m("MULTIPLY", st, 0.65), n.m("MULTIPLY", fine_, 0.35)), 0.34, 0.64)
     calm = n.smooth(sd, 0.1, 0.7)
-    line = n.m(
-        "ADD", n.m("MULTIPLY", line, calm), n.m("MULTIPLY", n.m("SUBTRACT", 1.0, calm), 0.55)
-    )  # 0 groove .. 1 strand
-    str_ = n.m("MULTIPLY", inside, body)
-    edge = n.m("MULTIPLY", n.m("SUBTRACT", 1.0, n.smooth(n.m("ABSOLUTE", sd), 0.0, 0.55)), body)
-    c = n.mix(
-        n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", 1.0, inside), body), 0.8 * tendons), base, tendon
-    )
-    c = n.mix(
-        n.m("MULTIPLY", n.m("MULTIPLY", n.m("SUBTRACT", 1.0, line), str_), 0.32 * fibre),
-        c,
-        tuple(x * 0.55 for x in base),
-    )
-    hc = n.mix(n.m("SUBTRACT", 1.0, n.m("MULTIPLY", n.m("SUBTRACT", 1.0, line), fibre)), tuple(x * 0.5 for x in hot), hot)
-    edgy = n.smooth(sd, -0.35, 0.05)
-    c = n.mix(n.m("MULTIPLY", n.m("MINIMUM", n.m("MULTIPLY", heat, 1.15), 1.0, clamp=True), edgy), c, hc)
-    c = n.mix(n.m("MULTIPLY", edge, groove), c, (0.14, 0.08, 0.06))
-    c = n.mix(n.m("MULTIPLY", n.attr("lash"), 0.8), c, tuple(x * 0.35 for x in base))
-    # clothes: their own weave; a worked muscle only glows through them, with no outline of its own
-    e = n.attr("cloth")
-    k = n.smooth(e, -0.03, 0.06)
-    hem = n.m("MULTIPLY", k, n.m("SUBTRACT", 1.0, n.smooth(e, 0.9, 1.02)))
-    weave = n.noise(n.vec(n.m("MULTIPLY", fib, 5.0), n.m("MULTIPLY", al, 5.0), 0), 6, 2)
-    under = n.m("MULTIPLY", n.m("MINIMUM", heat, n.attr("cover")), n.smooth(sd, -1.6, 0.8))
-    cc = n.mix(n.m("MULTIPLY", weave, 0.35), cloth, tuple(x * 0.6 for x in cloth))
-    cc = n.mix(n.m("MULTIPLY", under, 0.55), cc, tuple(x * 0.75 for x in hot))
-    cc = n.mix(n.m("MULTIPLY", hem, 0.35), cc, tuple(x * 1.7 + 0.01 for x in cloth))
+    line = n.m("ADD", n.m("MULTIPLY", line, calm), n.m("MULTIPLY", n.m("SUBTRACT", 1.0, calm), 0.55))
+    grain = n.noise(obj, 180.0, 2, 0.5)
+    c = n.mix(n.m("MULTIPLY", grain, 0.035), base, tuple(x * 0.94 for x in base))
+    c = n.mix(n.m("MULTIPLY", n.attr("lash"), 0.5), c, tuple(x * 0.45 for x in base))
+    # a worked muscle: darker between its strands and just inside its outline
+    hc = n.mix(n.m("MULTIPLY", n.m("SUBTRACT", 1.0, line), 0.8 * fibre), hot, tuple(x * 0.5 for x in hot))
+    rim = n.m("SUBTRACT", 1.0, n.smooth(sd, 0.05, 0.6))
+    hc = n.mix(n.m("MULTIPLY", rim, groove), hc, tuple(x * 0.42 for x in hot))
+    red = n.m("MULTIPLY", n.m("MULTIPLY", heat, n.smooth(sd, *edge)), body)
+    c = n.mix(red, c, hc)
+    # clothes: a worked muscle only glows through them, with no outline of its own
+    k = n.smooth(n.attr("cloth"), -0.08, 0.10)
+    # the lines are drawn here, not on the vertices: they are thinner than the mesh
+    stitch = lambda d: n.m("SUBTRACT", 1.0, n.smooth(n.m("ABSOLUTE", d), 0.06, 0.26))
+    band = n.smooth(n.attr("band"), -0.1, 0.1)
+    seam = n.m("MAXIMUM", stitch(n.attr("band")), stitch(n.attr("hem")))
+    weave = n.noise(obj, 260.0, 3, 0.55)
+    cc = n.mix(n.m("MULTIPLY", weave, 0.14), cloth, tuple(x * 0.84 for x in cloth))
+    cc = n.mix(n.m("MULTIPLY", band, 0.65), cc, tuple(x * 0.76 for x in cloth))
+    cc = n.mix(n.m("MULTIPLY", seam, 0.30), cc, tuple(x * 1.45 + 0.015 for x in cloth))
+    under = n.m("MULTIPLY", heat, n.smooth(sd, -0.45, 1.1))
+    cc = n.mix(n.m("MULTIPLY", under, 0.5), cc, tuple(x * 0.8 for x in hot))
     c = n.mix(k, c, cc)
-    h = n.m("MULTIPLY", n.m("MULTIPLY", line, str_), fibre)
-    h = n.mix(k, h, n.m("ADD", n.m("MULTIPLY", weave, 0.25), n.m("ADD", 0.9, n.m("MULTIPLY", hem, 0.8))))
+    h = n.m("MULTIPLY", n.m("MULTIPLY", line, red), 0.35 * fibre)
+    woven = n.m("SUBTRACT", n.m("MULTIPLY", band, 0.25), n.m("MULTIPLY", seam, 0.35))
+    h = n.mix(k, h, n.m("ADD", n.m("MULTIPLY", weave, 0.18), woven))
     n.set("Base Color", plain or c)
     n.set("Roughness", rough)
     n.set("Subsurface Weight", sss)
-    n.b.inputs["Subsurface Radius"].default_value = (1, 0.7, 0.55)
-    n.b.inputs["Subsurface Scale"].default_value = 0.006
-    n.set("Specular IOR Level", 0.3)
+    n.b.inputs["Subsurface Radius"].default_value = (1.0, 0.75, 0.62)
+    n.b.inputs["Subsurface Scale"].default_value = 0.004
+    n.set("Specular IOR Level", 0.35)
     bp = n.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.55
-    bp.inputs["Distance"].default_value = 0.0009
+    bp.inputs["Strength"].default_value = 0.30
+    bp.inputs["Distance"].default_value = 0.0007
     n.t.links.new(h, bp.inputs["Height"])
     n.t.links.new(bp.outputs[0], n.b.inputs["Normal"])
     return mat

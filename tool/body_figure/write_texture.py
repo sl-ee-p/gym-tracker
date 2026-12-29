@@ -1,14 +1,14 @@
 """The clean bakes as one picture per figure: at rest on the left, worked on the right."""
 
 import numpy as np, os, sys
-from PIL import Image, ImageFilter
+from PIL import Image
 
 B = os.environ["BODY_BUILD"] + "/"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "body", "")
 enc = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - 0.055)
 
 
-GAIN = 1.6  # exposure: the resting body peaks at a mid clay, so the app's lamps have room above it
+GAIN = 1.45  # exposure: the resting body stays below white, so the app's lamps have room above it
 
 
 def grow(a, m, it):
@@ -29,7 +29,8 @@ for f in sys.argv[1:]:
     sex, soft = f.split("_")
     light = np.load(B + f"light_{f}.npy").astype(float)
     light /= np.percentile(light[light.sum(2) > 0.3].mean(1), 97)
-    light = 0.10 + 0.90 * light**1.3  # no crease goes black: the lips, the ears
+    # no crease goes black: the armpits, the ears
+    light = 0.20 + 0.80 * np.clip(light, 0, 1.4) ** 1.10
     t = []
     for k in ("neutral", "worked"):
         col = np.load(B + f"col_{sex}_{k}_{soft}.npy").astype(float)
@@ -46,11 +47,6 @@ for f in sys.argv[1:]:
         a, _ = grow(a, (w > 0) * 1.0, 24)
         t.append(np.clip(enc(a * GAIN), 0, 1))
     im = Image.fromarray((np.concatenate(t, 1) * 255 + 0.5).astype(np.uint8))
-    # a hole of a few pixels, such as a navel, reads as a speck of dirt at this size
-    px = np.asarray(im).astype(float)
-    around = np.asarray(im.filter(ImageFilter.MedianFilter(13))).astype(float)
-    hole = (px.sum(2) < 0.72 * around.sum(2)) & (around[..., 2] > 90)
-    im = Image.fromarray(np.where(hole[..., None], around, px).astype(np.uint8))
     p = OUT + f"{sex}_{soft}.webp"
-    im.save(p, quality=90, method=6)
+    im.save(p, quality=92, method=6)
     print(p, os.path.getsize(p) // 1024, "KB")

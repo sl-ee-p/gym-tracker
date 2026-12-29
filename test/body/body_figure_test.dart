@@ -104,6 +104,43 @@ void main() {
         expect(figure.regionAt(Offset.zero), isNull);
       });
 
+      // The fade is as wide as the triangles: red under it would show them.
+      testWidgets('a worked muscle ends in the picture, not where it fades', (
+        tester,
+      ) async {
+        final mesh = figure.mesh, patches = mesh.patches;
+        for (final softness in ['lean', 'soft']) {
+          final file = File('assets/body/${sex.name}_$softness.webp');
+          final picture = (await tester.runAsync(() async {
+            final codec = await instantiateImageCodec(file.readAsBytesSync());
+            final image = (await codec.getNextFrame()).image;
+            return (await image.toByteData())!;
+          }))!;
+          const side = BodyFigure.textureSide;
+          int red(double x, double y) {
+            final at = (y.toInt() * side.toInt() * 2 + x.toInt()) * 4;
+            return picture.getUint8(at) - picture.getUint8(at + 1);
+          }
+
+          var fading = 0, ragged = 0;
+          for (var i = 0; i < patches.corners.length; i += 3) {
+            final copies = patches.corners.sublist(i, i + 3);
+            final weights = [for (final c in copies) patches.weights[c]];
+            final least = weights.reduce(math.min);
+            if (weights.reduce(math.max) - least < .5) continue;
+            var x = 0.0, y = 0.0;
+            for (final c in copies) {
+              x += mesh.texture[patches.vertices[c] * 2] * side / 3;
+              y += mesh.texture[patches.vertices[c] * 2 + 1] * side / 3;
+            }
+            fading++;
+            if (red(x + side, y) - red(x, y) > 40) ragged++;
+          }
+          expect(fading, greaterThan(500));
+          expect(ragged / fading, lessThan(.2), reason: softness);
+        }
+      });
+
       test('stands inside its view, on the plate', () {
         figure.pose(camera, lighting, .35);
         final feet = camera.feet.dy;
