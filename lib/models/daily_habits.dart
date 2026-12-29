@@ -1,13 +1,10 @@
-/// The habits a day is scored on, besides training.
+/// The habits a day is scored on, besides training and protein (`Macros`).
 enum Habit {
   /// Glasses.
   water(step: 1, target: 8, most: 40),
 
   /// Hours.
   sleep(step: .5, target: 8, most: 24),
-
-  /// Grams. The target follows the lifter's weight ([DailyHabits.progress]).
-  protein(step: 10, target: 100, most: 600),
   steps(step: 500, target: 8000, most: 100000);
 
   const Habit({required this.step, required this.target, required this.most});
@@ -54,14 +51,12 @@ class DailyHabits {
       DailyHabits(day: day, values: values, energy: level.clamp(1, 5));
 
   /// How much of [habit]'s target is done, 0 to 1.
-  double progress(Habit habit, {double? target}) =>
-      (this[habit] / (target ?? habit.target)).clamp(0, 1);
+  double progress(Habit habit) => (this[habit] / habit.target).clamp(0, 1);
 
   Map<String, Object?> toMap() => {
     'day': day,
     'water': this[Habit.water],
     'sleep': this[Habit.sleep],
-    'protein': this[Habit.protein],
     'steps': this[Habit.steps],
     'energy': energy,
   };

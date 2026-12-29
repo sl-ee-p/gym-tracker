@@ -6,6 +6,7 @@ import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
 import '../../body/training_plan.dart';
 import '../../coach/today_plan.dart';
+import '../../food/macros.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/workout_title.dart';
 import '../../models/body_measurement.dart';
@@ -72,6 +73,7 @@ class BodyState {
     required this.shape,
     required this.weightKg,
     required this.habits,
+    required this.eaten,
     required this.workout,
     required this.isRestDay,
     required this.activeWeeks,
@@ -88,6 +90,9 @@ class BodyState {
   /// The latest weigh-in; null when there is none.
   final double? weightKg;
   final DailyHabits habits;
+
+  /// What was eaten today.
+  final Macros eaten;
 
   /// Null with nothing running, done today or to suggest.
   final TodayWorkout? workout;
@@ -143,26 +148,45 @@ class BodyState {
           goal: forecastGoal,
         );
 
-  /// The habits the day is scored on: no protein target under 18.
-  List<Habit> get scoredHabits => [
-    for (final habit in Habit.values)
-      if (habit != Habit.protein || !isMinor) habit,
-  ];
+  /// The lifter's own targets, else the suggested ones; null when neither is
+  /// there. The macro tracker as a whole is for adults ([isMinor]).
+  MacroTargets? get macroTargets {
+    if (isMinor) return null;
+    if (settings.macroTargets case final own?) return own;
+    final needs = energy;
+    return needs == null ? null : MacroTargets.suggested(needs);
+  }
 
-  double targetOf(Habit habit) => habit != Habit.protein || weightKg == null
-      ? habit.target
-      : EnergyNeeds.proteinTarget(
-          heightCm: shape.heightCm,
-          weightKg: shape.weightKg,
-        ).toDouble();
+  /// Grams; from the weight alone while the rest of the profile is missing.
+  int get proteinTarget =>
+      macroTargets?.protein ??
+      (weightKg == null
+          ? 100
+          : EnergyNeeds.proteinTarget(
+              heightCm: shape.heightCm,
+              weightKg: shape.weightKg,
+            ));
 
-  double progressOf(Habit habit) =>
-      habits.progress(habit, target: targetOf(habit));
+  double get proteinProgress => (eaten.protein / proteinTarget).clamp(0, 1);
+
+  /// How far [day] is along each macro's target, 0 to 1.
+  Map<Macro, double> macroProgress(Macros day) => {
+    Macro.protein: (day.protein / proteinTarget).clamp(0, 1),
+    if (macroTargets case final targets?)
+      for (final macro in const [Macro.carbs, Macro.fat])
+        macro: targets[macro] == 0
+            ? 0
+            : (day[macro] / targets[macro]).clamp(0, 1),
+  };
 
   DayScore get score => DayScore(
     setsDone: workout?.done ?? 0,
     setsPlanned: workout?.planned ?? 0,
-    habits: [for (final habit in scoredHabits) progressOf(habit)],
+    habits: [
+      for (final habit in Habit.values) habits.progress(habit),
+      // No protein target under 18.
+      if (!isMinor) proteinProgress,
+    ],
     isRestDay: isRestDay,
   );
 
@@ -270,6 +294,7 @@ class BodyState {
       ),
       weightKg: user.currentWeight,
       habits: body.today,
+      eaten: body.macrosOn(now),
       workout: _workout(
         l10n: l10n,
         namer: workoutNamerOf(context),

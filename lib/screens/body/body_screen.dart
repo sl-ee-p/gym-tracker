@@ -18,6 +18,7 @@ import '../../widgets/body/body_scene.dart';
 import '../../widgets/body/body_state.dart';
 import '../../widgets/body/girth_callouts.dart';
 import '../../widgets/body/habit_tile.dart';
+import '../../widgets/body/macro_tile.dart';
 import '../../widgets/body/stage_pills.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
 import 'body_labels.dart';
@@ -239,13 +240,19 @@ class _BodyScreenState extends State<BodyScreen>
             top: 74,
             bottom: 122,
             left: AppSpacing.md,
-            child: _tiles(state, const [Habit.water, Habit.protein]),
+            child: _tiles([
+              HabitTile(habit: Habit.water, state: state),
+              if (!state.isMinor) MacroTile(state: state),
+            ]),
           ),
           Positioned(
             top: 74,
             bottom: 122,
             right: AppSpacing.md,
-            child: _tiles(state, const [Habit.sleep, Habit.steps]),
+            child: _tiles([
+              for (final habit in const [Habit.sleep, Habit.steps])
+                HabitTile(habit: habit, state: state),
+            ]),
           ),
         ],
         if (_tab == BodyTab.shape)
@@ -302,18 +309,14 @@ class _BodyScreenState extends State<BodyScreen>
   }
 
   /// Beside the head and beside the legs, where the figure is narrow.
-  Widget _tiles(BodyState state, List<Habit> habits) => LayoutBuilder(
+  Widget _tiles(List<Widget> tiles) => LayoutBuilder(
     builder: (context, constraints) => FittedBox(
       fit: BoxFit.scaleDown,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: constraints.maxHeight),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final habit in habits)
-              if (state.scoredHabits.contains(habit))
-                HabitTile(habit: habit, state: state),
-          ],
+          children: tiles,
         ),
       ),
     ),

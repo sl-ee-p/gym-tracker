@@ -1,6 +1,7 @@
 import '../body/body_light.dart';
 import '../body/body_region.dart';
 import '../body/body_shape.dart';
+import '../food/macros.dart';
 
 /// What the lifter trains for on the Body screen's plan. The coach's own
 /// goal (`CoachGoal`) is separate: that one only sets rep ranges.
@@ -38,6 +39,7 @@ class BodySettings {
     this.equipment = Equipment.gym,
     this.priorities = const {},
     this.light,
+    this.macroTargets,
   });
 
   /// Null until chosen; the figure starts from the male base.
@@ -57,6 +59,9 @@ class BodySettings {
 
   /// The studio's light; null follows the time of day.
   final BodyLight? light;
+
+  /// The lifter's own daily targets; null uses the suggested ones.
+  final MacroTargets? macroTargets;
 
   static const minDays = 2;
   static const maxDays = 6;
@@ -91,6 +96,7 @@ class BodySettings {
     Equipment? equipment,
     Set<BodyRegion>? priorities,
     BodyLight? Function()? light,
+    MacroTargets? Function()? macroTargets,
   }) => BodySettings(
     sex: sex ?? this.sex,
     birthYear: birthYear == null ? this.birthYear : birthYear(),
@@ -100,6 +106,7 @@ class BodySettings {
     equipment: equipment ?? this.equipment,
     priorities: priorities ?? this.priorities,
     light: light == null ? this.light : light(),
+    macroTargets: macroTargets == null ? this.macroTargets : macroTargets(),
   );
 
   Map<String, Object?> toMap() => {
@@ -116,10 +123,16 @@ class BodySettings {
               if (priorities.contains(region)) region.name,
           ].join(','),
     'bodyLight': light?.name,
+    'kcalGoal': macroTargets?.kcal,
+    'proteinGoal': macroTargets?.protein,
+    'fatGoal': macroTargets?.fat,
   };
 
   factory BodySettings.fromMap(Map<String, dynamic> map) {
     final names = (map['priorityMuscles'] as String?)?.split(',') ?? const [];
+    final kcal = (map['kcalGoal'] as num?)?.toInt();
+    final protein = (map['proteinGoal'] as num?)?.toInt();
+    final fat = (map['fatGoal'] as num?)?.toInt();
     return BodySettings(
       sex: BodySex.parse(map['sex'] as String?),
       birthYear: (map['birthYear'] as num?)?.toInt(),
@@ -135,6 +148,9 @@ class BodySettings {
           if (names.contains(region.name)) region,
       },
       light: BodyLight.parse(map['bodyLight'] as String?),
+      macroTargets: kcal == null || protein == null || fat == null
+          ? null
+          : MacroTargets(kcal: kcal, protein: protein, fat: fat),
     );
   }
 }

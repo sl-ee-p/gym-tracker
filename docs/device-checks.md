@@ -118,7 +118,8 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - The figure's edges and texture are clean on Vulkan (the owner's phone) and OpenGL (the spare Redmi), in light and dark. *(OpenGL done 28 Dec 2026; Vulkan pending, plan 9)*
 - Shape: change a girth, and the figure and its label follow; "In 12 weeks"; man and woman. **IT** *(done on the spare Redmi (OpenGL), 28 Dec 2026)*
 - Photos: one from the camera and one from the gallery, upright and not mirrored; drag the points with the loupe; take the girths over; before and after; delete. Kill the app behind the camera: the photo still arrives, as the view it was taken for. **IT** *(image_picker; done on the spare Redmi (OpenGL), 28 Dec 2026, with a gradient for a photo; a real person pending)*
-- A JSON export and the CSV hold habits but no photo. *(pending, plan 9)*
+- The macro square: the plus opens the foods, search finds a plural ("uova"), the plus on a row logs its amount, a tap asks how much; the keyboard doesn't come back over "Done". A food of one's own, only numbers, a day before. Delete and Undo. Own targets show on the Plan tab too. **IT** *(macros_screen, food_screen; done on the spare Redmi, 29 Dec 2026)*
+- A JSON export holds habits and food but no photo; the CSV holds none of them. *(pending, plan 9)*
 
 ## L10n and themes
 

@@ -4616,6 +4616,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'coach_feedback': 'valutazioni del coach',
       'readiness': 'check-in',
       'daily_habits': 'abitudini',
+      'foods': 'i tuoi cibi',
+      'food_entries': 'cibo mangiato',
       'other': 'altri dati',
     });
     return '$_temp0';
@@ -5014,9 +5016,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bodyHabitSleep => 'Sonno';
 
   @override
-  String get bodyHabitProtein => 'Proteine';
-
-  @override
   String get bodyHabitSteps => 'Passi';
 
   @override
@@ -5092,11 +5091,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyHabitWaterHint => 'Bicchieri da circa 250 ml.';
-
-  @override
-  String bodyHabitProteinHint(int grams) {
-    return 'Il tuo obiettivo: $grams g, 1,6 g per kg di peso.';
-  }
 
   @override
   String get bodyShapeTitle => 'La tua figura';
@@ -5441,6 +5435,451 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyEatMinor => 'Gli obiettivi di calorie sono solo per adulti.';
+
+  @override
+  String get macroTitle => 'Macro';
+
+  @override
+  String get macroProtein => 'Proteine';
+
+  @override
+  String get macroCarbs => 'Carboidrati';
+
+  @override
+  String get macroFat => 'Grassi';
+
+  @override
+  String get macroAdd => 'Aggiungi cibo';
+
+  @override
+  String macroTileProtein(String grams) {
+    return 'Proteine $grams g';
+  }
+
+  @override
+  String macroTileValue(String kcal, String grams, String target) {
+    return '$kcal kcal, $grams di $target g di proteine';
+  }
+
+  @override
+  String macroSum(String kcal, String grams) {
+    return '$kcal kcal · $grams g proteine';
+  }
+
+  @override
+  String macroOf(String grams, String target) {
+    return '$grams di $target g';
+  }
+
+  @override
+  String macroLeft(String kcal) {
+    return '$kcal kcal rimaste';
+  }
+
+  @override
+  String macroOver(String kcal) {
+    return '$kcal kcal in più';
+  }
+
+  @override
+  String get macroEaten => 'Cosa hai mangiato';
+
+  @override
+  String get macroEmpty => 'Niente registrato per questo giorno.';
+
+  @override
+  String macroWeekAverage(int days, String kcal, String grams) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Media dei $days giorni registrati: $kcal kcal, $grams g di proteine.',
+      one: '1 giorno registrato: $kcal kcal, $grams g di proteine.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macroWeekEmpty => 'Niente registrato in questa settimana.';
+
+  @override
+  String get macroWeekBefore => 'Settimana precedente';
+
+  @override
+  String get macroWeekAfter => 'Settimana successiva';
+
+  @override
+  String macroDayValue(String day, String kcal) {
+    return '$day: $kcal kcal';
+  }
+
+  @override
+  String get macroTargets => 'Obiettivi giornalieri';
+
+  @override
+  String get macroTargetsHint =>
+      'I carboidrati prendono quello che resta dopo proteine e grassi.';
+
+  @override
+  String macroTargetsCarbs(String grams) {
+    return 'Carboidrati: $grams g';
+  }
+
+  @override
+  String get macroTargetsTooMuch =>
+      'Proteine e grassi da soli superano queste kcal.';
+
+  @override
+  String get macroTargetsSuggested => 'Usa quelli suggeriti';
+
+  @override
+  String get macroTargetsOwn => 'Questi obiettivi li hai scelti tu.';
+
+  @override
+  String get macroTargetsKcal => 'kcal al giorno, il tuo obiettivo';
+
+  @override
+  String get macroTargetsMissing =>
+      'Per avere obiettivi suggeriti inserisci figura di base, anno di nascita, altezza e peso nella scheda Figura. Oppure scegli i tuoi.';
+
+  @override
+  String get foodSearch => 'Cerca un cibo';
+
+  @override
+  String get foodLately => 'Mangiati di recente';
+
+  @override
+  String get foodOwn => 'I tuoi cibi';
+
+  @override
+  String get foodCommon => 'Cibi comuni';
+
+  @override
+  String get foodNew => 'Nuovo cibo';
+
+  @override
+  String get foodNumbers => 'Solo numeri';
+
+  @override
+  String get foodNumbersHint =>
+      'Per un pasto che non puoi pesare: basta quello che sai.';
+
+  @override
+  String get foodNoMatch =>
+      'Nessun cibo con questo nome. Aggiungilo con “Nuovo cibo”: i numeri sono sull’etichetta.';
+
+  @override
+  String foodAddThis(String food) {
+    return 'Aggiungi $food';
+  }
+
+  @override
+  String foodRemoved(String food) {
+    return '$food: eliminato';
+  }
+
+  @override
+  String foodGrams(String amount) {
+    return '$amount g';
+  }
+
+  @override
+  String foodPortions(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$amount porzioni',
+      one: '$amount porzione',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foodPortionUnit => 'porzioni';
+
+  @override
+  String get foodAmount => 'Quantità';
+
+  @override
+  String get foodLess => 'Meno';
+
+  @override
+  String get foodMore => 'Più';
+
+  @override
+  String foodPiece(String grams) {
+    return 'Uno pesa circa $grams g.';
+  }
+
+  @override
+  String get foodNameField => 'Nome';
+
+  @override
+  String get foodNameOptional => 'Nome (facoltativo)';
+
+  @override
+  String get foodNameMissing => 'Dagli un nome';
+
+  @override
+  String get foodPer100 => 'Per 100 g o ml';
+
+  @override
+  String get foodPerPortion => 'Per porzione';
+
+  @override
+  String foodKcalFromMacros(String kcal) {
+    return '≈ $kcal dai macro';
+  }
+
+  @override
+  String get foodTooMuch => 'Più di 100 g su 100 g';
+
+  @override
+  String get foodEdit => 'Modifica questo cibo';
+
+  @override
+  String get foodSource =>
+      'Valori dei cibi comuni: USDA FoodData Central. I carboidrati sono senza fibre, come sulle etichette europee.';
+
+  @override
+  String foodName(String food) {
+    String _temp0 = intl.Intl.selectLogic(food, {
+      'chickenBreastRaw': 'Petto di pollo, crudo',
+      'chickenBreastCooked': 'Petto di pollo, cotto',
+      'chickenThighRaw': 'Coscia di pollo senza pelle, cruda',
+      'chickenThighCooked': 'Coscia di pollo senza pelle, cotta',
+      'chickenDrumstickRaw': 'Fuso di pollo senza pelle, crudo',
+      'chickenLiverRaw': 'Fegatini di pollo, crudi',
+      'turkeyBreastRaw': 'Petto di tacchino, crudo',
+      'turkeyBreastCooked': 'Petto di tacchino, cotto',
+      'turkeySliced': 'Fesa di tacchino affettata',
+      'beefMince5Raw': 'Macinato di manzo 5% grassi, crudo',
+      'beefMince10Raw': 'Macinato di manzo 10% grassi, crudo',
+      'beefMince15Raw': 'Macinato di manzo 15% grassi, crudo',
+      'beefMince10Cooked': 'Macinato di manzo 10% grassi, cotto',
+      'beefSteakRaw': 'Bistecca di manzo magra, cruda',
+      'beefSteakCooked': 'Bistecca di manzo magra, cotta',
+      'beefFilletRaw': 'Filetto di manzo, crudo',
+      'beefLiverRaw': 'Fegato di manzo, crudo',
+      'vealRaw': 'Vitello magro, crudo',
+      'porkLoinRaw': 'Lonza di maiale, cruda',
+      'porkLoinCooked': 'Lonza di maiale, cotta',
+      'porkFilletRaw': 'Filetto di maiale, crudo',
+      'lambRaw': 'Agnello magro, crudo',
+      'horseRaw': 'Carne di cavallo, cruda',
+      'rabbitRaw': 'Coniglio, crudo',
+      'sausageRaw': 'Salsiccia di maiale, cruda',
+      'hotDog': 'Würstel',
+      'hamCooked': 'Prosciutto cotto',
+      'driedBeef': 'Bresaola, manzo essiccato',
+      'salami': 'Salame',
+      'mortadella': 'Mortadella',
+      'baconCooked': 'Bacon, cotto',
+      'salmonRaw': 'Salmone, crudo',
+      'salmonCooked': 'Salmone, cotto',
+      'salmonSmoked': 'Salmone affumicato',
+      'tunaWater': 'Tonno al naturale, sgocciolato',
+      'tunaOil': 'Tonno sott’olio, sgocciolato',
+      'tunaRaw': 'Tonno fresco, crudo',
+      'codRaw': 'Merluzzo, crudo',
+      'codCooked': 'Merluzzo, cotto',
+      'seaBassRaw': 'Branzino, crudo',
+      'troutRaw': 'Trota, cruda',
+      'swordfishRaw': 'Pesce spada, crudo',
+      'tilapiaRaw': 'Tilapia, cruda',
+      'mackerelRaw': 'Sgombro, crudo',
+      'sardinesOil': 'Sardine sott’olio, sgocciolate',
+      'anchoviesOil': 'Acciughe sott’olio, sgocciolate',
+      'prawnsRaw': 'Gamberi, crudi',
+      'squidRaw': 'Calamari, crudi',
+      'octopusRaw': 'Polpo, crudo',
+      'musselsRaw': 'Cozze, crude',
+      'fishFingers': 'Bastoncini di pesce, cotti',
+      'egg': 'Uovo',
+      'eggWhite': 'Albume',
+      'eggYolk': 'Tuorlo',
+      'milkWhole': 'Latte intero',
+      'milkSemi': 'Latte parzialmente scremato',
+      'milkSkimmed': 'Latte scremato',
+      'yogurtGreek0': 'Yogurt greco 0% grassi',
+      'yogurtGreek5': 'Yogurt greco 5% grassi',
+      'yogurtWhole': 'Yogurt bianco intero',
+      'yogurtLow': 'Yogurt bianco magro',
+      'yogurtFruit': 'Yogurt magro alla frutta',
+      'kefir': 'Kefir',
+      'cottageCheese': 'Fiocchi di latte',
+      'ricotta': 'Ricotta',
+      'mozzarella': 'Mozzarella',
+      'parmesan': 'Parmigiano',
+      'pecorino': 'Pecorino',
+      'feta': 'Feta',
+      'gouda': 'Gouda',
+      'cheddar': 'Cheddar',
+      'swissCheese': 'Emmental',
+      'provolone': 'Provolone',
+      'fontina': 'Fontina',
+      'brie': 'Brie',
+      'blueCheese': 'Formaggio erborinato, gorgonzola',
+      'goatCheese': 'Caprino fresco',
+      'creamCheese': 'Formaggio spalmabile',
+      'cream': 'Panna',
+      'butter': 'Burro',
+      'wheyProtein': 'Proteine del siero in polvere',
+      'soyProtein': 'Proteine isolate della soia',
+      'tofu': 'Tofu',
+      'tempeh': 'Tempeh',
+      'soyMilk': 'Bevanda di soia senza zuccheri',
+      'almondMilk': 'Bevanda di mandorla senza zuccheri',
+      'riceRaw': 'Riso bianco, crudo',
+      'riceCooked': 'Riso bianco, cotto',
+      'riceBrownRaw': 'Riso integrale, crudo',
+      'riceBrownCooked': 'Riso integrale, cotto',
+      'pastaRaw': 'Pasta, cruda',
+      'pastaCooked': 'Pasta, cotta',
+      'pastaWholeRaw': 'Pasta integrale, cruda',
+      'pastaWholeCooked': 'Pasta integrale, cotta',
+      'eggPastaRaw': 'Pasta all’uovo secca, cruda',
+      'riceNoodlesCooked': 'Spaghetti di riso, cotti',
+      'couscousRaw': 'Couscous, crudo',
+      'couscousCooked': 'Couscous, cotto',
+      'bulgurRaw': 'Bulgur, crudo',
+      'quinoaRaw': 'Quinoa, cruda',
+      'quinoaCooked': 'Quinoa, cotta',
+      'barleyRaw': 'Orzo perlato, crudo',
+      'speltRaw': 'Farro, crudo',
+      'cornmeal': 'Farina di mais per polenta',
+      'oats': 'Fiocchi d’avena',
+      'cornFlakes': 'Corn flakes',
+      'granola': 'Granola',
+      'flourWhite': 'Farina bianca',
+      'flourWhole': 'Farina integrale',
+      'breadWhite': 'Pane bianco',
+      'breadWhole': 'Pane integrale',
+      'breadRye': 'Pane di segale',
+      'pita': 'Pane pita',
+      'focaccia': 'Focaccia',
+      'tortillaWheat': 'Piadina o tortilla di grano',
+      'rusks': 'Fette biscottate',
+      'breadsticks': 'Grissini',
+      'crackers': 'Cracker',
+      'riceCakes': 'Galletta di riso',
+      'pizza': 'Pizza al formaggio',
+      'potatoRaw': 'Patate, crude',
+      'potatoBoiled': 'Patate, bollite',
+      'potatoBaked': 'Patate, al forno',
+      'fries': 'Patatine fritte',
+      'sweetPotatoRaw': 'Patata dolce, cruda',
+      'sweetPotatoCooked': 'Patata dolce, al forno',
+      'lentilsRaw': 'Lenticchie, secche',
+      'lentilsCooked': 'Lenticchie, cotte',
+      'chickpeasRaw': 'Ceci, secchi',
+      'chickpeasTin': 'Ceci in scatola, sgocciolati',
+      'beansTin': 'Fagioli in scatola, sgocciolati',
+      'blackBeansCooked': 'Fagioli neri, cotti',
+      'peasFrozen': 'Piselli, surgelati',
+      'broadBeans': 'Fave, fresche',
+      'edamame': 'Edamame',
+      'lupins': 'Lupini, cotti',
+      'hummus': 'Hummus',
+      'apple': 'Mela',
+      'banana': 'Banana',
+      'orange': 'Arancia',
+      'tangerine': 'Mandarino',
+      'pear': 'Pera',
+      'peach': 'Pesca',
+      'kiwi': 'Kiwi',
+      'apricot': 'Albicocca',
+      'plum': 'Prugna',
+      'strawberries': 'Fragole',
+      'blueberries': 'Mirtilli',
+      'raspberries': 'Lamponi',
+      'cherries': 'Ciliegie',
+      'grapes': 'Uva',
+      'pineapple': 'Ananas',
+      'mango': 'Mango',
+      'melon': 'Melone',
+      'watermelon': 'Anguria',
+      'persimmon': 'Caco',
+      'pomegranate': 'Melagrana',
+      'avocado': 'Avocado',
+      'dates': 'Dattero Medjool',
+      'raisins': 'Uvetta',
+      'figsDried': 'Fichi secchi',
+      'apricotsDried': 'Albicocche secche',
+      'orangeJuice': 'Succo d’arancia',
+      'appleJuice': 'Succo di mela',
+      'tomato': 'Pomodori',
+      'tomatoPassata': 'Passata di pomodoro',
+      'tomatoesTin': 'Pomodori pelati',
+      'courgette': 'Zucchine',
+      'carrot': 'Carote',
+      'broccoli': 'Broccoli',
+      'cauliflower': 'Cavolfiore',
+      'cabbage': 'Cavolo cappuccio',
+      'sprouts': 'Cavolini di Bruxelles',
+      'kale': 'Cavolo riccio',
+      'spinach': 'Spinaci',
+      'chard': 'Bietole',
+      'lettuce': 'Lattuga',
+      'rocket': 'Rucola',
+      'radicchio': 'Radicchio',
+      'pepper': 'Peperoni',
+      'aubergine': 'Melanzane',
+      'cucumber': 'Cetrioli',
+      'fennel': 'Finocchi',
+      'celery': 'Sedano',
+      'onion': 'Cipolla',
+      'mushrooms': 'Funghi',
+      'asparagus': 'Asparagi',
+      'greenBeans': 'Fagiolini',
+      'artichoke': 'Carciofi',
+      'pumpkin': 'Zucca',
+      'beetroot': 'Barbabietola, cotta',
+      'sweetcorn': 'Mais in scatola',
+      'almonds': 'Mandorle',
+      'walnuts': 'Noci',
+      'hazelnuts': 'Nocciole',
+      'cashews': 'Anacardi',
+      'pistachios': 'Pistacchi',
+      'peanuts': 'Arachidi tostate',
+      'pineNuts': 'Pinoli',
+      'peanutButter': 'Burro d’arachidi',
+      'almondButter': 'Burro di mandorle',
+      'chia': 'Semi di chia',
+      'flax': 'Semi di lino',
+      'sunflowerSeeds': 'Semi di girasole',
+      'pumpkinSeeds': 'Semi di zucca',
+      'oliveOil': 'Olio d’oliva',
+      'seedOil': 'Olio di semi di girasole',
+      'coconutOil': 'Olio di cocco',
+      'olives': 'Olive verdi',
+      'mayonnaise': 'Maionese',
+      'ketchup': 'Ketchup',
+      'pesto': 'Pesto alla genovese',
+      'soySauce': 'Salsa di soia',
+      'honey': 'Miele',
+      'sugar': 'Zucchero',
+      'jam': 'Marmellata',
+      'hazelnutSpread': 'Crema di nocciole e cacao',
+      'chocolateDark': 'Cioccolato fondente 70–85%',
+      'chocolateMilk': 'Cioccolato al latte',
+      'biscuits': 'Biscotti secchi',
+      'croissant': 'Cornetto',
+      'spongeCake': 'Pan di Spagna',
+      'iceCream': 'Gelato alla vaniglia',
+      'granolaBar': 'Barretta di cereali',
+      'crisps': 'Patatine in busta',
+      'popcorn': 'Popcorn semplici',
+      'cola': 'Cola',
+      'energyDrink': 'Bevanda energetica',
+      'beer': 'Birra',
+      'wineRed': 'Vino rosso',
+      'wineWhite': 'Vino bianco',
+      'espresso': 'Caffè espresso senza zucchero',
+      'other': '',
+    });
+    return '$_temp0';
+  }
 
   @override
   String bodyProgressSince(String change, String date) {

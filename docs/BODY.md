@@ -44,3 +44,13 @@ The US Navy tape formula (Hodgdon and Beckett, 1984), in cm:
 - women: `495 / (1.29579 − 0.35004 log₁₀(waist + hips − neck) + 0.22100 log₁₀ height) − 450`
 
 Clamped to 4–55%. A test compares it with the inch form the US military publishes: they agree within a point. It can be several points off for one person, and reads low at high body fat. A logged body fat wins over it.
+
+## 4. Food
+
+The fourth square beside the figure is the macro tracker (`macros_screen.dart`): kcal, protein, carbs and fat, a day at a time, five weeks back.
+
+- **Targets.** Energy and protein are the Plan tab's: Mifflin-St Jeor with the goal, and 1.6 g per kg. Fat is 30% of the energy, the middle of the 20–35% EFSA recommends to adults, and carbs are what is left, so the four always add up. The lifter can set their own energy, protein and fat (from 1,200 kcal). Not for under 18s, who see three squares.
+- **The day's score** still counts protein only: eating more or less than the energy target gains and loses nothing.
+- **Common foods.** 232 of them in `lib/food/food_catalog.dart`, with values from USDA FoodData Central, SR Legacy (public domain). The list, the names in both languages, the usual amounts and the weight of a piece are in `tool/foods/foods.csv`; `tool/foods/make_foods.py <folder>` writes the Dart file and the `foodName` strings from it. Carbs are without fibre, as European labels print them: the USDA counts it in. A brand can differ: its label wins, as a food of one's own.
+- **What was eaten keeps its own numbers** (`food_entries`), so correcting or deleting a food changes nothing already logged.
+- **No barcodes:** looking one up needs the internet, and the app has no permission for it.

@@ -381,8 +381,8 @@ class DatabaseHelper {
     await upgradeFaultForTesting?.call(db);
   }
 
-  /// Plan 9: the Body screen's profile and plan, and the daily habits. All
-  /// nullable, so nothing is assumed about an existing lifter.
+  /// Plan 9: the Body screen's profile and plan, the daily habits and the
+  /// food. Every new column is nullable, so nothing is assumed about an existing lifter.
   Future<void> _upgradeToV18(Database db) async {
     for (final column in const [
       'sex TEXT',
@@ -393,28 +393,68 @@ class DatabaseHelper {
       'equipment TEXT',
       'priorityMuscles TEXT',
       'bodyLight TEXT',
+      'kcalGoal INTEGER',
+      'proteinGoal INTEGER',
+      'fatGoal INTEGER',
     ]) {
       await db.execute('ALTER TABLE user_profiles ADD COLUMN $column');
     }
     await db.execute(_dailyHabitsTable);
     await db.execute(_dailyHabitsIndex);
+    await db.execute(_foodsTable);
+    await db.execute(_foodEntriesTable);
+    await db.execute(_foodEntriesIndex);
   }
 
   /// One row per local calendar day (`2026-12-28`): glasses of water, hours
-  /// of sleep, grams of protein, steps, and energy from 1 to 5. New in v18.
+  /// of sleep, steps, and energy from 1 to 5. New in v18.
   static const String _dailyHabitsTable = '''
       CREATE TABLE daily_habits (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         day TEXT NOT NULL,
         water REAL,
         sleep REAL,
-        protein REAL,
         steps REAL,
         energy INTEGER
       )
     ''';
   static const String _dailyHabitsIndex =
       'CREATE UNIQUE INDEX idx_daily_habits_day ON daily_habits (day)';
+
+  /// The foods the lifter typed in: kcal and grams in 100 g, or in one
+  /// portion. New in v18. The app's own list is not here (`foodCatalog`).
+  static const String _foodsTable = '''
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        perPortion INTEGER NOT NULL DEFAULT 0,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        carbs REAL NOT NULL,
+        fat REAL NOT NULL
+      )
+    ''';
+
+  /// What was eaten on each local calendar day, with the kcal and grams it
+  /// came to. `catalogKey` or `foodId` says which food it was; both are null
+  /// for plain numbers, and a `foodId` may outlive its food. New in v18.
+  static const String _foodEntriesTable = '''
+      CREATE TABLE food_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        catalogKey TEXT,
+        foodId INTEGER,
+        name TEXT NOT NULL,
+        amount REAL,
+        perPortion INTEGER NOT NULL DEFAULT 0,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        carbs REAL NOT NULL,
+        fat REAL NOT NULL
+      )
+    ''';
+  static const String _foodEntriesIndex =
+      'CREATE INDEX idx_food_entries_day ON food_entries (day)';
 
   /// Plan 5 B1: what an exercise's logged weight means (external,
   /// bodyweight or assisted). Every existing exercise stays external and no
@@ -866,7 +906,10 @@ class DatabaseHelper {
         trainingDays INTEGER,
         equipment TEXT,
         priorityMuscles TEXT,
-        bodyLight TEXT
+        bodyLight TEXT,
+        kcalGoal INTEGER,
+        proteinGoal INTEGER,
+        fatGoal INTEGER
       )
     ''');
 
@@ -1020,6 +1063,10 @@ class DatabaseHelper {
 
     await db.execute(_dailyHabitsTable);
     await db.execute(_dailyHabitsIndex);
+
+    await db.execute(_foodsTable);
+    await db.execute(_foodEntriesTable);
+    await db.execute(_foodEntriesIndex);
   }
 
   Future<void> _seedDefaultData(DatabaseExecutor db) async {
@@ -1098,6 +1145,8 @@ class DatabaseHelper {
     'coach_feedback',
     'readiness',
     'daily_habits',
+    'foods',
+    'food_entries',
   ];
 
   Future<Map<String, dynamic>> exportAllTables() async {
@@ -1380,6 +1429,8 @@ class DatabaseHelper {
       await txn.delete('coach_feedback');
       await txn.delete('readiness');
       await txn.delete('daily_habits');
+      await txn.delete('foods');
+      await txn.delete('food_entries');
 
       if (reseedDefaults) {
         await _seedDefaultData(txn);

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/body/body_light.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/body/body_shape.dart';
+import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
 import 'package:gym_app/services/database_helper.dart';
@@ -60,10 +61,7 @@ void main() {
     expect(empty.changed(Habit.water, -1)[Habit.water], 0);
     expect(empty.changed(Habit.sleep, 99)[Habit.sleep], 24);
     expect(empty.changed(Habit.water, 12).progress(Habit.water), 1);
-    expect(
-      empty.changed(Habit.protein, 60).progress(Habit.protein, target: 120),
-      .5,
-    );
+    expect(empty.changed(Habit.steps, 4000).progress(Habit.steps), .5);
     expect(empty.withEnergy(9).energy, 5);
   });
 
@@ -90,21 +88,25 @@ void main() {
       equipment: Equipment.dumbbells,
       priorities: {BodyRegion.glutes, BodyRegion.lats},
       light: BodyLight.night,
+      macroTargets: MacroTargets(kcal: 2300, protein: 150, fat: 70),
     );
     final read = BodySettings.fromMap(settings.toMap());
     expect(read.toMap(), settings.toMap());
     expect(read.priorities, settings.priorities);
+    expect(read.macroTargets!.carbs, 268);
 
     final odd = BodySettings.fromMap({
       'sex': '?',
       'bodyGoal': 'fly',
       'trainingDays': 40,
       'priorityMuscles': 'lats,wings',
+      'kcalGoal': 2000,
     });
     expect(odd.sex, isNull);
     expect(odd.goal, BodyGoal.health);
     expect(odd.trainingDays, 6);
     expect(odd.priorities, {BodyRegion.lats});
+    expect(odd.macroTargets, isNull);
   });
 
   test('someone turning 18 this year still counts as under 18', () {

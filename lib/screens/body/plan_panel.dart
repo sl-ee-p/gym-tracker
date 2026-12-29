@@ -14,6 +14,7 @@ import '../../utils/app_spacing.dart';
 import '../../utils/body_regions.dart';
 import '../../widgets/body/body_state.dart';
 import '../templates_screen.dart';
+import 'macros_screen.dart';
 import 'panel_parts.dart';
 import 'plan_labels.dart';
 
@@ -359,31 +360,35 @@ class _EatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final energy = state.energy;
+    final targets = state.macroTargets;
     String number(int v) => MaterialLocalizations.of(context).formatDecimal(v);
     return PanelCard(
       title: l10n.bodyEatTitle,
       children: [
         if (state.isMinor)
           PanelNote(l10n.bodyEatMinor)
-        else if (energy == null)
+        else if (targets == null)
           PanelNote(l10n.bodyEatIncomplete)
         else ...[
           PanelFigures([
             PanelFigure(
-              value: number(energy.target),
-              label: l10n.bodyEatTarget,
+              value: number(targets.kcal),
+              label: state.settings.macroTargets == null
+                  ? l10n.bodyEatTarget
+                  : l10n.macroTargetsKcal,
             ),
             PanelFigure(
-              value: '${energy.protein} g',
+              value: '${targets.protein} g',
               label: l10n.bodyEatProtein,
             ),
-            PanelFigure(
-              value: number(energy.maintenance),
-              label: l10n.bodyEatUsed,
-            ),
+            if (energy != null)
+              PanelFigure(
+                value: number(energy.maintenance),
+                label: l10n.bodyEatUsed,
+              ),
           ]),
           const SizedBox(height: AppSpacing.md),
-          PanelNote(l10n.bodyEatNote),
+          MacroNote(state: state),
         ],
       ],
     );

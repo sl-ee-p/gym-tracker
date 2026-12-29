@@ -14,6 +14,8 @@ import '../../utils/app_spacing.dart';
 import 'body_scene.dart';
 import 'body_state.dart';
 import 'habit_icon.dart';
+import 'macro_ring.dart';
+import 'macro_tile.dart';
 
 /// Home's way into the Body screen: the figure with today's work, the day's
 /// score and the habits so far.
@@ -140,10 +142,21 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                       const Spacer(),
                       Row(
                         children: [
-                          for (final (i, habit)
-                              in state.scoredHabits.indexed) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.sm),
+                          for (final habit in Habit.values) ...[
+                            if (habit.index > 0)
+                              const SizedBox(width: AppSpacing.sm),
                             _Habit(habit: habit, state: state),
+                          ],
+                          if (!state.isMinor) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Semantics(
+                              label: l10n.macroTitle,
+                              value: macroSummary(context, state),
+                              child: MacroRing(
+                                progress: state.macroProgress(state.eaten),
+                                size: 28,
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -173,11 +186,11 @@ class _Habit extends StatelessWidget {
       label: habit.label(l10n),
       value: l10n.bodyHabitProgress(
         '${formatHabit(context, habit, state.habits[habit])} $unit',
-        '${formatHabit(context, habit, state.targetOf(habit))} $unit',
+        '${formatHabit(context, habit, habit.target)} $unit',
       ),
       child: HabitIcon(
         habit: habit,
-        progress: state.progressOf(habit),
+        progress: state.habits.progress(habit),
         size: 28,
       ),
     );

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/daily_habits.dart';
 
 /// A habit's drawing, which fills up from the bottom as the day goes: a
-/// glass, a moon, an egg and a shoe. Copper once the target is reached, like
+/// glass, a moon and a shoe. Copper once the target is reached, like
 /// the plate's rim.
 class HabitIcon extends StatelessWidget {
   const HabitIcon({
@@ -79,14 +79,6 @@ class _HabitPainter extends CustomPainter {
     Path()..addOval(Rect.fromCircle(center: const Offset(32, 18), radius: 15)),
   );
 
-  static final _egg = Path()
-    ..moveTo(24, 5)
-    ..cubicTo(33, 5, 39.5, 18, 39.5, 28)
-    ..cubicTo(39.5, 37.5, 32.8, 43, 24, 43)
-    ..cubicTo(15.2, 43, 8.5, 37.5, 8.5, 28)
-    ..cubicTo(8.5, 18, 15, 5, 24, 5)
-    ..close();
-
   static final _shoe = Path()
     ..moveTo(5, 14)
     ..cubicTo(8.5, 16.5, 13, 16, 16, 12.5)
@@ -104,7 +96,6 @@ class _HabitPainter extends CustomPainter {
   Path get _outline => switch (habit) {
     Habit.water => _glass,
     Habit.sleep => _moon,
-    Habit.protein => _egg,
     Habit.steps => _shoe,
   };
 
@@ -147,8 +138,6 @@ class _HabitPainter extends CustomPainter {
       ..color = line;
     canvas.drawPath(outline, stroke);
     switch (habit) {
-      case Habit.protein:
-        canvas.drawCircle(const Offset(24, 29), 6.5, stroke);
       case Habit.steps:
         canvas
           ..drawLine(const Offset(4, 34), const Offset(44, 34), stroke)

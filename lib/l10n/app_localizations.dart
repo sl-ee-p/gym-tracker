@@ -6729,7 +6729,7 @@ abstract class AppLocalizations {
   /// What a database table holds, lower case, for lists in the restore errors.
   ///
   /// In en, this message translates to:
-  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} other{other data}}'**
+  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} foods{your foods} food_entries{food eaten} other{other data}}'**
   String backupTableName(String table);
 
   /// Restore dialog warning: the checksum differs.
@@ -7336,12 +7336,6 @@ abstract class AppLocalizations {
   /// Habit tile.
   ///
   /// In en, this message translates to:
-  /// **'Protein'**
-  String get bodyHabitProtein;
-
-  /// Habit tile.
-  ///
-  /// In en, this message translates to:
   /// **'Steps'**
   String get bodyHabitSteps;
 
@@ -7434,12 +7428,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Glasses of about 250 ml.'**
   String get bodyHabitWaterHint;
-
-  /// Sheet to type the protein.
-  ///
-  /// In en, this message translates to:
-  /// **'Your target: {grams} g, 1.6 g per kg of body weight.'**
-  String bodyHabitProteinHint(int grams);
 
   /// Shape tab heading.
   ///
@@ -7998,6 +7986,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calorie targets are for adults only.'**
   String get bodyEatMinor;
+
+  /// Title of the macro tracker: energy, protein, carbs, fat.
+  ///
+  /// In en, this message translates to:
+  /// **'Macros'**
+  String get macroTitle;
+
+  /// A macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get macroProtein;
+
+  /// A macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get macroCarbs;
+
+  /// A macronutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get macroFat;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add food'**
+  String get macroAdd;
+
+  /// Macro tile on the Body screen, under the kcal; keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein {grams} g'**
+  String macroTileProtein(String grams);
+
+  /// Screen reader: the day so far.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal, {grams} of {target} g of protein'**
+  String macroTileValue(String kcal, String grams, String target);
+
+  /// A food or a day in one line.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal · {grams} g protein'**
+  String macroSum(String kcal, String grams);
+
+  /// Grams eaten of the day’s target.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} of {target} g'**
+  String macroOf(String grams, String target);
+
+  /// Under the day’s energy.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal left'**
+  String macroLeft(String kcal);
+
+  /// Under the day’s energy, past the target.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} kcal over'**
+  String macroOver(String kcal);
+
+  /// Card with the day’s foods.
+  ///
+  /// In en, this message translates to:
+  /// **'What you ate'**
+  String get macroEaten;
+
+  /// Card with the day’s foods, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged for this day.'**
+  String get macroEmpty;
+
+  /// Under a week of bars.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day logged: {kcal} kcal, {grams} g of protein.} other{Average of the {days} days logged: {kcal} kcal, {grams} g of protein.}}'**
+  String macroWeekAverage(int days, String kcal, String grams);
+
+  /// Under a week of bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged this week.'**
+  String get macroWeekEmpty;
+
+  /// Tooltip of an arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Week before'**
+  String get macroWeekBefore;
+
+  /// Tooltip of an arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Week after'**
+  String get macroWeekAfter;
+
+  /// Screen reader: a day’s bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: {kcal} kcal'**
+  String macroDayValue(String day, String kcal);
+
+  /// Sheet title and button.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily targets'**
+  String get macroTargets;
+
+  /// Daily targets sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs take what protein and fat leave.'**
+  String get macroTargetsHint;
+
+  /// Daily targets sheet, worked out while typing.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs: {grams} g'**
+  String macroTargetsCarbs(String grams);
+
+  /// Daily targets sheet, error under the kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein and fat alone are more than this.'**
+  String get macroTargetsTooMuch;
+
+  /// Daily targets sheet: forget the lifter’s own.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the suggested ones'**
+  String get macroTargetsSuggested;
+
+  /// Small print.
+  ///
+  /// In en, this message translates to:
+  /// **'These targets are your own.'**
+  String get macroTargetsOwn;
+
+  /// Plan tab, under a number, when the lifter set their own.
+  ///
+  /// In en, this message translates to:
+  /// **'kcal a day, your target'**
+  String get macroTargetsKcal;
+
+  /// Macro tracker without targets.
+  ///
+  /// In en, this message translates to:
+  /// **'For suggested targets, add your base figure, year of birth, height and weight in the Shape tab. Or set your own.'**
+  String get macroTargetsMissing;
+
+  /// Search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a food'**
+  String get foodSearch;
+
+  /// Heading in the food list.
+  ///
+  /// In en, this message translates to:
+  /// **'Eaten lately'**
+  String get foodLately;
+
+  /// Heading in the food list.
+  ///
+  /// In en, this message translates to:
+  /// **'Your foods'**
+  String get foodOwn;
+
+  /// Heading in the food list.
+  ///
+  /// In en, this message translates to:
+  /// **'Common foods'**
+  String get foodCommon;
+
+  /// Button and sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'New food'**
+  String get foodNew;
+
+  /// Button, sheet title and the name of what is logged without one.
+  ///
+  /// In en, this message translates to:
+  /// **'Only numbers'**
+  String get foodNumbers;
+
+  /// Sheet to log numbers without a food.
+  ///
+  /// In en, this message translates to:
+  /// **'For a meal you can’t weigh: what you know is enough.'**
+  String get foodNumbersHint;
+
+  /// Food search without results.
+  ///
+  /// In en, this message translates to:
+  /// **'No food with this name. Add it with “New food”: the numbers are on its label.'**
+  String get foodNoMatch;
+
+  /// Tooltip of the plus beside a food.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {food}'**
+  String foodAddThis(String food);
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'{food}: removed'**
+  String foodRemoved(String food);
+
+  /// An amount of food.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} g'**
+  String foodGrams(String amount);
+
+  /// An amount of food; amount is the count as text, e.g. 1.5.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{amount} portion} other{{amount} portions}}'**
+  String foodPortions(num count, String amount);
+
+  /// After the field for the amount.
+  ///
+  /// In en, this message translates to:
+  /// **'portions'**
+  String get foodPortionUnit;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get foodAmount;
+
+  /// Tooltip of the minus beside the amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get foodLess;
+
+  /// Tooltip of the plus beside the amount.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get foodMore;
+
+  /// Under the amount of a food that comes in pieces.
+  ///
+  /// In en, this message translates to:
+  /// **'One is about {grams} g.'**
+  String foodPiece(String grams);
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get foodNameField;
+
+  /// Field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get foodNameOptional;
+
+  /// Error under the name.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name'**
+  String get foodNameMissing;
+
+  /// What the numbers of a food refer to.
+  ///
+  /// In en, this message translates to:
+  /// **'For 100 g or ml'**
+  String get foodPer100;
+
+  /// What the numbers of a food refer to.
+  ///
+  /// In en, this message translates to:
+  /// **'For a portion'**
+  String get foodPerPortion;
+
+  /// Under the kcal field; left empty, this is used.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {kcal} from the macros'**
+  String foodKcalFromMacros(String kcal);
+
+  /// Error: protein, carbs and fat add up to too much.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 100 g in 100 g'**
+  String get foodTooMuch;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this food'**
+  String get foodEdit;
+
+  /// Small print under the food list.
+  ///
+  /// In en, this message translates to:
+  /// **'Values of common foods: USDA FoodData Central. Carbs are without fibre, as on European labels.'**
+  String get foodSource;
+
+  /// The common foods. Written by tool/foods/make_foods.py: change tool/foods/foods.csv.
+  ///
+  /// In en, this message translates to:
+  /// **'{food, select, chickenBreastRaw{Chicken breast, raw} chickenBreastCooked{Chicken breast, cooked} chickenThighRaw{Chicken thigh, skinless, raw} chickenThighCooked{Chicken thigh, skinless, cooked} chickenDrumstickRaw{Chicken drumstick, skinless, raw} chickenLiverRaw{Chicken liver, raw} turkeyBreastRaw{Turkey breast, raw} turkeyBreastCooked{Turkey breast, cooked} turkeySliced{Turkey breast, sliced} beefMince5Raw{Ground beef 5% fat, raw} beefMince10Raw{Ground beef 10% fat, raw} beefMince15Raw{Ground beef 15% fat, raw} beefMince10Cooked{Ground beef 10% fat, cooked} beefSteakRaw{Beef steak, lean, raw} beefSteakCooked{Beef steak, lean, cooked} beefFilletRaw{Beef fillet, raw} beefLiverRaw{Beef liver, raw} vealRaw{Veal, lean, raw} porkLoinRaw{Pork loin, lean, raw} porkLoinCooked{Pork loin, lean, cooked} porkFilletRaw{Pork fillet, raw} lambRaw{Lamb, lean, raw} horseRaw{Horse meat, raw} rabbitRaw{Rabbit, raw} sausageRaw{Pork sausage, raw} hotDog{Hot dog sausage} hamCooked{Cooked ham} driedBeef{Bresaola, dried beef} salami{Salami} mortadella{Mortadella} baconCooked{Bacon, cooked} salmonRaw{Salmon, raw} salmonCooked{Salmon, cooked} salmonSmoked{Smoked salmon} tunaWater{Tuna in water, drained} tunaOil{Tuna in oil, drained} tunaRaw{Tuna steak, raw} codRaw{Cod, raw} codCooked{Cod, cooked} seaBassRaw{Sea bass, raw} troutRaw{Trout, raw} swordfishRaw{Swordfish, raw} tilapiaRaw{Tilapia, raw} mackerelRaw{Mackerel, raw} sardinesOil{Sardines in oil, drained} anchoviesOil{Anchovies in oil, drained} prawnsRaw{Shrimp, prawns, raw} squidRaw{Squid, raw} octopusRaw{Octopus, raw} musselsRaw{Mussels, raw} fishFingers{Fish sticks, cooked} egg{Egg} eggWhite{Egg white} eggYolk{Egg yolk} milkWhole{Whole milk} milkSemi{Semi-skimmed milk} milkSkimmed{Skimmed milk} yogurtGreek0{Greek yogurt 0% fat} yogurtGreek5{Greek yogurt 5% fat} yogurtWhole{Whole milk yogurt} yogurtLow{Low-fat yogurt} yogurtFruit{Fruit yogurt, low-fat} kefir{Kefir} cottageCheese{Cottage cheese} ricotta{Ricotta} mozzarella{Mozzarella} parmesan{Parmesan} pecorino{Pecorino} feta{Feta} gouda{Gouda} cheddar{Cheddar} swissCheese{Swiss cheese} provolone{Provolone} fontina{Fontina} brie{Brie} blueCheese{Blue cheese} goatCheese{Goat cheese, soft} creamCheese{Cream cheese} cream{Whipping cream} butter{Butter} wheyProtein{Whey protein powder} soyProtein{Soy protein isolate} tofu{Tofu} tempeh{Tempeh} soyMilk{Soy drink, unsweetened} almondMilk{Almond drink, unsweetened} riceRaw{White rice, raw} riceCooked{White rice, cooked} riceBrownRaw{Brown rice, raw} riceBrownCooked{Brown rice, cooked} pastaRaw{Pasta, dry} pastaCooked{Pasta, cooked} pastaWholeRaw{Whole wheat pasta, dry} pastaWholeCooked{Whole wheat pasta, cooked} eggPastaRaw{Egg noodles, dry} riceNoodlesCooked{Rice noodles, cooked} couscousRaw{Couscous, dry} couscousCooked{Couscous, cooked} bulgurRaw{Bulgur, dry} quinoaRaw{Quinoa, raw} quinoaCooked{Quinoa, cooked} barleyRaw{Pearl barley, raw} speltRaw{Spelt, raw} cornmeal{Cornmeal, dry} oats{Oats} cornFlakes{Corn flakes} granola{Granola} flourWhite{White flour} flourWhole{Whole wheat flour} breadWhite{White bread} breadWhole{Whole wheat bread} breadRye{Rye bread} pita{Pita bread} focaccia{Focaccia} tortillaWheat{Wheat tortilla} rusks{Rusks} breadsticks{Breadsticks} crackers{Crackers} riceCakes{Rice cake} pizza{Pizza with cheese} potatoRaw{Potatoes, raw} potatoBoiled{Potatoes, boiled} potatoBaked{Potatoes, baked} fries{French fries, chips} sweetPotatoRaw{Sweet potato, raw} sweetPotatoCooked{Sweet potato, baked} lentilsRaw{Lentils, dry} lentilsCooked{Lentils, cooked} chickpeasRaw{Chickpeas, dry} chickpeasTin{Chickpeas, canned, drained} beansTin{Kidney beans, canned, drained} blackBeansCooked{Black beans, cooked} peasFrozen{Peas, frozen} broadBeans{Broad beans, fresh} edamame{Edamame} lupins{Lupin beans, cooked} hummus{Hummus} apple{Apple} banana{Banana} orange{Orange} tangerine{Tangerine, mandarin} pear{Pear} peach{Peach} kiwi{Kiwi} apricot{Apricot} plum{Plum} strawberries{Strawberries} blueberries{Blueberries} raspberries{Raspberries} cherries{Cherries} grapes{Grapes} pineapple{Pineapple} mango{Mango} melon{Melon} watermelon{Watermelon} persimmon{Persimmon} pomegranate{Pomegranate} avocado{Avocado} dates{Medjool date} raisins{Raisins} figsDried{Dried figs} apricotsDried{Dried apricots} orangeJuice{Orange juice} appleJuice{Apple juice} tomato{Tomatoes} tomatoPassata{Tomato passata} tomatoesTin{Canned tomatoes} courgette{Zucchini, courgette} carrot{Carrots} broccoli{Broccoli} cauliflower{Cauliflower} cabbage{Cabbage} sprouts{Brussels sprouts} kale{Kale} spinach{Spinach} chard{Swiss chard} lettuce{Lettuce} rocket{Rocket, arugula} radicchio{Radicchio} pepper{Peppers} aubergine{Eggplant, aubergine} cucumber{Cucumber} fennel{Fennel} celery{Celery} onion{Onion} mushrooms{Mushrooms} asparagus{Asparagus} greenBeans{Green beans} artichoke{Artichokes} pumpkin{Pumpkin} beetroot{Beets, cooked} sweetcorn{Sweet corn, canned} almonds{Almonds} walnuts{Walnuts} hazelnuts{Hazelnuts} cashews{Cashews} pistachios{Pistachios} peanuts{Peanuts, roasted} pineNuts{Pine nuts} peanutButter{Peanut butter} almondButter{Almond butter} chia{Chia seeds} flax{Flax seeds} sunflowerSeeds{Sunflower seeds} pumpkinSeeds{Pumpkin seeds} oliveOil{Olive oil} seedOil{Sunflower oil} coconutOil{Coconut oil} olives{Green olives} mayonnaise{Mayonnaise} ketchup{Ketchup} pesto{Basil pesto} soySauce{Soy sauce} honey{Honey} sugar{Sugar} jam{Jam} hazelnutSpread{Chocolate hazelnut spread} chocolateDark{Dark chocolate 70–85%} chocolateMilk{Milk chocolate} biscuits{Plain cookies, biscuits} croissant{Croissant} spongeCake{Sponge cake} iceCream{Vanilla ice cream} granolaBar{Cereal bar} crisps{Potato chips, crisps} popcorn{Popcorn, plain} cola{Cola} energyDrink{Energy drink} beer{Beer} wineRed{Red wine} wineWhite{White wine} espresso{Espresso, no sugar} other{}}'**
+  String foodName(String food);
 
   /// Progress tab heading, e.g. "−2.4 kg since 5 Oct".
   ///

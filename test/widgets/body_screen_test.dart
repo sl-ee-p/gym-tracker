@@ -10,18 +10,23 @@ import 'package:gym_app/body/body_math.dart';
 import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/body/body_shape.dart';
+import 'package:gym_app/food/food_catalog.dart';
+import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/body_measurement.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
+import 'package:gym_app/models/food.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/body/body_labels.dart';
 import 'package:gym_app/screens/body/body_screen.dart';
+import 'package:gym_app/screens/body/macros_screen.dart';
 import 'package:gym_app/screens/body/muscle_sheet.dart';
 import 'package:gym_app/screens/body/shape_edit.dart';
 import 'package:gym_app/screens/body/today_panel.dart';
@@ -29,11 +34,14 @@ import 'package:gym_app/services/body_photo_store.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/habit_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/utils/app_date.dart';
 import 'package:gym_app/utils/body_regions.dart';
 import 'package:gym_app/widgets/body/body_assets.dart';
 import 'package:gym_app/widgets/body/body_home_card.dart';
 import 'package:gym_app/widgets/body/body_scene.dart';
 import 'package:gym_app/widgets/body/body_state.dart';
+import 'package:gym_app/widgets/body/macro_tile.dart';
+import 'package:gym_app/widgets/body/stage_tile.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -470,5 +478,232 @@ void main() {
     expect(user.weeklyWorkoutGoal, 3);
     await save(move: true);
     expect(user.weeklyWorkoutGoal, 5);
+  });
+
+  group('macros', () {
+    BodyProvider bodyOf(WidgetTester tester) => tester
+        .element(find.byType(BodyScene, skipOffstage: false))
+        .read<BodyProvider>();
+    Macros today(WidgetTester tester) =>
+        bodyOf(tester).macrosOn(DateTime.now());
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.tap(find.text(text).last);
+      await settle(tester);
+    }
+
+    /// The form's fields: name, kcal, protein, carbs, fat.
+    Future<void> type(WidgetTester tester, Map<int, String> texts) async {
+      final fields = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextFormField),
+      );
+      for (final MapEntry(key: at, value: text) in texts.entries) {
+        await tester.enterText(fields.at(at), text);
+      }
+      await tester.pump();
+    }
+
+    testWidgets('four squares of one size, three under 18', (tester) async {
+      final l10n = await open(tester, 'it');
+      final tiles = find.byType(StageTile);
+      expect(tiles, findsNWidgets(4));
+      expect({
+        for (final tile in tiles.evaluate()) tile.size!.height,
+      }, hasLength(1));
+      expect(find.text(l10n.macroTileProtein('0')), findsOneWidget);
+      final user = tester.element(find.byType(BodyScene)).read<UserProvider>();
+      await tester.runAsync(
+        () => user.updateBody(
+          (b) => b.copyWith(birthYear: () => DateTime.now().year - 16),
+        ),
+      );
+      await settle(tester);
+      expect(tiles, findsNWidgets(3));
+      expect(find.byType(MacroTile), findsNothing);
+    });
+
+    for (final language in ['en', 'it']) {
+      testWidgets('the plus logs a food, and it counts, in $language', (
+        tester,
+      ) async {
+        final l10n = await open(tester, language);
+        final before = stateOf(tester).score.points;
+        await tester.tap(find.byTooltip(l10n.macroAdd));
+        await settle(tester);
+        await tester.enterText(
+          find.byType(TextField),
+          language == 'it' ? 'petto pollo' : 'chicken breast',
+        );
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        // At once: 150 g.
+        final chicken = l10n.foodName('chickenBreastRaw');
+        await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)));
+        await settle(tester);
+        expect(today(tester).kcal, 180);
+
+        // After asking: 200 g, then a step of 10.
+        await tapText(tester, chicken);
+        await type(tester, {0: '200'});
+        await tester.tap(find.byTooltip(l10n.foodMore));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tapText(tester, l10n.commonAdd);
+        expect(today(tester).kcal, closeTo(432, .01));
+
+        await tapText(tester, l10n.commonDone);
+        final state = stateOf(tester);
+        expect(state.eaten.protein, closeTo(81, .01));
+        expect(state.score.points, greaterThan(before));
+        expect(find.text(l10n.macroTileProtein('81')), findsOneWidget);
+      });
+    }
+
+    testWidgets('an entry is changed, deleted and brought back', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'it');
+      await tester.runAsync(
+        () => bodyOf(tester).saveEntry(
+          FoodEntry.of(
+            foodCatalog.firstWhere((food) => food.key == 'egg'),
+            100,
+            day: DailyHabits.keyOf(DateTime.now()),
+            name: 'Uovo',
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      // The middle of the square is its ring and number.
+      expect(find.byType(MacrosScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final egg = l10n.foodName('egg');
+      await tapText(tester, egg);
+      await type(tester, {0: '150'});
+      await tapText(tester, l10n.commonSave);
+      expect(today(tester).kcal, closeTo(214.5, .01));
+
+      await tapText(tester, egg);
+      await tapText(tester, l10n.commonDelete);
+      expect(today(tester).kcal, 0);
+      expect(find.text(l10n.macroEmpty), findsOneWidget);
+      await tapText(tester, l10n.backupsUndo);
+      expect(today(tester).kcal, closeTo(214.5, .01));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a food of one’s own is kept, and asks how much', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'it');
+      await tester.tap(find.byTooltip(l10n.macroAdd));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'Skyr');
+      await settle(tester);
+      expect(find.text(l10n.foodNoMatch), findsOneWidget);
+      await tapText(tester, l10n.foodNew);
+
+      // The name is there already; 120 g can't be in 100 g.
+      await type(tester, {2: '60', 3: '60', 4: '0'});
+      await tapText(tester, l10n.commonSave);
+      expect(find.text(l10n.foodTooMuch), findsOneWidget);
+      await type(tester, {2: '11', 3: '4', 4: '0,2'});
+      await settle(tester);
+      expect(find.text(l10n.foodKcalFromMacros('62')), findsOneWidget);
+      await tapText(tester, l10n.commonSave);
+      expect(bodyOf(tester).foods.single.per.kcal, closeTo(61.8, .01));
+
+      await type(tester, {0: '200'});
+      await tapText(tester, l10n.commonAdd);
+      expect(today(tester).protein, closeTo(22, .01));
+      // Back without the keyboard, which would cover the day's bar.
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('only numbers: the kcal alone will do', (tester) async {
+      final l10n = await open(tester, 'en');
+      await tester.tap(find.byTooltip(l10n.macroAdd));
+      await settle(tester);
+      await tapText(tester, l10n.foodNumbers);
+      await tapText(tester, l10n.commonSave);
+      expect(find.text(l10n.measureInvalid), findsOneWidget);
+      await type(tester, {1: '900'});
+      await tapText(tester, l10n.commonSave);
+      expect(today(tester).kcal, 900);
+      expect(today(tester).protein, 0);
+    });
+
+    testWidgets('own targets are used everywhere, and given back', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'it');
+      final suggested = stateOf(tester).macroTargets!;
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      await tester.tap(find.byTooltip(l10n.macroTargets));
+      await settle(tester);
+      // More protein and fat than energy.
+      await type(tester, {0: '1500', 1: '200', 2: '100'});
+      await tapText(tester, l10n.commonSave);
+      expect(find.text(l10n.macroTargetsTooMuch), findsOneWidget);
+      await type(tester, {0: '2300', 1: '150', 2: '70'});
+      expect(find.text(l10n.macroTargetsCarbs('268')), findsOneWidget);
+      await tapText(tester, l10n.commonSave);
+      expect(find.text(l10n.macroLeft('2.300')), findsOneWidget);
+      expect(find.text(l10n.macroOf('0', '268')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pop();
+      await settle(tester);
+      expect(stateOf(tester).proteinTarget, 150);
+      await openTab(tester, l10n.bodyTabPlan);
+      expect(
+        find.text(l10n.macroTargetsKcal, skipOffstage: false),
+        findsOneWidget,
+      );
+      await openTab(tester, l10n.bodyTabToday);
+
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      await tester.tap(find.byTooltip(l10n.macroTargets));
+      await settle(tester);
+      await tapText(tester, l10n.macroTargetsSuggested);
+      navigator.pop();
+      await settle(tester);
+      expect(stateOf(tester).macroTargets!.kcal, suggested.kcal);
+      expect(stateOf(tester).settings.macroTargets, isNull);
+    });
+
+    testWidgets('a day before can be picked and filled in', (tester) async {
+      final l10n = await open(tester, 'en');
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      final back = find.byTooltip(l10n.macroWeekBefore);
+      await tester.ensureVisible(back);
+      await settle(tester);
+      await tester.tap(back);
+      await settle(tester);
+      final now = DateTime.now();
+      final sunday = addDays(startOfWeek(now), -1);
+      final label = dayLabel(l10n, sunday);
+      expect(find.text(label, skipOffstage: false), findsOneWidget);
+      await tester.ensureVisible(find.text(l10n.macroAdd));
+      await settle(tester);
+      await tapText(tester, l10n.macroAdd);
+      final beef = find.byTooltip(
+        l10n.foodAddThis(l10n.foodName('chickenBreastRaw')),
+      );
+      await tester.tap(beef);
+      await settle(tester);
+      expect(bodyOf(tester).macrosOn(sunday).kcal, 180);
+      expect(today(tester).kcal, 0);
+    });
   });
 }

@@ -135,6 +135,8 @@ class BackupInspector {
     'coach_feedback': 10,
     'readiness': 12,
     'daily_habits': 18,
+    'foods': 18,
+    'food_entries': 18,
   };
 
   /// The current schema's columns, held to the real one by
@@ -181,6 +183,9 @@ class BackupInspector {
       'equipment': _textOrNull,
       'priorityMuscles': _textOrNull,
       'bodyLight': _textOrNull,
+      'kcalGoal': _intOrNull,
+      'proteinGoal': _intOrNull,
+      'fatGoal': _intOrNull,
     },
     'exercise_categories': {
       'id': _id,
@@ -285,9 +290,30 @@ class BackupInspector {
       'day': _text,
       'water': _realOrNull,
       'sleep': _realOrNull,
-      'protein': _realOrNull,
       'steps': _realOrNull,
       'energy': _intOrNull,
+    },
+    'foods': {
+      'id': _id,
+      'name': _text,
+      'perPortion': _intDefault,
+      'kcal': _real,
+      'protein': _real,
+      'carbs': _real,
+      'fat': _real,
+    },
+    'food_entries': {
+      'id': _id,
+      'day': _text,
+      'catalogKey': _textOrNull,
+      'foodId': _intOrNull,
+      'name': _text,
+      'amount': _realOrNull,
+      'perPortion': _intDefault,
+      'kcal': _real,
+      'protein': _real,
+      'carbs': _real,
+      'fat': _real,
     },
   };
 

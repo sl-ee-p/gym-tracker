@@ -1,17 +1,19 @@
-# Handoff: PlateLog, Body screen: a better-looking figure, checked on the spare phone (2026-12-29)
+# Handoff: PlateLog, Body screen: a better-looking figure and a macro tracker (2026-12-29)
 
 ## Current state
 - **Branch** `feature/body`, worktree `~/projects/gym-tracker-body`, from `main` 1.26.4+66. Pushed, not merged, version NOT bumped. Plan: `docs/plans/09-body.md`; the figure and how to rebuild it: `docs/BODY.md` § 1.
 - **The figure** is Blender Studio's CC0 sculpt, man and woman, matte, lit in Cycles and baked into a texture. Worked muscles turn red. Reworked in the night of 28 Dec from Gemini's notes: eyes closed, warm stone instead of chalk, light baked by itself on a plain body, softer reds, clothes that stay clothes, smooth soft bodies, lamps with more depth. Not taken from the notes: a tighter shine (reads as metal). The tape reads the lifter's girths within 0.10% over 280 bodies.
 - **Phone pass** on the spare Redmi (OpenGL, IT and EN, dark and light): 115 fps in a debug build on its 120 Hz screen, no frames at rest, every tab, camera and gallery. What it covered is marked in `docs/device-checks.md`.
+- **The macro tracker** (B8, 29 Dec): the protein square is now kcal and three macros, still one of four. `lib/food/` (maths, 232 common foods, search), `food_repository.dart`, `macros_screen.dart`, `food_screen.dart`, `food_sheets.dart`. Rules and sources: `docs/BODY.md` § 4.
+- **Schema v18 was changed in place**, as it never shipped: `foods`, `food_entries`, three target columns, no `protein` in `daily_habits`. A phone that ran an earlier build of this branch must go back to v17 data (or be cleared) first. Only the spare Redmi had one: done, and its 87 workouts and 1,452 sets upgraded v17 → v18.
 - **Gemini's review** (d5ffb9e): each fix was checked, the new tests fail on the old code.
 - **Then fixed** (89f2875 and after): a photo recovered after a kill keeps its view; an old open workout isn't today's; sets past the plan are counted; no duplicate girths in inches; saving a plan offers to move the weekly goal; the dark blotch on the shorts (a mask in `figure.py`, no bake needed).
-- **Checks:** analyze `--fatal-infos` clean, 1540/1540 tests; the fixes were repeated on the spare Redmi, except inches and sets past the plan (tests only).
+- **Checks:** analyze `--fatal-infos` clean, 1563/1563 tests; the fixes were repeated on the spare Redmi, except inches and sets past the plan (tests only). The macro tracker was used there in IT and EN, dark and light.
 
 ## Next
 1. **The owner's eye on the look.** New colours take about 10 minutes (delete `ok_colour_*` in the build folder, run `make.sh`), a full rebuild 28; the lamps (`lib/body/body_lighting.dart`) take seconds.
 2. **The owner's phone:** it draws with Vulkan. Smoothness and clean edges there.
-3. The privacy policy needs the body photos before a release (owner publishes).
+3. The privacy policy needs the body photos, and the food log, before a release (owner publishes).
 4. Then version 1.27.0 and the merge.
 
 ## Not verified

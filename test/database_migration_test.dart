@@ -2184,8 +2184,8 @@ void main() {
     });
   });
 
-  test('upgrading v17 to v18 adds the body profile and the habits, and keeps '
-      'every row', () async {
+  test('upgrading v17 to v18 adds the body profile, the habits and the food, '
+      'and keeps every row', () async {
     final sql = File('test/fixtures/schema_v17.sql')
         .readAsLinesSync()
         .where((line) => !line.startsWith('--'))
@@ -2230,6 +2230,9 @@ void main() {
       'equipment',
       'priorityMuscles',
       'bodyLight',
+      'kcalGoal',
+      'proteinGoal',
+      'fatGoal',
     ]) {
       expect(row.containsKey(column), isTrue, reason: column);
       expect(row[column], isNull, reason: column);
@@ -2239,6 +2242,9 @@ void main() {
     expect(body.goal, BodyGoal.health);
     expect(body.trainingDays, 3);
     expect(await upgraded.query('body_measurements'), hasLength(1));
+
+    expect(await upgraded.query('foods'), isEmpty);
+    expect(await upgraded.query('food_entries'), isEmpty);
 
     // One row a day.
     await upgraded.insert('daily_habits', {'day': '2026-12-28', 'water': 3});

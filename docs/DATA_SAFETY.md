@@ -23,7 +23,7 @@ Photos taken on the Body screen (plan 9) are the one thing with **no copy anywhe
 
 - They are in no backup and no export, and Android's own cloud backup skips them (`backup_rules.xml`, `data_extraction_rules.xml`). The Photos tab says so. Uninstalling the app deletes them.
 - "Clear all data" leaves them alone and says so, since Undo couldn't bring them back. They are deleted one by one or all together in the Photos tab, after a warning.
-- What is measured on them is an ordinary measurement and goes into backups like any other. So do the daily habits (`daily_habits`, schema v18).
+- What is measured on them is an ordinary measurement and goes into backups like any other. So do the daily habits, the lifter's own foods and what was eaten (`daily_habits`, `foods`, `food_entries`, schema v18).
 
 ## Checked after writing
 

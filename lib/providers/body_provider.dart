@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart';
 
 import '../coach/today_plan.dart';
 import '../models/body_measurement.dart';
+import '../food/macros.dart';
 import '../models/daily_habits.dart';
+import '../models/food.dart';
 import '../models/weight_entry.dart';
+import '../services/food_repository.dart';
 import '../services/habit_repository.dart';
 import '../services/measurement_repository.dart';
 import '../services/weight_repository.dart';
@@ -13,7 +16,7 @@ import '../services/workout_repository.dart';
 import '../utils/app_date.dart';
 
 /// What the Body screen and its Home card read from the database: the recent
-/// workouts' sets, the measurements, the weigh-ins and the habits.
+/// workouts' sets, the measurements, the weigh-ins, the habits and the food.
 ///
 /// Loaded when one of them first asks ([ensureLoaded]) and again when the
 /// history or the weigh-ins change; what is there stays on screen meanwhile.
@@ -23,6 +26,7 @@ class BodyProvider extends ChangeNotifier {
   final MeasurementRepository _measurements = MeasurementRepository();
   final WeightRepository _weights = WeightRepository();
   final HabitRepository _habitRows = HabitRepository();
+  final FoodRepository _foodRows = FoodRepository();
 
   /// Tests pin the day.
   @visibleForTesting
@@ -32,10 +36,14 @@ class BodyProvider extends ChangeNotifier {
   /// How far back the workouts with their sets go: twelve weeks.
   static const historyDays = 84;
 
+  /// How far back the habits and the food go: five weeks.
+  static const diaryDays = 35;
+
   bool _wanted = false;
   bool _loaded = false;
   bool _disposed = false;
   int _generation = 0;
+  int _foodGeneration = 0;
   int? _historyVersion;
   int? _weighInVersion;
   DateTime? _day;
@@ -45,6 +53,8 @@ class BodyProvider extends ChangeNotifier {
   List<WeightEntry> _weighIns = const [];
   Map<String, DailyHabits> _habits = const {};
   List<DateTime> _workoutDates = const [];
+  List<Food> _foods = const [];
+  Map<String, List<FoodEntry>> _eaten = const {};
 
   /// The habits being written, if any.
   Future<void>? _writing;
@@ -73,6 +83,30 @@ class BodyProvider extends ChangeNotifier {
   }
 
   DailyHabits get today => habitsOn(now());
+
+  /// The foods the lifter typed in, by name.
+  List<Food> get foods => _foods;
+
+  /// What was eaten on [day], in the order it was logged.
+  List<FoodEntry> eatenOn(DateTime day) =>
+      _eaten[DailyHabits.keyOf(day)] ?? const [];
+
+  Macros macrosOn(DateTime day) =>
+      eatenOn(day).fold(Macros.zero, (sum, entry) => sum + entry.macros);
+
+  /// The last thing logged of each food in the last [diaryDays], newest
+  /// first.
+  List<FoodEntry> get lastEaten {
+    final all = [for (final day in _eaten.values) ...day]
+      ..sort((a, b) => b.id! - a.id!);
+    final seen = <Object>{};
+    return [
+      for (final entry in all)
+        if (entry.catalogKey ?? entry.foodId case final Object food
+            when seen.add(food))
+          entry,
+    ];
+  }
 
   /// The newest value of [type], or null.
   BodyMeasurement? latest(MeasurementType type) {
@@ -114,8 +148,9 @@ class BodyProvider extends ChangeNotifier {
         _workouts.getTrainedSessionsSince(addDays(today, 1 - historyDays)),
         _measurements.getAll(),
         _weights.getWeightEntriesByDateRange(null, null),
-        _habitRows.getSince(DailyHabits.keyOf(addDays(today, -34))),
+        _habitRows.getSince(DailyHabits.keyOf(addDays(today, 1 - diaryDays))),
         _workouts.getWorkoutDates(),
+        _readFood(),
       ]);
       // A newer call has overtaken this one.
       if (_disposed || generation != _generation) return;
@@ -154,6 +189,48 @@ class BodyProvider extends ChangeNotifier {
         debugPrint('Error saving the habits: $e');
       }
     }();
+  }
+
+  /// Its own guard: food logged while [refresh] is still reading stays.
+  Future<void> _readFood() async {
+    final generation = ++_foodGeneration;
+    final since = DailyHabits.keyOf(addDays(startOfDay(now()), 1 - diaryDays));
+    final foods = await _foodRows.getFoods();
+    final entries = await _foodRows.getEntriesSince(since);
+    if (_disposed || generation != _foodGeneration) return;
+    _foods = foods;
+    _eaten = {};
+    for (final entry in entries) {
+      (_eaten[entry.day] ??= []).add(entry);
+    }
+  }
+
+  Future<void> _afterFood() async {
+    await _readFood();
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Logs [entry], or writes it over itself if it has an id.
+  Future<void> saveEntry(FoodEntry entry) async {
+    await _foodRows.saveEntry(entry);
+    await _afterFood();
+  }
+
+  Future<void> deleteEntry(int id) async {
+    await _foodRows.deleteEntry(id);
+    await _afterFood();
+  }
+
+  /// Keeps [food] among the lifter's own and returns it with its id.
+  Future<Food> saveFood(Food food) async {
+    final id = await _foodRows.saveFood(food);
+    await _afterFood();
+    return Food.fromMap({...food.toMap(), 'id': id});
+  }
+
+  Future<void> deleteFood(int id) async {
+    await _foodRows.deleteFood(id);
+    await _afterFood();
   }
 
   /// Logs [value] (cm or percent) for today, over today's own entry if there
