@@ -132,13 +132,22 @@ void main() {
     });
 
     await turn('before');
-    await cost('food_open', () async {
+    Future<void> openFoods(String key) => cost('food_open_$key', () async {
       await tester.tap(find.byTooltip(l10n.macroAdd));
-      await idle(tester, 1200);
+      await idle(tester, 900);
     });
+    Future<void> done() async {
+      await tester.tap(find.text(l10n.commonDone));
+      await idle(tester, 500);
+    }
+
+    for (final time in ['first', 'second', 'third']) {
+      await openFoods(time);
+      if (time != 'third') await done();
+    }
     final chicken = foodCatalog.first.label(l10n);
     await cost('food_plus', () async {
-      await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)).first);
+      await tester.tap(find.bySemanticsLabel(l10n.foodAddThis(chicken)).first);
       await idle(tester, 1000);
     });
     await cost('food_search', () async {
@@ -167,8 +176,7 @@ void main() {
       await tester.tap(find.text(l10n.commonAdd));
       await idle(tester, 1200);
     });
-    await tester.tap(find.text(l10n.commonDone));
-    await idle(tester, 500);
+    await done();
     // At once: the phone may still be running slowly after the list.
     await turn('after');
     await turn('again');

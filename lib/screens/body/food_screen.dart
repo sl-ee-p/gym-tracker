@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -185,14 +187,9 @@ class _FoodScreenState extends State<FoodScreen> {
         ),
       ),
       bottomNavigationBar: _DayBar(day: widget.day),
-      body: ListView.builder(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
-        ),
-        itemCount: rows.length + 2,
-        itemBuilder: (context, index) => index > rows.length
+      body: _FoodList(
+        count: rows.length + 2,
+        row: (context, index) => index > rows.length
             ? const _KeyboardRoom()
             : index > 0
             ? rows[index - 1]()
@@ -221,6 +218,66 @@ class _FoodScreenState extends State<FoodScreen> {
       ),
     );
   }
+}
+
+/// The page's list. While the page fades in and nothing can be seen yet, it
+/// builds a few rows a frame: all at once they would hold the screen up.
+class _FoodList extends StatefulWidget {
+  const _FoodList({required this.count, required this.row});
+
+  final int count;
+  final Widget Function(BuildContext context, int index) row;
+
+  @override
+  State<_FoodList> createState() => _FoodListState();
+}
+
+class _FoodListState extends State<_FoodList> {
+  static const _perFrame = 3;
+
+  /// More than fit on any phone: from here on the list is whole.
+  static const _screenful = 24;
+
+  int _rows = _perFrame;
+
+  /// The rows made while it grows, so a frame builds only its own.
+  final _made = <int, Widget>{};
+  bool get _grows => _rows < _screenful;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(_grow);
+  }
+
+  void _grow(Duration _) {
+    if (!mounted) return;
+    setState(() => _rows += _perFrame);
+    if (_grows) {
+      WidgetsBinding.instance.addPostFrameCallback(_grow);
+    } else {
+      _made.clear();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_FoodList old) {
+    super.didUpdateWidget(old);
+    _made.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.sm,
+    ),
+    itemCount: _grows ? math.min(_rows, widget.count) : widget.count,
+    itemBuilder: (context, index) => _grows
+        ? _made[index] ??= widget.row(context, index)
+        : widget.row(context, index),
+  );
 }
 
 /// As tall as the keyboard: the last food can be scrolled clear of it.
@@ -261,16 +318,54 @@ class _FoodRow extends StatelessWidget {
       formatWhole(context, macros.kcal),
       formatWhole(context, macros.protein),
     );
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(name),
-      subtitle: Text('$much · $sum'),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // A ListTile and an IconButton look the same but take twice as long to
+    // build, and a dozen of them come with the page's first frames.
+    return InkWell(
       onTap: onTap,
-      trailing: IconButton(
-        onPressed: onAdd,
-        tooltip: l10n.foodAddThis(name),
-        color: Theme.of(context).colorScheme.secondary,
-        icon: Icon(isAdded ? Icons.check_circle : Icons.add_circle_outline),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 72),
+        child: Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: theme.textTheme.bodyLarge),
+                    Text(
+                      '$much · $sum',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Semantics(
+              container: true,
+              button: true,
+              label: l10n.foodAddThis(name),
+              child: InkWell(
+                onTap: onAdd,
+                // Clips the ripple, which otherwise paints the whole page.
+                customBorder: const CircleBorder(),
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Icon(
+                    isAdded ? Icons.check_circle : Icons.add_circle_outline,
+                    color: scheme.secondary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

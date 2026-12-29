@@ -547,7 +547,7 @@ void main() {
 
         // At once: 150 g.
         final chicken = foodLabel(l10n, 'chickenBreastRaw', '');
-        await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)));
+        await tester.tap(find.bySemanticsLabel(l10n.foodAddThis(chicken)));
         await settle(tester);
         await reaches(tester, 180);
 
@@ -575,7 +575,7 @@ void main() {
       await tester.tap(find.byTooltip(l10n.macroAdd));
       await settle(tester);
       final chicken = foodLabel(l10n, 'chickenBreastRaw', '');
-      await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)));
+      await tester.tap(find.bySemanticsLabel(l10n.foodAddThis(chicken)));
       await reaches(tester, 180);
       await settle(tester);
       final header = find.byType(TodayHeader, skipOffstage: false);
@@ -731,7 +731,7 @@ void main() {
       await tester.ensureVisible(find.text(l10n.macroAdd));
       await settle(tester);
       await tapText(tester, l10n.macroAdd);
-      final beef = find.byTooltip(
+      final beef = find.bySemanticsLabel(
         l10n.foodAddThis(foodLabel(l10n, 'chickenBreastRaw', '')),
       );
       await tester.tap(beef);
