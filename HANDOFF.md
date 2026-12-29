@@ -1,20 +1,21 @@
-# Handoff: PlateLog, fixing Gemini's whole-app audit (2026-12-29)
-
-The owner pasted Gemini's audit report (89 bugs, 34 performance items, then UX ideas and features) with "Fix this stuff". Each claim was checked against the code first. Done: section 1 (bugs) and section 2 (performance). Sections 3-5 (UX redesigns, improvements, new features) were told to the owner as suggestions, not built. What was done and what was dropped, item by item: `docs/plans/10-audit-2026-12-29.md`.
+# Handoff: PlateLog, 1.27.0+67: the Body screen and the second audit, merged (2026-12-29)
 
 ## Current state
-- **Branch** `fix/audit-2026-12-29`, from `feature/body` 11d5550. Pushed, not merged, version NOT bumped (1.26.4+66; the Body plan has 1.27.0 with its merge). The Body screen's own handoff is below, unchanged.
-- **Checks:** analyze clean, 1653 tests, coach reports the same on synthetic and real data. Pass on the spare Redmi with a fresh debug build of 4e3fd5a, dark, Italian, no errors in the log: `docs/device-checks.md` (last group). Screenshots: `~/scratch/audit/shots/`.
-- **No more worktrees** (owner, 29 Dec): only `~/projects/gym-tracker`, with this branch checked out; the scripts in `~/scratch` point there. Gemini's work of 22 Dec that lay there is archived, pushed, on `gemini/coach-overhaul` (1b22dc2): not for merging, what held up is on `main` since 1.22.0. The debug APK of 4e3fd5a (no app code changed since) is in `~/scratch/audit/apk/`. `feature/body` is wholly in this branch.
-- **Debug on the spare Redmi, not the owner's phone** (owner, 29 Dec, for now). It sleeps 8 s after a scripted wake unless it is touched: swipe once first.
+- **main** = 1.27.0+67: `feature/body` (plan 9: the 3D figure, habits, macro tracker, photos, plan; schema v18) and `fix/audit-2026-12-29` (plan 10: Gemini's audit, bugs and performance; coach engine version 4), merged by fast-forward. The owner is happy with the figure.
+- **Checks:** analyze clean, 1654 tests, coach guard 10/10 on real data. Passes on the spare Redmi in IT and EN, dark and light: `docs/device-checks.md`. On the build of 1.27.0 itself: a backup, a restore ("Last backup" now stays the phone's own) and the Body screen.
+- **One folder** (owner, 29 Dec): `~/projects/gym-tracker`, no worktrees; the scripts in `~/scratch` point there.
+- **Branches kept, not for merging:** `gemini/coach-overhaul` (Gemini's work of 22 Dec, archived; what held up is on `main` since 1.22.0) and `exp/figure-fewer-points` (the figure sends fewer points: on the spare Redmi turning with a month of worked muscles fell from 119-120 to 97-101 frames a second; not measured on the owner's phone, where the raster thread is the slow one).
+- **Debug on the spare Redmi, not the owner's phone** (owner, 29 Dec, for now). It sleeps 8 s after a scripted wake unless it is touched: `~/scratch/audit/bin/wake.sh`.
+- Gemini's audit report also had UX ideas and features (sections 3-5): suggestions, not built.
 
 ## Next
-1. Small bug: after a restore, Settings → Backups shows "Last backup" from the restored profile (an hour old in the test) next to a newer "Last verified backup".
-2. The owner's word on the figure's look, then version 1.27.0 and the merge of this branch (it holds `feature/body`).
+1. The owner's phone when they say so (Vulkan): the figure's edges, smoothness. It has 1.26.3 from Play; `com.slp.platelog.body` there isn't ours and may hold an old v18: never install over it.
+2. A release build of 1.27.0 (`tool/build_release.sh`), only on the owner's word.
+3. Roadmap: P4-M2 or the P1-M9 release.
 
 ## Not verified
-- The owner's phone (Vulkan; not to be used for now).
-- On a phone: a HEIC photo, a new day in the background, the frame times of the performance changes. The first two have tests.
+- The owner's phone (Vulkan); a release build of 1.27.0.
+- On a phone: a HEIC photo, a new day in the background, the frame times of the audit's performance changes, a photo of a real person. The first two have tests.
 
 ## Tools (`~/scratch/audit/bin/`)
 - `ci.sh <name>`: stages everything, runs analyze and the full suite on a copy of exactly that (5-7 min, in the background), prints the tree. If `git write-tree` still gives it, `git commit` commits what was tested.
