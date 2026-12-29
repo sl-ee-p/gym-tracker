@@ -487,6 +487,13 @@ void main() {
     Macros today(WidgetTester tester) =>
         bodyOf(tester).macrosOn(DateTime.now());
 
+    /// Waits for what was tapped to be written and read back.
+    Future<void> reaches(WidgetTester tester, double kcal, {DateTime? on}) =>
+        waitFor(tester, () {
+          final eaten = bodyOf(tester).macrosOn(on ?? DateTime.now());
+          return (eaten.kcal - kcal).abs() < .01;
+        });
+
     Future<void> tapText(WidgetTester tester, String text) async {
       await tester.tap(find.text(text).last);
       await settle(tester);
@@ -542,7 +549,7 @@ void main() {
         final chicken = l10n.foodName('chickenBreastRaw');
         await tester.tap(find.byTooltip(l10n.foodAddThis(chicken)));
         await settle(tester);
-        expect(today(tester).kcal, 180);
+        await reaches(tester, 180);
 
         // After asking: 200 g, then a step of 10.
         await tapText(tester, chicken);
@@ -551,7 +558,7 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         await tapText(tester, l10n.commonAdd);
-        expect(today(tester).kcal, closeTo(432, .01));
+        await reaches(tester, 432);
 
         await tapText(tester, l10n.commonDone);
         final state = stateOf(tester);
@@ -586,14 +593,16 @@ void main() {
       await tapText(tester, egg);
       await type(tester, {0: '150'});
       await tapText(tester, l10n.commonSave);
-      expect(today(tester).kcal, closeTo(214.5, .01));
+      await reaches(tester, 214.5);
 
       await tapText(tester, egg);
       await tapText(tester, l10n.commonDelete);
-      expect(today(tester).kcal, 0);
+      await reaches(tester, 0);
       expect(find.text(l10n.macroEmpty), findsOneWidget);
+      // The bar with Undo slides in.
+      await settle(tester);
       await tapText(tester, l10n.backupsUndo);
-      expect(today(tester).kcal, closeTo(214.5, .01));
+      await reaches(tester, 214.5);
       expect(tester.takeException(), isNull);
     });
 
@@ -616,10 +625,13 @@ void main() {
       await settle(tester);
       expect(find.text(l10n.foodKcalFromMacros('62')), findsOneWidget);
       await tapText(tester, l10n.commonSave);
+      await waitFor(tester, () => bodyOf(tester).foods.isNotEmpty);
       expect(bodyOf(tester).foods.single.per.kcal, closeTo(61.8, .01));
+      await settle(tester);
 
       await type(tester, {0: '200'});
       await tapText(tester, l10n.commonAdd);
+      await reaches(tester, 123.6);
       expect(today(tester).protein, closeTo(22, .01));
       // Back without the keyboard, which would cover the day's bar.
       expect(tester.testTextInput.isVisible, isFalse);
@@ -635,7 +647,7 @@ void main() {
       expect(find.text(l10n.measureInvalid), findsOneWidget);
       await type(tester, {1: '900'});
       await tapText(tester, l10n.commonSave);
-      expect(today(tester).kcal, 900);
+      await reaches(tester, 900);
       expect(today(tester).protein, 0);
     });
 
@@ -655,7 +667,8 @@ void main() {
       await type(tester, {0: '2300', 1: '150', 2: '70'});
       expect(find.text(l10n.macroTargetsCarbs('268')), findsOneWidget);
       await tapText(tester, l10n.commonSave);
-      expect(find.text(l10n.macroLeft('2.300')), findsOneWidget);
+      final left = find.text(l10n.macroLeft('2.300'));
+      await waitFor(tester, () => left.evaluate().isNotEmpty);
       expect(find.text(l10n.macroOf('0', '268')), findsOneWidget);
       expect(tester.takeException(), isNull);
 
@@ -675,6 +688,8 @@ void main() {
       await tester.tap(find.byTooltip(l10n.macroTargets));
       await settle(tester);
       await tapText(tester, l10n.macroTargetsSuggested);
+      final own = find.text(l10n.macroTargetsOwn, skipOffstage: false);
+      await waitFor(tester, () => own.evaluate().isEmpty);
       navigator.pop();
       await settle(tester);
       expect(stateOf(tester).macroTargets!.kcal, suggested.kcal);
@@ -702,7 +717,7 @@ void main() {
       );
       await tester.tap(beef);
       await settle(tester);
-      expect(bodyOf(tester).macrosOn(sunday).kcal, 180);
+      await reaches(tester, 180, on: sunday);
       expect(today(tester).kcal, 0);
     });
   });
