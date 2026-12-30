@@ -513,6 +513,7 @@ class _Thumb extends StatelessWidget {
       button: true,
       label: '$label, $date',
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,

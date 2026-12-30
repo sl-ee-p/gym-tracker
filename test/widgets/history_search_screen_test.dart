@@ -173,6 +173,20 @@ void main() {
     await tester.tap(find.text(it.exercisesClearFilters));
     await settle(tester, () => find.text('Tirata').evaluate().length == 2);
     expect(find.text('Spinta'), findsOneWidget);
+
+    // Category filter can be set and cleared back to All.
+    await tester.tap(find.text(it.historyFilterCategory));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(it.categoryPull));
+    await settle(tester, () => shows(it.historyNoMatches));
+    expect(find.text('Spinta'), findsNothing);
+    expect(find.text('Tirata'), findsNothing);
+
+    await tester.tap(find.text(it.categoryPull));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(it.exercisesFilterAll));
+    await settle(tester, () => find.text('Tirata').evaluate().length == 2);
+    expect(find.text('Spinta'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

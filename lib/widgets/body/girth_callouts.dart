@@ -183,60 +183,60 @@ class _Callout extends StatelessWidget {
       label:
           '${girth.label(l10n)}, ${tenth(value)} $lengthUnit'
           '${measured ? '' : ', ${l10n.bodyEstimated}'}',
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: width,
-          height: _GirthCalloutsState._height,
-          child: Material(
-            color: scheme.surfaceContainerLow.withValues(
-              alpha: measured ? .9 : .62,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: SizedBox(
+        width: width,
+        height: _GirthCalloutsState._height,
+        child: Material(
+          color: scheme.surfaceContainerLow.withValues(
+            alpha: measured ? .9 : .62,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: BorderSide(
+              color: measured
+                  ? scheme.secondary.withValues(alpha: .7)
+                  : scheme.outlineVariant.withValues(alpha: .7),
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(
-                color: measured
-                    ? scheme.secondary.withValues(alpha: .7)
-                    : scheme.outlineVariant.withValues(alpha: .7),
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      girth.label(l10n),
-                      maxLines: 1,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    girth.label(l10n),
+                    maxLines: 1,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text.rich(
-                        TextSpan(
-                          text: '${measured ? '' : '≈ '}${tenth(value)}',
-                          style: theme.textTheme.titleMedium,
-                          children: [
-                            if (change.abs() >= .05)
-                              TextSpan(
-                                text:
-                                    ' ${change > 0 ? '+' : '−'}'
-                                    '${tenth(change.abs())}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: scheme.secondary,
-                                ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text.rich(
+                      TextSpan(
+                        text: '${measured ? '' : '≈ '}${tenth(value)}',
+                        style: theme.textTheme.titleMedium,
+                        children: [
+                          if (change.abs() >= .05)
+                            TextSpan(
+                              text:
+                                  ' ${change > 0 ? '+' : '−'}'
+                                  '${tenth(change.abs())}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.secondary,
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

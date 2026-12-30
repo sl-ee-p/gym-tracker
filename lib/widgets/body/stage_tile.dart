@@ -62,37 +62,37 @@ class StageTile extends StatelessWidget {
               button: true,
               label: semanticLabel,
               value: semanticValue,
-              child: ExcludeSemantics(
-                child: InkWell(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(AppRadius.lg),
-                  ),
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
-                    child: Column(
-                      children: [
-                        icon,
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text.rich(
-                            TextSpan(
-                              text: amount,
-                              style: theme.textTheme.titleLarge,
-                              children: [
-                                if (unit.isNotEmpty)
-                                  TextSpan(text: ' $unit', style: small),
-                              ],
-                            ),
+              excludeSemantics: true,
+              onTap: onTap,
+              child: InkWell(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.lg),
+                ),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
+                  child: Column(
+                    children: [
+                      icon,
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text.rich(
+                          TextSpan(
+                            text: amount,
+                            style: theme.textTheme.titleLarge,
+                            children: [
+                              if (unit.isNotEmpty)
+                                TextSpan(text: ' $unit', style: small),
+                            ],
                           ),
                         ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(caption, maxLines: 1, style: small),
-                        ),
-                      ],
-                    ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(caption, maxLines: 1, style: small),
+                      ),
+                    ],
                   ),
                 ),
               ),

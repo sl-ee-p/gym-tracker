@@ -116,7 +116,7 @@ class ExportService {
     if (Platform.isAndroid) {
       await MediaStore.ensureInitialized();
       MediaStore.appFolder = _appFolder;
-      return MediaStore()
+      final deleted = await MediaStore()
           .deleteFile(
             fileName: fileName,
             dirType: DirType.download,
@@ -124,6 +124,11 @@ class ExportService {
             relativePath: _relativePath(subfolder),
           )
           .timeout(storageTimeout);
+      if (deleted) return true;
+      return !await existsInDownloads(
+        fileName: fileName,
+        subfolder: subfolder,
+      );
     }
     final file = await _documentsFile(fileName, subfolder);
     if (await file.exists()) await file.delete();

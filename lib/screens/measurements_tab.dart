@@ -64,7 +64,13 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final lengthUnit = lengthUnitFor(context.watch<UserProvider>().weightUnit);
+    final user = context.watch<UserProvider>();
+    final lengthUnit = lengthUnitFor(user.weightUnit);
+    final isMinor = user.body.isMinorIn(DateTime.now().year);
+    final types = [
+      for (final type in MeasurementType.values)
+        if (!isMinor || type != MeasurementType.bodyFat) type,
+    ];
     final theme = Theme.of(context);
 
     if (_isLoading) return const LoadingIndicator();
@@ -73,7 +79,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         FilledButton.icon(
-          onPressed: () => _logMeasurements(lengthUnit),
+          onPressed: () => _logMeasurements(lengthUnit, types),
           icon: const Icon(Icons.add),
           label: Text(AppLocalizations.of(context).measureLog),
         ),
@@ -81,7 +87,7 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
         Card(
           child: Column(
             children: [
-              for (final type in MeasurementType.values)
+              for (final type in types)
                 _MeasurementRow(
                   type: type,
                   entries: _latest[type] ?? const [],
@@ -104,10 +110,16 @@ class _MeasurementsTabState extends State<MeasurementsTab> {
 
   /// One dialog for a whole session: every type as an optional field, so a
   /// monthly check-in is one screen, and logging just a waist still works.
-  Future<void> _logMeasurements(String lengthUnit) async {
+  Future<void> _logMeasurements(
+    String lengthUnit,
+    List<MeasurementType> types,
+  ) async {
     final entries = await showDialog<List<BodyMeasurement>>(
       context: context,
-      builder: (_) => _LogMeasurementsDialog(lengthUnit: lengthUnit),
+      builder: (_) => _LogMeasurementsDialog(
+        lengthUnit: lengthUnit,
+        types: types,
+      ),
     );
     if (entries == null || entries.isEmpty || !mounted) return;
 
@@ -219,17 +231,21 @@ class _MeasurementRow extends StatelessWidget {
 }
 
 class _LogMeasurementsDialog extends StatefulWidget {
-  const _LogMeasurementsDialog({required this.lengthUnit});
+  const _LogMeasurementsDialog({
+    required this.lengthUnit,
+    required this.types,
+  });
 
   final String lengthUnit;
+  final List<MeasurementType> types;
 
   @override
   State<_LogMeasurementsDialog> createState() => _LogMeasurementsDialogState();
 }
 
 class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
-  final Map<MeasurementType, TextEditingController> _controllers = {
-    for (final type in MeasurementType.values) type: TextEditingController(),
+  late final Map<MeasurementType, TextEditingController> _controllers = {
+    for (final type in widget.types) type: TextEditingController(),
   };
   DateTime _date = DateTime.now();
 
@@ -260,7 +276,7 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
               subtitle: Text(AppLocalizations.of(context).measureFillIn),
               onTap: _pickDate,
             ),
-            for (final type in MeasurementType.values)
+            for (final type in widget.types)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: TextField(
@@ -309,7 +325,7 @@ class _LogMeasurementsDialogState extends State<_LogMeasurementsDialog> {
   void _save() {
     final entries = <BodyMeasurement>[];
     final invalid = <MeasurementType>{};
-    for (final type in MeasurementType.values) {
+    for (final type in widget.types) {
       final text = _controllers[type]!.text;
       if (text.trim().isEmpty) continue;
       final value = type.isLength

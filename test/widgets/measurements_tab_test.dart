@@ -105,4 +105,41 @@ void main() {
     expect(body.latest(MeasurementType.waist)!.value, 84.5);
     expect(body.latest(MeasurementType.bodyFat)!.value, 18);
   });
+
+  testWidgets('under-18 users do not see body fat in list or log dialog',
+      (tester) async {
+    final user = UserProvider();
+    final body = BodyProvider();
+    await tester.runAsync(() async {
+      await user.initialize();
+      await user.updateBody(
+        (b) => b.copyWith(birthYear: () => DateTime.now().year - 16),
+      );
+      await body.ensureLoaded();
+    });
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: user),
+          ChangeNotifierProvider.value(value: body),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: MeasurementsTab()),
+        ),
+      ),
+    );
+    final log = find.text(it.measureLog);
+    await settle(tester, () => log.evaluate().isNotEmpty);
+    expect(find.text(it.measureWaist), findsOneWidget);
+    expect(find.text(it.measureBodyFat), findsNothing);
+
+    await tester.tap(log);
+    await tester.pumpAndSettle();
+    expect(find.text(it.measureWaist), findsWidgets);
+    expect(find.text(it.measureBodyFat), findsNothing);
+  });
 }

@@ -19,6 +19,7 @@ import '../utils/weight_format.dart';
 import 'workout_detail_screen.dart';
 import 'workout_screen.dart';
 import '../utils/app_date.dart';
+import '../utils/app_spacing.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_format.dart';
@@ -380,24 +381,43 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
             },
           ),
           const SizedBox(width: 8),
-          PopupMenuButton<int?>(
-            tooltip: l10n.historyFilterCategory,
-            onSelected: (id) {
-              _categoryId = id;
-              _reload();
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem<int?>(
-                value: null,
+          MenuAnchor(
+            consumeOutsideTap: false,
+            style: MenuStyle(
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
+            menuChildren: [
+              MenuItemButton(
+                onPressed: () {
+                  _categoryId = null;
+                  _reload();
+                },
+                trailingIcon: _categoryId == null
+                    ? Icon(Icons.check,
+                        size: 18, color: Theme.of(context).colorScheme.primary)
+                    : null,
                 child: Text(l10n.exercisesFilterAll),
               ),
               for (final c in categories)
-                PopupMenuItem<int?>(
-                  value: c.id,
+                MenuItemButton(
+                  onPressed: () {
+                    _categoryId = c.id;
+                    _reload();
+                  },
+                  trailingIcon: _categoryId == c.id
+                      ? Icon(Icons.check,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary)
+                      : null,
                   child: Text(categoryLabel(l10n, c.name)),
                 ),
             ],
-            child: Chip(
+            builder: (context, controller, _) => ActionChip(
+              tooltip: l10n.historyFilterCategory,
               avatar: const Icon(Icons.category_outlined, size: 18),
               label: Text(category == null
                   ? l10n.historyFilterCategory
@@ -405,25 +425,44 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
               backgroundColor: category == null
                   ? null
                   : Theme.of(context).colorScheme.secondaryContainer,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
             ),
           ),
           const SizedBox(width: 8),
-          PopupMenuButton<ProgressDateRange>(
-            tooltip: l10n.historyFilterDates,
-            onSelected: (range) {
-              _range = range;
-              _reload();
-            },
-            itemBuilder: (context) => [
+          MenuAnchor(
+            consumeOutsideTap: false,
+            style: MenuStyle(
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
+            menuChildren: [
               for (final range in ProgressDateRange.values)
-                PopupMenuItem(value: range, child: Text(range.localizedLabel(l10n))),
+                MenuItemButton(
+                  onPressed: () {
+                    _range = range;
+                    _reload();
+                  },
+                  trailingIcon: _range == range
+                      ? Icon(Icons.check,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary)
+                      : null,
+                  child: Text(range.localizedLabel(l10n)),
+                ),
             ],
-            child: Chip(
+            builder: (context, controller, _) => ActionChip(
+              tooltip: l10n.historyFilterDates,
               avatar: Icon(_range.icon, size: 18),
               label: Text(_range.localizedLabel(l10n)),
               backgroundColor: _range == ProgressDateRange.all
                   ? null
                   : Theme.of(context).colorScheme.secondaryContainer,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
             ),
           ),
         ],

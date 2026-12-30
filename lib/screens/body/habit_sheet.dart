@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -91,6 +93,9 @@ class _HabitSheetState extends State<_HabitSheet> {
     final step = state.habitStep(habit);
     final (:done, :days) = state.habitRecently(habit);
     final body = context.read<BodyProvider>();
+    if (_day != null && !body.hasDiaryOf(_day!)) {
+      unawaited(body.reachBack(_day!));
+    }
 
     void show(DateTime to) => setState(() {
       _day = isSameDay(to, state.now) ? null : to;
@@ -277,6 +282,7 @@ class _FiveWeeksOf extends StatelessWidget {
             '${dayLabel(l10n, day)}: '
             '${format.full(habit, state.habitValue(habit, day))}',
         excludeSemantics: true,
+        onTap: () => onPick(day),
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () => onPick(day),

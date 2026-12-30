@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -77,6 +79,7 @@ class TodayHeader extends StatelessWidget {
             button: true,
             label: l10n.bodyScoreLabel(score.points),
             excludeSemantics: true,
+            onTap: () => showScoreSheet(context),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.sm),
               onTap: () => showScoreSheet(context),
@@ -131,7 +134,11 @@ class _TodayPanelState extends State<TodayPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final body = context.watch<BodyProvider>();
     final day = _day;
+    if (day != null && !body.hasDiaryOf(day)) {
+      unawaited(body.reachBack(day));
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -148,7 +155,7 @@ class _TodayPanelState extends State<TodayPanel> {
           day: day,
           energy: day == null
               ? widget.state.habits.energy
-              : context.watch<BodyProvider>().habitsOn(day).energy,
+              : body.habitsOn(day).energy,
         ),
       ],
     );

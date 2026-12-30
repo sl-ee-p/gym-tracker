@@ -520,9 +520,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   static Key _rowKey(List<int> row) => ValueKey(row.join('-'));
 
-  void _closeRestTimer() => _restTimerOpen.value = false;
+  void _closeRestTimer() {
+    if (mounted) _restTimerOpen.value = false;
+  }
 
   void _openRestTimer() {
+    if (!mounted) return;
     // The weight/reps fields are usually still focused when this fires — from
     // the FAB, from the "Start Rest Timer" SnackBar action after logging a
     // set, or from the header pill — and the keyboard would otherwise sit on
@@ -684,6 +687,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     // The timer is app-wide: a rest left running would ring after the
     // workout is over. So would the last set's Undo stay on offer.
     restTimer.stop();
+    _closeRestTimer();
     messenger.hideCurrentSnackBar();
 
     // The dashboard stays mounted underneath a pushed WorkoutScreen, so
@@ -806,6 +810,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       final messenger = ScaffoldMessenger.of(context);
       await context.read<WorkoutProvider>().cancelWorkout();
       restTimer.stop();
+      _closeRestTimer();
       messenger.hideCurrentSnackBar();
     }
   }
@@ -831,8 +836,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
     if (discard != true || !mounted) return;
     final restTimer = context.read<RestTimerController>();
+    final messenger = ScaffoldMessenger.of(context);
     await context.read<WorkoutProvider>().cancelWorkout();
     restTimer.stop();
+    _closeRestTimer();
+    messenger.hideCurrentSnackBar();
   }
 
   Future<void> _showAddExerciseDialog() async {
@@ -950,6 +958,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       builder: (context, _, child) => Consumer<ExerciseProvider>(
       builder: (context, exerciseProvider, child) {
         final workoutProvider = context.read<WorkoutProvider>();
+        final restTimer = context.read<RestTimerController>();
         final isSelected = _selectedIn(workoutProvider) == exerciseId;
         final exercise = exerciseProvider.getExerciseById(exerciseId);
         if (exercise == null) return const SizedBox.shrink();
@@ -1039,14 +1048,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
                 onQuickRestRequested: workoutProvider.isBackfill
                     ? null
-                    : () => context.read<RestTimerController>().start(
+                    : () {
+                        final timer = restTimer;
+                        if (!workoutProvider.hasActiveWorkout ||
+                            workoutProvider.isBackfill) {
+                          return;
+                        }
+                        timer.start(
                           RestTimerController.quickRestDuration,
                           remember: false,
-                        ),
-                isRestTimerActive: () {
-                  final timer = context.read<RestTimerController>();
-                  return timer.isRunning || timer.isPaused;
-                },
+                        );
+                      },
+                isRestTimerActive: () =>
+                    restTimer.isRunning || restTimer.isPaused,
                 suggestionBuilder: (apply) => Column(
                   children: [
                     CoachSuggestionRow(

@@ -66,7 +66,9 @@ class _HabitEditorState extends State<_HabitEditor> {
         ? _settings.waterShown(_habit.target)
         : _habit.target;
     return formatDecimal(
-      _settings.waterUnit == WaterUnit.ml ? value.roundToDouble() : value,
+      _isWater && _settings.waterUnit == WaterUnit.ml
+          ? value.roundToDouble()
+          : value,
     );
   }
 

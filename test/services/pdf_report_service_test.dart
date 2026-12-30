@@ -150,4 +150,48 @@ void main() {
   test('accents stay, emoji and control characters go', () {
     expect(PdfReportService.printable('più 💪forte\u0007\u0085'), 'più forte');
   });
+
+  test('a workout taller than one page spans pages cleanly', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final folder = Directory.systemTemp.createTempSync('gym_app_pdf_long');
+    final db = await DatabaseHelper().openDatabaseAt(
+      p.join(folder.path, 'gym_tracker.db'),
+    );
+    DatabaseHelper.setDatabaseForTesting(db);
+    addTearDown(() async {
+      AppLocale.reset();
+      DatabaseHelper.setDatabaseForTesting(null);
+      await db.close();
+      folder.deleteSync(recursive: true);
+    });
+    final exercises = await db.query('exercises');
+    final workout = await db.insert('workout_sessions', {
+      'date': DateTime(2026, 12, 5, 18).toIso8601String(),
+      'name': 'Long Session',
+      'duration': 95,
+      'notes': 'All fifty sets completed.',
+      'isCompleted': 1,
+    });
+    for (var i = 1; i <= 50; i++) {
+      await db.insert('exercise_sets', {
+        'workoutSessionId': workout,
+        'exerciseId': exercises[i % 5]['id'],
+        'setNumber': i,
+        'weight': 50.0 + i,
+        'reps': 8,
+        'timestamp': DateTime(2026, 12, 5, 18, i).toIso8601String(),
+      });
+    }
+
+    final pdf = await PdfReportService.buildWorkoutHistoryReport(
+      weightUnit: 'kg',
+    );
+    final words = _words(_pages(pdf));
+    expect(words, contains('Page 1 of 2'));
+    expect(words, contains('Long Session'));
+    expect(words, contains('51 kg'));
+    expect(words, contains('100 kg'));
+    expect(words, contains('All fifty sets completed.'));
+  });
 }

@@ -149,7 +149,7 @@ class PdfReportService {
                 style: const pw.TextStyle(fontSize: 11))
           else
             for (final workout in completed)
-              _workoutSection(
+              ..._workoutSection(
                 workout,
                 setsByWorkout[workout.id] ?? const [],
                 exercisesById,
@@ -273,7 +273,7 @@ class PdfReportService {
     );
   }
 
-  static pw.Widget _workoutSection(
+  static List<pw.Widget> _workoutSection(
     WorkoutSession workout,
     List<ExerciseSet> sets,
     Map<int, Exercise> exercisesById,
@@ -286,86 +286,83 @@ class PdfReportService {
       byExercise.putIfAbsent(set.exerciseId, () => []).add(set);
     }
 
-    return pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 18),
-      child: pw.Column(
+    // Direct children of MultiPage so the table can span page breaks instead
+    // of throwing or looping on workouts taller than one page.
+    return [
+      pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Expanded(
-                child: pw.Text(
-                  _ascii(workoutDisplayName(
-                      AppLocale.l10n, namer, workout, sets)),
-                  style: pw.TextStyle(
-                      fontSize: 13, fontWeight: pw.FontWeight.bold),
-                ),
-              ),
-              pw.Text(
-                _date(workout.date),
-                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
-              ),
-            ],
+          pw.Expanded(
+            child: pw.Text(
+              _ascii(workoutDisplayName(
+                  AppLocale.l10n, namer, workout, sets)),
+              style: pw.TextStyle(
+                  fontSize: 13, fontWeight: pw.FontWeight.bold),
+            ),
           ),
-          if (workout.duration != null)
-            pw.Text(
-              _ascii(AppLocale.l10n.durationMinutes(workout.duration!.inMinutes)),
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
-            ),
-          pw.SizedBox(height: 6),
-          if (byExercise.isEmpty)
-            pw.Text(_ascii(AppLocale.l10n.pdfNoSets),
-                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600))
-          else
-            pw.TableHelper.fromTextArray(
-              cellStyle: const pw.TextStyle(fontSize: 9),
-              headerStyle: pw.TextStyle(
-                  fontSize: 9, fontWeight: pw.FontWeight.bold),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
-              cellAlignment: pw.Alignment.centerLeft,
-              columnWidths: {
-                0: const pw.FlexColumnWidth(3),
-                1: const pw.FlexColumnWidth(1),
-                2: const pw.FlexColumnWidth(1.4),
-                3: const pw.FlexColumnWidth(1),
-                4: const pw.FlexColumnWidth(1.2),
-              },
-              headers: [
-                for (final h in [
-                  AppLocale.l10n.pdfColExercise,
-                  AppLocale.l10n.pdfColSet,
-                  AppLocale.l10n.setWeight,
-                  AppLocale.l10n.setReps,
-                  AppLocale.l10n.pdfColNote,
-                ])
-                  _ascii(h),
-              ],
-              data: [
-                for (final entry in byExercise.entries)
-                  for (var i = 0; i < entry.value.length; i++)
-                    _setRow(
-                      exerciseName: i == 0
-                          ? (exercisesById[entry.key]?.name ??
-                              AppLocale.l10n.commonDeletedExercise)
-                          : '',
-                      set: entry.value[i],
-                      weightUnit: weightUnit,
-                      loadType: exercisesById[entry.key]?.loadType ??
-                          LoadType.external,
-                    ),
-              ],
-            ),
-          if (workout.notes != null && workout.notes!.trim().isNotEmpty) ...[
-            pw.SizedBox(height: 4),
-            pw.Text(
-              _ascii(workout.notes!.trim()),
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-            ),
-          ],
+          pw.Text(
+            _date(workout.date),
+            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+          ),
         ],
       ),
-    );
+      if (workout.duration != null)
+        pw.Text(
+          _ascii(AppLocale.l10n.durationMinutes(workout.duration!.inMinutes)),
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+        ),
+      pw.SizedBox(height: 6),
+      if (byExercise.isEmpty)
+        pw.Text(_ascii(AppLocale.l10n.pdfNoSets),
+            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600))
+      else
+        pw.TableHelper.fromTextArray(
+          cellStyle: const pw.TextStyle(fontSize: 9),
+          headerStyle: pw.TextStyle(
+              fontSize: 9, fontWeight: pw.FontWeight.bold),
+          headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+          cellAlignment: pw.Alignment.centerLeft,
+          columnWidths: {
+            0: const pw.FlexColumnWidth(3),
+            1: const pw.FlexColumnWidth(1),
+            2: const pw.FlexColumnWidth(1.4),
+            3: const pw.FlexColumnWidth(1),
+            4: const pw.FlexColumnWidth(1.2),
+          },
+          headers: [
+            for (final h in [
+              AppLocale.l10n.pdfColExercise,
+              AppLocale.l10n.pdfColSet,
+              AppLocale.l10n.setWeight,
+              AppLocale.l10n.setReps,
+              AppLocale.l10n.pdfColNote,
+            ])
+              _ascii(h),
+          ],
+          data: [
+            for (final entry in byExercise.entries)
+              for (var i = 0; i < entry.value.length; i++)
+                _setRow(
+                  exerciseName: i == 0
+                      ? (exercisesById[entry.key]?.name ??
+                          AppLocale.l10n.commonDeletedExercise)
+                      : '',
+                  set: entry.value[i],
+                  weightUnit: weightUnit,
+                  loadType: exercisesById[entry.key]?.loadType ??
+                      LoadType.external,
+                ),
+          ],
+        ),
+      if (workout.notes != null && workout.notes!.trim().isNotEmpty) ...[
+        pw.SizedBox(height: 4),
+        pw.Text(
+          _ascii(workout.notes!.trim()),
+          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+        ),
+      ],
+      pw.SizedBox(height: 18),
+    ];
   }
 
   static List<String> _setRow({

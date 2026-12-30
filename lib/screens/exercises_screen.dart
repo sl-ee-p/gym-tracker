@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/exercise_provider.dart';
+import '../providers/user_provider.dart';
+import '../providers/workout_provider.dart';
 import '../dialogs/exercise_form_dialog.dart';
 import '../widgets/app_overflow_menu.dart';
 import 'exercise_details_screen.dart';
@@ -363,8 +365,25 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
 
     if (confirmed == true && mounted) {
+      WorkoutProvider? workouts;
+      UserProvider? user;
+      try {
+        workouts = context.read<WorkoutProvider>();
+      } on ProviderNotFoundException {
+        workouts = null;
+      }
+      try {
+        user = context.read<UserProvider>();
+      } on ProviderNotFoundException {
+        user = null;
+      }
       try {
         await exerciseProvider.deleteExercise(exerciseId);
+        await workouts?.loadActiveWorkout();
+        await workouts?.loadTemplates();
+        if (user?.lastProgressExerciseId == exerciseId) {
+          await user!.updateLastProgressExercise(null);
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -26,10 +26,26 @@ flutter test
 
 step "Coach guard (synthetic)"
 dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
+dart run tool/make_synthetic_history.dart --varied test/fixtures/synthetic_varied.json
 dart run tool/coach_backtest.dart test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest.md
 dart run tool/coach_backtest.dart --sets test/fixtures/synthetic_history.json test/fixtures/synthetic_backtest_sets.md
-git diff --exit-code -- test/fixtures/synthetic_history.json \
-  test/fixtures/synthetic_backtest.md test/fixtures/synthetic_backtest_sets.md
+dart run tool/coach_backtest.dart --review test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_review.md
+dart run tool/coach_backtest.dart --deload test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_deload.md
+dart run tool/coach_backtest.dart --bodyweight test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_bodyweight.md
+dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_history.json test/fixtures/synthetic_outcomes.md
+dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_outcomes.md
+dart run tool/coach_backtest.dart --context test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_context.md
+git diff --exit-code -- \
+  test/fixtures/synthetic_history.json \
+  test/fixtures/synthetic_varied.json \
+  test/fixtures/synthetic_backtest.md \
+  test/fixtures/synthetic_backtest_sets.md \
+  test/fixtures/synthetic_varied_review.md \
+  test/fixtures/synthetic_varied_deload.md \
+  test/fixtures/synthetic_varied_bodyweight.md \
+  test/fixtures/synthetic_outcomes.md \
+  test/fixtures/synthetic_varied_outcomes.md \
+  test/fixtures/synthetic_varied_context.md
 
 step "Coach guard (real data)"
 # Personal data, dev box only. Its absence is not a failure, but it is said.

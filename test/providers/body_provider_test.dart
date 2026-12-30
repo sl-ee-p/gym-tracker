@@ -163,6 +163,45 @@ void main() {
     expect(body.firstDayOf(water), june);
   });
 
+  test('concurrent reachBack and unloaded edits keep existing columns',
+      () async {
+    final repository = HabitRepository();
+    await repository.save(
+      const DailyHabits(
+        day: '2026-05-01',
+        values: {Habit.water: 6, Habit.steps: 9000},
+      ),
+    );
+    await body.ensureLoaded();
+    final may = DateTime(2026, 5);
+    expect(body.hasDiaryOf(may), isFalse);
+
+    // Second reachBack before the first finishes must wait until DB data is
+    // loaded rather than seeing hasDiaryOf == true prematurely.
+    final first = body.reachBack(may);
+    expect(body.hasDiaryOf(may), isFalse);
+    final second = body.reachBack(may);
+    await Future.wait([first, second]);
+    expect(body.hasDiaryOf(may), isTrue);
+    expect(body.habitsOn(may)[Habit.steps], 9000);
+
+    // Editing energy on an unloaded older day loads it first instead of
+    // overwriting existing columns with zeros.
+    final april = DateTime(2026, 4, 15);
+    await repository.save(
+      const DailyHabits(
+        day: '2026-04-15',
+        values: {Habit.sleep: 7.5, Habit.steps: 8500},
+      ),
+    );
+    expect(body.hasDiaryOf(april), isFalse);
+    await body.setEnergy(4, day: april);
+    final stored = await repository.getDay('2026-04-15');
+    expect(stored[Habit.sleep], 7.5);
+    expect(stored[Habit.steps], 8500);
+    expect(stored.energy, 4);
+  });
+
   test(
     'a habit of one’s own is logged, also while all is read again',
     () async {

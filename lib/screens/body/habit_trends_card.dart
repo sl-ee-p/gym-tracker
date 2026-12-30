@@ -219,6 +219,7 @@ class _TrendRow extends StatelessWidget {
       button: onTap != null,
       label: '$label, $value',
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.sm),
         onTap: onTap,

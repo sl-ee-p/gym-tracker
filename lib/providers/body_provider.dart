@@ -71,9 +71,14 @@ class BodyProvider extends ChangeNotifier {
   Map<Object, String> _firstDays = const {};
   Set<int> _weighInDays = const {};
 
-  /// The first day read of the habits, when it is further back than
+  /// The first day requested of the habits, when it is further back than
   /// [diaryDays].
   DateTime? _diaryFrom;
+
+  /// The earliest day actually loaded into [_habits]/[_logs] by a completed
+  /// [refresh].
+  DateTime? _loadedDiaryFrom;
+  Future<void>? _refreshing;
   List<DateTime> _workoutDates = const [];
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
@@ -127,10 +132,15 @@ class BodyProvider extends ChangeNotifier {
   ];
 
   /// Whether what was done on [day] has been read ([reachBack]).
-  bool hasDiaryOf(DateTime day) => !startOfDay(day).isBefore(_diaryStart);
+  bool hasDiaryOf(DateTime day) {
+    final loaded = _loadedDiaryFrom ?? _usualDiaryStart;
+    return !startOfDay(day).isBefore(loaded);
+  }
+
+  DateTime get _usualDiaryStart => addDays(startOfDay(now()), 1 - diaryDays);
 
   DateTime get _diaryStart {
-    final usual = addDays(startOfDay(now()), 1 - diaryDays);
+    final usual = _usualDiaryStart;
     final from = _diaryFrom;
     return from != null && from.isBefore(usual) ? from : usual;
   }
@@ -223,13 +233,20 @@ class BodyProvider extends ChangeNotifier {
 
   /// Reads everything again. Also for data changed behind its back: the
   /// Measurements tab, a restore.
-  Future<void> refresh() async {
+  Future<void> refresh() {
+    final run = _refreshImpl();
+    _refreshing = run;
+    return run;
+  }
+
+  Future<void> _refreshImpl() async {
     _wanted = true;
     final generation = ++_generation;
     final today = startOfDay(now());
     _tapped.clear();
     _tappedLogs.clear();
-    final since = DailyHabits.keyOf(_diaryStart);
+    final sinceDate = _diaryStart;
+    final since = DailyHabits.keyOf(sinceDate);
     try {
       await _writing;
       final results = await Future.wait<Object?>([
@@ -263,11 +280,13 @@ class BodyProvider extends ChangeNotifier {
       };
       _firstDays = results[8]! as Map<Object, String>;
       _weighInDays = {for (final each in _dailyWeights) each.day};
+      _loadedDiaryFrom = sinceDate;
       _loaded = true;
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading the body data: $e');
       if (_disposed || generation != _generation) return;
+      _diaryFrom = _loadedDiaryFrom;
       _loaded = true;
       notifyListeners();
     }
@@ -277,8 +296,17 @@ class BodyProvider extends ChangeNotifier {
   /// above all before changing a day that far back, whose row is written
   /// whole.
   Future<void> reachBack(DateTime day) async {
-    if (hasDiaryOf(day)) return;
-    _diaryFrom = startOfDay(day);
+    final target = startOfDay(day);
+    if (hasDiaryOf(target)) return;
+    if (_diaryFrom != null &&
+        !target.isBefore(_diaryFrom!) &&
+        _refreshing != null) {
+      await _refreshing;
+      if (hasDiaryOf(target)) return;
+    }
+    if (_diaryFrom == null || target.isBefore(_diaryFrom!)) {
+      _diaryFrom = target;
+    }
     await refresh();
   }
 
@@ -321,10 +349,15 @@ class BodyProvider extends ChangeNotifier {
   Future<void> setHabit(HabitDefinition habit, double value, {DateTime? day}) {
     if (habit.isAutomatic) return Future.value();
     final on = day ?? now();
-    assert(hasDiaryOf(on), 'reachBack first');
     final clean = habit.clean(value);
     if (habit.core case final core?) {
       if (clean > 0) _logged(core, on);
+      if (!hasDiaryOf(on)) {
+        return reachBack(on).then((_) async {
+          if (_disposed || !hasDiaryOf(on)) return;
+          await _saveDay(habitsOn(on).withValue(core, clean));
+        });
+      }
       return _saveDay(habitsOn(on).withValue(core, clean));
     }
     final id = habit.id!;
@@ -347,8 +380,16 @@ class BodyProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> setEnergy(int level, {DateTime? day}) =>
-      _saveDay(habitsOn(day ?? now()).withEnergy(level));
+  Future<void> setEnergy(int level, {DateTime? day}) {
+    final on = day ?? now();
+    if (!hasDiaryOf(on)) {
+      return reachBack(on).then((_) async {
+        if (_disposed || !hasDiaryOf(on)) return;
+        await _saveDay(habitsOn(on).withEnergy(level));
+      });
+    }
+    return _saveDay(habitsOn(on).withEnergy(level));
+  }
 
   /// Writes [habit] as changed, or as a new one. Only [HabitDefinition.
   /// maxPinned] fit beside the figure: one more takes the last one's place.

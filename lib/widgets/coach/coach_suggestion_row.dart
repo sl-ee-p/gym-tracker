@@ -680,6 +680,7 @@ class _RatingPrompt extends StatelessWidget {
                         excludeSemantics: true,
                         button: true,
                         selected: r == rating,
+                        onTap: () => onRate(r),
                         child: ChoiceChip(
                           label: Text(label(l10n, r)),
                           selected: r == rating,
