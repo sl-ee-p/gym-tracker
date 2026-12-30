@@ -1,14 +1,33 @@
+# Handoff: PlateLog 1.38.0+79, the release (P1-M9) (2026-12-30)
+
+## Current state
+- **Built** from `3f5bf52` with `tool/build_release.sh` (all checks passed): `~/platelog-release/1.38.0+79/`.
+- **On Play:** a **draft** on open testing (beta), which the owner chose. Testers don't see a draft. Production is 1.26.3 (65), untouched.
+- **Access:** a service account key in `~/.config/platelog/play-key.json` (never in the repo, never printed), for testing tracks only by agreement: **the owner releases to production themselves**. Scripts in `~/scratch/play/`: `access_test.py` only looks, `upload_draft.py` keeps the track's live release beside the draft.
+- **Update tested** on the a11 emulator with the exact bundles: 1.26.3 with the owner's 9 Dec backup and an open workout, updated in place. Schema v17 to v19, the data check clean, all 1,450 sets and 86 workouts the same column by column, the rest timer through a kill, the backup and the PDF.
+- **Drafts waiting for the owner's approval** in `~/scratch/release-1.38.0/`: `notes-*.txt`, `privacy-new.html` (live: `gh-pages`), `listing-*.txt`.
+
+## Next
+1. The owner approves the texts. Then publish the privacy policy, and roll the draft out on beta.
+2. **The live listing sells a "PlateLog Pro" that doesn't exist**: replace it. The service account's right to change the listing is untested.
+3. The owner, in the Console: the Health apps form (food, sleep and weight are new) and Data safety.
+4. The owner's phone: a backup, join beta, update from Play, compare the counts. Then the release gates (`docs/quality-bar.md`), the tag, and production by the owner.
+
+## Not verified
+- The release on a real phone, Vulkan first of all. A full run of `device-checks.md`.
+
+---
+
 # Handoff: PlateLog, 1.38.0+79: faster set entry, second part (P4-M3) (2026-12-30)
 
 ## Current state
-- **Branch** `feature/p4-m3-steps`, from `main` 1.37.0+78. Pushed, **not merged**: a fast-forward once the owner agrees. (`feature/p4-m3-set-entry` is the first part, merged long ago.)
+- **main** = 1.38.0+79: merged by fast-forward on 30 Dec, on the owner's word.
 - **What it does:** `docs/roadmap-2026-12.md`, P4-M3 "Second part". No schema change, no coach maths touched.
 - **For the owner to judge:** the notes field is now behind a "Note" chip.
 - **Checks:** analyze clean, 1812 tests, each rule taken out to see its test fail, a pass on the spare Redmi in IT (light) and EN (dark) on a separate copy, since removed. That phone's own PlateLog still runs 1.35.1.
 
 ## Next
-1. The merge, on the owner's word.
-2. P4-M6 key lifts over 3, 6 and 12 months (medium), or the P1-M9 release.
+1. The release, above. Then P4-M6 key lifts over 3, 6 and 12 months (medium).
 
 ## Not verified
 - On a phone: pounds, an assisted lift and a bar with the plate button (the first two have tests), TalkBack.
