@@ -106,6 +106,24 @@ void main() {
     }
   }
 
+  /// Taps a button of the message at the bottom once it has slid in. On a
+  /// slow machine it can still be below the edge, where a tap hits nothing.
+  Future<void> tapInMessage(WidgetTester tester, String label) async {
+    final button = find.text(label);
+    Offset? before;
+    for (var i = 0; i < 100; i++) {
+      final shown = button.hitTestable().evaluate().isNotEmpty;
+      final at = shown ? tester.getCenter(button) : null;
+      if (at != null && at == before) break;
+      before = at;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await tester.tap(button);
+  }
+
   /// A workout of two lifts, each done six times before, on a 360 dp phone.
   Future<AppLocalizations> open(
     WidgetTester tester, {
@@ -281,7 +299,7 @@ void main() {
       expect(coachRow(tester), isNot(second));
       expect(find.text(l10n.setStartRest), findsOneWidget);
 
-      await tester.tap(find.text(l10n.backupsUndo));
+      await tapInMessage(tester, l10n.backupsUndo);
       await settle(tester);
       expect(workouts.currentSets, hasLength(1));
       expect(coachRow(tester), second);
@@ -330,7 +348,7 @@ void main() {
     await log(tester, l10n);
     // No rest on offer beside it while one is running.
     expect(find.text(l10n.setStartRest), findsNothing);
-    await tester.tap(find.text(l10n.backupsUndo));
+    await tapInMessage(tester, l10n.backupsUndo);
     await settle(tester);
 
     expect(workouts.currentSets, hasLength(1));
@@ -347,7 +365,7 @@ void main() {
     expect(find.text(l10n.setQuickRest), findsOneWidget);
     workouts.selectExercise(lifts.last.id!);
     await settle(tester);
-    await tester.tap(find.text(l10n.backupsUndo));
+    await tapInMessage(tester, l10n.backupsUndo);
     await settle(tester);
 
     expect(workouts.currentSets, isEmpty);
@@ -469,7 +487,7 @@ void main() {
     final l10n = await open(tester, backfill: true);
     await log(tester, l10n);
     expect(find.text(l10n.setStartRest), findsNothing);
-    await tester.tap(find.text(l10n.backupsUndo));
+    await tapInMessage(tester, l10n.backupsUndo);
     await settle(tester);
     expect(workouts.currentSets, isEmpty);
     expect(workouts.isBackfill, isTrue);
