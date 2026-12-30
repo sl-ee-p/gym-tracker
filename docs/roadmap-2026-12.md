@@ -1141,7 +1141,7 @@ Never do these:
 | P1-M6 | Build provenance + release checks | Must | S | code done 2026-12-16 (1.11.0+42); About on the phone pending |
 | P1-M7 | Device verification | Must | L | emulator pass 2026-12-16 (1.11.1+43): 7 fixes; API 28 High closed by minSdk 29 (1.12.0+44); phone not used |
 | P1-M8 | Policy/listing consistency | Must | S | done in the repo 2026-12-16; publishing gh-pages and the Console re-checks are the owner's |
-| P1-M9 | Verified release through Play | Must | M | todo |
+| P1-M9 | Verified release through Play | Must | M | 1.38.0+79 in production (2026-12-30); the full device check and the tag left |
 | P2-M1 | Calculation spec | Must | S | done 2026-12-16: `docs/CALCULATIONS.md`, divergences D1–D12 |
 | P2-M2 | One calculation module | Must | M | done 2026-12-16 (1.12.1+45): `lib/metrics/`, golden + parity, numbers identical |
 | P2-M3 | Calculation corrections | Must | S–M | done 2026-12-16 (1.13.0+46): D2, D3, D6, D8 fixed, CSV columns, the rest deliberate |
