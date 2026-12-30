@@ -2,13 +2,13 @@
 
 ## Current state
 - **Built** from `3f5bf52` with `tool/build_release.sh` (all checks passed): `~/platelog-release/1.38.0+79/`.
-- **On Play:** a **draft** on open testing (beta), which the owner chose. Testers don't see a draft. Production is 1.26.3 (65), untouched.
+- **On Play:** released on open testing (beta) on 30 Dec, on the owner's word; Google may still review it. Production is 1.26.3 (65), untouched.
 - **Access:** a service account key in `~/.config/platelog/play-key.json` (never in the repo, never printed), for testing tracks only by agreement: **the owner releases to production themselves**. Scripts in `~/scratch/play/`: `access_test.py` only looks, `upload_draft.py` keeps the track's live release beside the draft.
 - **Update tested** on the a11 emulator with the exact bundles: 1.26.3 with the owner's 9 Dec backup and an open workout, updated in place. Schema v17 to v19, the data check clean, all 1,450 sets and 86 workouts the same column by column, the rest timer through a kill, the backup and the PDF.
-- **Drafts waiting for the owner's approval** in `~/scratch/release-1.38.0/`: `notes-*.txt`, `privacy-new.html` (live: `gh-pages`), `listing-*.txt`.
+- **Drafts waiting for the owner's approval** in `~/scratch/release-1.38.0/`: `privacy-new.html` (live: `gh-pages`), `listing-*.txt`. The release notes went out with the beta.
 
 ## Next
-1. The owner approves the texts. Then publish the privacy policy, and roll the draft out on beta.
+1. The owner approves the privacy policy and the listing; then publish them.
 2. **The live listing sells a "PlateLog Pro" that doesn't exist**: replace it. The service account's right to change the listing is untested.
 3. The owner, in the Console: the Health apps form (food, sleep and weight are new) and Data safety.
 4. The owner's phone: a backup, join beta, update from Play, compare the counts. Then the release gates (`docs/quality-bar.md`), the tag, and production by the owner.
