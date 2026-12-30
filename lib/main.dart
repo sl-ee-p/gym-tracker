@@ -22,6 +22,7 @@ import 'services/backup_service.dart';
 import 'services/database_helper.dart';
 import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
+import 'services/rest_timer_store.dart';
 import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
 import 'utils/app_date.dart';
@@ -94,16 +95,20 @@ class MyApp extends StatelessWidget {
               weighInVersion: user.weighInVersion,
             ),
         ),
-        // Lazy, but AppInitializer reads it at startup (to clear what a killed
-        // process left behind), before UserProvider.initialize(). That is
-        // safe: the remembered duration is read from the settings only when
-        // the picker opens, and no timer can be running before then.
+        // Lazy, but AppInitializer reads it at startup, before
+        // UserProvider.initialize(). That is safe: the remembered duration is
+        // read from the settings only when the picker opens, and a rest from
+        // an earlier process comes back only through restore().
         ChangeNotifierProvider(
           create: (context) {
+            final workouts = context.read<WorkoutProvider>();
             final controller = RestTimerController(
               settings:
                   UserProfileRestTimerSettings(context.read<UserProvider>()),
               scheduler: const NotificationRestTimerScheduler(),
+              store: PrefsRestTimerStore(
+                () => workouts.activeWorkout,
+              ),
             );
             // The ongoing notification's buttons are handled on a throwaway
             // isolate and forwarded here over a port, so they need a live
@@ -343,6 +348,10 @@ class _AppInitializerState extends State<AppInitializer>
         ),
       ]);
 
+      // A rest the killed process left goes on, now that the workout it
+      // belongs to is known and before the first screen shows it.
+      await restTimer.restore();
+
       // The notification channels are set up here too, not awaited: that must
       // not delay the splash coming down. NotificationService swallows its own
       // failures, so a device that refuses to create the channel can't land
@@ -350,13 +359,11 @@ class _AppInitializerState extends State<AppInitializer>
       // may never use.
       //
       // A process killed mid-rest leaves its ongoing notification and its
-      // "Rest done" alarm behind, and the timer isn't persisted (roadmap
-      // N4). With no workout open that rest is over: clear both. With one,
-      // keep the alarm, which still announces a real rest.
-      final workoutOpen = workoutProvider.activeWorkout != null;
-      unawaited(NotificationService.instance.initialize().then(
-            (_) => restTimer.clearLeftovers(keepAlarm: workoutOpen),
-          ));
+      // "Rest done" alarm behind: both go (roadmap N4). The app is on screen
+      // now, so a rest that goes on is announced by the chime.
+      unawaited(NotificationService.instance
+          .initialize()
+          .then((_) => restTimer.clearLeftovers()));
 
       // Re-applied every launch rather than trusted from last time: it picks
       // up a timezone change, and it costs nothing when nothing changed.

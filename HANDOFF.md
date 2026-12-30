@@ -1,3 +1,22 @@
+# Handoff: PlateLog, 1.37.0+78: the rest timer survives the process (P4-M5) (2026-12-30)
+
+## Current state
+- **Branch** `feature/p4-m5-rest-survives`, from `main` 1.36.0+77. Pushed, **not merged**: a fast-forward once the owner agrees.
+- **What it does:** `docs/roadmap-2026-12.md`, P4-M5 "Outcome". Kill the app mid-rest, open it again, and the rest goes on. No schema change, no new strings.
+- **Checks:** analyze clean, 1805 tests, each fix taken out to see its test fail, a pass on the spare Redmi in IT (light) and EN (dark) on a separate copy, since removed. That phone's own PlateLog still runs 1.35.1.
+- **H8, Health Connect: parked** by the owner on 30 Dec. Don't propose it again unprompted.
+
+## Next
+1. The merge, on the owner's word.
+2. What is left of P4-M3 (medium), P4-M6 key lifts (medium), or the P1-M9 release.
+
+## Not verified
+- A rest across a reboot of the phone. Restore, Clear and Undo with a rest running, on a phone.
+- The owner's phone (Vulkan) and a release build: only on their word.
+- Everything under "Not verified" and "Checks still to run" in the sections below.
+
+---
+
 # Handoff: PlateLog, 1.36.0+77: undo the last set (P4-M4) (2026-12-30)
 
 ## Current state
@@ -6,8 +25,7 @@
 - **Checks:** analyze clean, 1790 tests, each fix taken out to see its test fail, a pass on the spare Redmi in IT (light) and EN (dark) on a separate copy with real history, since removed. That phone's own PlateLog still runs 1.35.1.
 
 ## Next
-1. **H8, Health Connect: the owner decides** (see below; explained to them on 30 Dec).
-2. P4-M5 (the rest timer survives the process, effort **high**: native). It should also store when the rest began, or Undo won't know whose rest it is after a restart. Then what is left of P4-M3, or the P1-M9 release.
+1. P4-M5: done, above. Then what is left of P4-M3, or the P1-M9 release.
 
 ## Not verified
 - Undo in a workout logged after the fact, and on an assisted lift, on a phone (the first has a test). TalkBack on the message with two actions.

@@ -7,6 +7,8 @@
 // app is backgrounded. So most of these tests advance a fake clock and assert
 // the state read back, deliberately never letting the real ticker run.
 
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
@@ -105,6 +107,27 @@ class _FakeScheduler implements RestTimerScheduler {
       solved.add(problem);
 }
 
+/// What the disk holds: text, so nothing is shared with the process that
+/// wrote it.
+class _FakeStore implements RestTimerStore {
+  String? disk;
+  int writes = 0;
+
+  @override
+  Future<SavedRest?> read() async {
+    final text = disk;
+    return text == null
+        ? null
+        : SavedRest.fromJson(jsonDecode(text) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> write(SavedRest? rest) async {
+    disk = rest == null ? null : jsonEncode(rest.toJson());
+    writes++;
+  }
+}
+
 void main() {
   // The controller registers itself as a WidgetsBindingObserver.
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,9 +136,11 @@ void main() {
   late _FakeAlerts alerts;
   late _FakeSettings settings;
   late _FakeScheduler scheduler;
+  late _FakeStore store;
   late RestTimerController controller;
 
   setUp(() {
+    store = _FakeStore();
     clock = DateTime(2026, 9, 4, 10, 0, 0);
     alerts = _FakeAlerts();
     settings = _FakeSettings();
@@ -124,6 +149,7 @@ void main() {
       alerts: alerts,
       settings: settings,
       scheduler: scheduler,
+      store: store,
       now: () => clock,
     );
   });
@@ -457,16 +483,9 @@ void main() {
   });
 
   group('leftovers from an earlier process', () {
-    test('no open workout: the alarm and the ongoing notification go',
-        () async {
+    test('no rest: the alarm and the ongoing notification go', () async {
       await controller.clearLeftovers();
       expect(scheduler.cancels, 1);
-      expect(scheduler.ongoingHides, 1);
-    });
-
-    test('an open workout keeps the alarm, its rest is still real', () async {
-      await controller.clearLeftovers(keepAlarm: true);
-      expect(scheduler.cancels, 0);
       expect(scheduler.ongoingHides, 1);
     });
 
@@ -479,6 +498,146 @@ void main() {
       expect(controller.phase, RestTimerPhase.running);
       expect(scheduler.cancels, cancels);
       expect(scheduler.scheduledFor, isNotNull);
+    });
+  });
+
+  // Roadmap P4-M5. A second controller on the same store is the next process.
+  group('after the process was killed', () {
+    late RestTimerController next;
+    late _FakeAlerts nextAlerts;
+
+    setUp(() {
+      nextAlerts = _FakeAlerts();
+      next = RestTimerController(
+        alerts: nextAlerts,
+        settings: settings,
+        scheduler: scheduler,
+        store: store,
+        now: () => clock,
+      );
+    });
+
+    tearDown(() => next.dispose());
+
+    test('a running rest goes on as if nothing had happened', () async {
+      final setLogged = clock;
+      controller.start(const Duration(seconds: 90));
+      controller.adjust(const Duration(seconds: 15));
+      controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+      advance(const Duration(seconds: 40));
+
+      await next.restore();
+
+      expect(next.isRunning, isTrue);
+      expect(next.remaining, const Duration(seconds: 65));
+      expect(next.totalDuration, const Duration(seconds: 105));
+      expect(next.startedSince(setLogged), isTrue);
+      expect(next.startedSince(clock), isFalse);
+      // On screen now: the chime announces it, not the old alarm.
+      expect(scheduler.scheduledFor, isNull);
+      expect(scheduler.ongoingRunning, isNull);
+    });
+
+    test('it ends with the chime, and can be killed again', () async {
+      controller.start(const Duration(seconds: 30));
+      advance(const Duration(seconds: 29));
+      await next.restore();
+      advance(const Duration(seconds: 2));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      expect(next.isCompleted, isTrue);
+      expect(nextAlerts.chimes, 1);
+      expect((await store.read())!.phase, RestTimerPhase.completed);
+    });
+
+    test('one that ended meanwhile says so, without a sound', () async {
+      controller.start(const Duration(seconds: 90));
+      advance(const Duration(minutes: 5));
+
+      await next.restore();
+
+      expect(next.isCompleted, isTrue);
+      expect(next.progress, 1);
+      expect(nextAlerts.chimes + nextAlerts.haptics, 0);
+    });
+
+    test('a paused rest is still paused, with the same time left', () async {
+      controller.start(const Duration(seconds: 90));
+      advance(const Duration(seconds: 20));
+      controller.pause();
+      advance(const Duration(minutes: 10));
+
+      await next.restore();
+
+      expect(next.isPaused, isTrue);
+      expect(next.remaining, const Duration(seconds: 70));
+      next.resume();
+      advance(const Duration(seconds: 10));
+      expect(next.remaining, const Duration(seconds: 60));
+    });
+
+    test('"Rest done" stays until it is acknowledged, then never again',
+        () async {
+      controller.start(const Duration(seconds: 30));
+      controller.adjust(const Duration(seconds: -60));
+      await next.restore();
+      expect(next.isCompleted, isTrue);
+
+      next.acknowledgeCompletion();
+      expect(store.disk, isNull);
+    });
+
+    test('a stopped rest does not come back', () async {
+      controller.start(const Duration(seconds: 90));
+      controller.stop();
+      await next.restore();
+      expect(next.phase, RestTimerPhase.idle);
+    });
+
+    test('stop forgets a saved rest even before it was restored', () {
+      controller.start(const Duration(seconds: 90));
+      next.stop();
+      expect(store.disk, isNull);
+    });
+
+    test('a rest already begun here wins over the saved one', () async {
+      controller.start(const Duration(seconds: 90));
+      next.start(const Duration(seconds: 30));
+      store.disk = jsonEncode(SavedRest(
+        phase: RestTimerPhase.paused,
+        startedAt: clock,
+        total: const Duration(seconds: 90),
+        pausedRemaining: const Duration(seconds: 90),
+      ).toJson());
+      await next.restore();
+      expect(next.isRunning, isTrue);
+      expect(next.remaining, const Duration(seconds: 30));
+    });
+
+    test("the phone's clock set back meanwhile doesn't hold it up", () async {
+      controller.start(const Duration(seconds: 90));
+      advance(const Duration(hours: -1));
+      await next.restore();
+      expect(next.remaining, const Duration(seconds: 90));
+      advance(const Duration(seconds: 30));
+      expect(next.remaining, const Duration(seconds: 60));
+    });
+
+    test('left again before it ends, it arms the alarm', () async {
+      controller.start(const Duration(seconds: 90));
+      advance(const Duration(seconds: 30));
+      await next.restore();
+      next.didChangeAppLifecycleState(AppLifecycleState.paused);
+      expect(scheduler.scheduledFor, clock.add(const Duration(seconds: 60)));
+      expect(scheduler.ongoingRunning, isTrue);
+    });
+
+    test('the countdown itself writes nothing', () async {
+      controller.start(const Duration(seconds: 90));
+      final writes = store.writes;
+      advance(const Duration(seconds: 3));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(store.writes, writes);
     });
   });
 

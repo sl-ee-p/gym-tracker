@@ -91,6 +91,65 @@ enum RestAlertProblem {
   late,
 }
 
+/// A rest as it is kept outside the process.
+class SavedRest {
+  const SavedRest({
+    required this.phase,
+    required this.startedAt,
+    required this.total,
+    this.endTime,
+    this.pausedRemaining = Duration.zero,
+  });
+
+  factory SavedRest.fromJson(Map<String, dynamic> json) {
+    final endTime = json['endTime'] as int?;
+    return SavedRest(
+      phase: RestTimerPhase.values.byName(json['phase'] as String),
+      startedAt: DateTime.fromMicrosecondsSinceEpoch(json['startedAt'] as int),
+      total: Duration(milliseconds: json['total'] as int),
+      endTime:
+          endTime == null ? null : DateTime.fromMicrosecondsSinceEpoch(endTime),
+      pausedRemaining: Duration(milliseconds: json['pausedRemaining'] as int),
+    );
+  }
+
+  /// Never [RestTimerPhase.idle]: no rest is no [SavedRest].
+  final RestTimerPhase phase;
+  final DateTime startedAt;
+  final Duration total;
+
+  /// Only while running.
+  final DateTime? endTime;
+  final Duration pausedRemaining;
+
+  Map<String, dynamic> toJson() => {
+        'phase': phase.name,
+        'startedAt': startedAt.microsecondsSinceEpoch,
+        'total': total.inMilliseconds,
+        'endTime': endTime?.microsecondsSinceEpoch,
+        'pausedRemaining': pausedRemaining.inMilliseconds,
+      };
+}
+
+/// Where the rest on show is kept, for the next process if this one is
+/// killed. Neither call may throw.
+abstract class RestTimerStore {
+  /// The rest an earlier process left, or null when there is none to go on
+  /// with.
+  Future<SavedRest?> read();
+
+  /// Null forgets it.
+  Future<void> write(SavedRest? rest);
+}
+
+class _NoRestTimerStore implements RestTimerStore {
+  const _NoRestTimerStore();
+  @override
+  Future<SavedRest?> read() async => null;
+  @override
+  Future<void> write(SavedRest? rest) async {}
+}
+
 class _NoRestTimerSettings implements RestTimerSettings {
   const _NoRestTimerSettings();
   @override
@@ -135,14 +194,10 @@ class _NoRestTimerScheduler implements RestTimerScheduler {
 /// Named `Controller` rather than `Provider` (the convention for the other
 /// four files here) because it owns behaviour and a ticker, not loaded data.
 ///
-/// Known limit: the running timer is *not* persisted. It survives navigation
-/// and backgrounding, but a cold start finds it idle. The scheduled
-/// notification still fires from the OS in that case, so the user is told the
-/// rest ended — only the in-app "Rest done!" state is lost. Fixing it properly
-/// means writing `_endTime` to the profile row and restoring on launch
-/// (roadmap P4-M5). Until then an idle [stop] still clears the OS side, and
-/// startup calls [clearLeftovers], so a workout that ends after such a
-/// restart can't be followed by a "Rest done" (roadmap N4).
+/// It outlives the process too (roadmap P4-M5): every change is written to
+/// the [RestTimerStore], and startup calls [restore], then [clearLeftovers]
+/// for what the old process left in the OS. Only the end time is needed to go
+/// on, since the countdown is always read off the wall clock.
 class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   static const Duration minDuration = Duration(seconds: 15);
   static const Duration maxDuration = Duration(minutes: 15);
@@ -164,10 +219,12 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     RestTimerAlerts? alerts,
     RestTimerSettings? settings,
     RestTimerScheduler? scheduler,
+    RestTimerStore? store,
     DateTime Function()? now,
   })  : _alerts = alerts ?? AudioRestTimerAlerts(),
         _settings = settings ?? const _NoRestTimerSettings(),
         _scheduler = scheduler ?? const _NoRestTimerScheduler(),
+        _store = store ?? const _NoRestTimerStore(),
         _now = now ?? DateTime.now {
     WidgetsBinding.instance.addObserver(this);
   }
@@ -175,6 +232,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   final RestTimerAlerts _alerts;
   final RestTimerSettings _settings;
   final RestTimerScheduler _scheduler;
+  final RestTimerStore _store;
   final DateTime Function() _now;
 
   RestTimerPhase _phase = RestTimerPhase.idle;
@@ -291,6 +349,33 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     return duration;
   }
 
+  /// Goes on with the rest an earlier process left, or shows "Rest done" if
+  /// it ended meanwhile: silently, as on the way back from the background,
+  /// since the alarm announced it. Startup calls it once the open workout is
+  /// known. Does nothing to a rest this process has begun.
+  Future<void> restore() async {
+    final saved = await _store.read();
+    if (saved == null || _disposed || _phase != RestTimerPhase.idle) return;
+
+    _startedAt = saved.startedAt;
+    _totalDuration = saved.total;
+    _pausedRemaining = saved.pausedRemaining;
+    _phase = saved.phase;
+    if (_phase == RestTimerPhase.running) {
+      _endTime = saved.endTime;
+      final left = remaining;
+      if (left <= Duration.zero) {
+        _complete(silent: true);
+        return;
+      }
+      // Not [SavedRest.endTime] itself: with the phone's clock set back
+      // meanwhile, [remaining] has cut it to the rest's length.
+      _endTime = _now().add(left);
+      _startTicking();
+    }
+    _afterMutation();
+  }
+
   /// With [remember] false (the coach's suggested rest), the duration the
   /// picker opens on stays what the user last chose.
   void start(Duration duration, {bool remember = true}) {
@@ -365,11 +450,12 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Hard cancel from any phase. The only thing that stops a running timer —
-  /// closing the modal deliberately does not. When idle it still cancels the
-  /// alarm and the ongoing notification: after the process died mid-rest,
-  /// this controller starts idle while the old process's alarm is pending.
+  /// closing the modal deliberately does not. When idle it still forgets the
+  /// saved rest and cancels the alarm and the ongoing notification, which an
+  /// earlier process may have left behind.
   void stop() {
     if (_phase == RestTimerPhase.idle) {
+      unawaited(_store.write(null));
       unawaited(clearLeftovers());
       return;
     }
@@ -377,18 +463,10 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     _afterMutation();
   }
 
-  /// Clears what an earlier process may have left in the OS: the ongoing
-  /// notification (its buttons reach nothing now) and, unless [keepAlarm],
-  /// the pending "Rest done" alarm. Startup keeps the alarm while a workout
-  /// is still open, since that rest is still real. Only acts while idle, so
-  /// it can never undo a rest this process is running.
-  Future<void> clearLeftovers({bool keepAlarm = false}) async {
-    if (_phase != RestTimerPhase.idle) return;
-    await Future.wait(<Future<void>>[
-      if (!keepAlarm) _scheduler.cancel(),
-      _scheduler.hideOngoing(),
-    ]);
-  }
+  /// Brings the OS in line with this controller, whatever an earlier process
+  /// left there: an ongoing notification, a pending or delivered "Rest done"
+  /// alarm. Startup calls it after [restore], once notifications work.
+  Future<void> clearLeftovers() => _syncNotification();
 
   /// Dismisses the "Rest done!" state. No-op in any other phase, so callers
   /// (the pill's tap, logging the next set) can fire it unconditionally.
@@ -468,8 +546,21 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _afterMutation() {
+    unawaited(_store.write(_toSave()));
     unawaited(_syncNotification());
     notifyListeners();
+  }
+
+  SavedRest? _toSave() {
+    final startedAt = _startedAt;
+    if (_phase == RestTimerPhase.idle || startedAt == null) return null;
+    return SavedRest(
+      phase: _phase,
+      startedAt: startedAt,
+      total: _totalDuration,
+      endTime: _endTime,
+      pausedRemaining: _pausedRemaining,
+    );
   }
 
   /// Every OS-notification decision, in one place. Two independent outputs:

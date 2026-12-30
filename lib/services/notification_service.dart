@@ -29,8 +29,8 @@ const String _restActionPortName = 'gym_app/rest_timer_action';
 /// and let the live isolate act on it.
 ///
 /// A null lookup means the app isn't alive. That is the accepted outcome of
-/// having no foreground service: the tap is dropped rather than applied to a
-/// timer that no longer exists.
+/// having no foreground service: the tap is dropped, and the rest goes on as it
+/// was when the app is opened.
 @pragma('vm:entry-point')
 void restNotificationActionCallback(NotificationResponse response) {
   final actionId = response.actionId;
@@ -50,9 +50,9 @@ void restNotificationActionCallback(NotificationResponse response) {
 /// and carries -15s / Pause·Resume / +15s buttons that drive the real timer.
 /// It stays down while the app is foregrounded, where the in-app modal/header
 /// pill already fills that role. It is tied to the live app — deliberately,
-/// since there is no foreground service — so it goes stale if the process is
-/// killed, matching the fact that the timer state itself isn't persisted
-/// across a cold start.
+/// since there is no foreground service — so if the process is killed its
+/// countdown goes on but its buttons do nothing until the app is opened, which
+/// brings the rest back ([RestTimerController.restore]).
 ///
 /// The two are separate ids on separate channels because a channel's importance
 /// and sound are immutable once created: the alert has to shout (max
@@ -247,10 +247,10 @@ class NotificationService {
       );
 
       // Anything left under the ongoing id was posted by a previous process:
-      // reaching here means this one has only just started, so no rest can be
-      // running. It matters because that notification is deliberately not
-      // swipeable — without this sweep, a rest interrupted by the app being
-      // killed would strand it in the shade with dead buttons.
+      // this one posts nothing before it has got through here. It matters
+      // because that notification is deliberately not swipeable — without
+      // this sweep, a rest interrupted by the app being killed would strand it
+      // in the shade with dead buttons.
       await _plugin.cancel(id: _restOngoingId);
 
       await refreshExactAlarmCapability();

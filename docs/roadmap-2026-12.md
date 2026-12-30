@@ -999,6 +999,12 @@ Should · M, high: native.
 - **Tests:**
   - controller tests with a fake clock and store;
   - device: kill the app mid-rest, relaunch, and the same countdown is still running.
+- **Outcome (2026-12-30, 1.37.0+78):** every change of the rest is written to SharedPreferences (`PrefsRestTimerStore`), and startup restores it (`RestTimerController.restore`). No native code was needed, and no schema change.
+  - Running goes on from the wall clock, paused stays paused, and one that ended meanwhile shows "Rest done", without a sound: the alarm announced it. An unacknowledged "Rest done" comes back too.
+  - It is kept with the workout's id and date, and comes back only while that workout is open. So a finished, cancelled or restored workout can't bring back an old rest, even if the app is killed before the timer is cleared.
+  - Startup no longer keeps the old process's alarm while a workout is open (P1-M4 N4): the rest is back, so the chime announces it, or the alarm is set again on leaving.
+  - It keeps when the rest began, for `startedSince`. Undo itself is still not offered for a set from before the restart (P4-M4).
+  - **Left as it was:** while the process is dead, the notification counts down but its -15 s, Pause and +15 s do nothing. Opening the app brings back the rest as it was.
 
 #### P4-M6 · Key lifts over 3, 6 and 12 months
 Should · M, medium.
@@ -1153,7 +1159,7 @@ Never do these:
 | P4-M2 | Last session in the card | Must | M | done (1.28.0+68) |
 | P4-M3 | Faster set entry | Should | M | first part done (1.26.0+62): keyboard, scrolling, labels |
 | P4-M4 | Undo last set | Should | S–M | done (1.36.0+77) |
-| P4-M5 | Timer survives the process | Should | M | todo |
+| P4-M5 | Timer survives the process | Should | M | done (1.37.0+78) |
 | P4-M6 | Key lifts 3/6/12 months | Should | M | todo |
 | P4-M7 | Swap an exercise today | Nice | S | todo |
 | P4-M8 | Training calendar | Not now | n/a | not recommended |
