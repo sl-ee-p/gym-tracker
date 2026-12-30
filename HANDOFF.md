@@ -5,13 +5,13 @@
 - **On Play:** released on open testing (beta) on 30 Dec, on the owner's word; Google may still review it. Production is 1.26.3 (65), untouched.
 - **Access:** a service account key in `~/.config/platelog/play-key.json` (never in the repo, never printed), for testing tracks only by agreement: **the owner releases to production themselves**. Scripts in `~/scratch/play/`: `access_test.py` only looks, `upload_draft.py` keeps the track's live release beside the draft.
 - **Update tested** on the a11 emulator with the exact bundles: 1.26.3 with the owner's 9 Dec backup and an open workout, updated in place. Schema v17 to v19, the data check clean, all 1,450 sets and 86 workouts the same column by column, the rest timer through a kill, the backup and the PDF.
-- **Drafts waiting for the owner's approval** in `~/scratch/release-1.38.0/`: `privacy-new.html` (live: `gh-pages`), `listing-*.txt`. The release notes went out with the beta.
+- **Public texts, on the owner's word (30 Dec):** the privacy policy (`gh-pages`) and the store text in EN and IT, without the "Pro" that never existed. The text already describes the Body screen, food and habits, **which production (1.26.3) doesn't have yet**.
+- **Screenshots:** eight new slides per language, from made-up data, in `~/platelog-store/2026-12-1.38/` (`build.py` composes them; the old ones are in `live-before/`). Only 1, 2, 4 and 5 are live: the other four show what production lacks. With the production release: `python3 ~/scratch/play/screens.py 1,2,3,4,5,6,7,8 commit`.
 
 ## Next
-1. The owner approves the privacy policy and the listing; then publish them.
-2. **The live listing sells a "PlateLog Pro" that doesn't exist**: replace it. The service account's right to change the listing is untested.
-3. The owner, in the Console: the Health apps form (food, sleep and weight are new) and Data safety.
-4. The owner's phone: a backup, join beta, update from Play, compare the counts. Then the release gates (`docs/quality-bar.md`), the tag, and production by the owner.
+1. The other four screenshots, with the production release.
+2. The owner, in the Console: the Health apps form (food, sleep and weight are new) and Data safety.
+3. The owner's phone: a backup, join beta, update from Play, compare the counts. Then the release gates (`docs/quality-bar.md`), the tag, and production by the owner.
 
 ## Not verified
 - The release on a real phone, Vulkan first of all. A full run of `device-checks.md`.
