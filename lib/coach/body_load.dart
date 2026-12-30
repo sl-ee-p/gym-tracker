@@ -278,9 +278,26 @@ class BodyLoad {
           r.code == CoachReasonCode.hitTopOfRange ||
           r.code == CoachReasonCode.lastRating;
       if (climbs && easedOff) {
-        if (raw <= 0.001) {
+        final reps =
+            s.reasons
+                .where((r) => r.code == CoachReasonCode.hitTopOfRange)
+                .firstOrNull
+                ?.reps ??
+            top?.reps ??
+            s.repsMax;
+        if (raw <= 0.001 || reps < repCap * sides) {
           action = CoachAction.repeat;
+          weight = 0;
           reasons.removeWhere(saysAddWeight);
+          for (var i = 0; i < reasons.length; i++) {
+            final r = reasons[i];
+            if (r.code == CoachReasonCode.welcomeBack && r.percent != null) {
+              reasons[i] = CoachReason(
+                CoachReasonCode.welcomeBack,
+                days: r.days,
+              );
+            }
+          }
         }
       } else if (climbs) {
         // The reps the rule saw at the top of the range.

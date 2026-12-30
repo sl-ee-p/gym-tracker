@@ -61,7 +61,9 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(120),
+          preferredSize: Size.fromHeight(
+            MediaQuery.textScalerOf(context).scale(16) * 2.5 + 88,
+          ),
           child: Column(
             children: [
               // Search Bar
@@ -98,7 +100,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               
               // Category Filter
               SizedBox(
-                height: 40,
+                height: MediaQuery.textScalerOf(context).scale(14) + 26,
                 child: Consumer<ExerciseProvider>(
                   builder: (context, exerciseProvider, child) {
                     // "Archived" sits next to "All", and only once
@@ -419,8 +421,15 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    WorkoutProvider? workouts;
+    try {
+      workouts = context.read<WorkoutProvider>();
+    } on ProviderNotFoundException {
+      workouts = null;
+    }
     try {
       await exerciseProvider.deleteOrArchive(exerciseId);
+      await workouts?.loadActiveWorkout();
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.exercisesDeleteFailed('$e'))),

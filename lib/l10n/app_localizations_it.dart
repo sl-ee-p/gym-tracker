@@ -151,7 +151,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String coachBaselineBody(int count, int target) {
-    return '$count sessioni registrate su $target. Andamento e controllo degli stalli partono dopo $target.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessioni registrate su $target.',
+      one: '1 sessione registrata su $target.',
+    );
+    return '$_temp0 Andamento e controllo degli stalli partono dopo $target.';
   }
 
   @override
@@ -741,14 +747,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coachNextContinue => 'Continua allenamento';
 
   @override
-  String get coachNextNoTemplatesTitle => 'Ancora nessuna scheda';
+  String get coachNextNoTemplatesTitle => 'Ancora nessun modello';
 
   @override
   String get coachNextNoTemplatesBody =>
-      'Salva i tuoi allenamenti come schede e il coach sceglierà quale fare dopo.';
+      'Salva i tuoi allenamenti come modelli e il coach sceglierà quale fare dopo.';
 
   @override
-  String get coachNextOpenTemplates => 'Apri le schede';
+  String get coachNextOpenTemplates => 'Apri i modelli';
 
   @override
   String get coachBoardTitle => 'I tuoi esercizi';
@@ -1980,9 +1986,8 @@ class AppLocalizationsIt extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count voci di superset o programma senza il loro allenamento o esercizio',
-      one:
-          '1 voce di superset o programma senza il suo allenamento o esercizio',
+          '$count voci di superserie o programma senza il loro allenamento o esercizio',
+      one: '1 voce di superserie o programma senza il suo allenamento o esercizio',
     );
     return '$_temp0';
   }
@@ -2015,8 +2020,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count schede con un esercizio mancante',
-      one: '1 scheda con un esercizio mancante',
+      other: '$count modelli con un esercizio mancante',
+      one: '1 modello con un esercizio mancante',
     );
     return '$_temp0';
   }
@@ -2137,7 +2142,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get healthCountsBody =>
-      'Quanti allenamenti, serie, esercizi, schede e pesate hai';
+      'Quanti allenamenti, serie, esercizi, modelli e pesate hai';
 
   @override
   String get healthCopy => 'Copia la diagnostica';
@@ -4173,7 +4178,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get notifChannelRemindersBody =>
-      'I promemoria settimanali per allenamento e pesata.';
+      'I promemoria per allenamento, pesata e abitudini.';
 
   @override
   String get notifChannelRemindersSilent => 'Promemoria (silenziosi)';
@@ -6080,12 +6085,24 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String habitThisWeek(int done, int goal) {
-    return '$done giorni su $goal questa settimana';
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done giorni su $goal questa settimana',
+      one: '1 giorno su $goal questa settimana',
+    );
+    return '$_temp0';
   }
 
   @override
   String habitLastDays(int done, int days, int percent) {
-    return '$done degli ultimi $days giorni ($percent%)';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$done degli ultimi $days giorni ($percent%)',
+      one: '$done dell’ultimo giorno ($percent%)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6389,7 +6406,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String habitDaysOf7(int days) {
-    return '$days giorni su 7';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni su 7',
+      one: '1 giorno su 7',
+    );
+    return '$_temp0';
   }
 
   @override

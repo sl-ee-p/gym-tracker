@@ -437,11 +437,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               valueListenable: _restTimerOpen,
               // Back and a tap beside it close it, like any sheet. The rest
               // goes on.
-              builder: (context, open, child) => BackHandler(
-                enabled: open,
-                onBack: _closeRestTimer,
-                child: open ? child! : const SizedBox.shrink(),
-              ),
+              builder: (context, open, child) {
+                final visible = open &&
+                    !context.select<WorkoutProvider, bool>(
+                      (w) => w.isBackfill,
+                    );
+                return BackHandler(
+                  enabled: visible,
+                  onBack: _closeRestTimer,
+                  child: visible ? child! : const SizedBox.shrink(),
+                );
+              },
               child: BlockSemantics(
                 child: Stack(
                   children: [
@@ -539,13 +545,36 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final edited =
         await showEditSetDialog(context, exercise: exercise, set: set);
     if (edited == null || !mounted) return;
+    final workoutProvider = context.read<WorkoutProvider>();
+    final coach = context.read<CoachProvider>();
     try {
-      await context.read<WorkoutProvider>().updateSet(edited);
+      await workoutProvider.updateSet(edited);
+      if (!set.isWarmup && edited.isWarmup) {
+        await _forgetRatingIfNoWorkingSets(
+          workoutProvider,
+          coach,
+          set.workoutSessionId,
+          set.exerciseId,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).workoutSetSaveFailed('$e'))),
       );
+    }
+  }
+
+  static Future<void> _forgetRatingIfNoWorkingSets(
+    WorkoutProvider workoutProvider,
+    CoachProvider coach,
+    int workoutSessionId,
+    int exerciseId,
+  ) async {
+    if (workoutProvider
+        .getSetsForExercise(exerciseId)
+        .every((other) => other.isWarmup)) {
+      await coach.forgetRating(workoutSessionId, exerciseId);
     }
   }
 
@@ -571,11 +600,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           restTimer.startedSince(set.timestamp)) {
         restTimer.stop();
       }
-      if (!set.isWarmup &&
-          workoutProvider
-              .getSetsForExercise(set.exerciseId)
-              .every((other) => other.isWarmup)) {
-        await coach.forgetRating(set.workoutSessionId, set.exerciseId);
+      if (!set.isWarmup) {
+        await _forgetRatingIfNoWorkingSets(
+          workoutProvider,
+          coach,
+          set.workoutSessionId,
+          set.exerciseId,
+        );
       }
     };
   }
@@ -897,9 +928,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   /// The exercises that could join [exerciseId]'s superset: those already in
-  /// it would change nothing.
-  static Set<int> _groupCandidates(WorkoutProvider workout, int exerciseId) =>
-      workout.getCurrentWorkoutExercises().toSet()
+  /// it would change nothing, and archived ones cannot be picked.
+  static Set<int> _groupCandidates(
+    WorkoutProvider workout,
+    ExerciseProvider exercises,
+    int exerciseId,
+  ) =>
+      workout
+          .getCurrentWorkoutExercises()
+          .where((id) => exercises.getExerciseById(id)?.isArchived == false)
+          .toSet()
         ..remove(exerciseId)
         ..removeAll(workout.groupMembersFor(exerciseId) ?? const []);
 
@@ -908,10 +946,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// creating one if it doesn't already have one.
   Future<void> _groupWithAnother(int exerciseId) async {
     final workoutProvider = context.read<WorkoutProvider>();
+    final exercises = context.read<ExerciseProvider>();
     final selected = await showMultiExercisePickerSheet(
       context,
       title: AppLocalizations.of(context).workoutGroupWith,
-      restrictToIds: _groupCandidates(workoutProvider, exerciseId),
+      restrictToIds: _groupCandidates(workoutProvider, exercises, exerciseId),
       minSelection: 1,
     );
 
@@ -987,8 +1026,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onDeleteSet: (set) async {
                 final messenger = ScaffoldMessenger.of(context);
                 final l10n = AppLocalizations.of(context);
+                final coach = context.read<CoachProvider>();
                 try {
                   await workoutProvider.deleteSet(set.id!);
+                  if (!set.isWarmup) {
+                    await _forgetRatingIfNoWorkingSets(
+                      workoutProvider,
+                      coach,
+                      set.workoutSessionId,
+                      set.exerciseId,
+                    );
+                  }
                 } catch (e) {
                   messenger.showSnackBar(SnackBar(
                     content: Text(l10n.workoutSetDeleteFailed('$e')),
@@ -997,7 +1045,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               },
               onRemoveExercise: () =>
                   workoutProvider.removeExerciseFromWorkout(exerciseId),
-              onGroupWith: _groupCandidates(workoutProvider, exerciseId).isEmpty
+              onGroupWith: _groupCandidates(
+                workoutProvider,
+                exerciseProvider,
+                exerciseId,
+              ).isEmpty
                   ? null
                   : () => _groupWithAnother(exerciseId),
               // The generator works from a bar: a body or an assistance

@@ -150,10 +150,10 @@ class ConfidenceModel {
       if (bodyWeight != null && weighed == null)
         const ConfidenceReason(ConfidenceReasonCode.bodyWeightUndated),
       if (weighed != null &&
-          calendarDaysBetween(weighed, now) > c.bodyWeightDays)
+          calendarDaysBetween(weighed, now).abs() > c.bodyWeightDays)
         ConfidenceReason(
           ConfidenceReasonCode.bodyWeightOld,
-          days: calendarDaysBetween(weighed, now),
+          days: calendarDaysBetween(weighed, now).abs(),
         ),
       if (_ratingDisagrees(report, topSets, ratings))
         const ConfidenceReason(ConfidenceReasonCode.ratingDisagrees),

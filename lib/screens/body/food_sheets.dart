@@ -1093,7 +1093,22 @@ class _TargetsSheetState extends State<_TargetsSheet> {
     decimals: false,
   );
 
-  MacroTargets? _read(NumberField protein, NumberField fat) {
+  MacroTargets? _read(
+    NumberField protein,
+    NumberField fat, {
+    required bool quiet,
+  }) {
+    if (quiet) {
+      final base = widget.state.macroTargets;
+      final p = protein.parse(_protein.text)?.round();
+      if (base == null || p == null) return base;
+      final minKcal = p * 4 + base.fat * 9;
+      return MacroTargets(
+        kcal: base.kcal < minKcal ? minKcal : base.kcal,
+        protein: p,
+        fat: base.fat,
+      );
+    }
     final values = [
       _kcalField.parse(_kcal.text),
       protein.parse(_protein.text),
@@ -1115,7 +1130,7 @@ class _TargetsSheetState extends State<_TargetsSheet> {
         context.read<UserProvider>().updateBody(to);
     final protein = _grams(l10n.macroProtein, _gramRange.protein);
     final fat = _grams(l10n.macroFat, _gramRange.fat);
-    final read = _read(protein, fat);
+    final read = _read(protein, fat, quiet: quiet);
 
     String? range(NumberField field, String? text) =>
         field.parse(text ?? '') == null
@@ -1124,7 +1139,7 @@ class _TargetsSheetState extends State<_TargetsSheet> {
 
     void save() {
       if (!_form.currentState!.validate()) return;
-      Navigator.of(context).pop((own: _read(protein, fat)));
+      Navigator.of(context).pop((own: _read(protein, fat, quiet: quiet)));
     }
 
     Widget input(
@@ -1166,11 +1181,6 @@ class _TargetsSheetState extends State<_TargetsSheet> {
                     _protein,
                     protein,
                     onSubmitted: quiet ? save : null,
-                    more: quiet
-                        ? () => (read?.kcalForCarbs ?? 0) < 0
-                              ? l10n.macroTargetsTooMuch
-                              : null
-                        : null,
                   ),
                 ),
                 if (!quiet) ...[

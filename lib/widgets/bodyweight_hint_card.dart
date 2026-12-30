@@ -5,7 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
-import '../screens/settings/restore_flow.dart';
+import '../providers/progress_provider.dart';
+import '../providers/workout_provider.dart';
 import '../utils/app_spacing.dart';
 
 /// "Looks like a bodyweight lift. Mark it?" (plan 5, B1), on an exercise's
@@ -93,8 +94,18 @@ class _BodyweightHintCardState extends State<BodyweightHintCard> {
     );
     if (rewrite == null || !mounted) return;
     setState(() => _hidden = true);
-    // Only a rewrite changes sets.
-    final reload = rewrite ? providerReloader(context) : null;
+    WorkoutProvider? workouts;
+    ProgressProvider? progress;
+    try {
+      workouts = context.read<WorkoutProvider>();
+    } on ProviderNotFoundException {
+      workouts = null;
+    }
+    try {
+      progress = context.read<ProgressProvider>();
+    } on ProviderNotFoundException {
+      progress = null;
+    }
     final int rewritten;
     try {
       rewritten = await context.read<ExerciseProvider>().markBodyweight(
@@ -109,7 +120,12 @@ class _BodyweightHintCardState extends State<BodyweightHintCard> {
       );
       return;
     }
-    if (rewritten > 0) await reload?.call();
+    // Switching loadType recalculates personal records even when placeholder
+    // weights are kept, so refresh workouts and progress without stopping an
+    // active rest timer via reloadAllData.
+    await workouts?.loadActiveWorkout();
+    await workouts?.loadWorkoutHistory();
+    await progress?.reload();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l.bodyweightHintDone(rewritten))));

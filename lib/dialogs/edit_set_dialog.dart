@@ -46,6 +46,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
   late final TextEditingController _minutesController;
   late final TextEditingController _secondsController;
   late final TextEditingController _notesController;
+  late final String _initialWeightText;
   late bool _isWarmup;
   double? _rpe;
 
@@ -54,9 +55,9 @@ class _EditSetDialogState extends State<_EditSetDialog> {
     super.initState();
     final set = widget.set;
     final unit = context.read<UserProvider>().weightUnit;
-    _weightController = TextEditingController(
-      text: set.weight == null ? '' : formatWeightValue(set.weight!, unit: unit),
-    );
+    _initialWeightText =
+        set.weight == null ? '' : formatWeightValue(set.weight!, unit: unit);
+    _weightController = TextEditingController(text: _initialWeightText);
     _repsController = TextEditingController(text: set.reps?.toString() ?? '');
     _partialRepsController = TextEditingController(
       text: set.hasPartialReps ? set.partialReps.toString() : '',
@@ -283,7 +284,9 @@ class _EditSetDialogState extends State<_EditSetDialog> {
       setNumber: widget.set.setNumber,
       timestamp: widget.set.timestamp,
       weight: exercise.isWeightBased
-          ? parseWeightToKg(_weightController.text, unit: unit)
+          ? (_weightController.text.trim() == _initialWeightText
+              ? widget.set.weight
+              : parseWeightToKg(_weightController.text, unit: unit))
           : widget.set.weight,
       reps: exercise.isRepsBased
           ? int.tryParse(_repsController.text)

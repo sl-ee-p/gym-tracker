@@ -380,13 +380,34 @@ class BackupService {
         fileName: fileName, detail: export.errors.join('; '));
   }
 
+  /// Runs [action] in order with other whole-file backup/restore operations so
+  /// post-workout auto-backups, manual exports, trial restores, and journaled
+  /// changes cannot race on the same MediaStore files or DataJournal.
+  static Future<void> _turn = Future<void>.value();
+
+  static Future<T> _inTurn<T>(Future<T> Function() action) {
+    final prev = _turn;
+    final done = Completer<void>();
+    _turn = done.future;
+    return () async {
+      await prev;
+      try {
+        return await action();
+      } finally {
+        done.complete();
+      }
+    }();
+  }
+
   /// Never throws. A backup failing must not be able to fail the workout that
   /// triggered it — the previous implementation swallowed errors for that
   /// reason, but also swallowed the fact that anything had happened at all, so
   /// a permission or MediaStore problem was completely invisible. The outcome
   /// is returned instead, and kept for Settings → Backups
   /// ([lastVerification]).
-  static Future<BackupOutcome> run() async {
+  static Future<BackupOutcome> run() => _inTurn(_run);
+
+  static Future<BackupOutcome> _run() async {
     BackupSummary? summary;
     try {
       final export = await _export();
@@ -419,7 +440,10 @@ class BackupService {
 
   /// The manual JSON export: writes it to Downloads as [fileName], checks
   /// it like [run] and returns where it is. Throws a [BackupFailure].
-  static Future<String> exportToDownloads(String fileName) async {
+  static Future<String> exportToDownloads(String fileName) =>
+      _inTurn(() => _exportToDownloads(fileName));
+
+  static Future<String> _exportToDownloads(String fileName) async {
     BackupSummary? summary;
     try {
       final export = await _export();
@@ -576,7 +600,10 @@ class BackupService {
   /// Rows that point at nothing don't fail it: old backups have them, and
   /// the restore dialog has already warned (`BackupIssueKind.isWarning`).
   /// Throws a [StorageFull] first if the restore wouldn't have the room.
-  static Future<void> trialRestore(Map<String, dynamic> backup) async {
+  static Future<void> trialRestore(Map<String, dynamic> backup) =>
+      _inTurn(() => _trialRestore(backup));
+
+  static Future<void> _trialRestore(Map<String, dynamic> backup) async {
     await ensureRoom(backupBytes: (await compute(_encoded, backup)).length);
     try {
       await DatabaseHelper().withTrialDatabase((trial) async {
@@ -743,6 +770,14 @@ class BackupService {
   /// [resumeInterrupted] finishes the change. The journal never stays open
   /// while the app goes on running: what is logged next would be lost.
   static Future<Object?> _change(
+    ChangeOperation operation, {
+    Map<String, dynamic> arguments = const {},
+    Map<String, dynamic>? backup,
+  }) => _inTurn(
+        () => _runChange(operation, arguments: arguments, backup: backup),
+      );
+
+  static Future<Object?> _runChange(
     ChangeOperation operation, {
     Map<String, dynamic> arguments = const {},
     Map<String, dynamic>? backup,

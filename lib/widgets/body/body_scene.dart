@@ -228,6 +228,9 @@ class _BodySceneState extends State<BodyScene>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _still = MediaQuery.disableAnimationsOf(context);
+    if (!TickerMode.valuesOf(context).enabled) {
+      FrameHints.instance?.rest(this);
+    }
     _light();
   }
 
@@ -255,6 +258,7 @@ class _BodySceneState extends State<BodyScene>
 
   @override
   void dispose() {
+    FrameHints.instance?.rest(this);
     _nextBreath?.cancel();
     _controller.removeListener(_wake);
     _own?.dispose();
@@ -313,7 +317,7 @@ class _BodySceneState extends State<BodyScene>
   }
 
   void _tick(Duration elapsed) {
-    FrameHints.instance?.frame();
+    FrameHints.instance?.frame(this);
     final dt = _last == Duration.zero
         ? _firstStep
         : math.min(.05, (elapsed - _last).inMicroseconds / 1e6);
@@ -361,7 +365,7 @@ class _BodySceneState extends State<BodyScene>
     frame.changed();
     if (moving) return;
     _ticker.stop();
-    FrameHints.instance?.rest();
+    FrameHints.instance?.rest(this);
     if (lively) {
       _nextBreath = Timer(_breath, () => _start(_breath.inMilliseconds / 1000));
     }

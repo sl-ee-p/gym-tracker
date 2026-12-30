@@ -141,6 +141,8 @@ class _ProfileSectionState extends State<ProfileSection> {
     final name = _nameController.text.trim();
     if (name.isNotEmpty) {
       await context.read<UserProvider>().updateUserName(name);
+    } else {
+      await context.read<UserProvider>().clearUserName();
     }
     if (!mounted) return;
     setState(() {

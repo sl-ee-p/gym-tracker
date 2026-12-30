@@ -10,6 +10,7 @@ import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/analytics_service.dart';
+import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import 'analytics/analytics_common.dart';
 import 'analytics/week_over_week_card.dart';
@@ -32,7 +33,8 @@ class AnalyticsTab extends StatefulWidget {
   State<AnalyticsTab> createState() => _AnalyticsTabState();
 }
 
-class _AnalyticsTabState extends State<AnalyticsTab> {
+class _AnalyticsTabState extends State<AnalyticsTab>
+    with WidgetsBindingObserver {
   final _service = AnalyticsService();
   late final ProgressProvider _progressProvider;
   late final UserProvider _userProvider;
@@ -60,10 +62,13 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
   /// The deload weeks the current snapshot was built with; null while they
   /// load.
   List<DeloadWindow>? _loadedDeloadWeeks;
+  late int _loadedDay;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadedDay = epochDay(DateTime.now());
     _progressProvider = context.read<ProgressProvider>();
     _userProvider = context.read<UserProvider>();
     _coachProvider = context.read<CoachProvider>();
@@ -84,12 +89,22 @@ class _AnalyticsTabState extends State<AnalyticsTab> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _workoutProvider.removeListener(_onDataChanged);
     _exerciseProvider.removeListener(_onDataChanged);
     _progressProvider.removeListener(_onProgressChanged);
     _userProvider.removeListener(_onUserChanged);
     _coachProvider.removeListener(_onCoachChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final today = epochDay(DateTime.now());
+    if (today == _loadedDay) return;
+    _loadedDay = today;
+    _reload();
   }
 
   void _onDataChanged() {

@@ -218,9 +218,9 @@ class CoachProvider extends ChangeNotifier {
     if (settingsChanged) _analyses.clear();
     if (changed || settingsChanged) _refresh();
     // Screens that only watch the coach (the charts' deload weeks) hear of
-    // the switch, and of another goal or unit when no report is there to
-    // reload; after the build this may run in.
-    if (switched || settingsChanged) {
+    // the switch, and of another goal, unit or history/weigh-in change when
+    // no report is there to reload; after the build this may run in.
+    if (switched || settingsChanged || (changed && _exercises.isEmpty)) {
       scheduleMicrotask(() {
         if (!_disposed) notifyListeners();
       });
@@ -684,9 +684,18 @@ class CoachProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Coach: could not end the training block: $e');
     }
-    await _saveDeloadWeek(
-      DeloadWindow(week.start, startOfDay(now ?? DateTime.now())),
-    );
+    final today = startOfDay(now ?? DateTime.now());
+    if (!today.isAfter(week.start)) {
+      try {
+        await _reviewStore.removeDeloadWeek(week.start);
+      } catch (e) {
+        debugPrint('Coach: could not remove a deload week: $e');
+        return;
+      }
+      _changed();
+      return;
+    }
+    await _saveDeloadWeek(DeloadWindow(week.start, today));
   }
 
   /// The training block the lifter started, or null (also once loaded
@@ -725,12 +734,11 @@ class CoachProvider extends ChangeNotifier {
 
   Future<void> _forgetBlockDeload(TrainingBlock block, DateTime now) async {
     final week = block.deloadWeek;
-    if (now.isBefore(week.start)) {
+    final today = startOfDay(now);
+    if (!today.isAfter(week.start)) {
       await _reviewStore.removeDeloadWeek(week.start);
     } else if (now.isBefore(week.end)) {
-      await _reviewStore.saveDeloadWeek(
-        DeloadWindow(week.start, DateTime(now.year, now.month, now.day)),
-      );
+      await _reviewStore.saveDeloadWeek(DeloadWindow(week.start, today));
     }
   }
 
@@ -923,7 +931,7 @@ class CoachProvider extends ChangeNotifier {
         workoutId: workoutId,
         exerciseId: exerciseId,
         feedback: CoachFeedback(
-          date: DateTime.now(),
+          date: _asOfFor(workoutId) ?? DateTime.now(),
           action: suggestion.action,
           weightKg: suggestion.weightKg,
           repsMin: suggestion.repsMin,

@@ -414,7 +414,7 @@ class BodyProvider extends ChangeNotifier {
       await _habitRows.deleteDefinition(habit.id!);
       await refresh();
     } else {
-      await saveHabit(habit.copyWith(archivedAt: now));
+      await saveHabit(habit.copyWith(archivedAt: now, isPinned: false));
     }
   }
 
@@ -549,42 +549,12 @@ class BodyProvider extends ChangeNotifier {
     Map<MeasurementType, double> values, {
     String? notes,
   }) async {
-    for (final MapEntry(key: type, :value) in values.entries) {
-      await _logMeasurement(type, value, notes);
-    }
+    await _measurements.upsertForDate(values, now(), notes: notes);
     await refresh();
   }
 
   Future<void> logMeasurement(MeasurementType type, double value) =>
       logMeasurements({type: value});
-
-  Future<void> _logMeasurement(
-    MeasurementType type,
-    double value,
-    String? notes,
-  ) async {
-    final at = now();
-    // Asked of the database: what is loaded may be from before the last
-    // change, or not there yet.
-    final last = (await _measurements.getEntries(type))
-        .where((entry) => isSameDay(entry.date, at))
-        .lastOrNull;
-    if (last != null) {
-      await _measurements.updateMeasurement(
-        BodyMeasurement(
-          id: last.id,
-          type: type,
-          value: value,
-          date: last.date,
-          notes: notes ?? last.notes,
-        ),
-      );
-    } else {
-      await _measurements.insertMeasurement(
-        BodyMeasurement(type: type, value: value, date: at, notes: notes),
-      );
-    }
-  }
 
   /// Logs a weigh-in for today, over today's own if there is one. The caller
   /// tells `UserProvider`, whose current weight it becomes.

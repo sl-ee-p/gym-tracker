@@ -145,6 +145,8 @@ class UserProvider extends ChangeNotifier {
   Future<void> updateUserName(String name) =>
       _change((p) => p.copyWith(name: name), 'user name');
 
+  Future<void> clearUserName() => updateUserName(_noName);
+
   Future<void> updateWeightUnit(String unit) =>
       _change((p) => p.copyWith(weightUnit: unit), 'weight unit');
 

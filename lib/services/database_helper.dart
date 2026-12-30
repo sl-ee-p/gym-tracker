@@ -144,8 +144,7 @@ class DatabaseHelper {
   Future<Database> openWithSafetyNet(String path, {int? version}) async {
     final target = version ?? _databaseVersion;
     // Left behind if the app was killed during a trial restore.
-    final trial = '$path$_trialSuffix';
-    if (await File(trial).exists()) await _deleteTrial(trial);
+    await _cleanLeftoverTrials(path);
     String? snapshot;
     try {
       final leftover = File('$path$_swapSuffix');
@@ -239,13 +238,29 @@ class DatabaseHelper {
 
   static const _swapSuffix = '.replacing';
   static const _trialSuffix = '.trial';
+  static int _trialSeq = 0;
+
+  static Future<void> _cleanLeftoverTrials(String dbPath) async {
+    final prefix = '${File(dbPath).uri.pathSegments.last}$_trialSuffix';
+    final parent = File(dbPath).parent;
+    if (!await parent.exists()) return;
+    await for (final entity in parent.list()) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (name == prefix || name.startsWith('$prefix.')) {
+        await _deleteTrial(entity.path);
+      }
+    }
+  }
 
   /// Runs [action] on a new database at the current schema, in a file of its
   /// own that is deleted afterwards (roadmap P2-M7). The app's database is
   /// only asked for its path, so [action] must pass the one it is given to
   /// everything it calls.
   Future<T> withTrialDatabase<T>(Future<T> Function(Database trial) action) async {
-    final path = '${(await database).path}$_trialSuffix';
+    final dbPath = (await database).path;
+    await _cleanLeftoverTrials(dbPath);
+    final path = '$dbPath$_trialSuffix.${++_trialSeq}';
     await deleteDatabase(path);
     try {
       final trial = await openDatabaseAt(path);

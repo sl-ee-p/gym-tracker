@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -123,7 +125,9 @@ class _MuscleSheet extends StatelessWidget {
                     RecoveryStage.recovering => l10n.recoveryUnderway,
                     RecoveryStage.tired => l10n.recoveryTired,
                   },
-                  l10n.recoverySince(state.now.difference(last).inHours),
+                  l10n.recoverySince(
+                    math.max(0, state.now.difference(last).inHours),
+                  ),
                 ].join(' '),
                 style: theme.textTheme.bodyMedium,
               ),

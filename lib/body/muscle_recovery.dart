@@ -66,10 +66,15 @@ class MuscleRecovery {
   }
 
   /// When [region] was last worked; null when it wasn't.
-  static DateTime? lastWorked(BodyRegion region, Iterable<MuscleWork> work) {
+  static DateTime? lastWorked(
+    BodyRegion region,
+    Iterable<MuscleWork> work, {
+    DateTime? now,
+  }) {
     DateTime? last;
     for (final (:at, :sets) in work) {
       if ((sets[region] ?? 0) <= 0) continue;
+      if (now != null && at.isAfter(now)) continue;
       if (last == null || at.isAfter(last)) last = at;
     }
     return last;

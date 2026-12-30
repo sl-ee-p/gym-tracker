@@ -106,9 +106,13 @@ class FrameHints {
     return Duration(microseconds: (1e6 / math.max(30, rate) * .66).round());
   }
 
+  final Set<Object> _active = {};
+  static const _defaultOwner = Object();
+
   /// Call at the start of each frame of the animation: reports it once it is
   /// built.
-  void frame() {
+  void frame([Object? owner]) {
+    _active.add(owner ?? _defaultOwner);
     if (!_listening) {
       _listening = true;
       SchedulerBinding.instance.addTimingsCallback(_onTimings);
@@ -122,8 +126,9 @@ class FrameHints {
   }
 
   /// The animation has stopped.
-  void rest() {
-    if (!_listening) return;
+  void rest([Object? owner]) {
+    _active.remove(owner ?? _defaultOwner);
+    if (!_listening || _active.isNotEmpty) return;
     _listening = false;
     SchedulerBinding.instance.removeTimingsCallback(_onTimings);
   }

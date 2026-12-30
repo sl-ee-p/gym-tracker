@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -65,7 +66,10 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
         onTap: () => Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => const BodyScreen())),
         child: SizedBox(
-          height: 232,
+          height: math.max(
+            232,
+            232 * MediaQuery.textScalerOf(context).scale(14) / 14,
+          ),
           child: Stack(
             // As wide as the card, not as the words on its right half.
             fit: StackFit.expand,
@@ -79,7 +83,9 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                         shape: state.shape,
                         heat: state.heat(GlowPeriod.today),
                         light: state.settings.light ?? BodyLight.at(state.now),
-                        score: score.points / 100,
+                        score: state.settings.hideDayScore
+                            ? null
+                            : score.points / 100,
                         background: scheme.surfaceContainerLow,
                         padding: EdgeInsets.fromLTRB(
                           4,

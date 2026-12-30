@@ -245,6 +245,7 @@ class BodyShape {
       other.heightCm == heightCm &&
       other.weightKg == weightKg &&
       other.bodyFatPercent == bodyFatPercent &&
+      other.bodyFatSource == bodyFatSource &&
       BodyGirth.values.every((girth) => other[girth] == this[girth]);
 
   @override
@@ -253,6 +254,7 @@ class BodyShape {
     heightCm,
     weightKg,
     bodyFatPercent,
+    bodyFatSource,
     Object.hashAll([for (final girth in BodyGirth.values) this[girth]]),
   );
 }

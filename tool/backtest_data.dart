@@ -358,6 +358,7 @@ class BacktestData {
     for (final entry
         in ((backup['prefs'] as Map?)?[deloadWeeksPref] as List?) ?? const [])
       if ('$entry'.split('|') case [final start, final end])
-        DeloadWindow(DateTime.parse(start), DateTime.parse(end)),
+        if (DateTime.parse(end).isAfter(DateTime.parse(start)))
+          DeloadWindow(DateTime.parse(start), DateTime.parse(end)),
   ]..sort((a, b) => a.start.compareTo(b.start));
 }

@@ -217,7 +217,7 @@ class _BodyScreenState extends State<BodyScreen>
 
   Widget _stage(BuildContext context, BodyState state) {
     final l10n = AppLocalizations.of(context);
-    final shape = _tab == BodyTab.shape && _forecast
+    final shape = _tab == BodyTab.shape && _forecast && !state.isMinor
         ? state.inTwelveWeeks
         : state.shape;
     final header = _tab == BodyTab.today;
@@ -235,7 +235,9 @@ class _BodyScreenState extends State<BodyScreen>
               BodyTab.plan => PlanPanel.heatOf(state),
               _ => state.heat(_period),
             },
-            score: state.score.points / 100,
+            score: state.settings.hideDayScore
+                ? null
+                : state.score.points / 100,
             showTapes: _tab == BodyTab.shape || _tab == BodyTab.photos,
             onTapes: _tab == BodyTab.shape ? _onTapes : null,
             lively: true,

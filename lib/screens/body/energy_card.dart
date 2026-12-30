@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -92,10 +94,12 @@ class EnergyCard extends StatelessWidget {
       fat: before?.fat ?? MacroTargets.usualFat(kcal),
     );
     if (next.kcalForCarbs < 0) {
+      final protein = math.min(now.protein, kcal ~/ 4);
+      final maxFat = math.max(0, (kcal - protein * 4) ~/ 9);
       next = MacroTargets(
         kcal: kcal,
-        protein: now.protein,
-        fat: MacroTargets.usualFat(kcal),
+        protein: protein,
+        fat: math.min(MacroTargets.usualFat(kcal), maxFat),
       );
     }
     user.updateBody((b) => b.copyWith(macroTargets: () => next));

@@ -254,13 +254,14 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     final l10n = AppLocalizations.of(context);
     final workouts = context.read<WorkoutProvider>();
     if (workouts.hasActiveWorkout) {
+      final navigator = Navigator.of(context);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(l10n.historyLogPastBusy),
         // With an action, Flutter keeps a SnackBar up until dismissed.
         persist: false,
         action: SnackBarAction(
           label: l10n.detailGoToActive,
-          onPressed: () => Navigator.of(context).push(
+          onPressed: () => navigator.push(
             MaterialPageRoute(builder: (_) => const WorkoutScreen()),
           ),
         ),
@@ -518,7 +519,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
           if (index == rows.length) {
             return const Padding(
               padding: EdgeInsets.all(16),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingIndicator(),
             );
           }
           final row = rows[index];

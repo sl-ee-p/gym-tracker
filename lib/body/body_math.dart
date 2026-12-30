@@ -177,11 +177,12 @@ class EnergyNeeds {
     required double bmi,
   }) {
     final target = goal == ForecastGoal.leaner && bmi >= 21
-        ? math.max(basal, maintenance * .85)
+        ? maintenance * .85
         : goal == ForecastGoal.muscle || bmi < 18.5
         ? maintenance * 1.08
         : maintenance;
-    return math.max(least(sex), _round(target, 50));
+    final floor = math.max(least(sex), (basal / 50).ceil() * 50);
+    return math.max(floor, _round(target, 50));
   }
 
   /// Less than this a day is a matter for a doctor, not for an app.

@@ -27,73 +27,97 @@ class AppearanceSection extends StatelessWidget {
 
             Consumer<UserProvider>(
               builder: (context, userProvider, child) {
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.brightness_6),
-                  title: Text(AppLocalizations.of(context).settingsTheme),
-                  subtitle: SegmentedButton<ThemeMode>(
-                    // Labels only, like the language picker: "Sistema" broke mid-word
-                    // beside an icon.
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text(AppLocalizations.of(context).settingsThemeLight),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text(AppLocalizations.of(context).settingsThemeDark),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text(AppLocalizations.of(context).settingsThemeSystem),
-                      ),
-                    ],
-                    selected: {userProvider.themeMode},
-                    onSelectionChanged: (selection) {
-                      userProvider.updateThemeMode(selection.first);
-                    },
-                  ),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.brightness_6),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(context).settingsTheme,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<ThemeMode>(
+                      // Labels only, like the language picker: "Sistema" broke
+                      // mid-word beside an icon or inside a leading-indented tile.
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: ThemeMode.light,
+                          label: Text(AppLocalizations.of(context).settingsThemeLight),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.dark,
+                          label: Text(AppLocalizations.of(context).settingsThemeDark),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.system,
+                          label: Text(AppLocalizations.of(context).settingsThemeSystem),
+                        ),
+                      ],
+                      selected: {userProvider.themeMode},
+                      onSelectionChanged: (selection) {
+                        userProvider.updateThemeMode(selection.first);
+                      },
+                    ),
+                  ],
                 );
               },
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
 
             Consumer<UserProvider>(
               builder: (context, userProvider, child) {
                 final l10n = AppLocalizations.of(context);
                 // '' stands for "follow the system": SegmentedButton
                 // needs a non-null value per segment.
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.language),
-                  title: Text(l10n.settingsLanguage),
-                  // No check icon: it wraps "Italiano" on a phone,
-                  // and the fill already marks the choice.
-                  subtitle: SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment(
-                        value: '',
-                        label: Text(l10n.settingsLanguageSystem),
-                      ),
-                      ButtonSegment(
-                        value: 'en',
-                        label: Text(l10n.languageEnglish),
-                      ),
-                      ButtonSegment(
-                        value: 'it',
-                        label: Text(l10n.languageItalian),
-                      ),
-                    ],
-                    selected: {userProvider.locale?.languageCode ?? ''},
-                    onSelectionChanged: (selection) {
-                      final code = selection.first;
-                      userProvider
-                          .updateLanguage(code.isEmpty ? null : code);
-                    },
-                  ),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.language),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.settingsLanguage,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: '',
+                          label: Text(l10n.settingsLanguageSystem),
+                        ),
+                        ButtonSegment(
+                          value: 'en',
+                          label: Text(l10n.languageEnglish),
+                        ),
+                        ButtonSegment(
+                          value: 'it',
+                          label: Text(l10n.languageItalian),
+                        ),
+                      ],
+                      selected: {userProvider.locale?.languageCode ?? ''},
+                      onSelectionChanged: (selection) {
+                        final code = selection.first;
+                        userProvider
+                            .updateLanguage(code.isEmpty ? null : code);
+                      },
+                    ),
+                  ],
                 );
               },
             ),

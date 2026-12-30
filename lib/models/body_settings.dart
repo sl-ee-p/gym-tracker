@@ -241,7 +241,13 @@ class BodySettings {
           if (names.contains(region.name)) region,
       },
       light: BodyLight.parse(map['bodyLight'] as String?),
-      macroTargets: kcal == null || protein == null || fat == null
+      macroTargets:
+          kcal == null ||
+              kcal <= 0 ||
+              protein == null ||
+              protein <= 0 ||
+              fat == null ||
+              fat < 0
           ? null
           : MacroTargets(kcal: kcal, protein: protein, fat: fat),
       waterUnit: WaterUnit.parse(map['waterUnit'] as String?),

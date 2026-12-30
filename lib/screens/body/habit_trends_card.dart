@@ -39,6 +39,18 @@ class HabitTrendsCard extends StatefulWidget {
 class _HabitTrendsCardState extends State<HabitTrendsCard> {
   _Span _span = _Span.weeks5;
 
+  @override
+  void initState() {
+    super.initState();
+    // Load the extra 7-day lookback so the start of the 5-week sparklines has
+    // a full 7-day window.
+    final needed = addDays(widget.state.now, -7 * (_span.weeks + 1));
+    final body = context.read<BodyProvider>();
+    if (!body.hasDiaryOf(needed)) {
+      body.reachBack(needed);
+    }
+  }
+
   Future<void> _show(_Span span) async {
     final body = context.read<BodyProvider>();
     // A week more: the first day's average looks back on it.
@@ -125,7 +137,9 @@ class _HabitTrendsCardState extends State<HabitTrendsCard> {
         if (energy.isNotEmpty)
           _TrendRow(
             label: l10n.readinessEnergy,
-            value: l10n.bodyHabitProgress(formatTenth(energy.last.value), '5'),
+            value: energy.last.day >= today - 1
+                ? l10n.bodyHabitProgress(formatTenth(energy.last.value), '5')
+                : '–',
             points: energy,
             from: from,
             to: today,

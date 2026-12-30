@@ -250,10 +250,12 @@ class BodyState {
   };
 
   /// Twelve weeks of eating for the goal, by the best idea there is of what
-  /// the lifter uses.
+  /// the lifter uses. Never previews fat loss for under-18 users.
   BodyShape get inTwelveWeeks => forecast(
     shape,
-    goal: forecastGoal,
+    goal: isMinor && forecastGoal == ForecastGoal.leaner
+        ? ForecastGoal.steady
+        : forecastGoal,
     experienced: isExperienced,
     maintenance: maintenance,
     intake: maintenance == null ? null : _targetFor(maintenance!).toDouble(),
@@ -581,7 +583,7 @@ class BodyState {
       sets: sets,
       work: [
         for (final session in body.sessions)
-          if (daysBetween(session.date, now) < 14)
+          if (!session.date.isAfter(now) && daysBetween(session.date, now) < 14)
             workOf(session.date, session.workingSets),
         if (active.isNotEmpty) workOf(now, active),
       ],

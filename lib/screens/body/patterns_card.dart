@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../body/adaptive_energy.dart' show energyWeeks;
 import '../../body/habit_patterns.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/coach_provider.dart';
+import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../widgets/body/body_state.dart';
 import 'panel_parts.dart';
@@ -23,10 +25,35 @@ class PatternsCard extends StatefulWidget {
 
 class _PatternsCardState extends State<PatternsCard> {
   List<HabitPattern> _patterns = const [];
+  bool _loadedOnce = false;
+  int _lastWorkoutCount = -1;
+  int _lastProteinTarget = -1;
 
   @override
   void initState() {
     super.initState();
+    _maybeLoad();
+  }
+
+  @override
+  void didUpdateWidget(PatternsCard old) {
+    super.didUpdateWidget(old);
+    _maybeLoad();
+  }
+
+  void _maybeLoad() {
+    final body = context.read<BodyProvider>();
+    if (!body.isLoaded) return;
+    final workoutCount = body.workoutDates.length;
+    final proteinTarget = widget.state.proteinTarget;
+    if (_loadedOnce &&
+        workoutCount == _lastWorkoutCount &&
+        proteinTarget == _lastProteinTarget) {
+      return;
+    }
+    _loadedOnce = true;
+    _lastWorkoutCount = workoutCount;
+    _lastProteinTarget = proteinTarget;
     _load();
   }
 
@@ -35,8 +62,12 @@ class _PatternsCardState extends State<PatternsCard> {
     final coach = context.read<CoachProvider?>();
     if (coach == null || widget.state.isMinor) return;
     // Reading how every workout went takes a moment: not for someone who has
-    // hardly logged a workout or a habit.
-    if (body.sessions.length < HabitPattern.leastWorkouts) return;
+    // hardly logged a workout over the last half year.
+    final from = addDays(startOfDay(BodyProvider.now()), -7 * energyWeeks);
+    final recentWorkouts = body.workoutDates
+        .where((date) => !date.isBefore(from))
+        .length;
+    if (recentWorkouts < HabitPattern.leastWorkouts) return;
     try {
       final days = await body.trainedDays(
         await coach.workoutPerformances(),
@@ -44,7 +75,7 @@ class _PatternsCardState extends State<PatternsCard> {
       );
       if (!mounted) return;
       final patterns = habitPatterns(days);
-      if (patterns.isNotEmpty) setState(() => _patterns = patterns);
+      setState(() => _patterns = patterns);
     } catch (e) {
       debugPrint('Body: could not compare the workouts: $e');
     }

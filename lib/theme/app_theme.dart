@@ -154,7 +154,8 @@ class AppTheme {
     if (highlight != null) {
       highlightScheme =
           ColorScheme.fromSeed(seedColor: highlight, brightness: brightness);
-      if (contrast(highlight, colorScheme.surface) < _legible) {
+      if (contrast(highlight, colorScheme.surface) < _legible ||
+          contrast(highlight, colorScheme.surfaceContainerLow) < _legible) {
         highlight = highlightScheme.primary;
         onHighlight = highlightScheme.onPrimary;
       } else {

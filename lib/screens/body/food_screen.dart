@@ -219,7 +219,9 @@ class _FoodScreenState extends State<FoodScreen> {
       appBar: AppBar(
         title: Text(l10n.macroAdd),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(124),
+          preferredSize: Size.fromHeight(
+            MediaQuery.textScalerOf(context).scale(16) * 2.5 + 88,
+          ),
           child: Column(
             children: [
               Padding(

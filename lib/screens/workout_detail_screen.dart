@@ -285,9 +285,10 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       );
       return;
     }
-    if (!mounted) return;
-    setState(() => _workout = moved);
-    await _loadWorkoutDetails();
+    if (mounted) {
+      setState(() => _workout = moved);
+      await _loadWorkoutDetails();
+    }
     await reload();
   }
 

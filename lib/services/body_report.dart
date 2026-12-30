@@ -124,9 +124,13 @@ class BodyReport {
       if (habit(Habit.water) case final glasses?)
         (
           label: l10n.bodyHabitWater,
-          value: l10n.pdfADay(
-            '${formatDecimal(tenth(glasses * BodySettings.defaultGlassMl / 1000))} l',
-          ),
+          value: l10n.pdfADay(switch (settings.waterUnit) {
+            WaterUnit.ml => '${settings.waterShown(glasses).round()} ml',
+            WaterUnit.ounce =>
+              '${formatDecimal(tenth(settings.waterShown(glasses)))} fl oz',
+            WaterUnit.litre || WaterUnit.glass =>
+              '${formatDecimal(tenth(glasses * BodySettings.defaultGlassMl / 1000))} l',
+          }),
         ),
       if (eaten != null && !isMinor) ...[
         if (!settings.hideCalories)

@@ -312,15 +312,17 @@ class _MuscleBarsState extends State<_MuscleBars> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: (setsOf(region) / (solidWeeklySets * 2))
-                            .clamp(0, 1)
-                            .toDouble(),
-                        minHeight: 8,
-                        color: scheme.secondary,
-                        backgroundColor: scheme.surfaceContainerHighest,
+                    child: ExcludeSemantics(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (setsOf(region) / (solidWeeklySets * 2))
+                              .clamp(0, 1)
+                              .toDouble(),
+                          minHeight: 8,
+                          color: scheme.secondary,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                        ),
                       ),
                     ),
                   ),

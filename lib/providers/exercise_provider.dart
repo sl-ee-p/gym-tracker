@@ -412,6 +412,9 @@ class ExerciseProvider extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
+    _selectedCategoryId = null;
+    _showArchived = false;
+    _searchQuery = '';
     await loadAllData();
   }
 }

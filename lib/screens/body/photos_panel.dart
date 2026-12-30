@@ -113,8 +113,19 @@ class _PhotosPanelState extends State<PhotosPanel> {
     try {
       final lost = await ImagePicker().retrieveLostData();
       final file = lost.files?.firstOrNull;
-      if (file != null && mounted) {
-        await _import(file.path, await BodyPhotoStore.askedView());
+      if (file != null) {
+        final view = await BodyPhotoStore.askedView();
+        if (mounted) {
+          await _import(file.path, view);
+        } else {
+          try {
+            await _store.add(file.path, view);
+          } catch (e) {
+            debugPrint('Could not import the lost photo: $e');
+          } finally {
+            await _deletePicked(file.path);
+          }
+        }
       }
     } on PlatformException catch (e) {
       debugPrint('No lost photo: $e');
@@ -153,7 +164,13 @@ class _PhotosPanelState extends State<PhotosPanel> {
       if (mounted) _say(l10n.commonErrorDetail(e.message ?? e.code));
       return;
     }
-    if (file != null && mounted) await _import(file.path, view);
+    if (file != null) {
+      if (mounted) {
+        await _import(file.path, view);
+      } else {
+        await _deletePicked(file.path);
+      }
+    }
   }
 
   Future<void> _import(String path, PhotoView view) async {

@@ -72,13 +72,15 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   }
 
   /// The exercises that could join [exerciseId]'s superset: those already in
-  /// it would change nothing.
+  /// it would change nothing, and archived ones cannot be picked.
   Set<int> _groupCandidates(int exerciseId) {
     final anchor = _exerciseGroupIds[exerciseId];
+    final exercises = context.read<ExerciseProvider>();
     return {
       for (final id in _exerciseIds)
         if (id != exerciseId &&
-            (anchor == null || _exerciseGroupIds[id] != anchor))
+            (anchor == null || _exerciseGroupIds[id] != anchor) &&
+            exercises.getExerciseById(id)?.isArchived == false)
           id,
     };
   }

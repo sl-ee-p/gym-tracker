@@ -221,7 +221,7 @@
   "@coachBaselineTitle": {
     "description": "Title while fewer than three sessions are logged."
   },
-  "coachBaselineBody": "{count} of {target} sessions logged. Trends and stall checks start after {target}.",
+  "coachBaselineBody": "{count, plural, =1{1 of {target} sessions logged.} other{{count} of {target} sessions logged.}} Trends and stall checks start after {target}.",
   "@coachBaselineBody": {
     "description": "Body while fewer than three sessions are logged.",
     "placeholders": {
@@ -5555,7 +5555,7 @@
   "@notifChannelReminders": {
     "description": "Notification channel name."
   },
-  "notifChannelRemindersBody": "Your weekly workout and weigh-in reminders.",
+  "notifChannelRemindersBody": "Your workout, weigh-in, and habit reminders.",
   "@notifChannelRemindersBody": {
     "description": "Notification channel description."
   },
@@ -6923,7 +6923,7 @@
   "@bodyReadIncomplete": {
     "description": "Shape tab, nothing to read yet."
   },
-  "bodyCardSets": "{done} of {planned} sets",
+  "bodyCardSets": "{planned, plural, =1{{done} of 1 set} other{{done} of {planned} sets}}",
   "@bodyCardSets": {
     "description": "Home card: today’s sets.",
     "placeholders": {
@@ -8067,7 +8067,7 @@
       }
     }
   },
-  "habitThisWeek": "{done} of {goal} days this week",
+  "habitThisWeek": "{goal, plural, =1{{done} of 1 day this week} other{{done} of {goal} days this week}}",
   "@habitThisWeek": {
     "description": "How often a habit was done since Monday, against its goal.",
     "placeholders": {
@@ -8079,7 +8079,7 @@
       }
     }
   },
-  "habitLastDays": "{done} of the last {days} days ({percent}%)",
+  "habitLastDays": "{days, plural, =1{{done} of the last 1 day ({percent}%)} other{{done} of the last {days} days ({percent}%)}}",
   "@habitLastDays": {
     "description": "How often a habit was done lately.",
     "placeholders": {

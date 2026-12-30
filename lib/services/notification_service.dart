@@ -397,7 +397,6 @@ class NotificationService {
     _permissionRequested = true;
     try {
       await _android?.requestNotificationsPermission();
-      await _android?.requestExactAlarmsPermission();
       await _plugin
           .resolvePlatformSpecificImplementation<
               IOSFlutterLocalNotificationsPlugin>()
@@ -573,7 +572,11 @@ class NotificationService {
         title: running ? AppLocale.l10n.notifResting : AppLocale.l10n.notifRestPaused,
         // Running needs no body: the countdown is the chronometer, and text
         // here would be a second, frozen copy of it.
-        body: running ? null : AppLocale.l10n.notifRestLeft(formatRestDuration(remaining)),
+        body: running
+            ? null
+            : AppLocale.l10n.notifRestLeft(
+                formatRestDuration(remaining, roundUp: true),
+              ),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _ongoingChannelId,

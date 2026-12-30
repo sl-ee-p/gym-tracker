@@ -290,7 +290,7 @@ abstract class AppLocalizations {
   /// Body while fewer than three sessions are logged.
   ///
   /// In en, this message translates to:
-  /// **'{count} of {target} sessions logged. Trends and stall checks start after {target}.'**
+  /// **'{count, plural, =1{1 of {target} sessions logged.} other{{count} of {target} sessions logged.}} Trends and stall checks start after {target}.'**
   String coachBaselineBody(int count, int target);
 
   /// Shown for exercises the coach can't steer.
@@ -6063,7 +6063,7 @@ abstract class AppLocalizations {
   /// Notification channel description.
   ///
   /// In en, this message translates to:
-  /// **'Your weekly workout and weigh-in reminders.'**
+  /// **'Your workout, weigh-in, and habit reminders.'**
   String get notifChannelRemindersBody;
 
   /// Notification channel name.
@@ -7678,7 +7678,7 @@ abstract class AppLocalizations {
   /// Home card: today’s sets.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {planned} sets'**
+  /// **'{planned, plural, =1{{done} of 1 set} other{{done} of {planned} sets}}'**
   String bodyCardSets(int done, int planned);
 
   /// Plan tab heading.
@@ -8968,13 +8968,13 @@ abstract class AppLocalizations {
   /// How often a habit was done since Monday, against its goal.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {goal} days this week'**
+  /// **'{goal, plural, =1{{done} of 1 day this week} other{{done} of {goal} days this week}}'**
   String habitThisWeek(int done, int goal);
 
   /// How often a habit was done lately.
   ///
   /// In en, this message translates to:
-  /// **'{done} of the last {days} days ({percent}%)'**
+  /// **'{days, plural, =1{{done} of the last 1 day ({percent}%)} other{{done} of the last {days} days ({percent}%)}}'**
   String habitLastDays(int done, int days, int percent);
 
   /// Why there is no streak.

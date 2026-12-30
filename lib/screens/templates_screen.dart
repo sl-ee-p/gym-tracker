@@ -52,7 +52,7 @@ class TemplatesScreen extends StatelessWidget {
           }
 
           return ReorderableListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             header: templates.length >= 2 ? const _RotationSwitch() : null,
             itemCount: templates.length,
             onReorderItem: workoutProvider.reorderTemplates,

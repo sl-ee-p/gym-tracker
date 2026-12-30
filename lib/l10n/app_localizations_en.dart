@@ -151,7 +151,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coachBaselineBody(int count, int target) {
-    return '$count of $target sessions logged. Trends and stall checks start after $target.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count of $target sessions logged.',
+      one: '1 of $target sessions logged.',
+    );
+    return '$_temp0 Trends and stall checks start after $target.';
   }
 
   @override
@@ -4149,7 +4155,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifChannelRemindersBody =>
-      'Your weekly workout and weigh-in reminders.';
+      'Your workout, weigh-in, and habit reminders.';
 
   @override
   String get notifChannelRemindersSilent => 'Reminders (silent)';
@@ -5219,7 +5225,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bodyCardSets(int done, int planned) {
-    return '$done of $planned sets';
+    String _temp0 = intl.Intl.pluralLogic(
+      planned,
+      locale: localeName,
+      other: '$done of $planned sets',
+      one: '$done of 1 set',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6043,12 +6055,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String habitThisWeek(int done, int goal) {
-    return '$done of $goal days this week';
+    String _temp0 = intl.Intl.pluralLogic(
+      goal,
+      locale: localeName,
+      other: '$done of $goal days this week',
+      one: '$done of 1 day this week',
+    );
+    return '$_temp0';
   }
 
   @override
   String habitLastDays(int done, int days, int percent) {
-    return '$done of the last $days days ($percent%)';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$done of the last $days days ($percent%)',
+      one: '$done of the last 1 day ($percent%)',
+    );
+    return '$_temp0';
   }
 
   @override

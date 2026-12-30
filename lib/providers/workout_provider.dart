@@ -151,11 +151,40 @@ class WorkoutProvider extends ChangeNotifier {
           await _restoreTemplateExercises();
         }
 
+        final activeLibrary = {
+          for (final e in await _exerciseRepository.getAllExercises())
+            if (e.id != null && !e.isArchived) e.id!,
+        };
+        final loggedIds = _orderedExerciseIds(_currentSets).toSet();
         final groups =
             await _repository.getWorkoutExerciseGroups(_activeWorkout!.id!);
+        final byGroup = <int, List<WorkoutExerciseGroup>>{};
+        final staleGroupExercises = <int>[];
         for (final group in groups) {
-          _exerciseGroupIds[group.exerciseId] = group.groupId;
-          _exerciseGroupOrders[group.exerciseId] = group.groupOrder;
+          if (loggedIds.contains(group.exerciseId) ||
+              activeLibrary.contains(group.exerciseId)) {
+            byGroup.putIfAbsent(group.groupId, () => []).add(group);
+          } else {
+            staleGroupExercises.add(group.exerciseId);
+          }
+        }
+        for (final entry in byGroup.entries) {
+          if (entry.value.length < 2) {
+            for (final single in entry.value) {
+              staleGroupExercises.add(single.exerciseId);
+            }
+            continue;
+          }
+          for (final group in entry.value) {
+            _exerciseGroupIds[group.exerciseId] = group.groupId;
+            _exerciseGroupOrders[group.exerciseId] = group.groupOrder;
+          }
+        }
+        for (final staleId in staleGroupExercises) {
+          await _repository.deleteWorkoutExerciseGroup(
+            _activeWorkout!.id!,
+            staleId,
+          );
         }
 
         // A grouped exercise with zero logged sets has no footprint in

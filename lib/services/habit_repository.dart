@@ -70,7 +70,17 @@ class HabitRepository {
       _dbHelper.transaction((txn) async {
         for (final habit in habits) {
           if (habit.id == null) {
-            // Over the row of the same key, if a second tap got here first.
+            if (habit.key != null) {
+              // Update in place by key so a concurrent tap preserves the
+              // row's id and never orphans habit_logs.
+              final changed = await txn.update(
+                'habit_definitions',
+                habit.toMap(),
+                where: 'key = ?',
+                whereArgs: [habit.key],
+              );
+              if (changed > 0) continue;
+            }
             await txn.insert(
               'habit_definitions',
               habit.toMap(),

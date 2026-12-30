@@ -197,8 +197,11 @@ class BodyPhotoStore {
   /// phone's own decoder reads whatever its camera writes (HEIC too), and
   /// straight to the smaller size: a whole one takes over 100 MB.
   static Future<_Pixels> _decode(String path) async {
-    final ui.Codec codec;
+    ui.Codec? codec;
+    ui.Image? image;
     try {
+      // instantiateImageCodecWithSize takes ownership of the ImmutableBuffer
+      // and disposes it internally.
       codec = await ui.instantiateImageCodecWithSize(
         await ui.ImmutableBuffer.fromFilePath(path),
         getTargetSize: (width, height) {
@@ -209,17 +212,17 @@ class BodyPhotoStore {
           );
         },
       );
-    } on Exception catch (e) {
-      throw FormatException('Not a readable picture: $e');
-    }
-    final image = (await codec.getNextFrame()).image;
-    try {
+      image = (await codec.getNextFrame()).image;
       final bytes = await image.toByteData();
       if (bytes == null) throw const FormatException('Not a readable picture');
       return (width: image.width, height: image.height, rgba: bytes);
+    } on FormatException {
+      rethrow;
+    } on Exception catch (e) {
+      throw FormatException('Not a readable picture: $e');
     } finally {
-      image.dispose();
-      codec.dispose();
+      image?.dispose();
+      codec?.dispose();
     }
   }
 

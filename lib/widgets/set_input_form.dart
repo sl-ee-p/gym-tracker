@@ -16,6 +16,7 @@ import 'rpe_picker_sheet.dart';
 import 'value_stepper.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/enum_labels.dart';
+import '../l10n/load_format.dart';
 
 class SetInputForm extends StatefulWidget {
   final Exercise exercise;
@@ -595,7 +596,14 @@ class _SetInputFormState extends State<SetInputForm>
         if (lastKg != null)
           ActionChip(
             avatar: const Icon(Icons.replay, size: 18),
-            label: Text(l10n.setSameAsLast(formatWeight(lastKg, unit: unit))),
+            label: Text(l10n.setSameAsLast(
+              formatLoad(
+                lastKg,
+                unit: unit,
+                type: widget.exercise.loadType,
+                l10n: l10n,
+              ),
+            )),
             onPressed: () => _applyLastWeight(lastKg, unit),
           ),
         if (!_notesOpen)

@@ -488,7 +488,7 @@ class DashboardTab extends StatelessWidget {
                 )),
                 subtitle: Text(_formatDate(workout.date)),
                 trailing: workout.duration != null 
-                    ? Text(workout.formattedDuration)
+                    ? Text(_formatDuration(workout.duration!))
                     : null,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(

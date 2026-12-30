@@ -40,26 +40,45 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                 
                 Consumer<UserProvider>(
                   builder: (context, userProvider, child) {
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.straighten),
-                      title: Text(AppLocalizations.of(context).settingsWeightUnit),
-                      subtitle: Text(userProvider.weightUnit.toUpperCase()),
-                      trailing: DropdownButton<String>(
-                        value: userProvider.weightUnit,
-                        items: [
-                          DropdownMenuItem(value: 'kg', child: Text(AppLocalizations.of(context).settingsKilograms)),
-                          DropdownMenuItem(value: 'lbs', child: Text(AppLocalizations.of(context).settingsPounds)),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            userProvider.updateWeightUnit(value);
-                          }
-                        },
-                      ),
+                    final l10n = AppLocalizations.of(context);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.straighten),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                l10n.settingsWeightUnit,
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                              value: 'kg',
+                              label: Text(l10n.settingsKilograms),
+                            ),
+                            ButtonSegment(
+                              value: 'lbs',
+                              label: Text(l10n.settingsPounds),
+                            ),
+                          ],
+                          selected: {userProvider.weightUnit},
+                          onSelectionChanged: (selection) {
+                            userProvider.updateWeightUnit(selection.first);
+                          },
+                        ),
+                      ],
                     );
                   },
                 ),
+                const SizedBox(height: 8),
 
                 Consumer<UserProvider>(
                   builder: (context, userProvider, child) {
