@@ -1,0 +1,116 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../body/adaptive_energy.dart';
+import '../../food/macros.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers/user_provider.dart';
+import '../../utils/app_spacing.dart';
+import '../../widgets/body/body_state.dart';
+import 'body_labels.dart';
+import 'panel_parts.dart';
+import 'weight_note.dart';
+
+/// What the lifter uses by their own logs, how that was worked out, and the
+/// target that follows. The target changes only when they say so.
+class EnergyCard extends StatelessWidget {
+  const EnergyCard({super.key, required this.state});
+
+  final BodyState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final progress = state.energySoFar;
+    if (progress == null) return const SizedBox.shrink();
+    final unit = context.select<UserProvider, String>((u) => u.weightUnit);
+    final estimate = state.energyEstimate;
+    final better = state.betterKcal;
+    String kcal(num value) => formatWhole(context, (value / 10).round() * 10);
+    int upTo(int value, int most) => value < most ? value : most;
+
+    return PanelCard(
+      title: l10n.energyTitle,
+      children: [
+        if (estimate == null) ...[
+          PanelNote(l10n.energyCalibrating),
+          const SizedBox(height: AppSpacing.md),
+          PanelFigures([
+            PanelFigure(
+              value: l10n.bodySetsOf(
+                upTo(progress.foodDays, neededFoodDays),
+                neededFoodDays,
+              ),
+              label: l10n.energyFoodDays,
+            ),
+            PanelFigure(
+              value: l10n.bodySetsOf(
+                upTo(progress.weighIns, neededWeighIns),
+                neededWeighIns,
+              ),
+              label: l10n.energyWeighIns,
+            ),
+          ]),
+        ] else ...[
+          PanelFigure(
+            value: '${kcal(estimate.maintenance)} kcal',
+            label: l10n.energyADay,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.energyWhy(
+              estimate.foodDays,
+              kcal(estimate.eaten),
+              formatChange(estimate.weeklyKg, unit),
+            ),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          if (better != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.tonal(
+              onPressed: () => _use(context, better),
+              child: Text(l10n.energyUse(formatWhole(context, better))),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          PanelNote(l10n.energyNote),
+        ],
+      ],
+    );
+  }
+
+  void _use(BuildContext context, int kcal) {
+    final l10n = AppLocalizations.of(context);
+    final user = context.read<UserProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final before = state.settings.macroTargets;
+    final now = state.macroTargets!;
+    // The lifter's own fat stays, the suggested one goes with the energy.
+    var next = MacroTargets(
+      kcal: kcal,
+      protein: now.protein,
+      fat: before?.fat ?? MacroTargets.usualFat(kcal),
+    );
+    if (next.kcalForCarbs < 0) {
+      next = MacroTargets(
+        kcal: kcal,
+        protein: now.protein,
+        fat: MacroTargets.usualFat(kcal),
+      );
+    }
+    user.updateBody((b) => b.copyWith(macroTargets: () => next));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.energyUsed(formatWhole(context, kcal))),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.backupsUndo,
+            onPressed: () =>
+                user.updateBody((b) => b.copyWith(macroTargets: () => before)),
+          ),
+        ),
+      );
+  }
+}

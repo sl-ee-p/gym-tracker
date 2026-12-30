@@ -112,8 +112,11 @@ class MacroTargets {
   factory MacroTargets.suggested(EnergyNeeds needs) => MacroTargets(
     kcal: needs.target,
     protein: needs.protein,
-    fat: (needs.target * .3 / Macro.fat.kcalPerGram / 5).round() * 5,
+    fat: usualFat(needs.target),
   );
+
+  static int usualFat(int kcal) =>
+      (kcal * .3 / Macro.fat.kcalPerGram / 5).round() * 5;
 
   /// The kcal protein and fat leave for the carbs; negative when they alone
   /// are more than the day's.

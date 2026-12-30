@@ -9,6 +9,7 @@ import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/progress_date_range.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/screens/body/weight_note.dart';
 import 'package:gym_app/screens/progress/body_weight_tab.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
@@ -73,7 +74,17 @@ void main() {
     expect(rows.length, inInclusiveRange(29, 32));
     // Not started anew at the edge of the range: a month at 80 was before it.
     expect(rows.first['trend'], closeTo(80, .1));
-    expect(find.text(l10n.bodyRate('−0.5 kg', '−0.64')), findsOneWidget);
+    final weekly = progress.weeklyWeightChange!;
+    expect(weekly, closeTo(-.5, .06));
+    expect(
+      find.text(
+        l10n.bodyRate(
+          formatChange(weekly, 'kg'),
+          formatSigned(weekly / (rows.last['trend'] as double) * 100),
+        ),
+      ),
+      findsOneWidget,
+    );
     final [trend, dots] = tester
         .widget<LineChart>(find.byType(LineChart))
         .data

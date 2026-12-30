@@ -733,9 +733,11 @@ void main() {
     await save(null);
     expect(body.latest(MeasurementType.waist)!.value, 81.5);
     await save('32.1');
-    expect(
-      body.latest(MeasurementType.waist)!.value,
-      closeTo(32.1 * 2.54, .001),
+    await waitFor(
+      tester,
+      () =>
+          (body.latest(MeasurementType.waist)!.value - 32.1 * 2.54).abs() <
+          .001,
     );
   });
 
@@ -1103,6 +1105,88 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    for (final language in ['en', 'it']) {
+      testWidgets('the logs say what is used; the target waits for a yes, in '
+          '$language', (tester) async {
+        // Eight weeks on 2,200 kcal, 0.7 kg down in each: 2,970 are used, not the
+        // 2,600 of the formula.
+        final monday = startOfWeek(DateTime.now());
+        await tester.runAsync(() async {
+          for (var i = 56; i >= 1; i--) {
+            final day = addDays(monday, -i);
+            await db.insert('weight_entries', {
+              'weight': 80 - (56 - i) * .1,
+              'date': day.add(const Duration(hours: 7)).toIso8601String(),
+            });
+            await db.insert('food_entries', {
+              'day': DailyHabits.keyOf(day),
+              'name': 'All of it',
+              'kcal': 2200,
+              'protein': 150,
+              'carbs': 200,
+              'fat': 80,
+            });
+          }
+        });
+        final l10n = await open(tester, language);
+        final state = stateOf(tester);
+        expect(state.energyEstimate!.maintenance, closeTo(2970, 5));
+        // 8% more, for muscle.
+        final better = state.betterKcal!;
+        expect(better, 3200);
+        expect(state.settings.macroTargets, isNull);
+
+        final user = tester
+            .element(find.byType(BodyScene))
+            .read<UserProvider>();
+        await openTab(tester, l10n.bodyTabPlan);
+        final use = find.byType(FilledButton, skipOffstage: false).last;
+        await tester.scrollUntilVisible(
+          find.text(l10n.energyTitle, skipOffstage: false),
+          600,
+          scrollable: find.byType(Scrollable).at(1),
+        );
+        await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.energyNote), findsOneWidget);
+        await tester.tap(use);
+        await waitFor(tester, () => user.body.macroTargets?.kcal == 3200);
+        await settle(tester);
+        await tapText(tester, l10n.backupsUndo);
+        await waitFor(tester, () => user.body.macroTargets == null);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('with too little logged it says what is missing; not asked, '
+        'it says nothing', (tester) async {
+      final l10n = await open(tester, 'it');
+      await tester.runAsync(logBody);
+      await tester.runAsync(() => bodyOf(tester).refresh());
+      expect(stateOf(tester).energyEstimate, isNull);
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      final title = find.text(l10n.energyTitle, skipOffstage: false);
+      expect(title, findsOneWidget);
+      expect(find.text(l10n.bodySetsOf(0, 10)), findsOneWidget);
+      expect(find.text(l10n.bodySetsOf(4, 4)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      final user = tester.element(title).read<UserProvider>();
+      for (final change in <BodySettings Function(BodySettings)>[
+        (b) => b.copyWith(adaptiveEnergy: false),
+        (b) => b.copyWith(adaptiveEnergy: true, hideCalories: true),
+        (b) => b.copyWith(
+          hideCalories: false,
+          birthYear: () => DateTime.now().year - 16,
+        ),
+      ]) {
+        await tester.runAsync(() => user.updateBody(change));
+        await settle(tester, rounds: 2);
+        expect(title, findsNothing);
+      }
+    });
 
     testWidgets('the carbs follow the workouts when asked to', (tester) async {
       final l10n = await open(tester, 'en');

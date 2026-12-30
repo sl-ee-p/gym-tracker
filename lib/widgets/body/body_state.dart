@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../body/adaptive_energy.dart';
 import '../../body/body_math.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
@@ -214,10 +215,83 @@ class BodyState {
     BodyGoal.strength || BodyGoal.health => ForecastGoal.steady,
   };
 
-  BodyShape get inTwelveWeeks =>
-      forecast(shape, goal: forecastGoal, experienced: isExperienced);
+  /// Twelve weeks of eating for the goal, by the best idea there is of what
+  /// the lifter uses.
+  BodyShape get inTwelveWeeks => forecast(
+    shape,
+    goal: forecastGoal,
+    experienced: isExperienced,
+    maintenance: maintenance,
+    intake: maintenance == null ? null : _targetFor(maintenance!).toDouble(),
+  );
 
-  EnergyNeeds? get energy => !isComplete || isMinor
+  /// The weight in twelve weeks if the last three go on; null under 18, and
+  /// with too few weigh-ins.
+  double? get inTwelveWeeksAsNow => isMinor || weeklyKg == null
+      ? null
+      : trendKg! + changeAtThisPace(weeklyKg!, weeks: 12);
+
+  /// kcal a day that keep the weight: from the logs, else from the formula.
+  double? get maintenance =>
+      energyEstimate?.maintenance ?? energy?.maintenance.toDouble();
+
+  int _targetFor(double maintenance) => EnergyNeeds.targetFor(
+    maintenance,
+    sex: shape.sex,
+    basal: energy!.basal.toDouble(),
+    goal: forecastGoal,
+    bmi: shape.bodyMassIndex,
+  );
+
+  /// Whether the logs may say what the lifter uses.
+  bool get _canEstimate =>
+      energy != null && settings.adaptiveEnergy && !settings.hideCalories;
+
+  /// What the lifter uses by their own logs, as of this Monday; null when
+  /// they don't say, or aren't to be asked.
+  late final EnergyEstimate? energyEstimate = !_canEstimate
+      ? null
+      : estimateEnergy(
+          eaten: _body.dailyKcal,
+          weighIns: _body.dailyWeights,
+          prior: energy!.maintenance.toDouble(),
+          basal: energy!.basal.toDouble(),
+          monday: epochDay(startOfWeek(now)),
+        );
+
+  /// How much of what an estimate needs is there; null when it isn't wanted.
+  EnergyProgress? get energySoFar => !_canEstimate
+      ? null
+      : energyProgress(
+          eaten: _body.dailyKcal,
+          weighIns: _body.dailyWeights,
+          basal: energy!.basal.toDouble(),
+          today: epochDay(now),
+        );
+
+  /// The day's kcal by [energyEstimate], when it is worth a change: at least
+  /// 50 from the present target.
+  int? get betterKcal {
+    final estimate = energyEstimate;
+    if (estimate == null) return null;
+    final target = _targetFor(estimate.maintenance);
+    return (target - macroTargets!.kcal).abs() >= 50 ? target : null;
+  }
+
+  /// Steps a day over the two weeks before this one, for the formula: they
+  /// change it on Mondays only. Null with fewer than seven days of them.
+  double? get _dailySteps {
+    final monday = startOfWeek(now);
+    final days = [
+      for (var i = 1; i <= 14; i++)
+        if (_body.habitsOn(addDays(monday, -i))[Habit.steps] case final steps
+            when steps > 0)
+          steps,
+    ];
+    return days.length < 7 ? null : days.reduce((a, b) => a + b) / days.length;
+  }
+
+  late final EnergyNeeds? energy = !isComplete || isMinor
       ? null
       : EnergyNeeds.estimate(
           sex: shape.sex,
@@ -227,6 +301,7 @@ class BodyState {
           trainingDays: settings.trainingDays,
           goal: forecastGoal,
           protein: proteinNeed,
+          dailySteps: _dailySteps,
         );
 
   /// The lifter's own targets, else the suggested ones; null when neither is
@@ -254,7 +329,7 @@ class BodyState {
   /// No suggestion goes under it: what the body uses at rest, and what is
   /// thought safe without a doctor.
   int get leastKcal =>
-      math.max(shape.sex == BodySex.female ? 1200 : 1500, energy?.basal ?? 0);
+      math.max(EnergyNeeds.least(shape.sex), energy?.basal ?? 0);
 
   bool trainedOn(DateTime day) => _trainedDays.contains(epochDay(day));
 
@@ -437,7 +512,7 @@ class BodyState {
       ),
       weightKg: user.currentWeight,
       trendKg: body.weightTrend.lastOrNull?.kg,
-      weeklyKg: weeklyRate(body.dailyWeights, today: epochDay(now)),
+      weeklyKg: weeklyRate(body.weightTrend, today: epochDay(now)),
       habits: body.today,
       eaten: body.macrosOn(now),
       workout: _workout(

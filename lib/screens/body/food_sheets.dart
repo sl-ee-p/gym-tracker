@@ -1204,6 +1204,14 @@ class _TargetsSheetState extends State<_TargetsSheet> {
               value: settings.macroCycling,
               onChanged: (on) => change((b) => b.copyWith(macroCycling: on)),
             ),
+          if (!quiet)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.energySwitch),
+              subtitle: Text(l10n.energySwitchBody),
+              value: settings.adaptiveEnergy,
+              onChanged: (on) => change((b) => b.copyWith(adaptiveEnergy: on)),
+            ),
           const SizedBox(height: AppSpacing.md),
           if (!quiet || widget.state.macroTargets != null)
             FilledButton(onPressed: save, child: Text(l10n.commonSave)),

@@ -6300,4 +6300,56 @@ class AppLocalizationsIt extends AppLocalizations {
   String bodyEatNoteLean(String grams) {
     return 'Stime con la formula di Mifflin-St Jeor e $grams g di proteine per kg di massa magra. Con patologie, gravidanza o un rapporto difficile col cibo, lascia stare i numeri e parlane con un medico o un dietista.';
   }
+
+  @override
+  String get energyTitle => 'Quanto consumi, dai tuoi dati';
+
+  @override
+  String get energyADay => 'al giorno per mantenere il peso';
+
+  @override
+  String get energyCalibrating =>
+      'Il valore qui sopra viene da una formula. Con quattro settimane di cibo e pesate, PlateLog calcola il tuo.';
+
+  @override
+  String get energyFoodDays => 'giorni di cibo';
+
+  @override
+  String get energyWeighIns => 'pesate, a distanza di almeno due settimane';
+
+  @override
+  String energyWhy(int days, String kcal, String change) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Nelle ultime quattro settimane hai registrato $days giorni completi, in media $kcal kcal, e intanto il peso è cambiato di $change a settimana.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String energyUse(String kcal) {
+    return 'Usa $kcal kcal come obiettivo';
+  }
+
+  @override
+  String energyUsed(String kcal) {
+    return 'Il tuo obiettivo è $kcal kcal';
+  }
+
+  @override
+  String get energyNote =>
+      'Viene ricalcolato ogni lunedì, e niente cambia finché non lo decidi tu. Il cibo che non registri manca anche qui, quindi l’obiettivo va bene per come registri.';
+
+  @override
+  String get energySwitch => 'Impara dai miei dati';
+
+  @override
+  String get energySwitchBody => 'Quanto consumi, da cibo e peso';
+
+  @override
+  String bodyForecastPace(String weight) {
+    return 'Al ritmo attuale: $weight.';
+  }
 }

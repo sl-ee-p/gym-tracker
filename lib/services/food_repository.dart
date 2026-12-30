@@ -41,6 +41,16 @@ class FoodRepository {
       FoodEntry.fromMap(row),
   ];
 
+  /// The kcal of each day logged since [day].
+  Future<Map<String, double>> getKcalSince(String day) async => {
+    for (final row in await _dbHelper.rawQuery(
+      'SELECT day, SUM(kcal) AS kcal FROM food_entries WHERE day >= ? '
+      'GROUP BY day',
+      [day],
+    ))
+      row['day'] as String: (row['kcal'] as num).toDouble(),
+  };
+
   Future<void> saveEntry(FoodEntry entry) async {
     final id = entry.id;
     if (id == null) {

@@ -14,6 +14,7 @@ import '../../utils/app_spacing.dart';
 import '../../utils/body_regions.dart';
 import '../../widgets/body/body_state.dart';
 import '../templates_screen.dart';
+import 'energy_card.dart';
 import 'macros_screen.dart';
 import 'panel_parts.dart';
 import 'plan_labels.dart';
@@ -152,6 +153,10 @@ class PlanPanel extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         _EatCard(state: state),
+        if (state.energySoFar != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          EnergyCard(state: state),
+        ],
       ],
     );
   }

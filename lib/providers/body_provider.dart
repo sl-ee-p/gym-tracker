@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../body/adaptive_energy.dart' show energyWeeks, energyWindow;
 import '../body/weight_trend.dart' as trend;
 import '../body/weight_trend.dart' show DayWeight;
 import '../coach/today_plan.dart';
@@ -43,6 +44,10 @@ class BodyProvider extends ChangeNotifier {
   /// How far back the habits and the food go: five weeks.
   static const diaryDays = 35;
 
+  /// How far back the daily kcal go: half a year, and the four weeks before
+  /// its first estimate.
+  static const energyDays = 7 * (energyWeeks + 1) + energyWindow;
+
   bool _wanted = false;
   bool _loaded = false;
   bool _disposed = false;
@@ -72,6 +77,7 @@ class BodyProvider extends ChangeNotifier {
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
   List<SavedMeal> _meals = const [];
+  Map<int, double> _dailyKcal = const {};
 
   /// The habits being written, if any.
   Future<void>? _writing;
@@ -143,6 +149,10 @@ class BodyProvider extends ChangeNotifier {
 
   /// The foods the lifter typed in, by name.
   List<Food> get foods => _foods;
+
+  /// The kcal of each day logged (`epochDay`), as far back as the energy
+  /// estimate looks.
+  Map<int, double> get dailyKcal => _dailyKcal;
 
   /// The meals kept to log again, by name.
   List<SavedMeal> get meals => _meals;
@@ -365,9 +375,16 @@ class BodyProvider extends ChangeNotifier {
     final foods = await _foodRows.getFoods();
     final entries = await _foodRows.getEntriesSince(since);
     final meals = await _foodRows.getMeals();
+    final kcal = await _foodRows.getKcalSince(
+      DailyHabits.keyOf(addDays(startOfDay(now()), -energyDays)),
+    );
     if (_disposed || generation != _foodGeneration) return;
     _foods = foods;
     _meals = meals;
+    _dailyKcal = {
+      for (final MapEntry(key: day, :value) in kcal.entries)
+        epochDay(DateTime.parse(day)): value,
+    };
     _eaten = {};
     for (final entry in entries) {
       (_eaten[entry.day] ??= []).add(entry);

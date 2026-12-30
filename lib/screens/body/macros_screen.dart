@@ -14,6 +14,7 @@ import '../../widgets/body/body_state.dart';
 import '../../widgets/body/macro_ring.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
 import 'body_labels.dart';
+import 'energy_card.dart';
 import 'food_screen.dart';
 import 'food_sheets.dart';
 import 'panel_parts.dart';
@@ -83,6 +84,10 @@ class _MacrosScreenState extends State<MacrosScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  if (state.energySoFar != null) ...[
+                    EnergyCard(state: state),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
                   MacroNote(state: state),
                 ],
               ),

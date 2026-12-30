@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'adaptive_energy.dart';
 import 'body_region.dart';
 import 'body_shape.dart';
 
@@ -21,8 +22,10 @@ enum ForecastGoal { muscle, leaner, steady }
 /// The body after twelve weeks of sticking to the plan: a careful guess, not
 /// a promise.
 ///
-/// - Leaner: half a percent of body weight a week, never below BMI 21; about
-///   a centimetre off the waist per kilo.
+/// - Leaner: what [maintenance] less [intake] comes to, a little less every
+///   week as a lighter body uses less; without them half a percent of body
+///   weight a week. Never below BMI 21; about a centimetre off the waist per
+///   kilo.
 /// - Muscle: what beginners gain in studies. [experienced] lifters get half.
 /// - Steady: small gains, and a slimmer waist only where there is one to
 ///   lose.
@@ -30,13 +33,19 @@ BodyShape forecast(
   BodyShape now, {
   required ForecastGoal goal,
   bool experienced = false,
+  double? maintenance,
+  double? intake,
 }) {
   final gain = experienced ? .5 : 1.0;
   var weight = now.weightKg;
   final change = <BodyGirth, double>{};
   final leanest = 21 * math.pow(now.heightCm / 100, 2).toDouble();
   if (goal == ForecastGoal.leaner && weight > leanest) {
-    final maxLoss = weight * .06;
+    final planned = maintenance == null || intake == null
+        ? weight * .06
+        : -weightChange(intake: intake, maintenance: maintenance, weeks: 12);
+    // Over 1% a week is no plan of this app's.
+    final maxLoss = planned.clamp(0, weight * .12).toDouble();
     final lost = math.min(maxLoss, weight - leanest);
     weight -= lost;
     // If BMI 21 is reached before twelve weeks are up, spend the remaining
@@ -111,6 +120,7 @@ class EnergyNeeds {
   final int protein;
 
   /// Null for under 18s: the formula and a diet are not for them.
+  /// [dailySteps] are the lifter's own, on average; null when not logged.
   static EnergyNeeds? estimate({
     required BodySex sex,
     required double heightCm,
@@ -119,6 +129,7 @@ class EnergyNeeds {
     required int trainingDays,
     required ForecastGoal goal,
     required ProteinNeed protein,
+    double? dailySteps,
   }) {
     if (age < 18) return null;
     final basal =
@@ -127,22 +138,54 @@ class EnergyNeeds {
         5 * age +
         (sex == BodySex.female ? -161 : 5);
     // 1.45 for two sessions a week to 1.65 for six: between the usual
-    // "lightly" and "very active".
-    final total = basal * (1.35 + .05 * trainingDays);
-    final bmi = BodyShape.bmi(heightCm: heightCm, weightKg: weightKg);
-    final target = goal == ForecastGoal.leaner && bmi >= 21
-        ? math.max(basal, total * .85)
-        : goal == ForecastGoal.muscle || bmi < 18.5
-        ? total * 1.08
-        : total;
-    int round(double v, int to) => (v / to).round() * to;
+    // "lightly" and "very active", at [usualSteps] a day.
+    var total = basal * (1.35 + .05 * trainingDays);
+    if (dailySteps != null) {
+      total += (dailySteps - usualSteps) / 1000 * _kcalPerStepsKg * weightKg;
+      total = total.clamp(1.3 * basal, 2 * basal);
+    }
     return EnergyNeeds(
-      basal: round(basal, 10),
-      maintenance: round(total, 50),
-      target: round(target, 50),
+      basal: _round(basal, 10),
+      maintenance: _round(total, 50),
+      target: targetFor(
+        total,
+        sex: sex,
+        basal: basal,
+        goal: goal,
+        bmi: BodyShape.bmi(heightCm: heightCm, weightKg: weightKg),
+      ),
       protein: protein.gramsFor(heightCm: heightCm, weightKg: weightKg),
     );
   }
+
+  /// What the multiplier stands for, in steps a day.
+  static const usualSteps = 8000;
+
+  /// Net kcal of 1,000 steps for each kg of the walker.
+  static const _kcalPerStepsKg = .5;
+
+  static int _round(double v, int to) => (v / to).round() * to;
+
+  /// kcal to eat for [goal] when [maintenance] keeps the weight, rounded to
+  /// 50: 15% less to lose fat, but not for someone slim; 8% more to gain. No
+  /// less than the body uses at rest, nor than [least].
+  static int targetFor(
+    double maintenance, {
+    required BodySex sex,
+    required double basal,
+    required ForecastGoal goal,
+    required double bmi,
+  }) {
+    final target = goal == ForecastGoal.leaner && bmi >= 21
+        ? math.max(basal, maintenance * .85)
+        : goal == ForecastGoal.muscle || bmi < 18.5
+        ? maintenance * 1.08
+        : maintenance;
+    return math.max(least(sex), _round(target, 50));
+  }
+
+  /// Less than this a day is a matter for a doctor, not for an app.
+  static int least(BodySex sex) => sex == BodySex.female ? 1200 : 1500;
 }
 
 /// Protein a day, by what the lifter trains for (`docs/BODY.md` § 4).

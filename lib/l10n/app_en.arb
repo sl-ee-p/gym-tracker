@@ -8359,5 +8359,79 @@
         "type": "String"
       }
     }
+  },
+  "energyTitle": "What you use, by your logs",
+  "@energyTitle": {
+    "description": "Title of the card with the energy estimate."
+  },
+  "energyADay": "a day to keep your weight",
+  "@energyADay": {
+    "description": "Under a number of kcal."
+  },
+  "energyCalibrating": "The figure above comes from a formula. With four weeks of food and weigh-ins, PlateLog works out your own.",
+  "@energyCalibrating": {
+    "description": "In the energy card while there is too little logged."
+  },
+  "energyFoodDays": "days of food",
+  "@energyFoodDays": {
+    "description": "Under \"6 of 10\"."
+  },
+  "energyWeighIns": "weigh-ins, two weeks apart or more",
+  "@energyWeighIns": {
+    "description": "Under \"2 of 4\"."
+  },
+  "energyWhy": "{days, plural, other{Over the last four weeks you logged {days} full days, {kcal} kcal on average, while your weight moved by {change} a week.}}",
+  "@energyWhy": {
+    "description": "How the energy estimate was worked out. change is signed, e.g. \"−0.4 kg\".",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "kcal": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "energyUse": "Make {kcal} kcal my target",
+  "@energyUse": {
+    "description": "Button.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "energyUsed": "Your target is {kcal} kcal",
+  "@energyUsed": {
+    "description": "Snackbar after taking over the target.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "energyNote": "It is worked out every Monday, and nothing changes until you say so. Food you leave out is left out here too, so the target still fits the way you log.",
+  "@energyNote": {
+    "description": "Under the energy estimate."
+  },
+  "energySwitch": "Learn from my logs",
+  "@energySwitch": {
+    "description": "Switch: work out the energy used from food and weight."
+  },
+  "energySwitchBody": "What you use, from your food and your weight",
+  "@energySwitchBody": {
+    "description": "Under the switch."
+  },
+  "bodyForecastPace": "At your present pace: {weight}.",
+  "@bodyForecastPace": {
+    "description": "After the note on the figure in twelve weeks: the weight if the last weeks go on.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -6262,4 +6262,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String bodyEatNoteLean(String grams) {
     return 'Estimates from the Mifflin-St Jeor formula and $grams g of protein per kg of fat-free mass. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.';
   }
+
+  @override
+  String get energyTitle => 'What you use, by your logs';
+
+  @override
+  String get energyADay => 'a day to keep your weight';
+
+  @override
+  String get energyCalibrating =>
+      'The figure above comes from a formula. With four weeks of food and weigh-ins, PlateLog works out your own.';
+
+  @override
+  String get energyFoodDays => 'days of food';
+
+  @override
+  String get energyWeighIns => 'weigh-ins, two weeks apart or more';
+
+  @override
+  String energyWhy(int days, String kcal, String change) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Over the last four weeks you logged $days full days, $kcal kcal on average, while your weight moved by $change a week.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String energyUse(String kcal) {
+    return 'Make $kcal kcal my target';
+  }
+
+  @override
+  String energyUsed(String kcal) {
+    return 'Your target is $kcal kcal';
+  }
+
+  @override
+  String get energyNote =>
+      'It is worked out every Monday, and nothing changes until you say so. Food you leave out is left out here too, so the target still fits the way you log.';
+
+  @override
+  String get energySwitch => 'Learn from my logs';
+
+  @override
+  String get energySwitchBody => 'What you use, from your food and your weight';
+
+  @override
+  String bodyForecastPace(String weight) {
+    return 'At your present pace: $weight.';
+  }
 }

@@ -56,7 +56,16 @@ class ShapePanel extends StatelessWidget {
           onTap: onForecast,
         ),
         if (forecast)
-          PanelNote(l10n.bodyForecastNote(settings.goal.label(l10n))),
+          PanelNote(
+            [
+              l10n.bodyForecastNote(settings.goal.label(l10n)),
+              if (state.inTwelveWeeksAsNow case final kg?)
+                l10n.bodyForecastPace(
+                  '${formatTenth(kgToUnit(kg, user.weightUnit))} '
+                  '${user.weightUnit}',
+                ),
+            ].join(' '),
+          ),
         const SizedBox(height: AppSpacing.md),
         PanelCard(
           title: l10n.bodyBasics,

@@ -49,16 +49,15 @@ List<DayWeight> weightTrend(List<DayWeight> weighIns) {
 }
 
 /// The change in kg a week over the last [days] up to [today]: the slope of
-/// the weigh-ins themselves, since the trend's own is too flat at first. Null
-/// with fewer than four of them, or less than ten days between the first and
-/// the last.
+/// the [trend], half as shaky as that of the weigh-ins. Null with fewer than
+/// four of them, or less than ten days between the first and the last.
 double? weeklyRate(
-  List<DayWeight> weighIns, {
+  List<DayWeight> trend, {
   required int today,
   int days = rateDays,
 }) {
   final line = _line([
-    for (final each in weighIns)
+    for (final each in trend)
       if (each.day <= today && today - each.day <= days) each,
   ]);
   return line == null ? null : line.slope * 7;

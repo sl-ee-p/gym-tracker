@@ -283,12 +283,10 @@ class ProgressProvider extends ChangeNotifier {
       );
       if (load != _weightLoad) return;
 
-      final daily = dailyWeights(entries);
-      final trend = {
-        for (final each in weightTrend(daily)) each.day: each.kg,
-      };
+      final smooth = weightTrend(dailyWeights(entries));
+      final trend = {for (final each in smooth) each.day: each.kg};
       _weeklyWeightChange =
-          weeklyRate(daily, today: epochDay(DateTime.now()));
+          weeklyRate(smooth, today: epochDay(DateTime.now()));
       final start = startDate ?? _startDate;
       _weightProgressData = [
         for (final entry in entries)

@@ -9282,6 +9282,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Estimates from the Mifflin-St Jeor formula and {grams} g of protein per kg of fat-free mass. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.'**
   String bodyEatNoteLean(String grams);
+
+  /// Title of the card with the energy estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'What you use, by your logs'**
+  String get energyTitle;
+
+  /// Under a number of kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'a day to keep your weight'**
+  String get energyADay;
+
+  /// In the energy card while there is too little logged.
+  ///
+  /// In en, this message translates to:
+  /// **'The figure above comes from a formula. With four weeks of food and weigh-ins, PlateLog works out your own.'**
+  String get energyCalibrating;
+
+  /// Under "6 of 10".
+  ///
+  /// In en, this message translates to:
+  /// **'days of food'**
+  String get energyFoodDays;
+
+  /// Under "2 of 4".
+  ///
+  /// In en, this message translates to:
+  /// **'weigh-ins, two weeks apart or more'**
+  String get energyWeighIns;
+
+  /// How the energy estimate was worked out. change is signed, e.g. "−0.4 kg".
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, other{Over the last four weeks you logged {days} full days, {kcal} kcal on average, while your weight moved by {change} a week.}}'**
+  String energyWhy(int days, String kcal, String change);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {kcal} kcal my target'**
+  String energyUse(String kcal);
+
+  /// Snackbar after taking over the target.
+  ///
+  /// In en, this message translates to:
+  /// **'Your target is {kcal} kcal'**
+  String energyUsed(String kcal);
+
+  /// Under the energy estimate.
+  ///
+  /// In en, this message translates to:
+  /// **'It is worked out every Monday, and nothing changes until you say so. Food you leave out is left out here too, so the target still fits the way you log.'**
+  String get energyNote;
+
+  /// Switch: work out the energy used from food and weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn from my logs'**
+  String get energySwitch;
+
+  /// Under the switch.
+  ///
+  /// In en, this message translates to:
+  /// **'What you use, from your food and your weight'**
+  String get energySwitchBody;
+
+  /// After the note on the figure in twelve weeks: the weight if the last weeks go on.
+  ///
+  /// In en, this message translates to:
+  /// **'At your present pace: {weight}.'**
+  String bodyForecastPace(String weight);
 }
 
 class _AppLocalizationsDelegate

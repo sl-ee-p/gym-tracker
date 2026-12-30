@@ -86,7 +86,7 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **Why:** weight swings by half a kilo to a kilo and a half from day to day with water, salt and food: 0.35% within a week on average (Turicchi 2020), about 0.45 kg around menstruation (Kanellakis 2023).
 - **The trend** is an exponential average that knows about gaps: after `n` days without a weigh-in the next one counts `1 − e^(−n/7)`, 13% after a day and 86% after two weeks. The last weigh-in of a day counts.
 - **Its start.** Such an average runs a week behind a steady change. Started on the first weigh-in it has to fall behind first, and shows only 59% of the change after two weeks and 78% after four (simulated). So it starts as far behind as it will be, by the line through the first two weeks.
-- **The pace a week** is the slope of the weigh-ins themselves over the last three weeks, not of the trend. It needs four of them over ten days.
+- **The pace a week** is the trend's slope over the last three weeks: with that start as right as the slope of the weigh-ins, and half as shaky (simulated: ±0.07 kg against ±0.11, and ±0.21 with a kilo of water). It needs four weigh-ins over ten days.
 - **What suits the goal**, in percent of body weight a week: −0.8 to −0.4 to lose fat (Garthe 2011: at 0.7% athletes kept, and gained, muscle; at 1.4% they didn't), +0.25 to +0.5 to gain muscle, +0.15 to +0.35 after a year of training (Iraki 2019, Slater 2019), ±0.25 otherwise. Losing over 1% is pointed out whatever the goal. Nothing of this is shown under 18.
 
 ## 6. Habits
@@ -100,3 +100,16 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **In the day's score** all habits in use and protein count the same. A habit whose goal for the week is reached counts in full on the days left.
 - **Suggested targets**, never applied by themselves: water 28 ml per kg, between 1.6 and 4 l (35 ml of all water, less the fifth that food brings; EFSA 2010: 2.0 l for women and 2.5 for men, all sources); steps 8,000, or 7,000 from sixty (Paluch 2022: the benefit levels off at 8,000 to 10,000, and at 6,000 to 8,000 from sixty). Sleep can be set from 6 to 10 h, with the 7 h adults need (Watson 2015) said there.
 - **Creatine** is 3 to 5 g a day at any time (Kreider 2017).
+
+## 7. The energy a lifter uses
+
+`lib/body/adaptive_energy.dart`; the card is in Body → Plan and in Macros. For adults, with "Learn from my logs" on (the targets' settings) and kcal not hidden.
+
+- **To start from**, the formula: Mifflin-St Jeor times 1.35 and 0.05 for each training day. That holds at 8,000 steps a day; when seven of the last fourteen days before this week have steps, each 1,000 more or less count 0.5 kcal per kg, inside 1.3 to 2 times the basal rate.
+- **From the logs:** the average day's kcal, less the kcal that went into the body's weight or came out of it: 7,700 for each kilo of the trend (§ 5), over the last four weeks. It needs ten days of food and four weigh-ins, two weeks apart at least. Under 21 days of food the formula counts for the rest.
+- **Days that look unfinished don't count:** under four tenths of the basal rate, or under half of the usual day.
+- **Every Monday, and by 100 kcal at most from one week to the next**: a kilo of water isn't energy. Nothing is stored: half a year of Mondays is worked out again each time (under 5 ms), so a restore or a corrected day can't leave it wrong. Four weeks without enough logged are bridged, then it is dropped. It stays between 0.6 and 1.5 times the formula.
+- **How good it is** (made-up lifters whose real figure is known, `adaptive_energy_test.dart`): exact on steady logs; through 1.2 kg of weekly water, 0.4 kg of other noise and days of ±250 kcal, within 260 kcal in all of 40.
+- **What it means:** food left out of the log is missing from the figure too, so it fits the lifter's way of logging and may differ from what a laboratory would find.
+- **The target** changes only with "Make … my target", offered when it would move by 50 kcal or more. No target is under the basal rate, 1,200 kcal for women or 1,500 for men, and nobody under BMI 21 is told to eat less.
+- **In twelve weeks**, for "less fat": each week's deficit by the best figure there is, 24 kcal a day less used for each kilo lost (Hall 2011's 100 kJ, which already holds the body's adaptation). A 500 kcal deficit takes off 4.8 kg, not the 5.5 of a straight line. The weight "at your present pace" slows down in the same way. Gaining muscle is still what beginners gain in studies: food isn't what limits it.

@@ -1527,5 +1527,17 @@
   "macroCycleTraining": "Giorno di allenamento. Senza allenamento sarebbero {kcal} kcal.",
   "macroCycleRest": "Giorno senza allenamento. Con uno sarebbero {kcal} kcal.",
   "bodyEatFiber": "fibre al giorno",
-  "bodyEatNoteLean": "Stime con la formula di Mifflin-St Jeor e {grams} g di proteine per kg di massa magra. Con patologie, gravidanza o un rapporto difficile col cibo, lascia stare i numeri e parlane con un medico o un dietista."
+  "bodyEatNoteLean": "Stime con la formula di Mifflin-St Jeor e {grams} g di proteine per kg di massa magra. Con patologie, gravidanza o un rapporto difficile col cibo, lascia stare i numeri e parlane con un medico o un dietista.",
+  "energyTitle": "Quanto consumi, dai tuoi dati",
+  "energyADay": "al giorno per mantenere il peso",
+  "energyCalibrating": "Il valore qui sopra viene da una formula. Con quattro settimane di cibo e pesate, PlateLog calcola il tuo.",
+  "energyFoodDays": "giorni di cibo",
+  "energyWeighIns": "pesate, a distanza di almeno due settimane",
+  "energyWhy": "{days, plural, other{Nelle ultime quattro settimane hai registrato {days} giorni completi, in media {kcal} kcal, e intanto il peso è cambiato di {change} a settimana.}}",
+  "energyUse": "Usa {kcal} kcal come obiettivo",
+  "energyUsed": "Il tuo obiettivo è {kcal} kcal",
+  "energyNote": "Viene ricalcolato ogni lunedì, e niente cambia finché non lo decidi tu. Il cibo che non registri manca anche qui, quindi l’obiettivo va bene per come registri.",
+  "energySwitch": "Impara dai miei dati",
+  "energySwitchBody": "Quanto consumi, da cibo e peso",
+  "bodyForecastPace": "Al ritmo attuale: {weight}."
 }

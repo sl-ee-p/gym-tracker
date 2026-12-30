@@ -54,6 +54,22 @@ void main() {
       }
     });
 
+    test('leaner by the energy: less than a straight line, capped', () {
+      double lost(double maintenance, double intake) =>
+          95 -
+          forecast(
+            man,
+            goal: ForecastGoal.leaner,
+            maintenance: maintenance,
+            intake: intake,
+          ).weightKg;
+      // 450 kcal less a day are 4.9 kg on paper, 4.3 on a lighter body.
+      expect(lost(3000, 2550), closeTo(4.3, .3));
+      expect(lost(3000, 3000), 0);
+      expect(lost(2500, 2600), 0, reason: 'no loss, but no gain either');
+      expect(lost(4000, 1000), closeTo(95 * .12, .3));
+    });
+
     test('muscle: half as much for someone who has trained for a year', () {
       final fresh = forecast(man, goal: ForecastGoal.muscle);
       final trained = forecast(
@@ -124,6 +140,44 @@ void main() {
       for (final weight in [55.0, 70.0, 90.0, 140.0]) {
         final n = needs(goal: ForecastGoal.leaner, weight: weight)!;
         expect(n.target, greaterThanOrEqualTo(n.basal - 50));
+      }
+    });
+
+    test('steps move it, both ways and not too far', () {
+      double at(double? steps) => EnergyNeeds.estimate(
+        sex: BodySex.male,
+        heightCm: 180,
+        weightKg: 80,
+        age: 30,
+        trainingDays: 3,
+        goal: ForecastGoal.steady,
+        protein: const ProteinNeed.perKg(1.6),
+        dailySteps: steps,
+      )!.maintenance.toDouble();
+      expect(at(8000), at(null));
+      // 5,000 more at 40 kcal a thousand.
+      expect(at(13000) - at(8000), 200);
+      expect(at(3000) - at(8000), -200);
+      expect(at(100000), 1780 * 2 - 10);
+      expect(at(1), greaterThanOrEqualTo(1780 * 1.3 - 25));
+    });
+
+    test('no target under 1,200 or 1,500 kcal', () {
+      for (final (sex, least) in [
+        (BodySex.female, 1200),
+        (BodySex.male, 1500),
+      ]) {
+        final small = EnergyNeeds.estimate(
+          sex: sex,
+          heightCm: 150,
+          weightKg: 48,
+          age: 85,
+          trainingDays: 2,
+          goal: ForecastGoal.leaner,
+          protein: const ProteinNeed.perKg(2),
+        )!;
+        expect(small.target, greaterThanOrEqualTo(least));
+        expect(EnergyNeeds.least(sex), least);
       }
     });
 
