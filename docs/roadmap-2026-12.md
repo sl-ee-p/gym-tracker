@@ -1169,7 +1169,7 @@ Never do these:
 | P4-M7 | Swap an exercise today | Nice | S | todo |
 | P4-M8 | Training calendar | Not now | n/a | not recommended |
 | Plan 9 | Body screen: 3D figure, habits, shape, photos, plan | asked for by the owner | L | merged, 1.27.0+67 (schema v18); the owner's phone (Vulkan) to do (`plans/09-body.md`) |
-| Plan 12 | Third audit: bugs and performance (W1–W3) | asked for by the owner | L | built, 1.39.0+80 on `fix/audit-2026-12-30`, not merged; W4 (features) and W5 (coach rules, schema) wait for the owner (`plans/12-audit-2026-12-30.md`) |
+| Plan 12 | Third audit: bugs and performance (W1–W3) | asked for by the owner | L | done, 1.39.0+80, merged and in production; W4 (features) and W5 (coach rules, schema) wait for the owner (`plans/12-audit-2026-12-30.md`) |
 
 **Not worth doing, and why:**
 - Rebuilding restore as build-aside-and-swap: after P1-M4, P2-M7 and P2-M8 it gives the same guarantee.

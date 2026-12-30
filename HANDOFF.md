@@ -1,20 +1,21 @@
-# Handoff: PlateLog, 1.39.0+80: the third audit, waves 1 to 3 (plan 12) (2026-12-30)
+# Handoff: PlateLog 1.39.0+80, in production: the third audit, waves 1 to 3 (plan 12) (2026-12-30)
 
 ## Current state
-- **Branch** `fix/audit-2026-12-30`, pushed, **not merged**. `main` and Play are at 1.38.0+79.
-- **What it does:** `docs/plans/12-audit-2026-12-30.md`, section 0: what was fixed, what differs from the plan, the measurements, the phone pass. Coach engine version 5, no schema change.
-- **Checks:** analyze clean, the full suite, a pass on the spare Redmi in IT (light) and EN (dark) on a separate copy, since removed. That phone's own PlateLog is untouched.
-- **Also in the released 1.38.0:** backups stop after about 31 when the app was reinstalled. Fixed here.
+- **main** = 1.39.0+80, merged by fast-forward on the owner's word. Built from `a2caa85`: `~/platelog-release/1.39.0+80/`.
+- **On Play: production and beta (100%)** since 30 Dec, on the owner's word. Google may still review it.
+- **What it does:** `docs/plans/12-audit-2026-12-30.md`, section 0. Coach engine version 5, no schema change. It also fixes the backups that stopped after a reinstall, in 1.38.0.
+- **Update tested** on the a11 emulator with the exact bundle, over 1.38.0 with the owner's 9 Dec data and an open workout: every table the same row by row, the rest timer through a kill, Finish, the backup, the PDF. The backup bug shown in 1.38.0 and gone after the update.
+- **Phone pass** of the same screens on the spare Redmi, on a debug build.
+- Scripts and evidence: `~/scratch/release-1.39.0/`.
 
 ## Next (the owner decides)
-1. Merge to `main`, and a release: only on the owner's word.
+1. Watch the Play Console: review, crashes, ratings.
 2. The exact-alarm permission: ask once per install, or leave it to the timer's sheet as now.
 3. Which features of W4 (F1 to F18) to build; whether W5 (coach version 6, schema v20) goes ahead.
-4. The three open Lows of the phone pass.
+4. The three open Lows of the phone pass. The rest of `device-checks.md`, then the tag.
 
 ## Not verified
-- On a phone: the Photos tab, a real new day in the background, pounds, TalkBack, and how fast a release build is (only a debug one was on the phone).
-- The owner's own phone.
+- The release on a real phone, the owner's own included. The Photos tab, a real new day in the background, pounds, TalkBack.
 
 ---
 

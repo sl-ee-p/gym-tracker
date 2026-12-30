@@ -14,7 +14,7 @@ Written 2026-12-13. Everything in `docs/COACH_V2.md` (N0–N9) and `docs/FLUTTER
 | 8 | [Whole-app audit, 2026-12-15](08-audit-2026-12.md) | **A1–A17 fixed (1.10.2+39, `fix/audit` on top of `fix/polish`, not merged); device pass to do.** I1–I5 (improvements) not started | 6 fix milestones, low–medium | none |
 | 10 | [Second whole-app audit, 2026-12-29](10-audit-2026-12-29.md) | **Done and merged, 1.27.0+67.** Bugs and performance; device pass on the spare Redmi, the owner's phone to do | done | none |
 | 11 | [Body and habits, expanded](11-body-and-habits-expansion.md) | **H1–H7 built and checked on the spare Redmi (1.35.1+76, `feature/body-habits`, not merged); H8 waits for the owner.** Checked first: section 0 lists what was wrong in it. H8 (Health Connect) waits for the owner | 8 milestones, medium–high | v19 |
-| 12 | [Third whole-app audit, 2026-12-30](12-audit-2026-12-30.md) | **W1 to W3 done, 1.39.0+80 on `fix/audit-2026-12-30`, phone pass done, not merged.** W4 (features) and W5 (coach rules, schema) wait for the owner | 5 waves | none (v20 only for F21, F22) |
+| 12 | [Third whole-app audit, 2026-12-30](12-audit-2026-12-30.md) | **W1 to W3 done, merged and in production, 1.39.0+80.** W4 (features) and W5 (coach rules, schema) wait for the owner | 5 waves | none (v20 only for F21, F22) |
 | — | [Roadmap, 2026-12-15](../roadmap-2026-12.md) | **Plan of record from now on.** Four phases (trust and release, data integrity, coach evaluation, daily tracking), 34 milestones, current-state assessment | 4 phases | none planned (v18 only if P3-M8) |
 
 ## Recommended order
