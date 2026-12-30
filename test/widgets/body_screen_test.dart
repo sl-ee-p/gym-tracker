@@ -14,6 +14,7 @@ import 'package:gym_app/food/food_catalog.dart';
 import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/l10n/l10n_format.dart';
 import 'package:gym_app/models/body_measurement.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
@@ -378,6 +379,69 @@ void main() {
     expect(find.text(l10n.bodyLeanChoice, skipOffstage: false), findsNothing);
   });
 
+  for (final language in ['en', 'it']) {
+    testWidgets('any two photos are compared, with what changed between, in '
+        '$language', (tester) async {
+      await tester.runAsync(() async {
+        await logBody();
+        final picture = File(p.join(dir.path, 'in.jpg'));
+        await BodyPhotoStore().add(
+          picture.path,
+          PhotoView.front,
+          at: DateTime.now().subtract(const Duration(days: 29)),
+        );
+      });
+      final l10n = await open(tester, language);
+      await openTab(tester, l10n.bodyTabPhotos);
+      final before = find.text(l10n.bodyPhotoBefore, skipOffstage: false);
+      await waitFor(tester, () => before.evaluate().isNotEmpty);
+      await tester.ensureVisible(before);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      // The first is from before there was a weigh-in.
+      expect(find.text(l10n.bodyPhotoWeeks(8)), findsOneWidget);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await settle(tester);
+      final date = L10nFormat.dayMonthYear(
+        DateTime.now().subtract(const Duration(days: 29)),
+      );
+      await tester.tap(find.text(date).last);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final change = find.textContaining('${l10n.bodyPhotoWeeks(4)} · −');
+      expect(change, findsOneWidget);
+      expect(
+        tester.widget<Text>(change).data,
+        contains(l10n.bodyPhotoWaist('−4 cm')),
+      );
+    });
+
+    testWidgets('the figure shows what still has to recover, in $language', (
+      tester,
+    ) async {
+      final l10n = await open(tester, language);
+      final recovery = find.bySemanticsLabel(l10n.recoveryTitle);
+      expect(recovery, findsOneWidget);
+      await tester.tap(recovery);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text(l10n.recoveryLegend), findsOneWidget);
+      final state = stateOfHeader(tester);
+      // One set of a few lifts, three days ago and before.
+      final chest = state.fatigue(BodyRegion.chest);
+      expect(chest, inExclusiveRange(0, .25));
+      expect(
+        tester.widget<BodyScene>(find.byType(BodyScene)).heat,
+        state.heat(null),
+      );
+      showMuscleSheet(tester.element(find.byType(BodyScene)), BodyRegion.chest);
+      await settle(tester);
+      expect(find.textContaining(l10n.recoveryDone), findsOneWidget);
+      expect(find.textContaining('72'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a glass of water is counted and kept', (tester) async {
     final l10n = await open(tester, 'en');
     final body = tester.element(find.byType(BodyScene)).read<BodyProvider>();
@@ -703,7 +767,10 @@ void main() {
     expect(state.workout!.isRunning, isTrue);
     expect(state.isRestDay, isFalse, reason: 'it says there is one running');
     expect(state.workout!.performed, 0);
-    expect(state.setsIn(GlowPeriod.today).values.every((n) => n == 0), isTrue);
+    expect(
+      state.setsIn(GlowPeriod.today).values.every((n) => n.total == 0),
+      isTrue,
+    );
   });
 
   testWidgets('a set done today in an old open workout counts', (tester) async {

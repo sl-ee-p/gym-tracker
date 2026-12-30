@@ -269,6 +269,23 @@ enum GlowPeriod {
 /// The sets a muscle needs in a week to grow, roughly.
 const int solidWeeklySets = 10;
 
+/// Where a muscle's weekly sets put it: under 5, 5 to 9 and from 10 on grew
+/// it more and more (Schoenfeld 2017); over 20 there is little left to gain.
+enum VolumeZone {
+  little,
+  some,
+  solid,
+  plenty;
+
+  static VolumeZone of(double sets) => sets < solidWeeklySets / 2
+      ? little
+      : sets < solidWeeklySets
+      ? some
+      : sets <= 2 * solidWeeklySets
+      ? solid
+      : plenty;
+}
+
 /// What the figures say, as codes for the screen to put into words.
 enum BodyReading {
   /// BMI under 18.5: eat first, and see a doctor before training hard.
@@ -297,7 +314,7 @@ enum BodyReading {
 }
 
 /// The muscles under half of [solidWeeklySets] this week, most behind first.
-List<BodyRegion> behindThisWeek(Map<BodyRegion, int> sets, {int most = 4}) {
+List<BodyRegion> behindThisWeek(Map<BodyRegion, num> sets, {int most = 4}) {
   if (sets.values.every((count) => count == 0)) return const [];
   // Nobody plans sets for these on their own.
   const minor = {BodyRegion.shins, BodyRegion.adductors, BodyRegion.traps};
@@ -311,9 +328,9 @@ List<BodyRegion> behindThisWeek(Map<BodyRegion, int> sets, {int most = 4}) {
 }
 
 /// A stable sort: ties keep the body's order.
-void mergeSortBy<T>(List<T> list, int Function(T) key) {
+void mergeSortBy<T>(List<T> list, num Function(T) key) {
   final indexed = [for (final (i, item) in list.indexed) (key(item), i, item)]
-    ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+    ..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2 - b.$2);
   for (final (i, entry) in indexed.indexed) {
     list[i] = entry.$3;
   }

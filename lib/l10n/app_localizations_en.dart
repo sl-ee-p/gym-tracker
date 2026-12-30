@@ -5000,11 +5000,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String bodyMuscleSetsLow(int sets) {
-    return 'About $sets a week is a solid base.';
-  }
-
-  @override
   String get bodyMuscleSetsGood => 'A good weekly volume.';
 
   @override
@@ -6413,4 +6408,124 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get patternsNote =>
       'This describes the last six months of your logs. It can’t say what caused what.';
+
+  @override
+  String volumeSplit(int direct, int indirect) {
+    String _temp0 = intl.Intl.pluralLogic(
+      direct,
+      locale: localeName,
+      other: '$direct sets',
+      one: '1 set',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      direct,
+      locale: localeName,
+      other: '$direct sets for it in the last 7 days.',
+      one: '1 set for it in the last 7 days.',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      indirect,
+      locale: localeName,
+      other:
+          '$_temp0 for it in the last 7 days, and $indirect where it helped, which count half.',
+      zero: '$_temp1',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String volumeLittle(int sets) {
+    return 'That is little: about $sets a week is a solid base.';
+  }
+
+  @override
+  String volumeSome(int sets) {
+    return 'It helps already; about $sets a week is a solid base.';
+  }
+
+  @override
+  String volumePlenty(int sets) {
+    return 'Over $sets there is little more to gain: resting well does more.';
+  }
+
+  @override
+  String get volumeHalf => 'Help counts half';
+
+  @override
+  String get volumeWhole => 'Every set whole';
+
+  @override
+  String get volumeHalfHint =>
+      'The first muscle an exercise lists gets the whole set, the others half. Tap one to learn about it.';
+
+  @override
+  String get exerciseFormMusclesOrder =>
+      'The main one first: on the Body screen the others count half.';
+
+  @override
+  String get recoveryTitle => 'Recovery';
+
+  @override
+  String get recoveryLegend => 'Red: still recovering';
+
+  @override
+  String get recoveryDone => 'Recovered.';
+
+  @override
+  String get recoveryUnderway => 'Still recovering.';
+
+  @override
+  String get recoveryTired => 'Just worked: give it time.';
+
+  @override
+  String recoverySince(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Last worked $hours hours ago.',
+      one: 'Last worked an hour ago.',
+      zero: 'Last worked less than an hour ago.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recoveryNote =>
+      'A rough estimate from your sets and the hours since. How it feels counts more.';
+
+  @override
+  String get bodyPhotoBefore => 'Before';
+
+  @override
+  String get bodyPhotoAfter => 'After';
+
+  @override
+  String bodyPhotoDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyPhotoWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyPhotoWaist(String change) {
+    return 'waist $change';
+  }
+
+  @override
+  String get bodyPhotoPrevious => 'The photo before';
 }

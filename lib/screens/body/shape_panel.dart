@@ -224,7 +224,7 @@ class _Reading extends StatelessWidget {
         children: [PanelNote(l10n.bodyReadIncomplete)],
       );
     }
-    final behind = behindThisWeek(state.setsIn(GlowPeriod.week));
+    final behind = behindThisWeek(state.effectiveIn(GlowPeriod.week));
     final lines = [
       for (final reading in BodyReading.of(shape))
         if (reading != BodyReading.measureForBodyFat || !state.isMinor)

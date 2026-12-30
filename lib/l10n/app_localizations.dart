@@ -7312,12 +7312,6 @@ abstract class AppLocalizations {
   /// Muscle sheet, after the week’s sets.
   ///
   /// In en, this message translates to:
-  /// **'About {sets} a week is a solid base.'**
-  String bodyMuscleSetsLow(int sets);
-
-  /// Muscle sheet, after the week’s sets.
-  ///
-  /// In en, this message translates to:
   /// **'A good weekly volume.'**
   String get bodyMuscleSetsGood;
 
@@ -9504,6 +9498,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This describes the last six months of your logs. It can’t say what caused what.'**
   String get patternsNote;
+
+  /// A muscle's week: sets of exercises for it, and sets where it only helped.
+  ///
+  /// In en, this message translates to:
+  /// **'{indirect, plural, =0{{direct, plural, =1{1 set for it in the last 7 days.} other{{direct} sets for it in the last 7 days.}}} other{{direct, plural, =1{1 set} other{{direct} sets}} for it in the last 7 days, and {indirect} where it helped, which count half.}}'**
+  String volumeSplit(int direct, int indirect);
+
+  /// A muscle's weekly sets, under 5.
+  ///
+  /// In en, this message translates to:
+  /// **'That is little: about {sets} a week is a solid base.'**
+  String volumeLittle(int sets);
+
+  /// A muscle's weekly sets, 5 to 9.
+  ///
+  /// In en, this message translates to:
+  /// **'It helps already; about {sets} a week is a solid base.'**
+  String volumeSome(int sets);
+
+  /// A muscle's weekly sets, over 20.
+  ///
+  /// In en, this message translates to:
+  /// **'Over {sets} there is little more to gain: resting well does more.'**
+  String volumePlenty(int sets);
+
+  /// Choice: how sets are counted for a muscle that only helped.
+  ///
+  /// In en, this message translates to:
+  /// **'Help counts half'**
+  String get volumeHalf;
+
+  /// Choice: how sets are counted for a muscle that only helped.
+  ///
+  /// In en, this message translates to:
+  /// **'Every set whole'**
+  String get volumeWhole;
+
+  /// Under the sets per muscle.
+  ///
+  /// In en, this message translates to:
+  /// **'The first muscle an exercise lists gets the whole set, the others half. Tap one to learn about it.'**
+  String get volumeHalfHint;
+
+  /// Under the muscle groups field.
+  ///
+  /// In en, this message translates to:
+  /// **'The main one first: on the Body screen the others count half.'**
+  String get exerciseFormMusclesOrder;
+
+  /// Name of the view of the figure that shows how recovered each muscle is, and title in a muscle's sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery'**
+  String get recoveryTitle;
+
+  /// Over the figure in the recovery view.
+  ///
+  /// In en, this message translates to:
+  /// **'Red: still recovering'**
+  String get recoveryLegend;
+
+  /// How recovered a muscle is.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered.'**
+  String get recoveryDone;
+
+  /// How recovered a muscle is.
+  ///
+  /// In en, this message translates to:
+  /// **'Still recovering.'**
+  String get recoveryUnderway;
+
+  /// How recovered a muscle is.
+  ///
+  /// In en, this message translates to:
+  /// **'Just worked: give it time.'**
+  String get recoveryTired;
+
+  /// After how recovered a muscle is.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =0{Last worked less than an hour ago.} =1{Last worked an hour ago.} other{Last worked {hours} hours ago.}}'**
+  String recoverySince(int hours);
+
+  /// Under how recovered a muscle is.
+  ///
+  /// In en, this message translates to:
+  /// **'A rough estimate from your sets and the hours since. How it feels counts more.'**
+  String get recoveryNote;
+
+  /// Label of a photo's date.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get bodyPhotoBefore;
+
+  /// Label of a photo's date.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get bodyPhotoAfter;
+
+  /// Time between two photos.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day} other{{days} days}}'**
+  String bodyPhotoDays(int days);
+
+  /// Time between two photos.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{1 week} other{{weeks} weeks}}'**
+  String bodyPhotoWeeks(int weeks);
+
+  /// How much the waist changed between two photos, e.g. "waist −3.5 cm".
+  ///
+  /// In en, this message translates to:
+  /// **'waist {change}'**
+  String bodyPhotoWaist(String change);
+
+  /// Button that shows the previous photo of the same view in the corner.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo before'**
+  String get bodyPhotoPrevious;
 }
 
 class _AppLocalizationsDelegate

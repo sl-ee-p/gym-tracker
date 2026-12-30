@@ -41,17 +41,20 @@ class PlanPanel extends StatelessWidget {
 
   /// The glow of the planned week.
   static List<double> heatOf(BodyState state) {
-    final sets = <BodyRegion, int>{};
+    final sets = <BodyRegion, double>{};
     for (final (_, lifts) in weekOf(state)) {
       for (final lift in lifts) {
         // The library's own muscle groups where the lift is in it, so the
         // plan glows as the workout will.
-        final regions = lift.exerciseId == null
-            ? bodyRegionsOf(lift.movement.muscleGroups)
-            : bodyRegionsOf(state.library[lift.exerciseId]!.muscleGroups);
-        for (final region in regions) {
-          sets[region] = (sets[region] ?? 0) + lift.sets;
-        }
+        final counts = setCountsOf(
+          lift.exerciseId == null
+              ? lift.movement.muscleGroups
+              : state.library[lift.exerciseId]!.muscleGroups,
+          lift.sets,
+        );
+        counts.forEach((region, count) {
+          sets[region] = (sets[region] ?? 0) + count.effective;
+        });
       }
     }
     return [

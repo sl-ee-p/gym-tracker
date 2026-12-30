@@ -8,6 +8,7 @@ import '../../body/body_math.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
 import '../../body/habit_math.dart';
+import '../../body/muscle_recovery.dart';
 import '../../body/training_plan.dart';
 import '../../body/weight_trend.dart';
 import '../../coach/today_plan.dart';
@@ -89,6 +90,7 @@ class BodyState {
     required this.library,
     required this.lastDone,
     required this._sets,
+    required this._work,
     required this._body,
     required this._trainedDays,
   });
@@ -125,7 +127,10 @@ class BodyState {
 
   /// When each exercise was last done, within the loaded weeks.
   final Map<int, DateTime> lastDone;
-  final Map<GlowPeriod, Map<BodyRegion, int>> _sets;
+  final Map<GlowPeriod, Map<BodyRegion, SetCount>> _sets;
+
+  /// The last fortnight's workouts, today's running one included.
+  final List<MuscleWork> _work;
   final BodyProvider _body;
 
   /// The days with a workout, today's running one included (`epochDay`).
@@ -192,13 +197,36 @@ class BodyState {
     return habitThisWeek(habit) >= habit.weeklyTarget ? 1 : progress;
   }
 
-  Map<BodyRegion, int> setsIn(GlowPeriod period) => _sets[period]!;
+  Map<BodyRegion, SetCount> setsIn(GlowPeriod period) => _sets[period]!;
 
-  /// The glow of every region, for the figure.
-  List<double> heat(GlowPeriod period) => [
+  /// The sets that count for each region ([SetCount.effective]).
+  Map<BodyRegion, double> effectiveIn(GlowPeriod period) => {
+    for (final MapEntry(key: region, value: count) in setsIn(period).entries)
+      region: count.effective,
+  };
+
+  /// The glow of every region, for the figure: the work of [period], or what
+  /// is left of its tiredness when that is null.
+  List<double> heat(GlowPeriod? period) => [
     for (final region in BodyRegion.values)
-      period.heat(setsIn(period)[region] ?? 0),
+      period == null
+          ? fatigue(region)
+          : period.heat(setsIn(period)[region]?.effective ?? 0),
   ];
+
+  /// How tired [region] still is, 0 to 1.
+  double fatigue(BodyRegion region) => MuscleRecovery.fatigue(
+    region,
+    _work,
+    now: now,
+    isSlow:
+        habits.energy != null && habits.energy! <= 2 ||
+        habits[Habit.sleep] > 0 && habits[Habit.sleep] < 6,
+  );
+
+  /// When [region] was last worked, within the last fortnight.
+  DateTime? lastWorked(BodyRegion region) =>
+      MuscleRecovery.lastWorked(region, _work);
 
   bool get isMinor => settings.isMinorIn(now.year);
 
@@ -468,7 +496,7 @@ class BodyState {
     final active = activeWithin(1);
     final training = recent || active.isNotEmpty;
 
-    final sets = <GlowPeriod, Map<BodyRegion, int>>{};
+    final sets = <GlowPeriod, Map<BodyRegion, SetCount>>{};
     for (final period in GlowPeriod.values) {
       final byExercise = activeWithin(period.days);
       for (final session in body.sessions) {
@@ -478,8 +506,18 @@ class BodyState {
           (id, count) => byExercise[id] = (byExercise[id] ?? 0) + count,
         );
       }
-      sets[period] = setsPerRegion(byExercise, library);
+      sets[period] = setCountsPerRegion(byExercise, library);
     }
+    MuscleWork workOf(DateTime at, Map<int, int> byExercise) => (
+      at: at,
+      sets: {
+        for (final MapEntry(key: region, value: count) in setCountsPerRegion(
+          byExercise,
+          library,
+        ).entries)
+          region: count.effective,
+      },
+    );
 
     final lastDone = <int, DateTime>{};
     for (final session in body.sessions) {
@@ -535,6 +573,12 @@ class BodyState {
       library: library,
       lastDone: lastDone,
       sets: sets,
+      work: [
+        for (final session in body.sessions)
+          if (daysBetween(session.date, now) < 14)
+            workOf(session.date, session.workingSets),
+        if (active.isNotEmpty) workOf(now, active),
+      ],
       body: body,
       trainedDays: {
         for (final date in body.workoutDates) epochDay(date),

@@ -3,11 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../body/body_math.dart';
 import '../../body/body_region.dart';
+import '../../body/muscle_recovery.dart';
 import '../../body/training_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/body_regions.dart';
+import '../../utils/weight_format.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/body/body_state.dart';
 import '../exercise_details_screen.dart';
@@ -31,8 +33,9 @@ class _MuscleSheet extends StatelessWidget {
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
     final state = BodyState.of(context);
-    final sets = state.setsIn(GlowPeriod.week)[region] ?? 0;
-    final solid = sets >= solidWeeklySets;
+    final count = state.setsIn(GlowPeriod.week)[region] ?? const SetCount();
+    final sets = count.effective;
+    final last = state.lastWorked(region);
     final priority = state.settings.priorities.contains(region);
     // The ones done lately first.
     final exercises = [
@@ -80,20 +83,57 @@ class _MuscleSheet extends StatelessWidget {
                         color: scheme.secondary,
                         backgroundColor: scheme.surfaceContainerHighest,
                       ),
-                      Text('$sets', style: theme.textTheme.titleMedium),
+                      Text(
+                        formatDecimal(sets),
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Text(
-                    '${l10n.bodyMuscleSets(sets)} '
-                    '${solid ? l10n.bodyMuscleSetsGood : l10n.bodyMuscleSetsLow(solidWeeklySets)}',
+                    [
+                      if (count.total == 0)
+                        l10n.bodyMuscleSets(0)
+                      else
+                        l10n.volumeSplit(count.direct, count.indirect),
+                      switch (VolumeZone.of(sets)) {
+                        VolumeZone.little => l10n.volumeLittle(solidWeeklySets),
+                        VolumeZone.some => l10n.volumeSome(solidWeeklySets),
+                        VolumeZone.solid => l10n.bodyMuscleSetsGood,
+                        VolumeZone.plenty => l10n.volumePlenty(
+                          2 * solidWeeklySets,
+                        ),
+                      },
+                    ].join(' '),
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
               ],
             ),
+            if (last != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Text(l10n.recoveryTitle, style: theme.textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                [
+                  switch (RecoveryStage.of(state.fatigue(region))) {
+                    RecoveryStage.recovered => l10n.recoveryDone,
+                    RecoveryStage.recovering => l10n.recoveryUnderway,
+                    RecoveryStage.tired => l10n.recoveryTired,
+                  },
+                  l10n.recoverySince(state.now.difference(last).inHours),
+                ].join(' '),
+                style: theme.textTheme.bodyMedium,
+              ),
+              Text(
+                l10n.recoveryNote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
             Text(l10n.bodyMuscleFeel, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.xs),

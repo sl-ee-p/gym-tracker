@@ -6638,15 +6638,6 @@
       }
     }
   },
-  "bodyMuscleSetsLow": "About {sets} a week is a solid base.",
-  "@bodyMuscleSetsLow": {
-    "description": "Muscle sheet, after the week’s sets.",
-    "placeholders": {
-      "sets": {
-        "type": "int"
-      }
-    }
-  },
   "bodyMuscleSetsGood": "A good weekly volume.",
   "@bodyMuscleSetsGood": {
     "description": "Muscle sheet, after the week’s sets."
@@ -8559,5 +8550,132 @@
   "patternsNote": "This describes the last six months of your logs. It can’t say what caused what.",
   "@patternsNote": {
     "description": "Under the patterns."
+  },
+  "volumeSplit": "{indirect, plural, =0{{direct, plural, =1{1 set for it in the last 7 days.} other{{direct} sets for it in the last 7 days.}}} other{{direct, plural, =1{1 set} other{{direct} sets}} for it in the last 7 days, and {indirect} where it helped, which count half.}}",
+  "@volumeSplit": {
+    "description": "A muscle's week: sets of exercises for it, and sets where it only helped.",
+    "placeholders": {
+      "direct": {
+        "type": "int"
+      },
+      "indirect": {
+        "type": "int"
+      }
+    }
+  },
+  "volumeLittle": "That is little: about {sets} a week is a solid base.",
+  "@volumeLittle": {
+    "description": "A muscle's weekly sets, under 5.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "volumeSome": "It helps already; about {sets} a week is a solid base.",
+  "@volumeSome": {
+    "description": "A muscle's weekly sets, 5 to 9.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "volumePlenty": "Over {sets} there is little more to gain: resting well does more.",
+  "@volumePlenty": {
+    "description": "A muscle's weekly sets, over 20.",
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      }
+    }
+  },
+  "volumeHalf": "Help counts half",
+  "@volumeHalf": {
+    "description": "Choice: how sets are counted for a muscle that only helped."
+  },
+  "volumeWhole": "Every set whole",
+  "@volumeWhole": {
+    "description": "Choice: how sets are counted for a muscle that only helped."
+  },
+  "volumeHalfHint": "The first muscle an exercise lists gets the whole set, the others half. Tap one to learn about it.",
+  "@volumeHalfHint": {
+    "description": "Under the sets per muscle."
+  },
+  "exerciseFormMusclesOrder": "The main one first: on the Body screen the others count half.",
+  "@exerciseFormMusclesOrder": {
+    "description": "Under the muscle groups field."
+  },
+  "recoveryTitle": "Recovery",
+  "@recoveryTitle": {
+    "description": "Name of the view of the figure that shows how recovered each muscle is, and title in a muscle's sheet."
+  },
+  "recoveryLegend": "Red: still recovering",
+  "@recoveryLegend": {
+    "description": "Over the figure in the recovery view."
+  },
+  "recoveryDone": "Recovered.",
+  "@recoveryDone": {
+    "description": "How recovered a muscle is."
+  },
+  "recoveryUnderway": "Still recovering.",
+  "@recoveryUnderway": {
+    "description": "How recovered a muscle is."
+  },
+  "recoveryTired": "Just worked: give it time.",
+  "@recoveryTired": {
+    "description": "How recovered a muscle is."
+  },
+  "recoverySince": "{hours, plural, =0{Last worked less than an hour ago.} =1{Last worked an hour ago.} other{Last worked {hours} hours ago.}}",
+  "@recoverySince": {
+    "description": "After how recovered a muscle is.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "recoveryNote": "A rough estimate from your sets and the hours since. How it feels counts more.",
+  "@recoveryNote": {
+    "description": "Under how recovered a muscle is."
+  },
+  "bodyPhotoBefore": "Before",
+  "@bodyPhotoBefore": {
+    "description": "Label of a photo's date."
+  },
+  "bodyPhotoAfter": "After",
+  "@bodyPhotoAfter": {
+    "description": "Label of a photo's date."
+  },
+  "bodyPhotoDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@bodyPhotoDays": {
+    "description": "Time between two photos.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyPhotoWeeks": "{weeks, plural, =1{1 week} other{{weeks} weeks}}",
+  "@bodyPhotoWeeks": {
+    "description": "Time between two photos.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyPhotoWaist": "waist {change}",
+  "@bodyPhotoWaist": {
+    "description": "How much the waist changed between two photos, e.g. \"waist −3.5 cm\".",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPhotoPrevious": "The photo before",
+  "@bodyPhotoPrevious": {
+    "description": "Button that shows the previous photo of the same view in the corner."
   }
 }

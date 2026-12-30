@@ -124,3 +124,11 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **How a workout went** is the coach's own measure (`ReadinessModel.performances`): the mean change of each lift's estimated 1RM against its time before.
 - **Nothing is said** with fewer than twelve workouts whose habit was logged, or fewer than four in either group.
 - **"Too close to tell apart"** unless the two averages are more than twice the standard error of their difference apart. Chance alone gets past that about one time in fifteen with so few workouts, which is why the card also says what it can't know: what caused what.
+
+## 9. Sets and recovery
+
+- **A set counts whole for the muscle it is for, half for one that helped** (`setCountsPerRegion`, `SetCount.effective`): on the Body screen only, in the figure's red, a muscle's sheet, the bars in Progress (where "Every set whole" gives the old count) and what was "worked little". Analytics and the coach's review count as before. Of three ways to count, this one went best with growth in the largest analysis there is (Pelland 2025, *Sports Medicine*; the paper itself wasn't open to us, only its abstract and summaries).
+- **What an exercise is for** is the first muscle group it lists that the app knows. The app's own lifts are written so; the form for one's own says so.
+- **A week's zones:** under 5, 5 to 9, from 10 (more growth at each step: Schoenfeld 2017), and over 20, where there is little more to gain.
+- **Recovery** (`muscle_recovery.dart`): each workout tires a muscle by its sets, fully from eight on, and two thirds of it are gone after 36 hours, 54 for the large ones (chest, lats, lower back, glutes, thighs), 15% later after a night under 6 h or on a drained day. Under a quarter it reads as recovered: after eight sets about two days, three for the large ones. **No study gives these numbers**; they follow the usual two to three days between hard sessions for a muscle. The app calls it a rough estimate, and the coach doesn't use it.
+- **Photos** are compared between any two dates of a view, with the trend's weight and the waist when they were measured within three days of both.

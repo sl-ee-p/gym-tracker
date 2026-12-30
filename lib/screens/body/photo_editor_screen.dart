@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../body/photo_measure.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_format.dart';
 import '../../services/body_photo_store.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/length_format.dart';
@@ -19,9 +20,14 @@ class PhotoEditorScreen extends StatefulWidget {
     required this.store,
     required this.heightCm,
     required this.lengthUnit,
+    this.previous,
   });
 
   final BodyPhoto photo;
+
+  /// The one before it of the same view, shown small to put the points in the
+  /// same places.
+  final BodyPhoto? previous;
   final BodyPhotoStore store;
 
   /// Null when it isn't known: then there are no centimetres to show.
@@ -38,6 +44,7 @@ typedef _Handle = ({PhotoLevel? level, bool first});
 class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
   late PhotoPoints _points = widget.photo.points;
   _Handle? _held;
+  late bool _showsPrevious = widget.previous != null;
 
   static const _head = (level: null, first: true);
   static const _feet = (level: null, first: false);
@@ -137,6 +144,13 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
       appBar: AppBar(
         title: Text(view.label(l10n)),
         actions: [
+          if (widget.previous != null)
+            IconButton(
+              icon: const Icon(Icons.picture_in_picture_alt_outlined),
+              isSelected: _showsPrevious,
+              tooltip: l10n.bodyPhotoPrevious,
+              onPressed: () => setState(() => _showsPrevious = !_showsPrevious),
+            ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: l10n.bodyPhotoDelete,
@@ -263,6 +277,15 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
                 ),
               ),
             ),
+          // Out of the way of a finger, and never in its reach.
+          if (widget.previous case final previous?
+              when _showsPrevious && held == null)
+            Positioned(
+              top: AppSpacing.sm,
+              right: AppSpacing.sm,
+              width: size.width * .24,
+              child: IgnorePointer(child: _Previous(photo: previous)),
+            ),
           if (held != null)
             () {
               final at = place(_at(held));
@@ -370,30 +393,99 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
   }
 }
 
+/// The photo before, with its own points and date.
+class _Previous extends StatelessWidget {
+  const _Previous({required this.photo});
+
+  final BodyPhoto photo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: AppLocalizations.of(context).bodyPhotoPrevious,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(color: Colors.white70),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AspectRatio(
+              aspectRatio: photo.aspect,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(photo.file, fit: BoxFit.fill, cacheWidth: 320),
+                  CustomPaint(
+                    painter: _PointsPainter(
+                      points: photo.points,
+                      line: theme.colorScheme.secondary,
+                      isSmall: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(2),
+              child: FittedBox(
+                child: Text(
+                  L10nFormat.monthDay(photo.date),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _PointsPainter extends CustomPainter {
-  const _PointsPainter({required this.points, required this.line});
+  const _PointsPainter({
+    required this.points,
+    required this.line,
+    this.isSmall = false,
+  });
 
   final PhotoPoints points;
   final Color line;
+
+  /// In the corner: thinner, and without the level lines.
+  final bool isSmall;
 
   @override
   void paint(Canvas canvas, Size size) {
     Offset place(PhotoPoint at) =>
         Offset(at.x * size.width, at.y * size.height);
+    // Level lines all the way down, to see a tilted phone by.
+    final faint = Paint()
+      ..color = Colors.white24
+      ..strokeWidth = 1;
+    for (var i = 1; i < 10 && !isSmall; i++) {
+      final y = size.height * i / 10;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), faint);
+    }
     void stroke(Offset a, Offset b, Color color) => canvas
       ..drawLine(
         a,
         b,
         Paint()
           ..color = Colors.black38
-          ..strokeWidth = 4,
+          ..strokeWidth = isSmall ? 2 : 4,
       )
       ..drawLine(
         a,
         b,
         Paint()
           ..color = color
-          ..strokeWidth = 2,
+          ..strokeWidth = isSmall ? 1 : 2,
       );
     for (final point in [points.head, points.feet]) {
       final y = point.y * size.height;

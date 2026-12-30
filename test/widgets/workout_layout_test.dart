@@ -204,6 +204,14 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(find.byType(FloatingActionButton), findsOneWidget);
+      // What is still being read answers before the test ends: a query left
+      // open fails it on a busy machine.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump();
+      }
     });
   }
 

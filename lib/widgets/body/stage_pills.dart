@@ -10,10 +10,14 @@ class StagePills<T> extends StatelessWidget {
     required this.choices,
     required this.selected,
     required this.onSelected,
+    this.icons = const {},
   });
 
   final Map<T, String> choices;
   final T selected;
+
+  /// Shown instead of a choice's words, where they don't fit.
+  final Map<T, IconData> icons;
   final ValueChanged<T> onSelected;
 
   @override
@@ -34,6 +38,7 @@ class StagePills<T> extends StatelessWidget {
           children: [
             for (final MapEntry(key: value, value: label) in choices.entries)
               Semantics(
+                label: icons.containsKey(value) ? label : null,
                 button: true,
                 selected: value == selected,
                 inMutuallyExclusiveGroup: true,
@@ -54,15 +59,27 @@ class StagePills<T> extends StatelessWidget {
                           : scheme.secondaryContainer.withValues(alpha: 0),
                       shape: const StadiumBorder(),
                     ),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: value == selected
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurfaceVariant,
-                      ),
-                    ),
+                    child: icons[value] != null
+                        ? Tooltip(
+                            message: label,
+                            excludeFromSemantics: true,
+                            child: Icon(
+                              icons[value],
+                              size: 20,
+                              color: value == selected
+                                  ? scheme.onSecondaryContainer
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          )
+                        : Text(
+                            label,
+                            maxLines: 1,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: value == selected
+                                  ? scheme.onSecondaryContainer
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                   ),
                 ),
               ),

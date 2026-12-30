@@ -107,19 +107,55 @@ Set<BodyRegion> bodyRegionsOf(Iterable<String> muscleGroups) => {
     ...?_regionsByGroup[normalizeMuscleGroup(group)],
 };
 
-/// Working sets per area: each set counts once for every area its exercise
-/// works, the rule of Analytics and the weekly review.
-Map<BodyRegion, int> setsPerRegion(
+/// The sets of a muscle, those of the exercises that name it first apart from
+/// those it only helped in.
+class SetCount {
+  const SetCount({this.direct = 0, this.indirect = 0});
+
+  final int direct;
+  final int indirect;
+
+  int get total => direct + indirect;
+
+  /// A set that only helped counts half: of the ways to count them it is the
+  /// one that goes best with growth (`docs/BODY.md` § 9).
+  double get effective => direct + indirect / 2;
+}
+
+/// Working sets per area, by whether the exercise is for it: the first group
+/// it lists, as the app's own lifts do.
+Map<BodyRegion, SetCount> setCountsPerRegion(
   Map<int, int> setsByExercise,
   Map<int, Exercise> library,
 ) {
-  final sets = <BodyRegion, int>{};
+  final counts = <BodyRegion, SetCount>{};
   setsByExercise.forEach((id, count) {
-    for (final region in bodyRegionsOf(library[id]?.muscleGroups ?? const [])) {
-      sets[region] = (sets[region] ?? 0) + count;
-    }
+    setCountsOf(library[id]?.muscleGroups ?? const [], count).forEach((
+      region,
+      more,
+    ) {
+      final before = counts[region] ?? const SetCount();
+      counts[region] = SetCount(
+        direct: before.direct + more.direct,
+        indirect: before.indirect + more.indirect,
+      );
+    });
   });
-  return sets;
+  return counts;
+}
+
+/// What [sets] of one exercise with these muscle groups are for each area.
+Map<BodyRegion, SetCount> setCountsOf(List<String> muscleGroups, int sets) {
+  // The first that is known: a word of the lifter's own lights nothing.
+  final main = muscleGroups
+      .map((group) => bodyRegionsOf([group]))
+      .firstWhere((regions) => regions.isNotEmpty, orElse: () => const {});
+  return {
+    for (final region in bodyRegionsOf(muscleGroups))
+      region: main.contains(region)
+          ? SetCount(direct: sets)
+          : SetCount(indirect: sets),
+  };
 }
 
 extension BodyRegionL10n on BodyRegion {

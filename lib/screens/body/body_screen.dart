@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
+import '../../utils/body_regions.dart';
 import '../../utils/length_format.dart';
 import '../../widgets/app_overflow_menu.dart';
 import '../../widgets/body/body_scene.dart';
@@ -54,9 +55,10 @@ class _BodyScreenState extends State<BodyScreen>
   final _scroll = ScrollController();
   final _tapes = ValueNotifier<TapeEnds>(const {});
 
-  GlowPeriod _period = GlowPeriod.today;
+  /// What the figure glows with; null is how recovered it is.
+  GlowPeriod? _period = GlowPeriod.today;
   bool _forecast = false;
-  Map<BodyRegion, int>? _setsBefore;
+  Map<BodyRegion, SetCount>? _setsBefore;
 
   @override
   void initState() {
@@ -92,7 +94,7 @@ class _BodyScreenState extends State<BodyScreen>
     if (before == null) return;
     BodyRegion? most;
     for (final region in BodyRegion.values) {
-      final added = (sets[region] ?? 0) - (before[region] ?? 0);
+      final added = (sets[region]?.total ?? 0) - (before[region]?.total ?? 0);
       if (added <= 0) continue;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scene.flash(region);
@@ -282,6 +284,14 @@ class _BodyScreenState extends State<BodyScreen>
               onEdit: (girth) => editGirth(context, state, girth),
             ),
           ),
+        if (_period == null &&
+            (_tab == BodyTab.today || _tab == BodyTab.progress))
+          Positioned(
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            bottom: 54,
+            child: Center(child: _StageNote(l10n.recoveryLegend)),
+          ),
         Positioned(
           left: AppSpacing.md,
           right: AppSpacing.md,
@@ -292,11 +302,13 @@ class _BodyScreenState extends State<BodyScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (_tab == BodyTab.today || _tab == BodyTab.progress) ...[
-                  StagePills(
+                  StagePills<GlowPeriod?>(
                     choices: {
                       for (final period in GlowPeriod.values)
                         period: period.label(l10n),
+                      null: l10n.recoveryTitle,
                     },
+                    icons: const {null: Icons.battery_charging_full},
                     selected: _period,
                     onSelected: (period) => setState(() => _period = period),
                   ),
@@ -339,6 +351,37 @@ class _BodyScreenState extends State<BodyScreen>
   void _onTapes(TapeEnds ends) {
     if (!mounted || mapEquals(ends, _tapes.value)) return;
     _tapes.value = ends;
+  }
+}
+
+/// A word over the stage about what it shows.
+class _StageNote extends StatelessWidget {
+  const _StageNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: scheme.surfaceContainerLow.withValues(alpha: .86),
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
   }
 }
 

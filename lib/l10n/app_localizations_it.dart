@@ -5032,11 +5032,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String bodyMuscleSetsLow(int sets) {
-    return 'Una base solida è circa $sets a settimana.';
-  }
-
-  @override
   String get bodyMuscleSetsGood => 'Un buon volume settimanale.';
 
   @override
@@ -6451,4 +6446,124 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get patternsNote =>
       'Descrive gli ultimi sei mesi dei tuoi dati. Non può dire che cosa ha causato cosa.';
+
+  @override
+  String volumeSplit(int direct, int indirect) {
+    String _temp0 = intl.Intl.pluralLogic(
+      direct,
+      locale: localeName,
+      other: '$direct serie dedicate',
+      one: '1 serie dedicata',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      direct,
+      locale: localeName,
+      other: '$direct serie dedicate negli ultimi 7 giorni.',
+      one: '1 serie dedicata negli ultimi 7 giorni.',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      indirect,
+      locale: localeName,
+      other:
+          '$_temp0 negli ultimi 7 giorni, e $indirect in cui ha aiutato, che contano metà.',
+      zero: '$_temp1',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String volumeLittle(int sets) {
+    return 'È poco: una base solida è circa $sets a settimana.';
+  }
+
+  @override
+  String volumeSome(int sets) {
+    return 'È già utile; una base solida è circa $sets a settimana.';
+  }
+
+  @override
+  String volumePlenty(int sets) {
+    return 'Oltre $sets c’è poco altro da guadagnare: conta di più riposare bene.';
+  }
+
+  @override
+  String get volumeHalf => 'Aiuto conta metà';
+
+  @override
+  String get volumeWhole => 'Ogni serie intera';
+
+  @override
+  String get volumeHalfHint =>
+      'Il primo muscolo elencato nell’esercizio prende la serie intera, gli altri metà. Toccane uno per conoscerlo.';
+
+  @override
+  String get exerciseFormMusclesOrder =>
+      'Prima il principale: nella schermata Corpo gli altri contano metà.';
+
+  @override
+  String get recoveryTitle => 'Recupero';
+
+  @override
+  String get recoveryLegend => 'Rosso: sta ancora recuperando';
+
+  @override
+  String get recoveryDone => 'Recuperato.';
+
+  @override
+  String get recoveryUnderway => 'Sta ancora recuperando.';
+
+  @override
+  String get recoveryTired => 'Appena allenato: dagli tempo.';
+
+  @override
+  String recoverySince(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Allenato $hours ore fa.',
+      one: 'Allenato un’ora fa.',
+      zero: 'Allenato meno di un’ora fa.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recoveryNote =>
+      'Una stima grossolana dalle serie e dalle ore passate. Conta di più come lo senti.';
+
+  @override
+  String get bodyPhotoBefore => 'Prima';
+
+  @override
+  String get bodyPhotoAfter => 'Dopo';
+
+  @override
+  String bodyPhotoDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyPhotoWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks settimane',
+      one: '1 settimana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bodyPhotoWaist(String change) {
+    return 'vita $change';
+  }
+
+  @override
+  String get bodyPhotoPrevious => 'La foto precedente';
 }

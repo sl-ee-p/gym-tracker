@@ -211,6 +211,8 @@ class _ExerciseFormDialogState extends State<ExerciseFormDialog> {
                         border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.accessibility_new),
                         hintText: AppLocalizations.of(context).exerciseFormMusclesHint,
+                        helperText: AppLocalizations.of(context).exerciseFormMusclesOrder,
+                        helperMaxLines: 2,
                       ),
                     ),
                     const SizedBox(height: 16),

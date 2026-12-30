@@ -13,9 +13,11 @@ import '../../body/body_shape.dart';
 import '../../body/photo_measure.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
+import '../../models/body_measurement.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../services/body_photo_store.dart';
+import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/length_format.dart';
 import '../../widgets/app_sheet.dart';
@@ -23,6 +25,7 @@ import '../../widgets/body/body_state.dart';
 import 'body_labels.dart';
 import 'panel_parts.dart';
 import 'photo_editor_screen.dart';
+import 'weight_note.dart';
 
 extension PhotoViewL10n on PhotoView {
   String label(AppLocalizations l) => switch (this) {
@@ -203,6 +206,13 @@ class _PhotosPanelState extends State<PhotosPanel> {
           store: _store,
           heightCm: _height,
           lengthUnit: _lengthUnit,
+          // To put the points where they were the time before.
+          previous: (_photos ?? const <BodyPhoto>[])
+              .where(
+                (other) =>
+                    other.view == photo.view && other.date.isBefore(photo.date),
+              )
+              .lastOrNull,
         ),
       ),
     );
@@ -320,9 +330,9 @@ class _PhotosPanelState extends State<PhotosPanel> {
             onUse: _use,
           ),
         ],
-        if (_pairs(photos) case final pairs when pairs.isNotEmpty) ...[
+        if (_byView(photos) case final photos when photos.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          _CompareCard(pairs: pairs),
+          _CompareCard(photos: photos),
         ],
         if (photos.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
@@ -361,18 +371,16 @@ class _PhotosPanelState extends State<PhotosPanel> {
     );
   }
 
-  /// The first and the last photo of each view that has two.
-  static Map<PhotoView, (BodyPhoto, BodyPhoto)> _pairs(List<BodyPhoto> photos) {
-    final pairs = <PhotoView, (BodyPhoto, BodyPhoto)>{};
-    for (final view in PhotoView.values) {
-      final of = [
-        for (final photo in photos)
-          if (photo.view == view) photo,
-      ];
-      if (of.length > 1) pairs[view] = (of.first, of.last);
-    }
-    return pairs;
-  }
+  /// The photos of each view that has two or more, oldest first.
+  static Map<PhotoView, List<BodyPhoto>> _byView(List<BodyPhoto> photos) => {
+    for (final view in PhotoView.values)
+      if ([
+            for (final photo in photos)
+              if (photo.view == view) photo,
+          ]
+          case final of when of.length > 1)
+        view: of,
+  };
 }
 
 class _AddCard extends StatelessWidget {
@@ -540,9 +548,10 @@ class _Thumb extends StatelessWidget {
 /// Two photos over each other with a divider to drag, scaled so that head
 /// and feet fall on the same lines: the distance of the camera cancels out.
 class _CompareCard extends StatefulWidget {
-  const _CompareCard({required this.pairs});
+  const _CompareCard({required this.photos});
 
-  final Map<PhotoView, (BodyPhoto, BodyPhoto)> pairs;
+  /// Two or more of each view, oldest first.
+  final Map<PhotoView, List<BodyPhoto>> photos;
 
   @override
   State<_CompareCard> createState() => _CompareCardState();
@@ -552,15 +561,24 @@ class _CompareCardState extends State<_CompareCard> {
   PhotoView? _view;
   double _split = .5;
 
+  /// The files picked; the first and the last photo until then.
+  String? _before;
+  String? _after;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final view = widget.pairs.containsKey(_view)
+    final view = widget.photos.containsKey(_view)
         ? _view!
-        : widget.pairs.keys.first;
-    final (before, after) = widget.pairs[view]!;
+        : widget.photos.keys.first;
+    final photos = widget.photos[view]!;
+    BodyPhoto of(String? path, BodyPhoto or) =>
+        photos.where((photo) => photo.file.path == path).firstOrNull ?? or;
+    final before = of(_before, photos.first);
+    final after = of(_after, photos.last);
+    final since = _changeBetween(context, before.date, after.date);
     Widget tag(BodyPhoto photo, Alignment alignment) => Align(
       alignment: alignment,
       child: Container(
@@ -580,14 +598,39 @@ class _CompareCardState extends State<_CompareCard> {
     return PanelCard(
       title: l10n.bodyPhotoCompare,
       children: [
-        if (widget.pairs.length > 1)
+        if (widget.photos.length > 1)
           ChoiceChips<PhotoView>(
             choices: {
-              for (final view in widget.pairs.keys) view: view.label(l10n),
+              for (final view in widget.photos.keys) view: view.label(l10n),
             },
             isSelected: (v) => v == view,
             onTap: (v) => setState(() => _view = v),
           ),
+        // With two there is nothing to pick.
+        if (photos.length > 2) ...[
+          Row(
+            children: [
+              Expanded(
+                child: _DatePick(
+                  label: l10n.bodyPhotoBefore,
+                  photos: photos,
+                  picked: before,
+                  onPick: (photo) => setState(() => _before = photo.file.path),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: _DatePick(
+                  label: l10n.bodyPhotoAfter,
+                  photos: photos,
+                  picked: after,
+                  onPick: (photo) => setState(() => _after = photo.file.path),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         const SizedBox(height: AppSpacing.xs),
         AspectRatio(
           aspectRatio: 3 / 4,
@@ -643,9 +686,67 @@ class _CompareCardState extends State<_CompareCard> {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
+        if (since != null) ...[
+          Text(
+            since,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
         PanelNote(l10n.bodyPhotoCompareHint),
       ],
     );
+  }
+
+  /// "12 weeks · −3.4 kg · waist −3.5 cm": the time between two photos, and
+  /// what was measured within three days of both. Null for the same day.
+  static String? _changeBetween(BuildContext context, DateTime a, DateTime b) {
+    final l10n = AppLocalizations.of(context);
+    final body = context.watch<BodyProvider>();
+    final unit = context.select<UserProvider, String>((u) => u.weightUnit);
+    final days = daysBetween(a, b);
+    if (days == 0) return null;
+    double? near(Iterable<(int, double)> values, DateTime at) {
+      final day = epochDay(at);
+      (int, double)? best;
+      for (final value in values) {
+        final away = (value.$1 - day).abs();
+        if (away <= 3 && (best == null || away <= (best.$1 - day).abs())) {
+          best = value;
+        }
+      }
+      return best?.$2;
+    }
+
+    String? change(
+      Iterable<(int, double)> values,
+      String Function(double) say,
+    ) {
+      final from = near(values, a), to = near(values, b);
+      return from == null || to == null ? null : say(to - from);
+    }
+
+    final length = lengthUnitFor(unit);
+    return [
+      days.abs() < 14
+          ? l10n.bodyPhotoDays(days.abs())
+          : l10n.bodyPhotoWeeks((days.abs() / 7).round()),
+      ?change([
+        for (final each in body.weightTrend) (each.day, each.kg),
+      ], (kg) => formatChange(kg, unit)),
+      ?change(
+        [
+          for (final entry in body.measurements)
+            if (entry.type == MeasurementType.waist)
+              (epochDay(entry.date), entry.value),
+        ],
+        (cm) => l10n.bodyPhotoWaist(
+          '${formatSigned((cmToUnit(cm, length) * 10).roundToDouble() / 10)} '
+          '$length',
+        ),
+      ),
+    ].join(' · ');
   }
 
   /// [photo] placed so that its head and feet are at 6% and 95% of the
@@ -663,6 +764,40 @@ class _CompareCardState extends State<_CompareCard> {
       child: Image.file(photo.file, fit: BoxFit.fill, gaplessPlayback: true),
     );
   }
+}
+
+/// One end of the comparison: its date, and a menu of the others.
+class _DatePick extends StatelessWidget {
+  const _DatePick({
+    required this.label,
+    required this.photos,
+    required this.picked,
+    required this.onPick,
+  });
+
+  final String label;
+  final List<BodyPhoto> photos;
+  final BodyPhoto picked;
+  final ValueChanged<BodyPhoto> onPick;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    initialValue: picked.file.path,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: label),
+    items: [
+      for (final photo in photos)
+        DropdownMenuItem(
+          value: photo.file.path,
+          child: Text(
+            L10nFormat.dayMonthYear(photo.date),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+    ],
+    onChanged: (path) =>
+        onPick(photos.firstWhere((photo) => photo.file.path == path)),
+  );
 }
 
 class _RightOf extends CustomClipper<Rect> {

@@ -260,27 +260,45 @@ class _FiveWeeksState extends State<_FiveWeeks> {
 
 /// The week's sets per muscle, most first. Also the way in for a screen
 /// reader, which can't tap the figure.
-class _MuscleBars extends StatelessWidget {
+class _MuscleBars extends StatefulWidget {
   const _MuscleBars({required this.state, required this.onMuscle});
 
   final BodyState state;
   final ValueChanged<BodyRegion> onMuscle;
 
   @override
+  State<_MuscleBars> createState() => _MuscleBarsState();
+}
+
+class _MuscleBarsState extends State<_MuscleBars> {
+  /// Every set whole, as Analytics and the coach's review count.
+  bool _whole = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final sets = state.setsIn(GlowPeriod.week);
+    final counts = widget.state.setsIn(GlowPeriod.week);
+    double setsOf(BodyRegion region) {
+      final count = counts[region] ?? const SetCount();
+      return _whole ? count.total.toDouble() : count.effective;
+    }
+
     final regions = [...BodyRegion.values];
-    mergeSortBy(regions, (region) => -(sets[region] ?? 0));
+    mergeSortBy(regions, (region) => -setsOf(region));
     return PanelCard(
       title: l10n.bodySetsPerMuscle,
       children: [
+        ChoiceChips<bool>(
+          choices: {false: l10n.volumeHalf, true: l10n.volumeWhole},
+          isSelected: (whole) => whole == _whole,
+          onTap: (whole) => setState(() => _whole = whole),
+        ),
         for (final region in regions)
           InkWell(
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            onTap: () => onMuscle(region),
+            onTap: () => widget.onMuscle(region),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Row(
@@ -297,7 +315,7 @@ class _MuscleBars extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
-                        value: ((sets[region] ?? 0) / (solidWeeklySets * 2))
+                        value: (setsOf(region) / (solidWeeklySets * 2))
                             .clamp(0, 1)
                             .toDouble(),
                         minHeight: 8,
@@ -309,7 +327,7 @@ class _MuscleBars extends StatelessWidget {
                   SizedBox(
                     width: 36,
                     child: Text(
-                      '${sets[region] ?? 0}',
+                      formatDecimal(setsOf(region)),
                       textAlign: TextAlign.end,
                       style: theme.textTheme.titleSmall,
                     ),
@@ -319,7 +337,7 @@ class _MuscleBars extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.sm),
-        PanelNote(l10n.bodySetsPerMuscleHint),
+        PanelNote(_whole ? l10n.bodySetsPerMuscleHint : l10n.volumeHalfHint),
       ],
     );
   }
