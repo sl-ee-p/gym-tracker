@@ -9696,6 +9696,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drawing {number}'**
   String habitIcon(int number);
+
+  /// Menu item on the set logged last in the running workout: takes it back at once, with the rest it started.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo set'**
+  String get setsUndoSet;
 }
 
 class _AppLocalizationsDelegate

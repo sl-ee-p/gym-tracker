@@ -431,6 +431,14 @@ class WorkoutRepository {
     });
   }
 
+  /// Deletes the rating saved for [exerciseId] in [workoutSessionId].
+  Future<void> deleteCoachRating(int workoutSessionId, int exerciseId) =>
+      _dbHelper.delete(
+        'coach_feedback',
+        where: 'workoutSessionId = ? AND exerciseId = ?',
+        whereArgs: [workoutSessionId, exerciseId],
+      );
+
   /// The rating saved for [exerciseId] in [workoutSessionId], if any.
   Future<CoachRating?> getCoachRating(
       int workoutSessionId, int exerciseId) async {

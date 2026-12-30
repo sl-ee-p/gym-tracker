@@ -22,6 +22,10 @@ class ExerciseSetsCard extends StatelessWidget {
   final List<ExerciseSet> sets;
   final Function(ExerciseSet)? onDeleteSet;
   final Function(ExerciseSet)? onEditSet;
+
+  /// "Undo set" in the menu of the set [undoableSetId], the workout's last.
+  final Function(ExerciseSet)? onUndoSet;
+  final int? undoableSetId;
   final VoidCallback? onRemoveExercise;
   final bool isActiveWorkout;
   final bool isSelected;
@@ -64,6 +68,8 @@ class ExerciseSetsCard extends StatelessWidget {
     required this.sets,
     this.onDeleteSet,
     this.onEditSet,
+    this.onUndoSet,
+    this.undoableSetId,
     this.onRemoveExercise,
     this.isActiveWorkout = false,
     this.isSelected = false,
@@ -410,6 +416,14 @@ class ExerciseSetsCard extends StatelessWidget {
                         label: AppLocalizations.of(context).commonEdit,
                         icon: Icons.edit,
                         onSelected: () => onEditSet?.call(set),
+                      ),
+                    if (onUndoSet != null &&
+                        set.id != null &&
+                        set.id == undoableSetId)
+                      AppMenuItem(
+                        label: AppLocalizations.of(context).setsUndoSet,
+                        icon: Icons.undo,
+                        onSelected: () => onUndoSet?.call(set),
                       ),
                     if (onDeleteSet != null)
                       AppMenuItem(

@@ -32,6 +32,10 @@ class SetInputForm extends StatefulWidget {
     double? rpe,
   ) onSetAdded;
 
+  /// Asked once [onSetAdded] is done: what takes that set back, offered as
+  /// "Undo" in the SnackBar. Null, or a null answer, offers nothing.
+  final VoidCallback? Function()? undoLastSet;
+
   final VoidCallback? onRestTimerRequested;
 
   /// Whether this exercise is standalone or the last member (by
@@ -69,6 +73,7 @@ class SetInputForm extends StatefulWidget {
     super.key,
     required this.exercise,
     required this.onSetAdded,
+    this.undoLastSet,
     this.onRestTimerRequested,
     this.isLastInGroup = true,
     this.onQuickRestRequested,
@@ -604,6 +609,7 @@ class _SetInputFormState extends State<SetInputForm>
       return;
     }
     if (!mounted) return;
+    final undo = widget.undoLastSet?.call();
     _clearForm();
     FocusManager.instance.primaryFocus?.unfocus();
     _revealPending = true;
@@ -616,51 +622,58 @@ class _SetInputFormState extends State<SetInputForm>
     final resting = widget.isRestTimerActive?.call() ?? false;
     final onRestTimerRequested = resting ? null : widget.onRestTimerRequested;
     final onQuickRestRequested = resting ? null : widget.onQuickRestRequested;
-    // `persist: false` on the action SnackBars: with an action, Flutter
-    // otherwise keeps them up until dismissed, across screens.
-    if (!widget.isLastInGroup) {
-      // Mid-superset/circuit: the next exercise is up immediately, so this
-      // never opens the full rest-timer picker — only the shortened Quick
-      // Rest action (or, if the caller didn't wire that, nothing at all).
-      if (onQuickRestRequested != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).setAddedNext),
-            duration: const Duration(seconds: 3),
-            persist: false,
-            action: SnackBarAction(
-              label: AppLocalizations.of(context).setQuickRest,
-              onPressed: onQuickRestRequested,
-            ),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).setAdded),
-            duration: Duration(seconds: 1),
-          ),
-        );
-      }
-    } else if (onRestTimerRequested != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+    // Mid-superset/circuit: the next exercise is up immediately, so this
+    // never opens the full rest-timer picker — only the shortened Quick
+    // Rest action (or, if the caller didn't wire that, nothing at all).
+    final onRest =
+        widget.isLastInGroup ? onRestTimerRequested : onQuickRestRequested;
+    final l10n = AppLocalizations.of(context);
+    final text = Text(
+      !widget.isLastInGroup && onRest != null ? l10n.setAddedNext : l10n.setAdded,
+    );
+    final undoAction = undo == null
+        ? null
+        : SnackBarAction(label: l10n.backupsUndo, onPressed: undo);
+    final restAction = onRest == null
+        ? null
+        : SnackBarAction(
+            label: widget.isLastInGroup ? l10n.setStartRest : l10n.setQuickRest,
+            onPressed: onRest,
+          );
+    final both = undoAction != null && restAction != null;
+    ScaffoldMessenger.of(context)
+      // The Undo of a set that is no longer the last would do nothing.
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context).setAdded),
-          duration: const Duration(seconds: 3),
+          // A SnackBar has room for one action of its own.
+          content: both
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    text,
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      spacing: AppSpacing.sm,
+                      children: [undoAction, restAction],
+                    ),
+                  ],
+                )
+              : text,
+          duration: Duration(
+            seconds: undoAction != null
+                ? 4
+                : restAction != null
+                    ? 3
+                    : 1,
+          ),
+          // With an action, Flutter otherwise keeps it up until dismissed,
+          // across screens.
           persist: false,
-          action: SnackBarAction(
-            label: AppLocalizations.of(context).setStartRest,
-            onPressed: onRestTimerRequested,
-          ),
+          action: both ? null : undoAction ?? restAction,
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).setAdded),
-          duration: Duration(seconds: 1),
-        ),
-      );
-    }
   }
 }

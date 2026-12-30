@@ -428,6 +428,34 @@ void main() {
     });
   });
 
+  group('startedSince', () {
+    test('a rest belongs to the set logged before it, not to a later one', () {
+      final first = clock;
+      advance(const Duration(seconds: 5));
+      controller.start(const Duration(seconds: 90));
+      advance(const Duration(seconds: 5));
+      final second = clock;
+      // Pausing, resuming and stretching it don't make it a new one.
+      controller
+        ..pause()
+        ..resume()
+        ..adjust(const Duration(seconds: 15));
+
+      expect(controller.startedSince(first), isTrue);
+      expect(controller.startedSince(second), isFalse);
+
+      controller.start(const Duration(seconds: 90));
+      expect(controller.startedSince(second), isTrue);
+    });
+
+    test('nor is there one before the first rest, or after stop', () {
+      expect(controller.startedSince(clock), isFalse);
+      controller.start(const Duration(seconds: 90));
+      controller.stop();
+      expect(controller.startedSince(clock), isFalse);
+    });
+  });
+
   group('leftovers from an earlier process', () {
     test('no open workout: the alarm and the ongoing notification go',
         () async {

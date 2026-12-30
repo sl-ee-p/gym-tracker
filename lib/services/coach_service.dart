@@ -347,6 +347,10 @@ class CoachService {
     feedback: feedback,
   );
 
+  /// Deletes a rating, when the set it was about is taken back.
+  Future<void> forgetRating(int workoutId, int exerciseId) =>
+      _repository.deleteCoachRating(workoutId, exerciseId);
+
   /// Groups progress rows (ordered by workout date, then set number) into
   /// one exposure per workout, without warm-ups.
   static List<CoachExposure> exposuresFromRows(

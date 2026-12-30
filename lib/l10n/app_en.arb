@@ -8735,5 +8735,9 @@
         "type": "int"
       }
     }
+  },
+  "setsUndoSet": "Undo set",
+  "@setsUndoSet": {
+    "description": "Menu item on the set logged last in the running workout: takes it back at once, with the rest it started."
   }
 }

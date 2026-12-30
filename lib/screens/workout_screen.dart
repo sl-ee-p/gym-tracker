@@ -7,6 +7,7 @@ import '../dialogs/save_as_template_dialog.dart';
 import '../dialogs/edit_set_dialog.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
+import '../providers/coach_provider.dart';
 import '../providers/workout_provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
@@ -544,6 +545,37 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
   }
 
+  /// What takes [set] back (roadmap P4-M4). It may run from a SnackBar after
+  /// this screen has gone, so everything it needs is read now.
+  VoidCallback _undoOf(ExerciseSet set) {
+    final workoutProvider = context.read<WorkoutProvider>();
+    final restTimer = context.read<RestTimerController>();
+    final coach = context.read<CoachProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    return () async {
+      try {
+        if (!await workoutProvider.undoLastSet(set.id!)) return;
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(l10n.workoutSetDeleteFailed('$e')),
+        ));
+        return;
+      }
+      // Whichever button started it: a rest begun after the set follows it.
+      if (!workoutProvider.isBackfill &&
+          restTimer.startedSince(set.timestamp)) {
+        restTimer.stop();
+      }
+      if (!set.isWarmup &&
+          workoutProvider
+              .getSetsForExercise(set.exerciseId)
+              .every((other) => other.isWarmup)) {
+        await coach.forgetRating(set.workoutSessionId, set.exerciseId);
+      }
+    };
+  }
+
   /// Logs a warm-up ramp for [exercise], worked out from [workingWeightKg]
   /// (the coach's target), else from its last working set in this workout (or
   /// a weight the user types).
@@ -649,8 +681,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       return;
     }
     // The timer is app-wide: a rest left running would ring after the
-    // workout is over.
+    // workout is over. So would the last set's Undo stay on offer.
     restTimer.stop();
+    messenger.hideCurrentSnackBar();
 
     // The dashboard stays mounted underneath a pushed WorkoutScreen, so
     // nothing remounts to refresh the heatmap, goal ring or achievements when
@@ -769,8 +802,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     if (confirmed == true && mounted) {
       final restTimer = context.read<RestTimerController>();
+      final messenger = ScaffoldMessenger.of(context);
       await context.read<WorkoutProvider>().cancelWorkout();
       restTimer.stop();
+      messenger.hideCurrentSnackBar();
     }
   }
 
@@ -882,6 +917,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     await workoutProvider.groupExercises(combinedGroup);
   }
 
+  /// The set of [exerciseId] that can be undone, if the last one is its.
+  static int? _undoableIn(WorkoutProvider workout, int exerciseId) {
+    final set = workout.undoableSet;
+    return set?.exerciseId == exerciseId ? set?.id : null;
+  }
+
   /// One exercise's card, plus its set-input form when it is the selected
   /// exercise. Shared by both the standalone and the grouped/superset
   /// rendering in the exercise list, differing only in the group badge
@@ -899,6 +940,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         return [
           selected,
           workout.plannedSetsFor(exerciseId),
+          _undoableIn(workout, exerciseId),
           ...selected
               ? workout.currentSets
               : workout.getSetsForExercise(exerciseId),
@@ -926,6 +968,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               groupSize: groupSize,
               onTap: () => workoutProvider.selectExercise(exerciseId),
               onEditSet: (set) => _editSet(exercise, set),
+              undoableSetId: _undoableIn(workoutProvider, exerciseId),
+              onUndoSet: (set) {
+                // The same offer, if it is still up.
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                _undoOf(set)();
+              },
               onDeleteSet: (set) async {
                 final messenger = ScaffoldMessenger.of(context);
                 final l10n = AppLocalizations.of(context);
@@ -979,6 +1027,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   // saw that the rest ended". No-op in any other phase.
                   if (!context.mounted) return;
                   context.read<RestTimerController>().acknowledgeCompletion();
+                },
+                undoLastSet: () {
+                  final added = workoutProvider.undoableSet;
+                  return added == null ? null : _undoOf(added);
                 },
                 // No rest offers for a past workout.
                 onRestTimerRequested:

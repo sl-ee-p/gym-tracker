@@ -6569,4 +6569,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String habitIcon(int number) {
     return 'Drawing $number';
   }
+
+  @override
+  String get setsUndoSet => 'Undo set';
 }

@@ -268,6 +268,47 @@ void main() {
       expect(find.text('Set added successfully!'), findsOneWidget);
     });
 
+    // Roadmap P4-M4.
+    for (final resting in [false, true]) {
+      testWidgets('offers Undo${resting ? ' alone' : ' beside the rest'}', (
+        tester,
+      ) async {
+        var added = 0;
+        final undone = <int>[];
+        await tester.pumpWidget(
+          host(
+            SetInputForm(
+              exercise: exercise,
+              onSetAdded: (_, _, _, _, _, _, _) {
+                added++;
+              },
+              undoLastSet: () {
+                final set = added;
+                return () => undone.add(set);
+              },
+              onRestTimerRequested: () {},
+              isRestTimerActive: () => resting,
+            ),
+          ),
+        );
+
+        await fillAndSubmit(tester);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Start Rest Timer'),
+          resting ? findsNothing : findsOneWidget,
+        );
+        // Another set before it is gone: its offer replaces the first one.
+        await fillAndSubmit(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Undo'), findsOneWidget);
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        expect(undone, [2]);
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
     testWidgets('the "Start Rest Timer" SnackBar goes away by itself', (
       tester,
     ) async {

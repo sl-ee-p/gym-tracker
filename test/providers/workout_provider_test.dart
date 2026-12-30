@@ -112,6 +112,106 @@ void main() {
     });
   });
 
+  // Roadmap P4-M4.
+  group('undoLastSet', () {
+    Future<List<Map<String, Object?>>> stored() => db.query(
+          'exercise_sets',
+          orderBy: 'id',
+        );
+
+    test('leaves the sets and their records as they were before it', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      await provider.addSet(exerciseId: 1, weight: 100, reps: 5);
+      await provider.addSet(exerciseId: 1, weight: 105, reps: 5);
+      final before = await stored();
+      final shown = provider.currentSets.map((s) => s.toMap()).toList();
+
+      final record =
+          await provider.addSet(exerciseId: 1, weight: 110, reps: 5);
+      expect(record.isPersonalRecord, isTrue);
+      expect(provider.undoableSet?.id, record.id);
+      expect(await provider.undoLastSet(record.id!), isTrue);
+
+      expect(await stored(), before);
+      expect(provider.currentSets.map((s) => s.toMap()), shown);
+      // The record counts as never lifted.
+      final again = await provider.addSet(exerciseId: 1, weight: 107.5, reps: 5);
+      expect(again.isPersonalRecord, isTrue);
+      expect(again.setNumber, 3);
+    });
+
+    test('takes back one set, and only the last', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      final first = await provider.addSet(exerciseId: 1, weight: 100, reps: 5);
+      final last = await provider.addSet(exerciseId: 2, weight: 50, reps: 5);
+
+      expect(await provider.undoLastSet(first.id!), isFalse);
+      // Two taps at once.
+      expect(
+        await Future.wait([
+          provider.undoLastSet(last.id!),
+          provider.undoLastSet(last.id!),
+        ]),
+        [true, false],
+      );
+      expect(provider.undoableSet, isNull);
+      expect(await provider.undoLastSet(first.id!), isFalse);
+      expect((await stored()).single['id'], first.id);
+    });
+
+    test('goes back to its exercise in a superset', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      await provider.groupExercises([10, 20]);
+      provider.selectExercise(10);
+      final set = await provider.addSet(exerciseId: 10, weight: 60, reps: 8);
+      provider.selectExercise(20);
+      var notified = 0;
+      provider.addListener(() => notified++);
+
+      await provider.undoLastSet(set.id!);
+
+      expect(provider.selectedExerciseId, 10);
+      expect(provider.groupMembersFor(10), [10, 20]);
+      expect(notified, 1);
+    });
+
+    test('is over with a delete, a restart, and the workout', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      final deleted = await provider.addSet(exerciseId: 1, weight: 60, reps: 8);
+      await provider.deleteSet(deleted.id!);
+      expect(provider.undoableSet, isNull);
+      expect(await provider.undoLastSet(deleted.id!), isFalse);
+
+      final set = await provider.addSet(exerciseId: 1, weight: 60, reps: 8);
+      final restarted = WorkoutProvider();
+      await restarted.loadActiveWorkout();
+      expect(restarted.currentSets.single.id, set.id);
+      expect(restarted.undoableSet, isNull);
+      // Another database may have come in under the running app.
+      await provider.loadActiveWorkout();
+      expect(provider.undoableSet, isNull);
+
+      final last = await provider.addSet(exerciseId: 1, weight: 60, reps: 8);
+      await provider.completeWorkout();
+      expect(await provider.undoLastSet(last.id!), isFalse);
+      expect(await stored(), hasLength(2));
+    });
+
+    test('an edited set can still be taken back', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout();
+      final set = await provider.addSet(exerciseId: 1, weight: 60, reps: 8);
+      await provider.updateSet(set.copyWith(reps: 9));
+      expect(provider.undoableSet?.reps, 9);
+      expect(await provider.undoLastSet(set.id!), isTrue);
+      expect(await stored(), isEmpty);
+    });
+  });
+
   group('exercise groups (supersets/circuits)', () {
     test(
         'a grouped exercise with zero logged sets survives loadActiveWorkout',

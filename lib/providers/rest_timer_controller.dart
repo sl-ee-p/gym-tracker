@@ -179,6 +179,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   RestTimerPhase _phase = RestTimerPhase.idle;
   DateTime? _endTime;
+  DateTime? _startedAt;
   Duration _totalDuration = Duration.zero;
   Duration _pausedRemaining = Duration.zero;
   Duration? _lastUsed;
@@ -216,6 +217,13 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   /// Whether the timer is worth showing anywhere — running, paused, or
   /// finished but not yet acknowledged.
   bool get isActive => _phase != RestTimerPhase.idle;
+
+  /// Whether the rest on show began at [moment] or later. One that was
+  /// already running when a set was logged isn't that set's rest.
+  bool startedSince(DateTime moment) {
+    final startedAt = _startedAt;
+    return startedAt != null && !startedAt.isBefore(moment);
+  }
 
   Duration get totalDuration => _totalDuration;
 
@@ -296,7 +304,9 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_scheduler.ensurePermissions());
 
     _totalDuration = clamped;
-    _endTime = _now().add(clamped);
+    final now = _now();
+    _startedAt = now;
+    _endTime = now.add(clamped);
     _phase = RestTimerPhase.running;
     _alertsFired = false;
     _alarmAnnouncing = false;
@@ -396,6 +406,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     _stopTicking();
     _phase = RestTimerPhase.idle;
     _endTime = null;
+    _startedAt = null;
     _totalDuration = Duration.zero;
     _pausedRemaining = Duration.zero;
     _alertsFired = false;

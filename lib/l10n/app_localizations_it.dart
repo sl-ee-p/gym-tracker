@@ -6607,4 +6607,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String habitIcon(int number) {
     return 'Disegno $number';
   }
+
+  @override
+  String get setsUndoSet => 'Annulla serie';
 }

@@ -1596,5 +1596,6 @@
   "pdfWeightTrend": "Peso, tendenza",
   "pdfEnergy": "Energia dal cibo",
   "pdfADay": "{amount} al giorno",
-  "habitIcon": "Disegno {number}"
+  "habitIcon": "Disegno {number}",
+  "setsUndoSet": "Annulla serie"
 }

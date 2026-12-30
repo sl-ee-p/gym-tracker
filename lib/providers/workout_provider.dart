@@ -60,6 +60,14 @@ class WorkoutProvider extends ChangeNotifier {
   /// no column for it, and a workout dated in the past is not enough).
   static const backfillKey = 'backfill_workout_id';
   List<ExerciseSet> get currentSets => _currentSets;
+
+  /// The set logged last, while it can still be taken back ([undoLastSet]);
+  /// null once it is gone or its workout is over. Not stored: after a
+  /// restart there is only the normal delete.
+  ExerciseSet? get undoableSet => _lastLoggedSetId == null
+      ? null
+      : _currentSets.where((set) => set.id == _lastLoggedSetId).firstOrNull;
+  int? _lastLoggedSetId;
   DateTime? get workoutStartTime => _workoutStartTime;
   List<WorkoutSession> get workoutHistory => _workoutHistory;
 
@@ -122,6 +130,8 @@ class WorkoutProvider extends ChangeNotifier {
       _exerciseGroupOrders.clear();
 
       _backfillStart = null;
+      // The database may be another one now, with another set by that id.
+      _lastLoggedSetId = null;
       if (_activeWorkout != null) {
         if (await _storedBackfillId() == _activeWorkout!.id) {
           _backfillStart = _activeWorkout!.date;
@@ -626,6 +636,7 @@ class WorkoutProvider extends ChangeNotifier {
         _applyRecordFlags(exerciseId, records);
       }
       _currentSets.add(newSet);
+      _lastLoggedSetId = id;
 
       // Ensure exercise is in the workout exercises list
       if (!_currentWorkoutExercises.contains(exerciseId)) {
@@ -755,6 +766,26 @@ class WorkoutProvider extends ChangeNotifier {
       debugPrint('Error deleting set: $e');
       rethrow;
     }
+  }
+
+  /// Takes back the set [setId], if it is still the one logged last
+  /// ([undoableSet]); returns whether it did. The set form goes back to its
+  /// exercise: in a superset the lifter may have gone on to the next one.
+  Future<bool> undoLastSet(int setId) async {
+    final set = undoableSet;
+    if (set == null || set.id != setId) return false;
+    // Before the first await, or a second tap would undo it again.
+    _lastLoggedSetId = null;
+    try {
+      await _batch(() async {
+        await deleteSet(setId);
+        selectExercise(set.exerciseId);
+      });
+    } catch (_) {
+      _lastLoggedSetId ??= setId;
+      rethrow;
+    }
+    return true;
   }
 
   // Get sets for specific exercise in current workout

@@ -936,6 +936,21 @@ class CoachProvider extends ChangeNotifier {
     }
   }
 
+  /// Forgets the rating given for [exerciseId] in [workoutId]: the only set
+  /// it could be about was taken back, so the next one is asked about anew.
+  Future<void> forgetRating(int workoutId, int exerciseId) async {
+    final key = (workoutId, exerciseId);
+    // Known to be none, not unknown: a look-up now could find the old one.
+    _ratings[key] = null;
+    _changingRating.remove(key);
+    notifyListeners();
+    try {
+      await _service.forgetRating(workoutId, exerciseId);
+    } catch (e) {
+      debugPrint('Coach: could not delete a rating: $e');
+    }
+  }
+
   bool isChangingRating(int workoutId, int exerciseId) =>
       _changingRating.contains((workoutId, exerciseId));
 
