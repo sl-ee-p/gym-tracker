@@ -169,6 +169,28 @@ extension MacroL10n on Macro {
   };
 }
 
+extension MealSlotL10n on MealSlot {
+  String label(AppLocalizations l) => switch (this) {
+    MealSlot.breakfast => l.mealBreakfast,
+    MealSlot.lunch => l.mealLunch,
+    MealSlot.dinner => l.mealDinner,
+    MealSlot.snacks => l.mealSnacks,
+  };
+}
+
+/// "520 kcal · 34 g protein", or the protein alone.
+String macroSumText(
+  BuildContext context,
+  Macros macros, {
+  required bool quiet,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final protein = formatWhole(context, macros.protein);
+  return quiet
+      ? l10n.macroProteinGrams(protein)
+      : l10n.macroSum(formatWhole(context, macros.kcal), protein);
+}
+
 extension FoodL10n on Food {
   String label(AppLocalizations l) => foodLabel(l, key, name);
 }

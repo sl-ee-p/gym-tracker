@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../body/body_math.dart';
 
 /// The three nutrients a day of food is counted in, besides its energy.
@@ -13,11 +15,22 @@ enum Macro {
 
 /// Energy and macros of a food, a portion or a day.
 class Macros {
-  const Macros({this.kcal = 0, this.protein = 0, this.carbs = 0, this.fat = 0});
+  const Macros({
+    this.kcal = 0,
+    this.protein = 0,
+    this.carbs = 0,
+    this.fat = 0,
+    this.fiber = 0,
+  });
 
-  /// Without a figure for the energy: 4, 4 and 9 kcal a gram.
-  const Macros.ofGrams({this.protein = 0, this.carbs = 0, this.fat = 0})
-    : kcal = 4 * protein + 4 * carbs + 9 * fat;
+  /// Without a figure for the energy: 4, 4 and 9 kcal a gram, and 2 for the
+  /// fibre, as European labels count.
+  const Macros.ofGrams({
+    this.protein = 0,
+    this.carbs = 0,
+    this.fat = 0,
+    this.fiber = 0,
+  }) : kcal = 4 * protein + 4 * carbs + 9 * fat + 2 * fiber;
 
   static const zero = Macros();
 
@@ -32,6 +45,9 @@ class Macros {
   /// Grams.
   final double fat;
 
+  /// Grams.
+  final double fiber;
+
   double operator [](Macro macro) => switch (macro) {
     Macro.protein => protein,
     Macro.carbs => carbs,
@@ -43,6 +59,7 @@ class Macros {
     protein: protein + other.protein,
     carbs: carbs + other.carbs,
     fat: fat + other.fat,
+    fiber: fiber + other.fiber,
   );
 
   Macros operator *(double by) => Macros(
@@ -50,6 +67,7 @@ class Macros {
     protein: protein * by,
     carbs: carbs * by,
     fat: fat * by,
+    fiber: fiber * by,
   );
 
   Map<String, Object?> toMap() => {
@@ -57,6 +75,7 @@ class Macros {
     'protein': protein,
     'carbs': carbs,
     'fat': fat,
+    'fiber': fiber,
   };
 
   factory Macros.fromMap(Map<String, dynamic> map) {
@@ -66,6 +85,7 @@ class Macros {
       protein: read('protein'),
       carbs: read('carbs'),
       fat: read('fat'),
+      fiber: read('fiber'),
     );
   }
 }
@@ -103,6 +123,40 @@ class MacroTargets {
   /// Grams.
   int get carbs =>
       kcalForCarbs <= 0 ? 0 : (kcalForCarbs / Macro.carbs.kcalPerGram).round();
+
+  /// Fibre to aim at, in grams: 14 for every 1,000 kcal, and no less than the
+  /// 25 a day EFSA asks of adults.
+  int get fiber => math.max(leastFiber, (kcal * 14 / 1000).round());
+  static const leastFiber = 25;
+
+  /// The same week's energy with more carbs on the days with a workout and
+  /// fewer on the others; protein and fat stay. [trainingDays] of the week
+  /// have one.
+  ///
+  /// Up to a tenth more. The other days pay for it, so with many workouts it
+  /// is less: none of them loses over 15%, all of its carbs, or goes under
+  /// [floor].
+  MacroTargets cycled({
+    required bool isTraining,
+    required int trainingDays,
+    required int floor,
+  }) {
+    if (trainingDays <= 0 || trainingDays >= 7) return this;
+    final rest = 7 - trainingDays;
+    final mostLess = [
+      .15 * kcal,
+      (kcal - floor).toDouble(),
+      kcalForCarbs.toDouble(),
+    ].reduce(math.min);
+    if (mostLess <= 0) return this;
+    final more = math.min(.1 * kcal, mostLess * rest / trainingDays);
+    final change = isTraining ? more : -more * trainingDays / rest;
+    return MacroTargets(
+      kcal: ((kcal + change) / 10).round() * 10,
+      protein: protein,
+      fat: fat,
+    );
+  }
 
   int operator [](Macro macro) => switch (macro) {
     Macro.protein => protein,

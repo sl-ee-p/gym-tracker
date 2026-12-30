@@ -5398,8 +5398,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bodyEatUsed => 'kcal consumate, stima';
 
   @override
-  String get bodyEatNote =>
-      'Stime con la formula di Mifflin-St Jeor e 1,6 g di proteine per kg. Con patologie, gravidanza o un rapporto difficile col cibo, lascia stare i numeri e parlane con un medico o un dietista.';
+  String bodyEatNote(String grams) {
+    return 'Stime con la formula di Mifflin-St Jeor e $grams g di proteine per kg. Con patologie, gravidanza o un rapporto difficile col cibo, lascia stare i numeri e parlane con un medico o un dietista.';
+  }
 
   @override
   String get bodyEatIncomplete =>
@@ -6174,5 +6175,129 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String bodyFeelTitleOn(String day) {
     return 'Come stavi? $day';
+  }
+
+  @override
+  String get mealBreakfast => 'Colazione';
+
+  @override
+  String get mealLunch => 'Pranzo';
+
+  @override
+  String get mealDinner => 'Cena';
+
+  @override
+  String get mealSnacks => 'Spuntini';
+
+  @override
+  String get mealOther => 'Senza pasto';
+
+  @override
+  String mealAddTo(String meal) {
+    return 'Aggiungi a: $meal';
+  }
+
+  @override
+  String get mealSave => 'Salva come pasto';
+
+  @override
+  String mealSaveHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cibi',
+      one: '1 cibo',
+    );
+    return '$_temp0 da registrare di nuovo con un tocco.';
+  }
+
+  @override
+  String mealSaved(String meal) {
+    return '$meal: salvato. Lo trovi quando aggiungi cibo.';
+  }
+
+  @override
+  String get mealsSaved => 'I tuoi pasti';
+
+  @override
+  String mealFoods(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cibi',
+      one: '1 cibo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealLogged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cibi aggiunti',
+      one: '1 cibo aggiunto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealCopyMenu => 'Copia dal giorno prima';
+
+  @override
+  String get mealCopyDay => 'Come il giorno prima';
+
+  @override
+  String mealCopySlot(String meal) {
+    return '$meal del giorno prima';
+  }
+
+  @override
+  String get macroFiber => 'Fibre';
+
+  @override
+  String macroProteinGrams(String grams) {
+    return '$grams g proteine';
+  }
+
+  @override
+  String macroWeekProtein(int days, String grams) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Media dei $days giorni registrati: $grams g di proteine.',
+      one: '1 giorno registrato: $grams g di proteine.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get macroQuiet => 'Solo proteine e fibre';
+
+  @override
+  String get macroQuietBody => 'Senza calorie, ovunque';
+
+  @override
+  String get macroCycle => 'Più carboidrati nei giorni di allenamento';
+
+  @override
+  String get macroCycleBody => 'Meno negli altri: la settimana resta uguale';
+
+  @override
+  String macroCycleTraining(String kcal) {
+    return 'Giorno di allenamento. Senza allenamento sarebbero $kcal kcal.';
+  }
+
+  @override
+  String macroCycleRest(String kcal) {
+    return 'Giorno senza allenamento. Con uno sarebbero $kcal kcal.';
+  }
+
+  @override
+  String get bodyEatFiber => 'fibre al giorno';
+
+  @override
+  String bodyEatNoteLean(String grams) {
+    return 'Stime con la formula di Mifflin-St Jeor e $grams g di proteine per kg di massa magra. Con patologie, gravidanza o un rapporto difficile col cibo, lascia stare i numeri e parlane con un medico o un dietista.';
   }
 }

@@ -65,6 +65,7 @@ def main() -> None:
             f"      protein: {number(v['protein'])},",
             f"      carbs: {number(carbs)},",
             f"      fat: {number(v['fat'])},",
+            *([f"      fiber: {fibre},"] if (fibre := number(v.get("fibre", 0.0))) != "0" else []),
             "    ),",
             f"    usual: {food['usual']}{piece},",
             "  ),",

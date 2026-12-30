@@ -7906,8 +7906,8 @@ abstract class AppLocalizations {
   /// Plan tab, small print.
   ///
   /// In en, this message translates to:
-  /// **'Estimates from the Mifflin-St Jeor formula and 1.6 g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.'**
-  String get bodyEatNote;
+  /// **'Estimates from the Mifflin-St Jeor formula and {grams} g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.'**
+  String bodyEatNote(String grams);
 
   /// Plan tab, calories not computable.
   ///
@@ -9126,6 +9126,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How did you feel? {day}'**
   String bodyFeelTitleOn(String day);
+
+  /// A meal of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakfast'**
+  String get mealBreakfast;
+
+  /// A meal of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get mealLunch;
+
+  /// A meal of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get mealDinner;
+
+  /// A meal of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Snacks'**
+  String get mealSnacks;
+
+  /// Title of the foods logged without a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a meal'**
+  String get mealOther;
+
+  /// Button beside a meal's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to: {meal}'**
+  String mealAddTo(String meal);
+
+  /// Button and title: keep these foods together to log them again.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a meal'**
+  String get mealSave;
+
+  /// Under the title when saving a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 food} other{{count} foods}} to log again with one tap.'**
+  String mealSaveHint(int count);
+
+  /// Snackbar after saving a meal.
+  ///
+  /// In en, this message translates to:
+  /// **'{meal}: saved. You find it when you add food.'**
+  String mealSaved(String meal);
+
+  /// Title of the saved meals in the food list.
+  ///
+  /// In en, this message translates to:
+  /// **'Your meals'**
+  String get mealsSaved;
+
+  /// Under a saved meal's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 food} other{{count} foods}}'**
+  String mealFoods(int count);
+
+  /// Snackbar after logging a saved meal or copying a day.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 food added} other{{count} foods added}}'**
+  String mealLogged(int count);
+
+  /// Tooltip of the menu that copies foods.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy from the day before'**
+  String get mealCopyMenu;
+
+  /// Button: log everything eaten the day before again.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the day before'**
+  String get mealCopyDay;
+
+  /// Menu entry: log that meal of the day before again.
+  ///
+  /// In en, this message translates to:
+  /// **'{meal} of the day before'**
+  String mealCopySlot(String meal);
+
+  /// A nutrient.
+  ///
+  /// In en, this message translates to:
+  /// **'Fibre'**
+  String get macroFiber;
+
+  /// Protein of a food, a meal or a day.
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g protein'**
+  String macroProteinGrams(String grams);
+
+  /// Under the week's bars when kcal are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day logged: {grams} g of protein.} other{Average of the {days} days logged: {grams} g of protein.}}'**
+  String macroWeekProtein(int days, String grams);
+
+  /// Switch: hide kcal.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein and fibre only'**
+  String get macroQuiet;
+
+  /// Under the switch.
+  ///
+  /// In en, this message translates to:
+  /// **'No calories anywhere'**
+  String get macroQuietBody;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'More carbs on training days'**
+  String get macroCycle;
+
+  /// Under the switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer on the others: the week stays the same'**
+  String get macroCycleBody;
+
+  /// Under the day's macros, when carbs follow the workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Training day. Without a workout it would be {kcal} kcal.'**
+  String macroCycleTraining(String kcal);
+
+  /// Under the day's macros, when carbs follow the workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'A day without a workout. With one it would be {kcal} kcal.'**
+  String macroCycleRest(String kcal);
+
+  /// Under a number of grams.
+  ///
+  /// In en, this message translates to:
+  /// **'fibre a day'**
+  String get bodyEatFiber;
+
+  /// Under the daily targets.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimates from the Mifflin-St Jeor formula and {grams} g of protein per kg of fat-free mass. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.'**
+  String bodyEatNoteLean(String grams);
 }
 
 class _AppLocalizationsDelegate

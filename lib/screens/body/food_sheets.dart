@@ -2,8 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../food/food_catalog.dart';
 import '../../food/macros.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/body_settings.dart';
 import '../../models/daily_habits.dart';
 import '../../models/food.dart';
 import '../../providers/body_provider.dart';
@@ -53,12 +55,14 @@ Future<bool> logFood(
   Food food,
   double amount,
   DateTime day,
+  MealSlot slot,
 ) {
   final body = context.read<BodyProvider>();
   final entry = FoodEntry.of(
     food,
     amount,
     day: DailyHabits.keyOf(day),
+    slot: slot,
     name: food.label(AppLocalizations.of(context)),
   );
   return _tryTo(context, () => body.saveEntry(entry));
@@ -70,6 +74,7 @@ Future<bool> askAndLogFood(
   Food food,
   double amount,
   DateTime day,
+  MealSlot slot,
 ) async {
   final l10n = AppLocalizations.of(context);
   final answer = await showAppSheet<_AmountAnswer>(
@@ -90,9 +95,9 @@ Future<bool> askAndLogFood(
     if (next == null || !context.mounted) return false;
     // Portions and grams don't convert.
     final same = next.perPortion == food.perPortion;
-    return askAndLogFood(context, next, same ? amount : next.usual, day);
+    return askAndLogFood(context, next, same ? amount : next.usual, day, slot);
   }
-  return logFood(context, food, answer.amount, day);
+  return logFood(context, food, answer.amount, day, slot);
 }
 
 /// Changes how much was eaten, or the numbers when it was only numbers.
@@ -114,6 +119,7 @@ Future<void> editEntry(BuildContext context, FoodEntry entry) async {
         macrosOf: (amount) => entry.withAmount(amount).macros,
         perPortion: entry.perPortion,
         amount: amount,
+        slot: entry.slot,
         save: l10n.commonSave,
         canDelete: true,
       ),
@@ -122,7 +128,9 @@ Future<void> editEntry(BuildContext context, FoodEntry entry) async {
     if (answer.action == _AmountAction.delete) return remove();
     await _tryTo(
       context,
-      () => body.saveEntry(entry.withAmount(answer.amount)),
+      () => body.saveEntry(
+        entry.withAmount(answer.amount).copyWith(slot: () => answer.slot),
+      ),
     );
     return;
   }
@@ -134,6 +142,7 @@ Future<void> editEntry(BuildContext context, FoodEntry entry) async {
       isFood: false,
       name: entry.name,
       macros: entry.macros,
+      slot: entry.slot,
       canDelete: true,
     ),
   );
@@ -147,13 +156,18 @@ Future<void> editEntry(BuildContext context, FoodEntry entry) async {
         day: entry.day,
         name: answer.name,
         macros: answer.macros,
+        slot: answer.slot,
       ),
     ),
   );
 }
 
 /// Asks for bare numbers and logs them. True once they are logged.
-Future<bool> askAndLogNumbers(BuildContext context, DateTime day) async {
+Future<bool> askAndLogNumbers(
+  BuildContext context,
+  DateTime day,
+  MealSlot slot,
+) async {
   final l10n = AppLocalizations.of(context);
   final body = context.read<BodyProvider>();
   final answer = await showAppSheet<_FormAnswer>(
@@ -172,9 +186,118 @@ Future<bool> askAndLogNumbers(BuildContext context, DateTime day) async {
         day: DailyHabits.keyOf(day),
         name: answer.name,
         macros: answer.macros,
+        slot: slot,
       ),
     ),
   );
+}
+
+/// Every food there is now, for what a saved meal comes to.
+Iterable<Food> knownFoods(BodyProvider body) =>
+    body.foods.followedBy(foodCatalog);
+
+/// Logs [times] of [meal] on [day], with Undo.
+Future<bool> logMeal(
+  BuildContext context,
+  SavedMeal meal,
+  DateTime day,
+  MealSlot slot, {
+  double times = 1,
+}) => _logMany(
+  context,
+  (body) => body.addEntries(
+    meal.entries(
+      day: DailyHabits.keyOf(day),
+      slot: slot,
+      times: times,
+      known: knownFoods(body),
+    ),
+  ),
+);
+
+/// Logs on [day] what was eaten the day before, all of it or one meal.
+Future<bool> copyDayBefore(
+  BuildContext context,
+  DateTime day, {
+  MealSlot? slot,
+}) => _logMany(context, (body) => body.copyDayBefore(day, slot: slot));
+
+/// Runs [add], says how many foods it logged and offers to take them back.
+Future<bool> _logMany(
+  BuildContext context,
+  Future<List<int>> Function(BodyProvider body) add,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final body = context.read<BodyProvider>();
+  var ids = const <int>[];
+  final done = await _tryTo(context, () async => ids = await add(body));
+  if (!done || ids.isEmpty) return false;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.mealLogged(ids.length)),
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.backupsUndo,
+          onPressed: () => body.deleteEntries(ids),
+        ),
+      ),
+    );
+  return true;
+}
+
+/// Asks how much of [meal], then logs it. True once it is logged.
+Future<bool> askAndLogMeal(
+  BuildContext context,
+  SavedMeal meal,
+  DateTime day,
+  MealSlot slot,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final body = context.read<BodyProvider>();
+  final times = await showAppSheet<double>(
+    context: context,
+    builder: (_) => _MealSheet(meal: meal),
+  );
+  if (times == null || !context.mounted) return false;
+  // The sheet's way to say: delete it.
+  if (times == 0) {
+    if (await _tryTo(context, () => body.deleteMeal(meal.id!))) {
+      _showUndo(messenger, l10n, meal.name, () => body.saveMeal(meal));
+    }
+    return false;
+  }
+  return logMeal(context, meal, day, slot, times: times);
+}
+
+/// Asks for a name and keeps [entries] as a meal to log again.
+Future<void> saveAsMeal(
+  BuildContext context,
+  List<FoodEntry> entries, {
+  required String name,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final body = context.read<BodyProvider>();
+  final named = await showAppSheet<String>(
+    context: context,
+    builder: (_) => _MealNameSheet(name: name, count: entries.length),
+  );
+  if (named == null || !context.mounted) return;
+  final meal = SavedMeal(
+    name: named,
+    items: [for (final entry in entries) MealItem.of(entry)],
+  );
+  if (await _tryTo(context, () => body.saveMeal(meal))) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.mealSaved(named)), persist: false),
+      );
+  }
 }
 
 /// A new food of the lifter's own, or changes to one. Null when dismissed or
@@ -312,9 +435,173 @@ class _NumberInput extends StatelessWidget {
   );
 }
 
+class _MealNameSheet extends StatefulWidget {
+  const _MealNameSheet({required this.name, required this.count});
+
+  final String name;
+  final int count;
+
+  @override
+  State<_MealNameSheet> createState() => _MealNameSheetState();
+}
+
+class _MealNameSheetState extends State<_MealNameSheet> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.name);
+
+  @override
+  void initState() {
+    super.initState();
+    _name.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _name.text.length,
+    );
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_form.currentState!.validate()) return;
+    Navigator.of(context).pop(_name.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Form(
+      key: _form,
+      child: _Sheet(
+        title: l10n.mealSave,
+        hint: l10n.mealSaveHint(widget.count),
+        children: [
+          TextFormField(
+            controller: _name,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [LengthLimitingTextInputFormatter(60)],
+            decoration: InputDecoration(labelText: l10n.foodNameField),
+            onFieldSubmitted: (_) => _save(),
+            validator: (text) =>
+                text!.trim().isEmpty ? l10n.foodNameMissing : null,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton(onPressed: _save, child: Text(l10n.commonSave)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A saved meal: how many times it, and what that comes to.
+class _MealSheet extends StatefulWidget {
+  const _MealSheet({required this.meal});
+
+  final SavedMeal meal;
+
+  @override
+  State<_MealSheet> createState() => _MealSheetState();
+}
+
+class _MealSheetState extends State<_MealSheet> {
+  double _times = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final quiet = context.read<UserProvider>().body.hideCalories;
+    final known = knownFoods(context.read<BodyProvider>()).toList();
+    return _Sheet(
+      title: widget.meal.name,
+      children: [
+        ChoiceChips<double>(
+          choices: {
+            for (final times in const [.5, 1.0, 1.5, 2.0])
+              times: '${formatDecimal(times)} ×',
+          },
+          isSelected: (times) => times == _times,
+          onTap: (times) => setState(() => _times = times),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final item in widget.meal.items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    foodLabel(l10n, item.catalogKey, item.name),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  switch (item.amount) {
+                    null => macroSumText(
+                      context,
+                      item.macros * _times,
+                      quiet: quiet,
+                    ),
+                    final amount when item.perPortion => l10n.foodPortions(
+                      amount * _times,
+                      formatDecimal(amount * _times),
+                    ),
+                    final amount => l10n.foodGrams(
+                      formatDecimal(amount * _times),
+                    ),
+                  },
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          macroSumText(
+            context,
+            widget.meal.macrosNow(known) * _times,
+            quiet: quiet,
+          ),
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_times),
+          child: Text(l10n.commonAdd),
+        ),
+        _DeleteButton(() => Navigator.of(context).pop(0.0)),
+      ],
+    );
+  }
+}
+
+/// Which meal an entry belongs to.
+class _SlotChips extends StatelessWidget {
+  const _SlotChips({required this.slot, required this.onSlot});
+
+  final MealSlot? slot;
+  final ValueChanged<MealSlot> onSlot;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ChoiceChips<MealSlot>(
+      choices: {for (final slot in MealSlot.values) slot: slot.label(l10n)},
+      isSelected: (each) => each == slot,
+      onTap: onSlot,
+    );
+  }
+}
+
 enum _AmountAction { save, delete, editFood }
 
-typedef _AmountAnswer = ({_AmountAction action, double amount});
+typedef _AmountAnswer = ({_AmountAction action, double amount, MealSlot? slot});
 
 /// How much of a food, with what it comes to.
 class _AmountSheet extends StatefulWidget {
@@ -324,6 +611,7 @@ class _AmountSheet extends StatefulWidget {
     required this.perPortion,
     required this.amount,
     this.piece,
+    this.slot,
     required this.save,
     this.canDelete = false,
     this.canEditFood = false,
@@ -334,6 +622,9 @@ class _AmountSheet extends StatefulWidget {
   final bool perPortion;
   final double amount;
   final double? piece;
+
+  /// Of what is logged already, with [canDelete]: it can move to another.
+  final MealSlot? slot;
   final String save;
   final bool canDelete;
   final bool canEditFood;
@@ -348,6 +639,7 @@ class _AmountSheetState extends State<_AmountSheet> {
 
   /// The amount shown, for when the field can't be read.
   late double _amount = widget.amount;
+  late MealSlot? _slot = widget.slot;
 
   double get _step => widget.perPortion ? .5 : widget.piece ?? 10;
 
@@ -387,7 +679,7 @@ class _AmountSheetState extends State<_AmountSheet> {
 
   void _close(_AmountAction action) {
     if (action == _AmountAction.save && !_form.currentState!.validate()) return;
-    Navigator.of(context).pop((action: action, amount: _amount));
+    Navigator.of(context).pop((action: action, amount: _amount, slot: _slot));
   }
 
   @override
@@ -395,6 +687,7 @@ class _AmountSheetState extends State<_AmountSheet> {
     final l10n = AppLocalizations.of(context);
     final field = _field(l10n);
     final macros = widget.macrosOf(_amount);
+    final quiet = context.read<UserProvider>().body.hideCalories;
     return Form(
       key: _form,
       child: _Sheet(
@@ -435,16 +728,30 @@ class _AmountSheetState extends State<_AmountSheet> {
           ),
           const SizedBox(height: AppSpacing.lg),
           PanelFigures([
-            PanelFigure(
-              value: formatWhole(context, macros.kcal),
-              label: 'kcal',
-            ),
-            for (final macro in Macro.values)
+            if (!quiet)
               PanelFigure(
-                value: '${formatDecimal(_tenth(macros[macro]))} g',
-                label: macro.label(l10n),
+                value: formatWhole(context, macros.kcal),
+                label: 'kcal',
+              ),
+            for (final macro in Macro.values)
+              if (!quiet || macro == Macro.protein)
+                PanelFigure(
+                  value: '${formatDecimal(_tenth(macros[macro]))} g',
+                  label: macro.label(l10n),
+                ),
+            if (quiet)
+              PanelFigure(
+                value: '${formatDecimal(_tenth(macros.fiber))} g',
+                label: l10n.macroFiber,
               ),
           ]),
+          if (widget.canDelete) ...[
+            const SizedBox(height: AppSpacing.md),
+            _SlotChips(
+              slot: _slot,
+              onSlot: (slot) => setState(() => _slot = slot),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           FilledButton(
             onPressed: () => _close(_AmountAction.save),
@@ -485,6 +792,7 @@ typedef _FormAnswer = ({
   String name,
   bool perPortion,
   Macros macros,
+  MealSlot? slot,
 });
 
 /// A food's name and label, or only what a meal came to.
@@ -496,11 +804,15 @@ class _FoodForm extends StatefulWidget {
     this.name = '',
     this.macros,
     this.perPortion = false,
+    this.slot,
     this.canDelete = false,
   });
 
   final String title;
   final String? hint;
+
+  /// Of numbers logged already.
+  final MealSlot? slot;
 
   /// Needs a name, and says what its numbers are for.
   final bool isFood;
@@ -520,7 +832,12 @@ class _FoodFormState extends State<_FoodForm> {
   late final _grams = {
     for (final macro in Macro.values) macro: _number(widget.macros?[macro]),
   };
+  late final _fiber = _number(widget.macros?.fiber);
   late bool _perPortion = widget.perPortion;
+  late MealSlot? _slot = widget.slot;
+
+  /// Without a field for the energy: it is worked out from the grams.
+  late final _quiet = context.read<UserProvider>().body.hideCalories;
 
   static TextEditingController _number(double? value) => TextEditingController(
     text: value == null ? '' : formatDecimal(_tenth(value)),
@@ -530,6 +847,7 @@ class _FoodFormState extends State<_FoodForm> {
   void dispose() {
     _name.dispose();
     _kcal.dispose();
+    _fiber.dispose();
     for (final text in _grams.values) {
       text.dispose();
     }
@@ -549,6 +867,13 @@ class _FoodFormState extends State<_FoodForm> {
     },
   );
 
+  NumberField _fiberField(AppLocalizations l10n) => NumberField(
+    label: l10n.macroFiber,
+    unit: 'g',
+    min: 0,
+    max: _per100 ? 100 : 1000,
+  );
+
   double _gramsOf(AppLocalizations l10n, Macro macro) =>
       _field(l10n, macro).parse(_grams[macro]!.text) ?? 0;
 
@@ -557,13 +882,28 @@ class _FoodFormState extends State<_FoodForm> {
       protein: _gramsOf(l10n, Macro.protein),
       carbs: _gramsOf(l10n, Macro.carbs),
       fat: _gramsOf(l10n, Macro.fat),
+      fiber: _fiberField(l10n).parse(_fiber.text) ?? 0,
     );
     return Macros(
-      kcal: _field(l10n, null).parse(_kcal.text) ?? grams.kcal,
+      // Unseen, the label's own figure stays while the grams do.
+      kcal: _quiet && _sameGrams(grams)
+          ? widget.macros!.kcal
+          : (_quiet ? null : _field(l10n, null).parse(_kcal.text)) ??
+                grams.kcal,
       protein: grams.protein,
       carbs: grams.carbs,
       fat: grams.fat,
+      fiber: grams.fiber,
     );
+  }
+
+  bool _sameGrams(Macros grams) {
+    final before = widget.macros;
+    return before != null &&
+        Macro.values.every(
+          (macro) => _tenth(before[macro]) == _tenth(grams[macro]),
+        ) &&
+        _tenth(before.fiber) == _tenth(grams.fiber);
   }
 
   String? _validate(AppLocalizations l10n, Macro? macro) {
@@ -573,14 +913,14 @@ class _FoodFormState extends State<_FoodForm> {
       return l10n.bodyNumberRange(field.range);
     }
     final read = _read(l10n);
-    if (macro == null) {
+    if (macro == (_quiet ? Macro.protein : null)) {
       // Water has nothing, but nobody logs a meal of nothing.
       return read.kcal == 0 && _allEmpty ? l10n.measureInvalid : null;
     }
     // Labels round: a little over is fine.
     return macro == Macro.fat &&
             _per100 &&
-            read.protein + read.carbs + read.fat > 101
+            read.protein + read.carbs + read.fat + read.fiber > 101
         ? l10n.foodTooMuch
         : null;
   }
@@ -595,6 +935,7 @@ class _FoodFormState extends State<_FoodForm> {
       name: _name.text.trim(),
       perPortion: _perPortion,
       macros: _read(AppLocalizations.of(context)),
+      slot: _slot,
     ));
   }
 
@@ -605,6 +946,7 @@ class _FoodFormState extends State<_FoodForm> {
       protein: _gramsOf(l10n, Macro.protein),
       carbs: _gramsOf(l10n, Macro.carbs),
       fat: _gramsOf(l10n, Macro.fat),
+      fiber: _fiberField(l10n).parse(_fiber.text) ?? 0,
     ).kcal;
 
     Widget input(Macro? macro) => Expanded(
@@ -614,11 +956,23 @@ class _FoodFormState extends State<_FoodForm> {
         // A new food named after the search goes on with its numbers.
         autofocus: macro == null && !widget.canDelete && widget.name.isNotEmpty,
         onChanged: () => setState(() {}),
-        onSubmitted: macro == Macro.fat ? _save : null,
         helper: macro == null && fromMacros > 0
             ? l10n.foodKcalFromMacros(formatWhole(context, fromMacros))
             : null,
         validator: (_) => _validate(l10n, macro),
+      ),
+    );
+
+    final fiber = Expanded(
+      child: _NumberInput(
+        controller: _fiber,
+        field: _fiberField(l10n),
+        onChanged: () => setState(() {}),
+        onSubmitted: _save,
+        validator: (text) =>
+            text!.trim().isNotEmpty && _fiberField(l10n).parse(text) == null
+            ? l10n.bodyNumberRange(_fiberField(l10n).range)
+            : null,
       ),
     );
 
@@ -652,23 +1006,31 @@ class _FoodFormState extends State<_FoodForm> {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              input(null),
-              const SizedBox(width: AppSpacing.md),
-              input(Macro.protein),
+          for (final (left, right) in [
+            if (_quiet) ...[
+              (input(Macro.protein), input(Macro.carbs)),
+              (input(Macro.fat), fiber),
+            ] else ...[
+              (input(null), input(Macro.protein)),
+              (input(Macro.carbs), input(Macro.fat)),
+              (fiber, const Spacer()),
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              input(Macro.carbs),
-              const SizedBox(width: AppSpacing.md),
-              input(Macro.fat),
-            ],
-          ),
+          ]) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                left,
+                const SizedBox(width: AppSpacing.md),
+                right,
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (!widget.isFood && widget.canDelete)
+            _SlotChips(
+              slot: _slot,
+              onSlot: (slot) => setState(() => _slot = slot),
+            ),
           const SizedBox(height: AppSpacing.lg),
           FilledButton(onPressed: _save, child: Text(l10n.commonSave)),
           if (widget.canDelete)
@@ -678,6 +1040,7 @@ class _FoodFormState extends State<_FoodForm> {
                 name: '',
                 perPortion: false,
                 macros: Macros.zero,
+                slot: null,
               )),
             ),
         ],
@@ -744,6 +1107,12 @@ class _TargetsSheetState extends State<_TargetsSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final settings = context.select<UserProvider, BodySettings>(
+      (user) => user.body,
+    );
+    final quiet = settings.hideCalories;
+    void change(BodySettings Function(BodySettings) to) =>
+        context.read<UserProvider>().updateBody(to);
     final protein = _grams(l10n.macroProtein, _gramRange.protein);
     final fat = _grams(l10n.macroFat, _gramRange.fat);
     final read = _read(protein, fat);
@@ -775,32 +1144,69 @@ class _TargetsSheetState extends State<_TargetsSheet> {
       key: _form,
       child: _Sheet(
         title: l10n.macroTargets,
-        hint: l10n.macroTargetsHint,
+        hint: quiet ? null : l10n.macroTargetsHint,
         children: [
-          input(
-            _kcal,
-            _kcalField,
-            more: () =>
-                (read?.kcalForCarbs ?? 0) < 0 ? l10n.macroTargetsTooMuch : null,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: input(_protein, protein)),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(child: input(_fat, fat, onSubmitted: save)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.macroTargetsCarbs(
-              read == null ? '–' : formatWhole(context, read.carbs),
+          if (!quiet) ...[
+            input(
+              _kcal,
+              _kcalField,
+              more: () => (read?.kcalForCarbs ?? 0) < 0
+                  ? l10n.macroTargetsTooMuch
+                  : null,
             ),
-            style: Theme.of(context).textTheme.titleMedium,
+            const SizedBox(height: AppSpacing.md),
+          ],
+          // Alone it needs the energy and the fat there are already.
+          if (!quiet || widget.state.macroTargets != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: input(
+                    _protein,
+                    protein,
+                    onSubmitted: quiet ? save : null,
+                    more: quiet
+                        ? () => (read?.kcalForCarbs ?? 0) < 0
+                              ? l10n.macroTargetsTooMuch
+                              : null
+                        : null,
+                  ),
+                ),
+                if (!quiet) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: input(_fat, fat, onSubmitted: save)),
+                ],
+              ],
+            ),
+          if (!quiet) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.macroTargetsCarbs(
+                read == null ? '–' : formatWhole(context, read.carbs),
+              ),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.macroQuiet),
+            subtitle: Text(l10n.macroQuietBody),
+            value: quiet,
+            onChanged: (on) => change((b) => b.copyWith(hideCalories: on)),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton(onPressed: save, child: Text(l10n.commonSave)),
+          if (!quiet)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.macroCycle),
+              subtitle: Text(l10n.macroCycleBody),
+              value: settings.macroCycling,
+              onChanged: (on) => change((b) => b.copyWith(macroCycling: on)),
+            ),
+          const SizedBox(height: AppSpacing.md),
+          if (!quiet || widget.state.macroTargets != null)
+            FilledButton(onPressed: save, child: Text(l10n.commonSave)),
           if (widget.state.settings.macroTargets != null)
             TextButton(
               onPressed: () => Navigator.of(context).pop((own: null)),

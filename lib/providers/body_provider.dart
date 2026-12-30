@@ -71,6 +71,7 @@ class BodyProvider extends ChangeNotifier {
   List<DateTime> _workoutDates = const [];
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
+  List<SavedMeal> _meals = const [];
 
   /// The habits being written, if any.
   Future<void>? _writing;
@@ -142,6 +143,9 @@ class BodyProvider extends ChangeNotifier {
 
   /// The foods the lifter typed in, by name.
   List<Food> get foods => _foods;
+
+  /// The meals kept to log again, by name.
+  List<SavedMeal> get meals => _meals;
 
   /// What was eaten on [day], in the order it was logged.
   List<FoodEntry> eatenOn(DateTime day) =>
@@ -360,8 +364,10 @@ class BodyProvider extends ChangeNotifier {
     final since = DailyHabits.keyOf(addDays(startOfDay(now()), 1 - diaryDays));
     final foods = await _foodRows.getFoods();
     final entries = await _foodRows.getEntriesSince(since);
+    final meals = await _foodRows.getMeals();
     if (_disposed || generation != _foodGeneration) return;
     _foods = foods;
+    _meals = meals;
     _eaten = {};
     for (final entry in entries) {
       (_eaten[entry.day] ??= []).add(entry);
@@ -381,6 +387,48 @@ class BodyProvider extends ChangeNotifier {
 
   Future<void> deleteEntry(int id) async {
     await _foodRows.deleteEntry(id);
+    await _afterFood();
+  }
+
+  /// Logs [entries] and returns their ids, for Undo.
+  Future<List<int>> addEntries(List<FoodEntry> entries) async {
+    final ids = await _foodRows.addEntries(entries);
+    await _afterFood();
+    return ids;
+  }
+
+  Future<void> deleteEntries(List<int> ids) async {
+    await _foodRows.deleteEntries(ids);
+    await _afterFood();
+  }
+
+  /// Logs on [day] what was eaten the day before, all of it or one meal.
+  /// Nothing when [day], or that meal of it, has something already.
+  Future<List<int>> copyDayBefore(DateTime day, {MealSlot? slot}) async {
+    final entries = await _foodRows.getEntriesSince(
+      DailyHabits.keyOf(addDays(day, -1)),
+    );
+    final before = DailyHabits.keyOf(addDays(day, -1));
+    final ids = await _foodRows.addEntries(
+      [
+        for (final entry in entries)
+          if (entry.day == before && (slot == null || entry.slot == slot))
+            entry.on(DailyHabits.keyOf(day)),
+      ],
+      onlyIfEmpty: true,
+      slot: slot,
+    );
+    await _afterFood();
+    return ids;
+  }
+
+  Future<void> saveMeal(SavedMeal meal) async {
+    await _foodRows.saveMeal(meal);
+    await _afterFood();
+  }
+
+  Future<void> deleteMeal(int id) async {
+    await _foodRows.deleteMeal(id);
     await _afterFood();
   }
 

@@ -33,6 +33,7 @@ void main() {
               age: 40,
               trainingDays: 3,
               goal: goal,
+              protein: const ProteinNeed.perKg(1.8),
             )!;
             final targets = MacroTargets.suggested(needs);
             final why = '$sex $goal $kg';
@@ -49,6 +50,98 @@ void main() {
       }
     });
   });
+
+  group('more carbs on training days', () {
+    const targets = MacroTargets(kcal: 2500, protein: 160, fat: 80);
+    MacroTargets on(bool training, int days, {MacroTargets of = targets}) =>
+        of.cycled(isTraining: training, trainingDays: days, floor: 1700);
+
+    test('the week keeps its energy, protein and fat stay', () {
+      for (var days = 2; days <= 6; days++) {
+        final work = on(true, days), rest = on(false, days);
+        final week = work.kcal * days + rest.kcal * (7 - days);
+        // Each is rounded to 10.
+        expect(week, closeTo(2500 * 7, 35), reason: '$days');
+        expect(work.kcal, greaterThan(2500), reason: '$days');
+        expect((work.protein, work.fat), (160, 80));
+        expect(rest.carbs, lessThan(work.carbs));
+      }
+      expect(on(true, 3).kcal, 2750);
+      expect(on(false, 3).kcal, 2310);
+    });
+
+    test('a rest day never loses over 15%, whatever the plan', () {
+      for (var days = 2; days <= 6; days++) {
+        expect(on(false, days).kcal, greaterThanOrEqualTo(2120));
+      }
+      // Six days of a tenth more would leave the seventh with 1,000.
+      expect(on(true, 6).kcal, 2560);
+    });
+
+    test('nor goes under the floor, or out of carbs', () {
+      const low = MacroTargets(kcal: 1800, protein: 150, fat: 60);
+      expect(on(false, 4, of: low).kcal, greaterThanOrEqualTo(1700));
+      expect(on(true, 4, of: low).kcal, lessThanOrEqualTo(1880));
+      const floor = MacroTargets(kcal: 1700, protein: 150, fat: 60);
+      expect(on(false, 4, of: floor).kcal, 1700);
+      expect(on(true, 4, of: floor).kcal, 1700);
+      const noCarbs = MacroTargets(kcal: 2000, protein: 300, fat: 90);
+      expect(on(false, 3, of: noCarbs).kcal, 2000);
+    });
+  });
+
+  test('fibre: 14 g for each 1,000 kcal, 25 at least', () {
+    expect(const MacroTargets(kcal: 1500, protein: 1, fat: 1).fiber, 25);
+    expect(const MacroTargets(kcal: 2500, protein: 1, fat: 1).fiber, 35);
+    final day = const Macros(fiber: 3, kcal: 10) * 2 + const Macros(fiber: 1);
+    expect(day.fiber, 7);
+    expect(Macros.fromMap(day.toMap()).fiber, 7);
+    expect(Macros.fromMap(const {'kcal': 5}).fiber, 0);
+    // European labels count 2 kcal for a gram of it.
+    expect(const Macros.ofGrams(carbs: 10, fiber: 5).kcal, 50);
+  });
+
+  test('the meal an hour is for', () {
+    expect(
+      [
+        for (final hour in [3, 7, 10, 11, 14, 15, 17, 18, 22, 23])
+          MealSlot.at(hour).name,
+      ],
+      [
+        'snacks', 'breakfast', 'breakfast', 'lunch', 'lunch', //
+        'snacks', 'snacks', 'dinner', 'dinner', 'snacks',
+      ],
+    );
+  });
+
+  test(
+    'a saved meal goes by the food as it is now, else by its own numbers',
+    () {
+      const own = Food(id: 7, name: 'Skyr', per: Macros(kcal: 60, protein: 11));
+      final meal = SavedMeal(
+        name: 'Breakfast',
+        items: [
+          MealItem.of(FoodEntry.of(own, 200, day: '2026-12-01', name: 'Skyr')),
+          const MealItem(name: 'Coffee bar', macros: Macros(kcal: 90)),
+        ],
+      );
+      expect(meal.macrosNow(const []).kcal, 210);
+      const corrected = Food(id: 7, name: 'Skyr', per: Macros(kcal: 65));
+      expect(meal.macrosNow(const [corrected]).kcal, 220);
+      // Counted by the portion now: 200 of them would be a mistake.
+      const portions = Food(id: 7, per: Macros(kcal: 90), perPortion: true);
+      expect(meal.macrosNow(const [portions]).kcal, 210);
+      final entries = meal.entries(
+        day: '2026-12-30',
+        slot: MealSlot.breakfast,
+        times: 1.5,
+        known: const [own],
+      );
+      expect([for (final e in entries) e.amount], [300, null]);
+      expect([for (final e in entries) e.macros.kcal], [180, 135]);
+      expect(entries.every((e) => e.slot == MealSlot.breakfast), isTrue);
+    },
+  );
 
   test('amounts are per 100 g, or per portion', () {
     const rice = Food(

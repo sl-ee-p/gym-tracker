@@ -991,6 +991,146 @@ void main() {
       expect(today(tester).protein, 0);
     });
 
+    for (final language in ['en', 'it']) {
+      testWidgets('a meal is saved, logged twice over, and a day copied, in '
+          '$language', (tester) async {
+        final l10n = await open(tester, language);
+        final now = DateTime.now();
+        final before = DailyHabits.keyOf(addDays(now, -1));
+        await tester.runAsync(
+          () => bodyOf(tester).addEntries([
+            for (final key in ['oats', 'milkWhole'])
+              FoodEntry.of(
+                foodCatalog.firstWhere((food) => food.key == key),
+                100,
+                day: before,
+                name: key,
+                slot: MealSlot.breakfast,
+              ),
+          ]),
+        );
+        await settle(tester);
+        final once = bodyOf(tester).macrosOn(addDays(now, -1)).kcal;
+        await tester.tap(find.byType(MacroTile));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        // An empty day offers the one before.
+        final same = find.text(l10n.mealCopyDay);
+        await tester.ensureVisible(same);
+        await settle(tester, rounds: 2);
+        await tester.tap(same);
+        await reaches(tester, once);
+        await settle(tester);
+        expect(find.text(l10n.mealBreakfast), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        final save = find.byTooltip(l10n.mealSave);
+        await tester.ensureVisible(save);
+        await settle(tester, rounds: 2);
+        await tester.tap(save);
+        await settle(tester);
+        await tester.enterText(find.byType(TextFormField), 'Porridge');
+        await tapText(tester, l10n.commonSave);
+        await waitFor(tester, () => bodyOf(tester).meals.isNotEmpty);
+        await settle(tester);
+
+        final add = find.byTooltip(l10n.mealAddTo(l10n.mealBreakfast));
+        await tester.ensureVisible(add);
+        await settle(tester, rounds: 2);
+        await tester.tap(add);
+        await settle(tester);
+        expect(find.text(l10n.mealsSaved), findsOneWidget);
+        await tapText(tester, l10n.mealSnacks);
+        await tapText(tester, 'Porridge');
+        await tapText(tester, '2 ×');
+        expect(tester.takeException(), isNull);
+        await tapText(tester, l10n.commonAdd);
+        await reaches(tester, once * 3);
+        final slots = {
+          for (final entry in bodyOf(tester).eatenOn(now)) entry.slot,
+        };
+        expect(slots, {MealSlot.breakfast, MealSlot.snacks});
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('protein and fibre only: no kcal anywhere, in $language', (
+        tester,
+      ) async {
+        final l10n = await open(tester, language);
+        await tester.runAsync(() async {
+          await bodyOf(tester).saveEntry(
+            FoodEntry.of(
+              foodCatalog.firstWhere((food) => food.key == 'oats'),
+              100,
+              day: DailyHabits.keyOf(DateTime.now()),
+              name: 'Oats',
+              slot: MealSlot.lunch,
+            ),
+          );
+          await tester
+              .element(find.byType(BodyScene))
+              .read<UserProvider>()
+              .updateBody((b) => b.copyWith(hideCalories: true));
+        });
+        await settle(tester);
+        final kcal = find.textContaining('kcal');
+        expect(kcal, findsNothing);
+        await tester.tap(find.byType(MacroTile));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(kcal, findsNothing);
+        expect(find.text(l10n.macroFiber), findsOneWidget);
+        await tester.tap(find.byTooltip(l10n.macroTargets));
+        await settle(tester);
+        expect(kcal, findsNothing);
+        await type(tester, {0: '140'});
+        await tapText(tester, l10n.commonSave);
+        final user = tester
+            .element(find.byType(MacrosScreen))
+            .read<UserProvider>();
+        await waitFor(tester, () => user.body.macroTargets?.protein == 140);
+        await settle(tester);
+
+        await tapText(tester, l10n.macroAdd);
+        expect(find.textContaining('kcal'), findsNothing);
+        await tapText(tester, l10n.foodNumbers);
+        expect(kcal, findsNothing);
+        await type(tester, {1: '30', 2: '10', 3: '5', 4: '4'});
+        await tapText(tester, l10n.commonSave);
+        // 379, and 4 x 30 + 4 x 10 + 9 x 5 + 2 x 4.
+        await reaches(tester, 379 + 213);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the carbs follow the workouts when asked to', (tester) async {
+      final l10n = await open(tester, 'en');
+      final base = stateOf(tester).macroTargets!;
+      await tester.runAsync(
+        () => tester
+            .element(find.byType(BodyScene))
+            .read<UserProvider>()
+            .updateBody((b) => b.copyWith(macroCycling: true)),
+      );
+      await settle(tester);
+      final state = stateOf(tester);
+      final now = DateTime.now();
+      // The seeded workouts are three days apart, the last three days ago.
+      final trained = state.macroTargetsOn(addDays(now, -3))!;
+      final rest = state.macroTargetsOn(now)!;
+      expect(trained.kcal, greaterThan(base.kcal));
+      expect(rest.kcal, lessThan(base.kcal));
+      expect(rest.kcal, greaterThanOrEqualTo(state.leastKcal));
+      expect((trained.protein, trained.fat), (base.protein, base.fat));
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      expect(
+        find.textContaining(l10n.macroCycleRest('').split('.').first),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('own targets are used everywhere, and given back', (
       tester,
     ) async {

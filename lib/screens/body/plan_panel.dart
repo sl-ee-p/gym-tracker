@@ -359,6 +359,7 @@ class _EatCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final energy = state.energy;
     final targets = state.macroTargets;
+    final quiet = state.settings.hideCalories;
     String number(int v) => MaterialLocalizations.of(context).formatDecimal(v);
     return PanelCard(
       title: l10n.bodyEatTitle,
@@ -369,17 +370,20 @@ class _EatCard extends StatelessWidget {
           PanelNote(l10n.bodyEatIncomplete)
         else ...[
           PanelFigures([
-            PanelFigure(
-              value: number(targets.kcal),
-              label: state.settings.macroTargets == null
-                  ? l10n.bodyEatTarget
-                  : l10n.macroTargetsKcal,
-            ),
+            if (!quiet)
+              PanelFigure(
+                value: number(targets.kcal),
+                label: state.settings.macroTargets == null
+                    ? l10n.bodyEatTarget
+                    : l10n.macroTargetsKcal,
+              ),
             PanelFigure(
               value: '${targets.protein} g',
               label: l10n.bodyEatProtein,
             ),
-            if (energy != null)
+            if (quiet)
+              PanelFigure(value: '${targets.fiber} g', label: l10n.bodyEatFiber)
+            else if (energy != null)
               PanelFigure(
                 value: number(energy.maintenance),
                 label: l10n.bodyEatUsed,

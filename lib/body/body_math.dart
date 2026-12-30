@@ -118,6 +118,7 @@ class EnergyNeeds {
     required int age,
     required int trainingDays,
     required ForecastGoal goal,
+    required ProteinNeed protein,
   }) {
     if (age < 18) return null;
     final basal =
@@ -139,21 +140,30 @@ class EnergyNeeds {
       basal: round(basal, 10),
       maintenance: round(total, 50),
       target: round(target, 50),
-      protein: proteinTarget(heightCm: heightCm, weightKg: weightKg),
+      protein: protein.gramsFor(heightCm: heightCm, weightKg: weightKg),
     );
   }
+}
 
-  /// 1.6 g per kg, counting no more than the weight at BMI 25: fat needs
-  /// no protein.
-  static int proteinTarget({
-    required double heightCm,
-    required double weightKg,
-  }) {
-    final counted = math.min(
-      weightKg,
-      25 * math.pow(heightCm / 100, 2).toDouble(),
-    );
-    return (1.6 * counted / 5).round() * 5;
+/// Protein a day, by what the lifter trains for (`docs/BODY.md` § 4).
+class ProteinNeed {
+  const ProteinNeed.perKg(this.perKg) : leanKg = null;
+
+  /// Of the fat-free mass, when it is known: that is what a diet has to
+  /// spare.
+  const ProteinNeed.ofLean(double this.leanKg) : perKg = 2.4;
+
+  /// Grams for each kg.
+  final double perKg;
+  final double? leanKg;
+
+  /// Rounded to 5, counting no more than the weight at BMI 25: fat needs no
+  /// protein.
+  int gramsFor({required double heightCm, required double weightKg}) {
+    final counted =
+        leanKg ??
+        math.min(weightKg, 25 * math.pow(heightCm / 100, 2).toDouble());
+    return (perKg * counted / 5).round() * 5;
   }
 }
 
@@ -183,12 +193,10 @@ class DayScore {
       : isRestDay || setsPlanned == 0
       ? 100
       : 40;
-  int get setPoints =>
-      isRestDay || setsPlanned == 0 ? 0 : 100 - habitPoints;
+  int get setPoints => isRestDay || setsPlanned == 0 ? 0 : 100 - habitPoints;
 
-  double get _habit => habits.isEmpty
-      ? 0
-      : habits.reduce((a, b) => a + b) / habits.length;
+  double get _habit =>
+      habits.isEmpty ? 0 : habits.reduce((a, b) => a + b) / habits.length;
   double get _sets =>
       setsPlanned == 0 ? 0 : math.min(1, setsDone / setsPlanned);
 

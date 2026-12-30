@@ -7114,9 +7114,14 @@
   "@bodyEatUsed": {
     "description": "Under a number."
   },
-  "bodyEatNote": "Estimates from the Mifflin-St Jeor formula and 1.6 g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.",
+  "bodyEatNote": "Estimates from the Mifflin-St Jeor formula and {grams} g of protein per kg. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.",
   "@bodyEatNote": {
-    "description": "Plan tab, small print."
+    "description": "Plan tab, small print.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
   },
   "bodyEatIncomplete": "Add your base figure, year of birth, height and weight in the Shape tab to see it.",
   "@bodyEatIncomplete": {
@@ -8189,6 +8194,168 @@
     "description": "Title of the feeling card for a day before, e.g. \"How did you feel? Yesterday\".",
     "placeholders": {
       "day": {
+        "type": "String"
+      }
+    }
+  },
+  "mealBreakfast": "Breakfast",
+  "@mealBreakfast": {
+    "description": "A meal of the day."
+  },
+  "mealLunch": "Lunch",
+  "@mealLunch": {
+    "description": "A meal of the day."
+  },
+  "mealDinner": "Dinner",
+  "@mealDinner": {
+    "description": "A meal of the day."
+  },
+  "mealSnacks": "Snacks",
+  "@mealSnacks": {
+    "description": "A meal of the day."
+  },
+  "mealOther": "Without a meal",
+  "@mealOther": {
+    "description": "Title of the foods logged without a meal."
+  },
+  "mealAddTo": "Add to: {meal}",
+  "@mealAddTo": {
+    "description": "Button beside a meal's name.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "mealSave": "Save as a meal",
+  "@mealSave": {
+    "description": "Button and title: keep these foods together to log them again."
+  },
+  "mealSaveHint": "{count, plural, =1{1 food} other{{count} foods}} to log again with one tap.",
+  "@mealSaveHint": {
+    "description": "Under the title when saving a meal.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealSaved": "{meal}: saved. You find it when you add food.",
+  "@mealSaved": {
+    "description": "Snackbar after saving a meal.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "mealsSaved": "Your meals",
+  "@mealsSaved": {
+    "description": "Title of the saved meals in the food list."
+  },
+  "mealFoods": "{count, plural, =1{1 food} other{{count} foods}}",
+  "@mealFoods": {
+    "description": "Under a saved meal's name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealLogged": "{count, plural, =1{1 food added} other{{count} foods added}}",
+  "@mealLogged": {
+    "description": "Snackbar after logging a saved meal or copying a day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealCopyMenu": "Copy from the day before",
+  "@mealCopyMenu": {
+    "description": "Tooltip of the menu that copies foods."
+  },
+  "mealCopyDay": "Same as the day before",
+  "@mealCopyDay": {
+    "description": "Button: log everything eaten the day before again."
+  },
+  "mealCopySlot": "{meal} of the day before",
+  "@mealCopySlot": {
+    "description": "Menu entry: log that meal of the day before again.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "macroFiber": "Fibre",
+  "@macroFiber": {
+    "description": "A nutrient."
+  },
+  "macroProteinGrams": "{grams} g protein",
+  "@macroProteinGrams": {
+    "description": "Protein of a food, a meal or a day.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "macroWeekProtein": "{days, plural, =1{1 day logged: {grams} g of protein.} other{Average of the {days} days logged: {grams} g of protein.}}",
+  "@macroWeekProtein": {
+    "description": "Under the week's bars when kcal are hidden.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "macroQuiet": "Protein and fibre only",
+  "@macroQuiet": {
+    "description": "Switch: hide kcal."
+  },
+  "macroQuietBody": "No calories anywhere",
+  "@macroQuietBody": {
+    "description": "Under the switch."
+  },
+  "macroCycle": "More carbs on training days",
+  "@macroCycle": {
+    "description": "Switch."
+  },
+  "macroCycleBody": "Fewer on the others: the week stays the same",
+  "@macroCycleBody": {
+    "description": "Under the switch."
+  },
+  "macroCycleTraining": "Training day. Without a workout it would be {kcal} kcal.",
+  "@macroCycleTraining": {
+    "description": "Under the day's macros, when carbs follow the workouts.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "macroCycleRest": "A day without a workout. With one it would be {kcal} kcal.",
+  "@macroCycleRest": {
+    "description": "Under the day's macros, when carbs follow the workouts.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyEatFiber": "fibre a day",
+  "@bodyEatFiber": {
+    "description": "Under a number of grams."
+  },
+  "bodyEatNoteLean": "Estimates from the Mifflin-St Jeor formula and {grams} g of protein per kg of fat-free mass. With a medical condition, a pregnancy or a difficult relationship with food, leave the numbers alone and talk to a doctor or a dietitian.",
+  "@bodyEatNoteLean": {
+    "description": "Under the daily targets.",
+    "placeholders": {
+      "grams": {
         "type": "String"
       }
     }

@@ -8,8 +8,11 @@ import '../../food/food_search.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/food.dart';
 import '../../providers/body_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
+import '../../widgets/body/stage_pills.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
 import 'body_labels.dart';
 import 'food_sheets.dart';
@@ -18,9 +21,12 @@ import 'panel_parts.dart';
 /// Picks foods for [day]: a tap asks how much, the plus logs the amount in
 /// its row at once. Stays open, so a meal of four things is four taps.
 class FoodScreen extends StatefulWidget {
-  const FoodScreen({super.key, required this.day});
+  const FoodScreen({super.key, required this.day, this.slot});
 
   final DateTime day;
+
+  /// The meal to log to; left out, the one the hour is for.
+  final MealSlot? slot;
 
   @override
   State<FoodScreen> createState() => _FoodScreenState();
@@ -30,6 +36,19 @@ class _FoodScreenState extends State<FoodScreen> {
   static const _lately = 8;
 
   final _query = TextEditingController();
+
+  late MealSlot _slot = widget.slot ?? _likely;
+
+  /// Today by the clock; on a day before, the first meal still empty.
+  MealSlot get _likely {
+    final now = BodyProvider.now();
+    if (isSameDay(widget.day, now)) return MealSlot.at(now.hour);
+    final eaten = context.read<BodyProvider>().eatenOn(widget.day);
+    return MealSlot.values.firstWhere(
+      (slot) => !eaten.any((entry) => entry.slot == slot),
+      orElse: () => MealSlot.snacks,
+    );
+  }
 
   /// What was logged since the screen opened.
   final _added = <Object>{};
@@ -57,8 +76,11 @@ class _FoodScreenState extends State<FoodScreen> {
 
   static Object _idOf(Food food) => food.key ?? food.id!;
 
-  Future<void> _log(Future<bool> logged, Food food) async {
-    if (await logged && mounted) setState(() => _added.add(_idOf(food)));
+  Future<void> _log(Future<bool> logged, Food food) =>
+      _mark(logged, _idOf(food));
+
+  Future<void> _mark(Future<bool> logged, Object id) async {
+    if (await logged && mounted) setState(() => _added.add(id));
   }
 
   /// Before a sheet: otherwise the search takes the keyboard back when the
@@ -67,20 +89,26 @@ class _FoodScreenState extends State<FoodScreen> {
 
   void _ask(Food food, double amount) {
     _leaveSearch();
-    _log(askAndLogFood(context, food, amount, widget.day), food);
+    _log(askAndLogFood(context, food, amount, widget.day, _slot), food);
   }
 
   Future<void> _newFood() async {
     _leaveSearch();
     final food = await editFood(context, null, name: _query.text.trim());
     if (food == null || !mounted) return;
-    await _log(askAndLogFood(context, food, food.usual, widget.day), food);
+    await _log(
+      askAndLogFood(context, food, food.usual, widget.day, _slot),
+      food,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final body = context.watch<BodyProvider>();
+    final quiet = context.select<UserProvider, bool>(
+      (user) => user.body.hideCalories,
+    );
     final own = [for (final food in body.foods) (food, food.name)];
     final all = [...own, ..._common];
 
@@ -106,15 +134,38 @@ class _FoodScreenState extends State<FoodScreen> {
     Widget row((Food, String) item) {
       final (food, name) = item;
       final amount = amountOf(food);
+      final text = formatDecimal(amount);
+      final much = food.perPortion
+          ? l10n.foodPortions(amount, text)
+          : l10n.foodGrams(text);
       return _FoodRow(
-        food: food,
         name: name,
-        amount: amount,
+        under:
+            '$much · '
+            '${macroSumText(context, food.of(amount), quiet: quiet)}',
         isAdded: _added.contains(_idOf(food)),
         onTap: () => _ask(food, amount),
-        onAdd: () => _log(logFood(context, food, amount, widget.day), food),
+        onAdd: () =>
+            _log(logFood(context, food, amount, widget.day, _slot), food),
       );
     }
+
+    Widget meal(SavedMeal meal) => _FoodRow(
+      name: meal.name,
+      under:
+          '${l10n.mealFoods(meal.items.length)} · '
+          '${macroSumText(context, meal.macrosNow(knownFoods(body)), quiet: quiet)}',
+      isAdded: _added.contains('meal ${meal.id}'),
+      onTap: () {
+        _leaveSearch();
+        _mark(
+          askAndLogMeal(context, meal, widget.day, _slot),
+          'meal ${meal.id}',
+        );
+      },
+      onAdd: () =>
+          _mark(logMeal(context, meal, widget.day, _slot), 'meal ${meal.id}'),
+    );
 
     final List<Widget Function()> rows;
     if (_query.text.trim().isEmpty) {
@@ -123,6 +174,10 @@ class _FoodScreenState extends State<FoodScreen> {
           .take(_lately)
           .toList();
       rows = [
+        if (body.meals.isNotEmpty) ...[
+          () => heading(l10n.mealsSaved),
+          for (final each in body.meals) () => meal(each),
+        ],
         for (final (title, items) in [
           (l10n.foodLately, lately),
           (l10n.foodOwn, own),
@@ -142,8 +197,13 @@ class _FoodScreenState extends State<FoodScreen> {
       _indexed = body.foods;
       final index = _index ??= FoodIndex(all, (item) => item.$2);
       final found = index.search(_query.text);
+      final meals = FoodIndex(
+        body.meals,
+        (meal) => meal.name,
+      ).search(_query.text);
       rows = [
-        if (found.isEmpty)
+        for (final each in meals) () => meal(each),
+        if (found.isEmpty && meals.isEmpty)
           () => Padding(
             padding: const EdgeInsets.only(top: AppSpacing.lg),
             child: PanelNote(l10n.foodNoMatch),
@@ -159,30 +219,48 @@ class _FoodScreenState extends State<FoodScreen> {
       appBar: AppBar(
         title: Text(l10n.macroAdd),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(72),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-            child: TextField(
-              controller: _query,
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l10n.foodSearch,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: l10n.commonClear,
-                        onPressed: () => setState(_query.clear),
-                      ),
+          preferredSize: const Size.fromHeight(124),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: StagePills<MealSlot>(
+                    choices: {
+                      for (final slot in MealSlot.values)
+                        slot: slot.label(l10n),
+                    },
+                    selected: _slot,
+                    onSelected: (slot) => setState(() => _slot = slot),
+                  ),
+                ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.xs,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: TextField(
+                  controller: _query,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: l10n.foodSearch,
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _query.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: l10n.commonClear,
+                            onPressed: () => setState(_query.clear),
+                          ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -207,7 +285,7 @@ class _FoodScreenState extends State<FoodScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () {
                         _leaveSearch();
-                        askAndLogNumbers(context, widget.day);
+                        askAndLogNumbers(context, widget.day, _slot);
                       },
                       icon: const Icon(Icons.dialpad),
                       label: Text(l10n.foodNumbers),
@@ -291,17 +369,15 @@ class _KeyboardRoom extends StatelessWidget {
 
 class _FoodRow extends StatelessWidget {
   const _FoodRow({
-    required this.food,
     required this.name,
-    required this.amount,
+    required this.under,
     required this.isAdded,
     required this.onTap,
     required this.onAdd,
   });
 
-  final Food food;
   final String name;
-  final double amount;
+  final String under;
   final bool isAdded;
   final VoidCallback onTap;
   final VoidCallback onAdd;
@@ -309,15 +385,6 @@ class _FoodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final macros = food.of(amount);
-    final text = formatDecimal(amount);
-    final much = food.perPortion
-        ? l10n.foodPortions(amount, text)
-        : l10n.foodGrams(text);
-    final sum = l10n.macroSum(
-      formatWhole(context, macros.kcal),
-      formatWhole(context, macros.protein),
-    );
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     // A ListTile and an IconButton look the same but take twice as long to
@@ -337,7 +404,7 @@ class _FoodRow extends StatelessWidget {
                   children: [
                     Text(name, style: theme.textTheme.bodyLarge),
                     Text(
-                      '$much · $sum',
+                      under,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -382,6 +449,9 @@ class _DayBar extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final eaten = context.watch<BodyProvider>().macrosOn(day);
+    final quiet = context.select<UserProvider, bool>(
+      (user) => user.body.hideCalories,
+    );
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: Column(
@@ -407,10 +477,7 @@ class _DayBar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        l10n.macroSum(
-                          formatWhole(context, eaten.kcal),
-                          formatWhole(context, eaten.protein),
-                        ),
+                        macroSumText(context, eaten, quiet: quiet),
                         style: theme.textTheme.titleSmall,
                       ),
                     ],

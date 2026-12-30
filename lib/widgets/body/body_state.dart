@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -224,6 +226,7 @@ class BodyState {
           age: settings.ageIn(now.year)!,
           trainingDays: settings.trainingDays,
           goal: forecastGoal,
+          protein: proteinNeed,
         );
 
   /// The lifter's own targets, else the suggested ones; null when neither is
@@ -235,26 +238,61 @@ class BodyState {
     return needs == null ? null : MacroTargets.suggested(needs);
   }
 
+  /// [macroTargets] on [day]: with more carbs or fewer, when the lifter wants
+  /// them to follow the workouts. [asTraining] asks as if it had one, or not.
+  MacroTargets? macroTargetsOn(DateTime day, {bool? asTraining}) {
+    final targets = macroTargets;
+    return targets == null || !settings.macroCycling
+        ? targets
+        : targets.cycled(
+            isTraining: asTraining ?? trainedOn(day),
+            trainingDays: settings.trainingDays,
+            floor: leastKcal,
+          );
+  }
+
+  /// No suggestion goes under it: what the body uses at rest, and what is
+  /// thought safe without a doctor.
+  int get leastKcal =>
+      math.max(shape.sex == BodySex.female ? 1200 : 1500, energy?.basal ?? 0);
+
+  bool trainedOn(DateTime day) => _trainedDays.contains(epochDay(day));
+
+  /// Fat needs no protein, so the fat-free mass counts when it was measured,
+  /// not guessed from the waist.
+  ProteinNeed get proteinNeed => switch (settings.goal) {
+    BodyGoal.leaner when !isLeanEnough =>
+      composition != null &&
+              (shape.bodyFatSource == BodyFatSource.logged ||
+                  shape.bodyFatSource == BodyFatSource.tape)
+          ? ProteinNeed.ofLean(composition!.leanKg)
+          : const ProteinNeed.perKg(2),
+    BodyGoal.health => const ProteinNeed.perKg(1.6),
+    _ => const ProteinNeed.perKg(1.8),
+  };
+
   /// Grams; from the weight alone while the rest of the profile is missing.
   int get proteinTarget =>
       macroTargets?.protein ??
       (weightKg == null
           ? 100
-          : EnergyNeeds.proteinTarget(
+          : proteinNeed.gramsFor(
               heightCm: shape.heightCm,
               weightKg: shape.weightKg,
             ));
 
+  int get fiberTarget => macroTargets?.fiber ?? MacroTargets.leastFiber;
+
   double get proteinProgress => (eaten.protein / proteinTarget).clamp(0, 1);
 
-  /// How far [day] is along each macro's target, 0 to 1.
-  Map<Macro, double> macroProgress(Macros day) => {
-    Macro.protein: (day.protein / proteinTarget).clamp(0, 1),
-    if (macroTargets case final targets?)
+  /// How far what was [eaten] on [day] is along each macro's target, 0 to 1.
+  Map<Macro, double> macroProgress(Macros eaten, DateTime day) => {
+    Macro.protein: (eaten.protein / proteinTarget).clamp(0, 1),
+    if (macroTargetsOn(day) case final targets?)
       for (final macro in const [Macro.carbs, Macro.fat])
         macro: targets[macro] == 0
             ? 0
-            : (day[macro] / targets[macro]).clamp(0, 1),
+            : (eaten[macro] / targets[macro]).clamp(0, 1),
   };
 
   /// The change a week in percent of the weight; not for under 18s.

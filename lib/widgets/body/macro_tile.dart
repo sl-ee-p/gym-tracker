@@ -19,13 +19,15 @@ class MacroTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final quiet = state.settings.hideCalories;
     void open(Widget page) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
 
     return StageTile(
       icon: MacroRing(
-        progress: state.macroProgress(state.eaten),
+        progress: state.macroProgress(state.eaten, state.now),
+        isProteinOnly: state.settings.hideCalories,
         size: 38,
         child: Icon(
           Icons.restaurant,
@@ -33,9 +35,14 @@ class MacroTile extends StatelessWidget {
           color: scheme.onSurface.withValues(alpha: .7),
         ),
       ),
-      amount: formatWhole(context, state.eaten.kcal),
-      unit: 'kcal',
-      caption: l10n.macroTileProtein(formatWhole(context, state.eaten.protein)),
+      amount: formatWhole(
+        context,
+        quiet ? state.eaten.protein : state.eaten.kcal,
+      ),
+      unit: quiet ? 'g' : 'kcal',
+      caption: quiet
+          ? l10n.macroProtein
+          : l10n.macroTileProtein(formatWhole(context, state.eaten.protein)),
       semanticLabel: l10n.macroTitle,
       semanticValue: macroSummary(context, state),
       isDone: state.proteinProgress >= 1,
@@ -52,9 +59,14 @@ class MacroTile extends StatelessWidget {
 }
 
 /// The day so far, for a screen reader.
-String macroSummary(BuildContext context, BodyState state) =>
-    AppLocalizations.of(context).macroTileValue(
-      formatWhole(context, state.eaten.kcal),
-      formatWhole(context, state.eaten.protein),
-      '${state.proteinTarget}',
-    );
+String macroSummary(BuildContext context, BodyState state) {
+  final l10n = AppLocalizations.of(context);
+  final protein = formatWhole(context, state.eaten.protein);
+  return state.settings.hideCalories
+      ? '${l10n.macroProtein} ${l10n.macroOf(protein, '${state.proteinTarget}')}'
+      : l10n.macroTileValue(
+          formatWhole(context, state.eaten.kcal),
+          protein,
+          '${state.proteinTarget}',
+        );
+}

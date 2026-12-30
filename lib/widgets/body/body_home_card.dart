@@ -163,7 +163,11 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                               label: l10n.macroTitle,
                               value: macroSummary(context, state),
                               child: MacroRing(
-                                progress: state.macroProgress(state.eaten),
+                                progress: state.macroProgress(
+                                  state.eaten,
+                                  state.now,
+                                ),
+                                isProteinOnly: state.settings.hideCalories,
                                 size: 28,
                               ),
                             ),

@@ -55,6 +55,29 @@ class Food {
   }
 }
 
+/// The meals a day is sorted into (schema v19).
+enum MealSlot {
+  breakfast,
+  lunch,
+  dinner,
+  snacks;
+
+  static MealSlot? parse(String? name) {
+    for (final slot in values) {
+      if (slot.name == name) return slot;
+    }
+    return null;
+  }
+
+  /// The one [hour] of the day is for.
+  static MealSlot at(int hour) => switch (hour) {
+    >= 4 && < 11 => breakfast,
+    >= 11 && < 15 => lunch,
+    >= 18 && < 23 => dinner,
+    _ => snacks,
+  };
+}
+
 /// Something eaten on a day (schema v18, `food_entries`). It keeps its own
 /// figures: correcting or deleting a food doesn't change the days before.
 class FoodEntry {
@@ -67,6 +90,7 @@ class FoodEntry {
     this.amount,
     this.perPortion = false,
     required this.macros,
+    this.slot,
   });
 
   /// [name] is the food's as it was shown, in case a later version of the
@@ -76,6 +100,7 @@ class FoodEntry {
     double this.amount, {
     required this.day,
     required this.name,
+    this.slot,
   }) : id = null,
        catalogKey = food.key,
        foodId = food.id,
@@ -98,21 +123,46 @@ class FoodEntry {
   /// All that was eaten of it, not per 100 g.
   final Macros macros;
 
+  /// Null for what was logged before there were meals.
+  final MealSlot? slot;
+
   bool isOf(Food food) => food.key == null
       ? foodId != null && foodId == food.id
       : catalogKey == food.key;
 
   /// The same, more or less of it. Only for an entry with an [amount].
-  FoodEntry withAmount(double next) => FoodEntry(
+  FoodEntry withAmount(double next) => copyWith(
+    amount: next,
+    // Nothing to scale from: a backup could hold a 0, the app never logs it.
+    macros: amount! > 0 ? macros * (next / amount!) : macros,
+  );
+
+  FoodEntry copyWith({
+    double? amount,
+    Macros? macros,
+    MealSlot? Function()? slot,
+  }) => FoodEntry(
     id: id,
     day: day,
     catalogKey: catalogKey,
     foodId: foodId,
     name: name,
-    amount: next,
+    amount: amount ?? this.amount,
     perPortion: perPortion,
-    // Nothing to scale from: a backup could hold a 0, the app never logs it.
-    macros: amount! > 0 ? macros * (next / amount!) : macros,
+    macros: macros ?? this.macros,
+    slot: slot == null ? this.slot : slot(),
+  );
+
+  /// The same on another [day], as a new entry.
+  FoodEntry on(String day, {MealSlot? slot}) => FoodEntry(
+    day: day,
+    catalogKey: catalogKey,
+    foodId: foodId,
+    name: name,
+    amount: amount,
+    perPortion: perPortion,
+    macros: macros,
+    slot: slot ?? this.slot,
   );
 
   Map<String, Object?> toMap() => {
@@ -123,6 +173,7 @@ class FoodEntry {
     'amount': amount,
     'perPortion': perPortion ? 1 : 0,
     ...macros.toMap(),
+    'mealSlot': slot?.name,
   };
 
   factory FoodEntry.fromMap(Map<String, dynamic> map) => FoodEntry(
@@ -134,5 +185,104 @@ class FoodEntry {
     amount: (map['amount'] as num?)?.toDouble(),
     perPortion: map['perPortion'] == 1,
     macros: Macros.fromMap(map),
+    slot: MealSlot.parse(map['mealSlot'] as String?),
   );
+}
+
+/// One food of a [SavedMeal]: which one and how much, with the numbers it had
+/// when it was saved.
+class MealItem {
+  const MealItem({
+    this.catalogKey,
+    this.foodId,
+    required this.name,
+    this.amount,
+    this.perPortion = false,
+    required this.macros,
+  });
+
+  MealItem.of(FoodEntry entry)
+    : this(
+        catalogKey: entry.catalogKey,
+        foodId: entry.foodId,
+        name: entry.name,
+        amount: entry.amount,
+        perPortion: entry.perPortion,
+        macros: entry.macros,
+      );
+
+  final String? catalogKey;
+  final int? foodId;
+  final String name;
+
+  /// Null for plain numbers.
+  final double? amount;
+  final bool perPortion;
+  final Macros macros;
+
+  /// As it is now: by the food in [known], if it is still there and still
+  /// counted the same way, else by the numbers kept.
+  Macros macrosNow(Iterable<Food> known) {
+    final amount = this.amount;
+    if (amount == null) return macros;
+    for (final food in known) {
+      final same = catalogKey != null
+          ? food.key == catalogKey
+          : foodId != null && food.id == foodId;
+      if (same && food.perPortion == perPortion) return food.of(amount);
+    }
+    return macros;
+  }
+
+  Map<String, Object?> toMap() => {
+    'catalogKey': catalogKey,
+    'foodId': foodId,
+    'name': name,
+    'amount': amount,
+    'perPortion': perPortion ? 1 : 0,
+    ...macros.toMap(),
+  };
+
+  factory MealItem.fromMap(Map<String, dynamic> map) => MealItem(
+    catalogKey: map['catalogKey'] as String?,
+    foodId: (map['foodId'] as num?)?.toInt(),
+    name: map['name'] as String,
+    amount: (map['amount'] as num?)?.toDouble(),
+    perPortion: map['perPortion'] == 1,
+    macros: Macros.fromMap(map),
+  );
+}
+
+/// A meal to log again (schema v19, `meal_templates` and
+/// `meal_template_items`).
+class SavedMeal {
+  const SavedMeal({this.id, required this.name, required this.items});
+
+  final int? id;
+  final String name;
+  final List<MealItem> items;
+
+  Macros macrosNow(Iterable<Food> known) =>
+      items.fold(Macros.zero, (sum, item) => sum + item.macrosNow(known));
+
+  /// What [times] of it comes to on [day]: ordinary entries, each to be
+  /// changed on its own afterwards.
+  List<FoodEntry> entries({
+    required String day,
+    required MealSlot slot,
+    required double times,
+    required Iterable<Food> known,
+  }) => [
+    for (final item in items)
+      FoodEntry(
+        day: day,
+        slot: slot,
+        catalogKey: item.catalogKey,
+        foodId: item.foodId,
+        name: item.name,
+        amount: item.amount == null ? null : item.amount! * times,
+        perPortion: item.perPortion,
+        macros: item.macrosNow(known) * times,
+      ),
+  ];
 }

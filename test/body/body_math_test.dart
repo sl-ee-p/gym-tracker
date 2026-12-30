@@ -107,6 +107,7 @@ void main() {
       age: age,
       trainingDays: 3,
       goal: goal,
+      protein: const ProteinNeed.perKg(1.6),
     );
 
     test('matches the formula by hand', () {
@@ -134,7 +135,13 @@ void main() {
     test('nothing for under 18s', () => expect(needs(age: 17), isNull));
 
     test('protein stops counting weight over BMI 25', () {
-      expect(EnergyNeeds.proteinTarget(heightCm: 180, weightKg: 140), 130);
+      int grams(ProteinNeed need, double kg) =>
+          need.gramsFor(heightCm: 180, weightKg: kg);
+      expect(grams(const ProteinNeed.perKg(1.6), 140), 130);
+      expect(grams(const ProteinNeed.perKg(2), 80), 160);
+      // 2.4 g for each fat-free kg, whatever the rest weighs.
+      expect(grams(const ProteinNeed.ofLean(64), 80), 155);
+      expect(grams(const ProteinNeed.ofLean(64), 140), 155);
     });
   });
 

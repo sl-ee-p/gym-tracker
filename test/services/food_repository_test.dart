@@ -141,4 +141,95 @@ void main() {
     expect((entry.foodId, entry.amount, entry.macros.protein), (id, 200, 22));
     expect((await repository.getFoods()).single.name, 'skyr');
   });
+
+  group('meals', () {
+    FoodEntry at(MealSlot? slot, String day, double kcal) => FoodEntry(
+      day: day,
+      slot: slot,
+      name: 'x',
+      macros: Macros(kcal: kcal, fiber: 2),
+    );
+
+    test('the day before is copied once, whole or a meal', () async {
+      BodyProvider.clock = () => DateTime(2026, 12, 30, 9);
+      final body = BodyProvider();
+      final today = DateTime(2026, 12, 30);
+      await repository.addEntries([
+        at(MealSlot.breakfast, '2026-12-29', 300),
+        at(MealSlot.lunch, '2026-12-29', 700),
+        at(null, '2026-12-29', 50),
+        at(MealSlot.lunch, '2026-12-28', 999),
+      ]);
+      expect(
+        await body.copyDayBefore(today, slot: MealSlot.breakfast),
+        hasLength(1),
+      );
+      expect(
+        await body.copyDayBefore(today, slot: MealSlot.breakfast),
+        isEmpty,
+      );
+      // The day isn't empty any more.
+      expect(await body.copyDayBefore(today), isEmpty);
+      final ids = await body.copyDayBefore(today, slot: MealSlot.lunch);
+      expect(body.macrosOn(today).kcal, 1000);
+      expect(body.macrosOn(today).fiber, 4);
+      await body.deleteEntries(ids);
+      expect(body.macrosOn(today).kcal, 300);
+      expect(body.eatenOn(today).single.slot, MealSlot.breakfast);
+
+      // Two quick taps: once.
+      await body.deleteEntries([body.eatenOn(today).single.id!]);
+      final both = await Future.wait([
+        body.copyDayBefore(today),
+        body.copyDayBefore(today),
+      ]);
+      expect(both.map((ids) => ids.length), unorderedEquals([3, 0]));
+      expect(body.macrosOn(today).kcal, 1050);
+      body.dispose();
+    });
+
+    test(
+      'are kept with their foods, renamed, deleted and brought back',
+      () async {
+        final id = await repository.saveFood(skyr);
+        final entry = eaten(
+          Food(id: id, name: 'skyr', per: skyr.per),
+          200,
+          '2026-12-28',
+        );
+        await repository.saveMeal(
+          SavedMeal(
+            name: 'Breakfast',
+            items: [MealItem.of(entry), MealItem.of(at(null, 'x', 90))],
+          ),
+        );
+        var meal = (await repository.getMeals()).single;
+        expect([for (final item in meal.items) item.name], ['skyr', 'x']);
+        expect(meal.items.first.foodId, id);
+
+        // Its food is gone: the numbers it had are still there.
+        await repository.deleteFood(id);
+        expect(meal.macrosNow(await repository.getFoods()).protein, 22);
+
+        await repository.saveMeal(
+          SavedMeal(id: meal.id, name: 'Early', items: meal.items),
+        );
+        meal = (await repository.getMeals()).single;
+        expect((meal.name, meal.items.length), ('Early', 2));
+
+        final backup = await DatabaseHelper().exportAllTables();
+        await repository.deleteMeal(meal.id!);
+        expect(await repository.getMeals(), isEmpty);
+        final db = await DatabaseHelper().database;
+        expect(await db.query('meal_template_items'), isEmpty);
+        await repository.saveMeal(meal);
+        expect((await repository.getMeals()).single.items, hasLength(2));
+
+        await DatabaseHelper().clearAllData();
+        expect(await repository.getMeals(), isEmpty);
+        await DatabaseHelper().importAllTables(backup);
+        expect((await repository.getMeals()).single.name, 'Early');
+      },
+    );
+  });
 }

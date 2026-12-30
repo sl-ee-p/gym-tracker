@@ -8,6 +8,8 @@ import '../../models/food.dart';
 import '../../providers/body_provider.dart';
 import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
+import '../../utils/weight_format.dart';
+import '../../widgets/app_overflow_menu.dart';
 import '../../widgets/body/body_state.dart';
 import '../../widgets/body/macro_ring.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
@@ -70,7 +72,7 @@ class _MacrosScreenState extends State<MacrosScreen> {
                 children: [
                   _DayCard(state: state, day: day, eaten: body.macrosOn(day)),
                   const SizedBox(height: AppSpacing.lg),
-                  _EatenCard(day: day, entries: body.eatenOn(day)),
+                  _EatenCard(state: state, body: body, day: day),
                   const SizedBox(height: AppSpacing.lg),
                   _WeekCard(
                     state: state,
@@ -101,17 +103,22 @@ class MacroNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final need = state.proteinNeed;
+    final perKg = formatDecimal(need.perKg);
     return PanelNote(
       state.settings.macroTargets != null
           ? l10n.macroTargetsOwn
           : state.macroTargets == null
           ? l10n.macroTargetsMissing
-          : l10n.bodyEatNote,
+          : need.leanKg == null
+          ? l10n.bodyEatNote(perKg)
+          : l10n.bodyEatNoteLean(perKg),
     );
   }
 }
 
-/// The day's energy in the ring, each macro beside it.
+/// The day's energy in the ring, each macro beside it and the fibre under
+/// them; protein and fibre alone when the lifter doesn't want to see kcal.
 class _DayCard extends StatelessWidget {
   const _DayCard({required this.state, required this.day, required this.eaten});
 
@@ -124,8 +131,30 @@ class _DayCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-    final targets = state.macroTargets;
-    final left = targets == null ? null : targets.kcal - eaten.kcal.round();
+    final quiet = state.settings.hideCalories;
+    final targets = state.macroTargetsOn(day);
+    final left = targets == null || quiet
+        ? null
+        : targets.kcal - eaten.kcal.round();
+    final fiber = _GramsBar(
+      label: l10n.macroFiber,
+      grams: eaten.fiber,
+      target: state.fiberTarget,
+      color: scheme.outline,
+    );
+    _GramsBar bar(Macro macro) => _GramsBar(
+      label: macro.label(l10n),
+      grams: eaten[macro],
+      target:
+          targets?[macro] ??
+          (macro == Macro.protein ? state.proteinTarget : null),
+      color: macro.of(scheme),
+    );
+    // What the day would have had otherwise.
+    final trained = state.trainedOn(day);
+    final other = state.settings.macroCycling && !quiet
+        ? state.macroTargetsOn(day, asTraining: !trained)
+        : null;
     return PanelCard(
       title: dayLabel(l10n, day),
       trailing: left == null
@@ -140,64 +169,74 @@ class _DayCard extends StatelessWidget {
             ),
       children: [
         const SizedBox(height: AppSpacing.xs),
-        Row(
-          children: [
-            MacroRing(
-              progress: state.macroProgress(eaten),
-              size: 116,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    children: [
-                      Text(
-                        formatWhole(context, eaten.kcal),
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      Text(
-                        'kcal',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+        if (quiet)
+          bar(Macro.protein)
+        else
+          Row(
+            children: [
+              MacroRing(
+                progress: state.macroProgress(eaten, day),
+                size: 116,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      children: [
+                        Text(
+                          formatWhole(context, eaten.kcal),
+                          style: theme.textTheme.headlineSmall,
                         ),
-                      ),
-                    ],
+                        Text(
+                          'kcal',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                children: [
-                  for (final macro in Macro.values) ...[
-                    if (macro.index > 0) const SizedBox(height: AppSpacing.md),
-                    _MacroBar(
-                      macro: macro,
-                      grams: eaten[macro],
-                      target:
-                          targets?[macro] ??
-                          (macro == Macro.protein ? state.proteinTarget : null),
-                    ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final macro in Macro.values) ...[
+                      if (macro.index > 0)
+                        const SizedBox(height: AppSpacing.md),
+                      bar(macro),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        const SizedBox(height: AppSpacing.md),
+        fiber,
+        if (other != null && other.kcal != targets!.kcal) ...[
+          const SizedBox(height: AppSpacing.md),
+          PanelNote(
+            trained
+                ? l10n.macroCycleTraining(formatWhole(context, other.kcal))
+                : l10n.macroCycleRest(formatWhole(context, other.kcal)),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _MacroBar extends StatelessWidget {
-  const _MacroBar({
-    required this.macro,
+class _GramsBar extends StatelessWidget {
+  const _GramsBar({
+    required this.label,
     required this.grams,
     required this.target,
+    required this.color,
   });
 
-  final Macro macro;
+  final String label;
+  final Color color;
   final double grams;
   final int? target;
 
@@ -212,7 +251,7 @@ class _MacroBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(macro.label(l10n), style: theme.textTheme.titleSmall),
+          Text(label, style: theme.textTheme.titleSmall),
           Text(
             target == null
                 ? l10n.foodGrams(eaten)
@@ -229,7 +268,7 @@ class _MacroBar extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: target == 0 ? 0 : (grams / target).clamp(0, 1),
                   minHeight: 6,
-                  color: macro.of(scheme),
+                  color: color,
                   backgroundColor: scheme.surfaceContainerHighest,
                 ),
               ),
@@ -241,18 +280,29 @@ class _MacroBar extends StatelessWidget {
   }
 }
 
+/// What was eaten, meal by meal, and the quick ways to log more of the same.
 class _EatenCard extends StatelessWidget {
-  const _EatenCard({required this.day, required this.entries});
+  const _EatenCard({
+    required this.state,
+    required this.body,
+    required this.day,
+  });
 
+  final BodyState state;
+  final BodyProvider body;
   final DateTime day;
-  final List<FoodEntry> entries;
 
   /// The amount, then a dot in each macro's colour with its grams: the bars
   /// above say which is which, and the words don't fit one line.
-  static Widget? _subtitle(BuildContext context, FoodEntry entry) {
+  static Widget? _subtitle(
+    BuildContext context,
+    FoodEntry entry, {
+    required bool quiet,
+  }) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final amount = entry.amountText(l10n);
+    if (quiet) return amount == null ? null : Text(amount);
     final grams = {
       for (final macro in Macro.values)
         macro: l10n.foodGrams(formatWhole(context, entry.macros[macro])),
@@ -286,29 +336,148 @@ class _EatenCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final quiet = state.settings.hideCalories;
+    final entries = body.eatenOn(day);
+    final before = body.eatenOn(addDays(day, -1));
+    final bySlot = <MealSlot?, List<FoodEntry>>{
+      for (final slot in [...MealSlot.values, null])
+        if (entries.where((entry) => entry.slot == slot).toList()
+            case final some when some.isNotEmpty)
+          slot: some,
+    };
+    void add([MealSlot? slot]) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FoodScreen(day: day, slot: slot),
+      ),
+    );
+
     return PanelCard(
       title: l10n.macroEaten,
+      trailing: before.isEmpty
+          ? null
+          : AppOverflowMenu(
+              tooltip: l10n.mealCopyMenu,
+              icon: Icons.copy_all_outlined,
+              items: [
+                AppMenuItem(
+                  label: l10n.mealCopyDay,
+                  icon: Icons.copy_all_outlined,
+                  enabled: entries.isEmpty,
+                  onSelected: () => copyDayBefore(context, day),
+                ),
+                for (final slot in MealSlot.values)
+                  if (before.any((entry) => entry.slot == slot))
+                    AppMenuItem(
+                      label: l10n.mealCopySlot(slot.label(l10n)),
+                      icon: Icons.restaurant,
+                      enabled: !bySlot.containsKey(slot),
+                      onSelected: () => copyDayBefore(context, day, slot: slot),
+                    ),
+              ],
+            ),
       children: [
         if (entries.isEmpty) PanelNote(l10n.macroEmpty),
-        for (final entry in entries)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(entry.label(l10n)),
-            subtitle: _subtitle(context, entry),
-            trailing: Text(
-              '${formatWhole(context, entry.macros.kcal)} kcal',
-              style: theme.textTheme.titleSmall,
+        for (final MapEntry(key: slot, value: some) in bySlot.entries) ...[
+          // Days from before there were meals stay one plain list.
+          if (slot != null || bySlot.length > 1) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _MealHeader(
+              title: slot?.label(l10n) ?? l10n.mealOther,
+              sum: macroSumText(
+                context,
+                some.fold(Macros.zero, (sum, entry) => sum + entry.macros),
+                quiet: quiet,
+              ),
+              onAdd: slot == null ? null : () => add(slot),
+              onSave: () =>
+                  saveAsMeal(context, some, name: slot?.label(l10n) ?? ''),
             ),
-            onTap: () => editEntry(context, entry),
-          ),
+          ],
+          for (final entry in some)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(entry.label(l10n)),
+              subtitle: _subtitle(context, entry, quiet: quiet),
+              trailing: Text(
+                quiet
+                    ? l10n.foodGrams(formatWhole(context, entry.macros.protein))
+                    : '${formatWhole(context, entry.macros.kcal)} kcal',
+                style: theme.textTheme.titleSmall,
+              ),
+              onTap: () => editEntry(context, entry),
+            ),
+        ],
         const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => FoodScreen(day: day))),
+          onPressed: add,
           icon: const Icon(Icons.add),
           label: Text(l10n.macroAdd),
         ),
+        if (entries.isEmpty && before.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: () => copyDayBefore(context, day),
+            icon: const Icon(Icons.copy_all_outlined),
+            label: Text(l10n.mealCopyDay),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MealHeader extends StatelessWidget {
+  const _MealHeader({
+    required this.title,
+    required this.sum,
+    required this.onAdd,
+    required this.onSave,
+  });
+
+  final String title;
+  final String sum;
+  final VoidCallback? onAdd;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.secondary,
+                  ),
+                ),
+                Text(
+                  sum,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: onSave,
+          icon: const Icon(Icons.bookmark_add_outlined),
+          tooltip: l10n.mealSave,
+        ),
+        if (onAdd != null)
+          IconButton(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+            tooltip: l10n.mealAddTo(title),
+          ),
       ],
     );
   }
@@ -342,11 +511,15 @@ class _WeekCard extends StatelessWidget {
       for (final day in days)
         if (body.eatenOn(day).isNotEmpty) day: body.macrosOn(day),
     };
+    final quiet = state.settings.hideCalories;
+    double shown(Macros day) => quiet ? day.protein : day.kcal;
     final most = eaten.values.fold(
       1.0,
-      (most, day) => day.kcal > most ? day.kcal : most,
+      (most, day) => shown(day) > most ? shown(day) : most,
     );
-    final full = state.macroTargets?.kcal.toDouble() ?? most;
+    final full =
+        (quiet ? state.proteinTarget : state.macroTargets?.kcal)?.toDouble() ??
+        most;
     final average =
         eaten.values.fold(Macros.zero, (sum, day) => sum + day) *
         (1 / (eaten.isEmpty ? 1 : eaten.length));
@@ -388,8 +561,15 @@ class _WeekCard extends StatelessWidget {
               Expanded(
                 child: _DayBar(
                   day: each,
-                  kcal: eaten[each]?.kcal ?? 0,
+                  value: eaten[each] == null ? 0 : shown(eaten[each]!),
                   full: full,
+                  semanticLabel: quiet
+                      ? '${dayLabel(l10n, each)}: '
+                            '${l10n.macroProteinGrams(formatWhole(context, eaten[each]?.protein ?? 0))}'
+                      : l10n.macroDayValue(
+                          dayLabel(l10n, each),
+                          formatWhole(context, eaten[each]?.kcal ?? 0),
+                        ),
                   isPicked: isSameDay(each, day),
                   onTap: canPick(each) ? () => onPick(each) : null,
                 ),
@@ -400,6 +580,11 @@ class _WeekCard extends StatelessWidget {
         Text(
           eaten.isEmpty
               ? l10n.macroWeekEmpty
+              : quiet
+              ? l10n.macroWeekProtein(
+                  eaten.length,
+                  formatWhole(context, average.protein),
+                )
               : l10n.macroWeekAverage(
                   eaten.length,
                   formatWhole(context, average.kcal),
@@ -415,15 +600,17 @@ class _WeekCard extends StatelessWidget {
 class _DayBar extends StatelessWidget {
   const _DayBar({
     required this.day,
-    required this.kcal,
+    required this.value,
     required this.full,
+    required this.semanticLabel,
     required this.isPicked,
     required this.onTap,
   });
 
   final DateTime day;
-  final double kcal;
+  final double value;
   final double full;
+  final String semanticLabel;
   final bool isPicked;
 
   /// Null for a day to come, or too long ago.
@@ -435,16 +622,12 @@ class _DayBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context);
     final color = isPicked ? scheme.secondary : scheme.primary;
     return Semantics(
       button: true,
       selected: isPicked,
       enabled: onTap != null,
-      label: l10n.macroDayValue(
-        dayLabel(l10n, day),
-        formatWhole(context, kcal),
-      ),
+      label: semanticLabel,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.sm),
         onTap: onTap,
@@ -465,7 +648,7 @@ class _DayBar extends StatelessWidget {
                     ),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
-                      height: _height * (kcal / full).clamp(0, 1),
+                      height: _height * (value / full).clamp(0, 1),
                       color: color,
                     ),
                   ),

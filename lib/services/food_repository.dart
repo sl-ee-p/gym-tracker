@@ -50,6 +50,92 @@ class FoodRepository {
     }
   }
 
+  /// Logs [entries] together and returns their ids. With [onlyIfEmpty],
+  /// nothing at all when the day, or the meal of it they are for, has
+  /// something by now: a second tap doesn't copy twice.
+  Future<List<int>> addEntries(
+    List<FoodEntry> entries, {
+    bool onlyIfEmpty = false,
+    MealSlot? slot,
+  }) => _dbHelper.transaction((txn) async {
+    if (entries.isEmpty) return const [];
+    if (onlyIfEmpty) {
+      final there = await txn.query(
+        'food_entries',
+        columns: ['id'],
+        where: slot == null ? 'day = ?' : 'day = ? AND mealSlot = ?',
+        whereArgs: [entries.first.day, ?slot?.name],
+        limit: 1,
+      );
+      if (there.isNotEmpty) return const [];
+    }
+    return [
+      for (final entry in entries)
+        await txn.insert('food_entries', entry.toMap()),
+    ];
+  });
+
+  Future<void> deleteEntries(List<int> ids) =>
+      _dbHelper.transaction((txn) async {
+        for (final id in ids) {
+          await txn.delete('food_entries', where: 'id = ?', whereArgs: [id]);
+        }
+      });
+
+  /// The saved meals, by name.
+  Future<List<SavedMeal>> getMeals() async {
+    final items = <int, List<MealItem>>{};
+    for (final row in await _dbHelper.query(
+      'meal_template_items',
+      orderBy: 'sortOrder ASC, id ASC',
+    )) {
+      (items[(row['templateId'] as num).toInt()] ??= []).add(
+        MealItem.fromMap(row),
+      );
+    }
+    return [
+      for (final row in await _dbHelper.query(
+        'meal_templates',
+        orderBy: 'name COLLATE NOCASE ASC, id ASC',
+      ))
+        SavedMeal(
+          id: (row['id'] as num).toInt(),
+          name: row['name'] as String,
+          items: items[row['id']] ?? const [],
+        ),
+    ];
+  }
+
+  /// Writes [meal], over its own rows if it has an id (which may have been
+  /// deleted: Undo).
+  Future<void> saveMeal(SavedMeal meal) => _dbHelper.transaction((txn) async {
+    final old = meal.id;
+    if (old != null) await _deleteMeal(txn, old);
+    final id = await txn.insert('meal_templates', {
+      'id': ?old,
+      'name': meal.name,
+    });
+    for (final (i, item) in meal.items.indexed) {
+      await txn.insert('meal_template_items', {
+        ...item.toMap(),
+        'templateId': id,
+        'sortOrder': i,
+      });
+    }
+  });
+
+  Future<void> deleteMeal(int id) =>
+      _dbHelper.transaction((txn) => _deleteMeal(txn, id));
+
+  static Future<void> _deleteMeal(Transaction txn, int id) async {
+    await txn.delete(
+      'meal_template_items',
+      where: 'templateId = ?',
+      whereArgs: [id],
+    );
+    await txn.delete('meal_templates', where: 'id = ?', whereArgs: [id]);
+  }
+
   /// Over the row [id], or back in its place if it was deleted (Undo).
   Future<void> _write(String table, int id, Map<String, Object?> row) async {
     final db = await _dbHelper.database;
