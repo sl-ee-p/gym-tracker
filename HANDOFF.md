@@ -1,3 +1,15 @@
+# Handoff: PlateLog 1.40.0+81: the exact alarm permission, asked once (2026-12-31)
+
+## Current state
+- **Branch** `feature/ask-exact-alarms`. Not merged, not released: only on the owner's word. Play is at 1.39.0+80.
+- **What it does:** on the first rest without Android's "Alarms & reminders", a dialog says why and offers the settings page. Once per install (`ExactAlarmPrompt`, kept in SharedPreferences, not in backups). No schema change, no coach change.
+
+## Next (the owner decides)
+1. Merge, and whether it goes out alone or with the next features.
+2. Which of W4 (F1 to F18) to build, and W5 (F19 to F22): `docs/plans/12-audit-2026-12-30.md`, section 3.
+
+---
+
 # Handoff: PlateLog 1.39.0+80, in production: the third audit, waves 1 to 3 (plan 12) (2026-12-30)
 
 ## Current state

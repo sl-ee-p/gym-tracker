@@ -6640,4 +6640,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsUndoConfirmButton => 'Undo';
+
+  @override
+  String get exactAlarmAskTitle => 'Rest alert on time?';
+
+  @override
+  String get exactAlarmAskBody =>
+      'When PlateLog isn\'t on screen, Android can tell you a rest is over a few minutes late. To get the alert on time, allow “Alarms & reminders” on the next page.';
+
+  @override
+  String get exactAlarmAskOpen => 'Open settings';
 }

@@ -8815,5 +8815,17 @@
   "backupsUndoConfirmButton": "Undo",
   "@backupsUndoConfirmButton": {
     "description": "Button that confirms undoing a restore, a merge or a reset. Next to Cancel, so the two must read differently (in Italian both would be Annulla)"
+  },
+  "exactAlarmAskTitle": "Rest alert on time?",
+  "@exactAlarmAskTitle": {
+    "description": "Dialog shown once, as the first rest starts without Android's exact alarm permission"
+  },
+  "exactAlarmAskBody": "When PlateLog isn't on screen, Android can tell you a rest is over a few minutes late. To get the alert on time, allow “Alarms & reminders” on the next page.",
+  "@exactAlarmAskBody": {
+    "description": "Body of exactAlarmAskTitle. Alarms & reminders is the name of Android's own page"
+  },
+  "exactAlarmAskOpen": "Open settings",
+  "@exactAlarmAskOpen": {
+    "description": "Button of exactAlarmAskTitle: goes to Android's page. Next to coachNotNow"
   }
 }

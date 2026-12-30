@@ -27,6 +27,7 @@ import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
 import 'utils/app_date.dart';
 import 'widgets/pixel_snapped_scrolling.dart';
+import 'widgets/exact_alarm_prompt.dart';
 
 void main() {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -472,7 +473,7 @@ class _AppInitializerState extends State<AppInitializer>
       );
     }
 
-    return const HomeScreen();
+    return const ExactAlarmPrompt(child: HomeScreen());
   }
 }
 

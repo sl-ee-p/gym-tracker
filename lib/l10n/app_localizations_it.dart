@@ -6676,4 +6676,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get backupsUndoConfirmButton => 'Rimetti i dati di prima';
+
+  @override
+  String get exactAlarmAskTitle => 'Avviso di recupero puntuale?';
+
+  @override
+  String get exactAlarmAskBody =>
+      'Quando PlateLog non è sullo schermo, Android può avvisarti della fine del recupero con qualche minuto di ritardo. Per ricevere l’avviso in orario, consenti “Sveglie e promemoria” nella prossima pagina.';
+
+  @override
+  String get exactAlarmAskOpen => 'Apri impostazioni';
 }

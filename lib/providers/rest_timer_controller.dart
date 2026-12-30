@@ -386,7 +386,11 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     }
     // Fire and forget: a permission dialog must never delay the countdown,
     // and denial only costs the backgrounded alert, not the timer.
-    unawaited(_scheduler.ensurePermissions());
+    // Then [alertProblem] is up to date for ExactAlarmPrompt: without a
+    // dialog the app isn't resumed, which is when it is asked otherwise.
+    unawaited(
+      _scheduler.ensurePermissions().then((_) => refreshAlertProblem()),
+    );
 
     _totalDuration = clamped;
     final now = _now();

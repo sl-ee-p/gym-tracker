@@ -57,6 +57,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - Rest notification and its buttons. **IT** *(notifications; pending, plan 1)*
 - A weekly reminder set 2 minutes ahead fires with the phone locked. *(reminders; pending, plan 1)*
 - Notification sound switch: silent channels stay silent. *(notifications)*
+- New install without "Alarms & reminders": the first rest asks once, while the rest runs. "Open settings" goes to Android's page; back in the app, nothing asks again, also after a relaunch. **IT** *(exact_alarm_prompt)*
 
 ## Data actions
 

@@ -409,8 +409,9 @@ class NotificationService {
 
   /// Asks for permission to post notifications, for turning on a reminder.
   /// Like [ensurePermissions] it leaves exact alarms alone: that request
-  /// throws the user out to a system settings screen, so only the button in
-  /// the rest timer's sheet makes it ([openExactAlarmSettings]).
+  /// throws the user out to a system settings screen, so only a button makes
+  /// it ([openExactAlarmSettings]): in the rest timer's sheet, and in the
+  /// question asked once (ExactAlarmPrompt).
   Future<void> requestNotificationPermission() async {
     if (!_initialized) await initialize();
     try {

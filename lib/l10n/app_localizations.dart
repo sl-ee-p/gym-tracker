@@ -9756,6 +9756,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo'**
   String get backupsUndoConfirmButton;
+
+  /// Dialog shown once, as the first rest starts without Android's exact alarm permission
+  ///
+  /// In en, this message translates to:
+  /// **'Rest alert on time?'**
+  String get exactAlarmAskTitle;
+
+  /// Body of exactAlarmAskTitle. Alarms & reminders is the name of Android's own page
+  ///
+  /// In en, this message translates to:
+  /// **'When PlateLog isn\'t on screen, Android can tell you a rest is over a few minutes late. To get the alert on time, allow “Alarms & reminders” on the next page.'**
+  String get exactAlarmAskBody;
+
+  /// Button of exactAlarmAskTitle: goes to Android's page. Next to coachNotNow
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get exactAlarmAskOpen;
 }
 
 class _AppLocalizationsDelegate
