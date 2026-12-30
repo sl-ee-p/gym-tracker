@@ -115,6 +115,7 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 ## Set entry
 
 - The last session above the fields: the next set's match stands out and moves on after a set; a tap shows three sessions; a both-sides lift says so; with the coach off too. **IT** *(last_session_line; done on the spare Redmi, IT dark and EN light, 30 Dec 2026, 1.28.0; an assisted lift, pounds, a superset and a past workout only in tests)*
+- Log a set with "Same as last", − and + and a note, without typing a number: the step is the lift's own, the note closes after the set, and the target, the fields and the rating fit on one screen. **IT** *(set_input_form, value_stepper; done on the spare Redmi, IT light and EN dark, 30 Dec 2026; pounds, an assisted lift, a bar and TalkBack pending)*
 - On the Workout tab and on the page opened from Home: with the keyboard open nothing covers the weight field; after a set, Add Set is clear of the Rest Timer button. *(workout_screen, set_input_form; tab done on the spare Redmi, 30 Dec 2026)*
 - Undo a set: from the message and from the row's menu; with a rest it started (the timer, its alarm and notification go), with one already running (it goes on), from the superset's next exercise (the form goes back), after a rating (asked again). After a restart the menu has only Edit and Delete. **IT** *(workout_provider, set_input_form; done on the spare Redmi, IT light and EN dark, 30 Dec 2026, 1.36.0; a past workout only in tests)*
 

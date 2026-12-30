@@ -1533,6 +1533,27 @@ class AppLocalizationsIt extends AppLocalizations {
   String get setNotesOptional => 'Note (facoltative)';
 
   @override
+  String get setNoteChip => 'Nota';
+
+  @override
+  String setSameAsLast(String weight) {
+    return 'Come l’ultima: $weight';
+  }
+
+  @override
+  String get setStepOneRep => '1 rip.';
+
+  @override
+  String setStepLess(String field, String amount) {
+    return '$field: $amount in meno';
+  }
+
+  @override
+  String setStepMore(String field, String amount) {
+    return '$field: $amount in più';
+  }
+
+  @override
   String get commonClear => 'Cancella';
 
   @override

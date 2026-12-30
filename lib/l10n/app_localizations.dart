@@ -2045,6 +2045,36 @@ abstract class AppLocalizations {
   /// **'Notes (optional)'**
   String get setNotesOptional;
 
+  /// Chip that opens the notes field of a set.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get setNoteChip;
+
+  /// Chip that writes the last set's weight into the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last: {weight}'**
+  String setSameAsLast(String weight);
+
+  /// Size of a step of the reps buttons, shown as ±1 rep.
+  ///
+  /// In en, this message translates to:
+  /// **'1 rep'**
+  String get setStepOneRep;
+
+  /// Screen-reader text of the minus button: Weight: 2.5 kg less.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: {amount} less'**
+  String setStepLess(String field, String amount);
+
+  /// Screen-reader text of the plus button: Weight: 2.5 kg more.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: {amount} more'**
+  String setStepMore(String field, String amount);
+
   /// Clears a form or value.
   ///
   /// In en, this message translates to:

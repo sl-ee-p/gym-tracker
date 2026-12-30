@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport, ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../coach/load_grid.dart' show LoadGrid;
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
 import '../providers/user_provider.dart';
@@ -12,6 +13,7 @@ import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import 'plate_calculator_sheet.dart';
 import 'rpe_picker_sheet.dart';
+import 'value_stepper.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/enum_labels.dart';
 
@@ -62,6 +64,14 @@ class SetInputForm extends StatefulWidget {
           void Function(double weightKg, int reps) apply)?
       suggestionBuilder;
 
+  /// The last working set of today. "Same as last" writes its weight, and
+  /// the steppers count from it while a field is empty.
+  final ExerciseSet? lastSet;
+
+  /// One step of this lift's weight, in the display unit. Asked while
+  /// building; null, or a null answer, is the usual 2.5 kg or 5 lbs.
+  final double? Function(BuildContext context, String unit)? weightStep;
+
   /// Optional content under the buttons (the coach's rating question).
   final Widget? footer;
 
@@ -79,6 +89,8 @@ class SetInputForm extends StatefulWidget {
     this.onQuickRestRequested,
     this.isRestTimerActive,
     this.suggestionBuilder,
+    this.lastSet,
+    this.weightStep,
     this.footer,
     this.bottomClearance = 0,
   });
@@ -97,12 +109,17 @@ class _SetInputFormState extends State<SetInputForm>
   final _durationSecondsController = TextEditingController();
   final _notesController = TextEditingController();
   final _repsFocus = FocusNode();
+  final _notesFocus = FocusNode();
   final _suggestionKey = GlobalKey();
   final _fieldsKey = GlobalKey();
   final _buttonsKey = GlobalKey();
   bool _revealPending = false;
   bool _isWarmup = false;
   bool _isSubmitting = false;
+
+  /// The notes field takes its place once it is asked for: one set in
+  /// fourteen has a note (roadmap P4-M1).
+  bool _notesOpen = false;
   double? _rpe;
 
   // Deliberately no pre-filling of the controllers here.
@@ -113,6 +130,26 @@ class _SetInputFormState extends State<SetInputForm>
   // was never reliably empty, and it was far too easy to log a set you hadn't
   // actually re-entered. The previous sets stay visible in the exercise's
   // sets card.
+
+  /// The weight only: the reps are nearly always others (roadmap P4-M1).
+  void _applyLastWeight(double weightKg, String unit) =>
+      _weightController.text = formatWeightValue(weightKg, unit: unit);
+
+  /// [text] moved by [by], counting from [fallback] while the field is
+  /// empty; null where there is nothing to count from or it would go under
+  /// [min].
+  static double? _stepped(
+    String text,
+    double by, {
+    required double? fallback,
+    required double min,
+  }) {
+    final typed = text.trim().replaceAll(',', '.');
+    final from = typed.isEmpty ? fallback : double.tryParse(typed);
+    if (from == null) return null;
+    final to = from + by;
+    return to < min - 0.001 ? null : to;
+  }
 
   /// Fills weight and reps on an explicit user action (the coach's "Use").
   void _applySuggestion(double weightKg, int reps) {
@@ -193,6 +230,7 @@ class _SetInputFormState extends State<SetInputForm>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _repsFocus.dispose();
+    _notesFocus.dispose();
     _weightController.dispose();
     _repsController.dispose();
     _partialRepsController.dispose();
@@ -423,19 +461,26 @@ class _SetInputFormState extends State<SetInputForm>
                 ),
               ],
 
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: _notesController,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context).setNotesOptional,
-                  border: OutlineInputBorder(),
-                  isDense: true,
+              if (widget.exercise.isWeightBased || widget.exercise.isRepsBased)
+                Builder(builder: (context) => _steppers(context, unit)),
+              const SizedBox(height: AppSpacing.xs),
+              _shortcuts(unit),
+              if (_notesOpen) ...[
+                const SizedBox(height: AppSpacing.sm),
+                TextFormField(
+                  controller: _notesController,
+                  focusNode: _notesFocus,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).setNotesOptional,
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  maxLines: 2,
+                  textInputAction: TextInputAction.done,
                 ),
-                maxLines: 2,
-                textInputAction: TextInputAction.done,
-              ),
+              ],
 
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
 
               Row(
                 key: _buttonsKey,
@@ -471,6 +516,98 @@ class _SetInputFormState extends State<SetInputForm>
           ),
         ),
       ),
+    );
+  }
+
+  /// − and + for the weight and the reps. A tap on them is as explicit as
+  /// typing, so they may count from the last set.
+  Widget _steppers(BuildContext context, String unit) {
+    final l10n = AppLocalizations.of(context);
+    final exercise = widget.exercise;
+    final weightStep =
+        widget.weightStep?.call(context, unit) ?? LoadGrid.defaultStep(unit);
+    final lastKg = widget.lastSet?.weight;
+    final lastWeight = lastKg == null ? null : kgToUnit(lastKg, unit);
+
+    Widget stepper({
+      required TextEditingController controller,
+      required String field,
+      required String amount,
+      required double by,
+      required double? fallback,
+      required double min,
+    }) =>
+        Expanded(
+          child: ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              VoidCallback? step(double by) {
+                final to = _stepped(value.text, by, fallback: fallback, min: min);
+                return to == null
+                    ? null
+                    : () => controller.text = formatDecimal(to);
+              }
+
+              return ValueStepper(
+                field: field,
+                amount: amount,
+                onLess: step(-by),
+                onMore: step(by),
+              );
+            },
+          ),
+        );
+
+    return Row(
+      children: [
+        if (exercise.isWeightBased)
+          stepper(
+            controller: _weightController,
+            field: exercise.loadType.weightFieldLabel(l10n),
+            amount: '${formatDecimal(weightStep)} $unit',
+            by: weightStep,
+            fallback: lastWeight,
+            // The lightest the field's validator takes.
+            min: exercise.loadType.allowsZeroWeight ? 0 : 0.01,
+          ),
+        if (exercise.isWeightBased && exercise.isRepsBased)
+          const SizedBox(width: AppSpacing.sm),
+        if (exercise.isRepsBased)
+          stepper(
+            controller: _repsController,
+            field: l10n.setReps,
+            amount: l10n.setStepOneRep,
+            by: 1,
+            fallback: widget.lastSet?.reps?.toDouble(),
+            min: 1,
+          ),
+      ],
+    );
+  }
+
+  /// "Same as last" and the notes, one tap each.
+  Widget _shortcuts(String unit) {
+    final l10n = AppLocalizations.of(context);
+    final lastKg = widget.exercise.isWeightBased ? widget.lastSet?.weight : null;
+    return Wrap(
+      spacing: AppSpacing.sm,
+      children: [
+        if (lastKg != null)
+          ActionChip(
+            avatar: const Icon(Icons.replay, size: 18),
+            label: Text(l10n.setSameAsLast(formatWeight(lastKg, unit: unit))),
+            onPressed: () => _applyLastWeight(lastKg, unit),
+          ),
+        if (!_notesOpen)
+          ActionChip(
+            avatar: const Icon(Icons.edit_note, size: 18),
+            label: Text(l10n.setNoteChip),
+            onPressed: () {
+              setState(() => _notesOpen = true);
+              _notesFocus.requestFocus();
+            },
+          ),
+      ],
     );
   }
 
@@ -536,6 +673,7 @@ class _SetInputFormState extends State<SetInputForm>
     _notesController.clear();
     setState(() {
       _isWarmup = false;
+      _notesOpen = false;
       _rpe = null;
     });
     // Drop any validation errors along with the text, so an emptied form

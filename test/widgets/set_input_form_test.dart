@@ -10,8 +10,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/models/user_profile.dart';
 import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/utils/weight_format.dart';
 import 'package:gym_app/widgets/set_input_form.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 
@@ -338,6 +340,181 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(find.text('Start Rest Timer'), findsNothing);
+    });
+  });
+
+  // Roadmap P4-M3.
+  group('steps and "Same as last"', () {
+    Future<List<(double?, int?, String?)>> pump(
+      WidgetTester tester, {
+      Exercise? lift,
+      ExerciseSet? last,
+      double? step,
+      String unit = 'kg',
+    }) async {
+      final logged = <(double?, int?, String?)>[];
+      final user = UserProvider()
+        ..setProfileForTesting(
+          UserProfile(name: 'A', createdDate: DateTime(2026), weightUnit: unit),
+        );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChangeNotifierProvider.value(
+            value: user,
+            child: Scaffold(
+              body: SetInputForm(
+                exercise: lift ?? exercise,
+                lastSet: last,
+                weightStep: (_, _) => step,
+                onSetAdded: (weight, reps, _, notes, _, _, _) =>
+                    logged.add((weight, reps, notes)),
+              ),
+            ),
+          ),
+        ),
+      );
+      return logged;
+    }
+
+    ExerciseSet set(double weight, int reps) => ExerciseSet(
+      workoutSessionId: 1,
+      exerciseId: 1,
+      setNumber: 1,
+      weight: weight,
+      reps: reps,
+      timestamp: DateTime(2026),
+    );
+
+    String text(WidgetTester tester, int field) => tester
+        .widget<EditableText>(find.byType(EditableText).at(field))
+        .controller
+        .text;
+
+    bool enabled(WidgetTester tester, String tooltip) =>
+        tester
+            .widget<IconButton>(
+              find.ancestor(
+                of: find.byTooltip(tooltip),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .onPressed !=
+        null;
+
+    testWidgets('nothing is filled in, and with nothing to count from the '
+        'buttons are off', (tester) async {
+      await pump(tester);
+      expect(text(tester, 0) + text(tester, 1), isEmpty);
+      expect(find.textContaining('Same as last'), findsNothing);
+      for (final tooltip in [
+        'Weight: 2.5 kg less',
+        'Weight: 2.5 kg more',
+        'Reps: 1 rep less',
+        'Reps: 1 rep more',
+      ]) {
+        expect(enabled(tester, tooltip), isFalse, reason: tooltip);
+      }
+      await tester.enterText(find.byType(TextFormField).at(0), '60');
+      await tester.pump();
+      expect(enabled(tester, 'Weight: 2.5 kg more'), isTrue);
+      await tester.tap(find.byTooltip('Weight: 2.5 kg more'));
+      expect(text(tester, 0), '62.5');
+    });
+
+    testWidgets('the last set stays out of the fields until a tap: its '
+        'weight alone from the chip, a step from it from the buttons', (
+      tester,
+    ) async {
+      final logged = await pump(tester, last: set(100, 8));
+      expect(text(tester, 0) + text(tester, 1), isEmpty);
+
+      await tester.tap(find.text('Same as last: 100 kg'));
+      await tester.pump();
+      expect(text(tester, 0), '100');
+      expect(text(tester, 1), isEmpty);
+
+      await tester.tap(find.byTooltip('Reps: 1 rep less'));
+      await tester.pump();
+      expect(text(tester, 1), '7');
+      await tester.tap(find.byTooltip('Reps: 1 rep less'));
+      await tester.pump();
+      expect(text(tester, 1), '6');
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Add Set'));
+      await tester.pump();
+      expect(logged, [(100.0, 6, null)]);
+      // Empty again, and the next tap counts from the last set again.
+      expect(text(tester, 0) + text(tester, 1), isEmpty);
+      await tester.tap(find.byTooltip('Weight: 2.5 kg less'));
+      expect(text(tester, 0), '97.5');
+    });
+
+    testWidgets("the step is the lift's own", (tester) async {
+      await pump(tester, last: set(16, 10), step: 2);
+      expect(find.text('±2 kg'), findsOneWidget);
+      await tester.tap(find.byTooltip('Weight: 2 kg more'));
+      expect(text(tester, 0), '18');
+    });
+
+    testWidgets('in pounds', (tester) async {
+      await pump(tester, last: set(100 / lbsPerKg, 8), unit: 'lbs');
+      expect(find.text('Same as last: 100 lbs'), findsOneWidget);
+      await tester.tap(find.byTooltip('Weight: 5 lbs more'));
+      expect(text(tester, 0), '105');
+    });
+
+    testWidgets('never under what a set can hold', (tester) async {
+      await pump(tester, last: set(2.5, 1));
+      expect(enabled(tester, 'Weight: 2.5 kg less'), isFalse);
+      expect(enabled(tester, 'Reps: 1 rep less'), isFalse);
+
+      // Nothing added, or no help, is a set too.
+      await pump(
+        tester,
+        lift: exercise.copyWith(loadType: LoadType.assisted),
+        last: set(2.5, 1),
+      );
+      await tester.tap(find.byTooltip('Assistance: 2.5 kg less'));
+      await tester.pump();
+      expect(text(tester, 0), '0');
+      expect(enabled(tester, 'Assistance: 2.5 kg less'), isFalse);
+    });
+
+    testWidgets('a lift without weight has no weight to repeat', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        lift: exercise.copyWith(isWeightBased: false),
+        last: set(100, 8),
+      );
+      expect(find.textContaining('Same as last'), findsNothing);
+      expect(find.byTooltip('Weight: 2.5 kg more'), findsNothing);
+      await tester.tap(find.byTooltip('Reps: 1 rep more'));
+      expect(text(tester, 0), '9');
+    });
+
+    testWidgets('the notes open when asked for, and close after the set', (
+      tester,
+    ) async {
+      final logged = await pump(tester);
+      expect(find.text('Notes (optional)'), findsNothing);
+      await tester.tap(find.text('Note'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).at(2))
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+      await tester.enterText(find.byType(TextFormField).at(2), 'slow');
+      await fillAndSubmit(tester);
+      expect(logged, [(100.0, 5, 'slow')]);
+      expect(find.text('Notes (optional)'), findsNothing);
+      expect(find.text('Note'), findsOneWidget);
     });
   });
 

@@ -963,7 +963,12 @@ Should · M, medium.
   - The keyboard's key goes from weight to reps, then logs the set.
   - Italian on a phone: "Cancella" on one line, "Rip." and "Parz." instead of cut-off words, the three ratings on one line at 393 dp.
   - Checked on the a16 emulator and the Redmi (IT, dark). Not checked: light theme, English on the phone, TalkBack, a superset, a plate-loaded lift.
-  - **Left:** a "same weight as last set" chip, step buttons, and whether notes and partials need their space all the time.
+- **Second part (2026-12-30, 1.38.0+79):** what was left.
+  - − and + under the fields (`ValueStepper`), 48 dp each: the weight by the step the coach learned for the lift (`CoachReport.step`; 2.5 kg or 5 lbs without the coach), the reps by one. While a field is empty they count from the last working set of today, and with none they are off.
+  - "Same as last: 100 kg" writes the weight only, as P4-M1 asked. Neither fills anything by itself.
+  - The notes are behind a "Note" chip and close again after the set: 7% of sets have one, and their place is what the steppers use. After a set, the target, the fields, the steps and the rating are still on one screen at 393 × 873. Partials stay: they share the fields' row, and have their switch in Settings.
+  - A set 2 one rep down is now 3 taps without the keyboard, instead of 4 and the digits.
+  - Not done: a TalkBack pass. The labels are there ("Weight: 5 kg less").
 
 #### P4-M4 · Undo last set
 Should · S–M, high: state spans the timer and the coach.
@@ -1157,7 +1162,7 @@ Never do these:
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
 | P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |
 | P4-M2 | Last session in the card | Must | M | done (1.28.0+68) |
-| P4-M3 | Faster set entry | Should | M | first part done (1.26.0+62): keyboard, scrolling, labels |
+| P4-M3 | Faster set entry | Should | M | done (1.26.0+62, 1.38.0+79); a TalkBack check left |
 | P4-M4 | Undo last set | Should | S–M | done (1.36.0+77) |
 | P4-M5 | Timer survives the process | Should | M | done (1.37.0+78) |
 | P4-M6 | Key lifts 3/6/12 months | Should | M | todo |

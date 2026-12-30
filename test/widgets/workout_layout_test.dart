@@ -94,6 +94,10 @@ void main() {
         workouts.initialize(),
         progress.initialize(savedDateRange: user.progressDateRange),
       ]);
+      // Not on a bar, where the step is always the smallest pair of plates.
+      final lift = exercises.exercises.firstWhere(
+        (e) => e.isWeightBased && e.isRepsBased && !e.usesPlateCalculator,
+      );
       // Done before, so the last session shows above the fields.
       final before = DateTime.now().subtract(const Duration(days: 3));
       final last = await db.insert('workout_sessions', {
@@ -103,15 +107,16 @@ void main() {
       for (var n = 1; n <= 4; n++) {
         await db.insert('exercise_sets', {
           'workoutSessionId': last,
-          'exerciseId': exercises.exercises.first.id,
+          'exerciseId': lift.id,
           'setNumber': n,
-          'weight': 102.5,
+          // Ten apart: the step the coach learns.
+          'weight': 72.5 + 10 * n,
           'reps': 12,
           'timestamp': before.toIso8601String(),
         });
       }
       await workouts.startWorkout();
-      await workouts.addExerciseToWorkout(exercises.exercises.first.id!);
+      await workouts.addExerciseToWorkout(lift.id!);
     });
     final coach = CoachProvider()
       ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: true);
@@ -252,6 +257,12 @@ void main() {
       expect(tester.getRect(field.first).top, greaterThan(0));
       expect(find.text(it.lastSessionAgo(3)), findsOneWidget);
       expect(field.first.hitTestable(), findsOneWidget, reason: 'set $n');
+      // The set just logged is what the next one counts from.
+      expect(
+        find.text(it.setSameAsLast('60 kg')).hitTestable(),
+        findsOneWidget,
+        reason: 'set $n',
+      );
     }
   });
 
@@ -302,6 +313,26 @@ void main() {
           ),
           reason: label,
         );
+      }
+      // The steppers fit side by side, each button a full target.
+      await settle(
+        tester,
+        () => find.text('±10 kg', skipOffstage: false).evaluate().isNotEmpty,
+      );
+      for (final tooltip in [
+        it.setStepLess(it.setWeight, '10 kg'),
+        it.setStepMore(it.setWeight, '10 kg'),
+        it.setStepLess(it.setReps, it.setStepOneRep),
+        it.setStepMore(it.setReps, it.setStepOneRep),
+      ]) {
+        final size = tester.getSize(
+          find.ancestor(
+            of: find.byTooltip(tooltip, skipOffstage: false),
+            matching: find.byType(IconButton, skipOffstage: false),
+          ),
+        );
+        expect(size.width, greaterThanOrEqualTo(48), reason: tooltip);
+        expect(size.height, greaterThanOrEqualTo(48), reason: tooltip);
       }
       // At its full size, not shrunk to fit.
       final clear = find.text(it.commonClear, skipOffstage: false);

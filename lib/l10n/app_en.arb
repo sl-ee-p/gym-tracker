@@ -2087,6 +2087,47 @@
   "@setNotesOptional": {
     "description": "Notes field."
   },
+  "setNoteChip": "Note",
+  "@setNoteChip": {
+    "description": "Chip that opens the notes field of a set."
+  },
+  "setSameAsLast": "Same as last: {weight}",
+  "@setSameAsLast": {
+    "description": "Chip that writes the last set's weight into the field.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "setStepOneRep": "1 rep",
+  "@setStepOneRep": {
+    "description": "Size of a step of the reps buttons, shown as ±1 rep."
+  },
+  "setStepLess": "{field}: {amount} less",
+  "@setStepLess": {
+    "description": "Screen-reader text of the minus button: Weight: 2.5 kg less.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "setStepMore": "{field}: {amount} more",
+  "@setStepMore": {
+    "description": "Screen-reader text of the plus button: Weight: 2.5 kg more.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "commonClear": "Clear",
   "@commonClear": {
     "description": "Clears a form or value."

@@ -154,5 +154,8 @@ void main() {
     expect(workouts.currentSets.map((set) => set.weight), [20, 32.5, 47.5, 65]);
     expect(chip, findsNothing);
     expect(find.text('25 + 5 + 1.25 per side'), findsOneWidget);
+    // A warm-up is not a weight to go on from.
+    expect(find.byTooltip('Weight: 2.5 kg more'), findsOneWidget);
+    expect(find.textContaining('Same as last'), findsNothing);
   });
 }

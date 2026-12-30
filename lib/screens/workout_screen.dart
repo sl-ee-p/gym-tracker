@@ -14,6 +14,7 @@ import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/rest_timer_controller.dart';
 import '../services/backup_service.dart';
+import '../services/coach_service.dart';
 import '../services/home_widget_service.dart';
 import '../theme/app_theme.dart';
 import 'templates_screen.dart';
@@ -1088,6 +1089,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     ),
                   ],
                 ),
+                lastSet: sets.where((set) => !set.isWarmup).lastOrNull,
+                weightStep: (context, unit) =>
+                    context.select<CoachProvider, double?>((coach) {
+                  if (!CoachService.supports(exercise)) return null;
+                  final report = coach.sessionReportFor(
+                    exercise,
+                    workoutProvider.activeWorkout?.id,
+                  );
+                  return report?.unit == unit ? report?.step : null;
+                }),
                 footer: CoachRatingRow(
                   exercise: exercise,
                   workoutId: workoutProvider.activeWorkout?.id,
