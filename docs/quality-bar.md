@@ -23,15 +23,16 @@ A milestone with UI changes is not done on green unit tests alone.
 
 Five years of training: 1,300 workouts and about 30,000 sets, made up by `tool/synthetic_history.dart`, and since 1.35.0 as many days of habits, weigh-ins and food (9,000 entries). `test/performance/long_history_test.dart` times it on real SQLite with the full suite, so CI enforces it. Each step has three tries and the best one counts.
 
-| Step | Budget | Dev box, 2026-12-22 (the diary's, exports and backups 2026-12-30) |
+| Step | Budget | Dev box, 2026-12-22 (the diary's, exports and backups, and what plan 12 changed 2026-12-30) |
 |---|---|---|
 | History: first page with its sets | 250 ms | 18 ms |
 | History: month counts | 250 ms | 1 ms |
 | History: every page to the first workout | 4 s | 0.34 s |
-| History: a search or filter, with its month counts | 250 ms | 3–26 ms |
+| History: a search or filter, with its month counts | 250 ms | 3–12 ms |
 | Workout: the last three sessions of a lift | 100 ms | 4 ms |
-| Analytics, all time | 10 s | 0.95 s |
+| Analytics, all time | 10 s | 0.13 s |
 | Coach: the order of every past workout and its cost | 3 s | 0.33 s |
+| Coach tab: a report for every lift | 5 s | 0.3 s |
 | Export (JSON) | 5 s | 1.3 s |
 | Read and inspect a backup | 5 s | 1.1 s |
 | Trial restore | 30 s | 4.9 s |
@@ -42,6 +43,8 @@ Five years of training: 1,300 workouts and about 30,000 sets, made up by `tool/s
 | Consistency check, quick or full integrity | 500 ms | 42–60 ms |
 
 The margins are wide so that a slow runner passes: a failure means that the work grew, not that the machine was busy. Find the cause before raising a budget. These are computer times and promise nothing about a phone. For that, run `integration_test/perf_test.dart` on the phone once per phase (`device-checks.md`).
+
+A step can be quick and still freeze the screen: what counts there is the longest time the app's own isolate is held up. Plan 12 measured that on the same history (`docs/plans/12-audit-2026-12-30.md`, section 0).
 
 ## Every release (P1 exit and later)
 

@@ -318,9 +318,9 @@ Must · L, medium: needs the phone paired.
     - **High:** on API 28 (Android 7–9 users) every write to Download/PlateLog fails with EACCES, even with WRITE_EXTERNAL_STORAGE granted, so a restore refuses to start and backups and exports fail. The app never requests the permission either. Needs its own milestone (or a minSdk 29 decision by the owner).
     - Low: a reminder 2 min ahead didn't post once (09:29), then did (09:37); recheck on the phone.
     - Low: after a reinstall, every workout adds a "platelog_auto_backup (n)" pair to Downloads (the old files belong to the earlier install).
-    - Low: after a break, a bodyweight lift says "start 5% lighter" and targets one more rep (`body_load.dart` turns add-weight into add-reps).
+    - ~~Low: after a break, a bodyweight lift says "start 5% lighter" and targets one more rep (`body_load.dart` turns add-weight into add-reps).~~ Fixed in 1.39.0 (coach engine 5).
     - Low: after a kg → lb switch, coach targets and totals show unrounded conversions ("230,46 lbs").
-    - Low: while exact alarms are denied, the first rest of each launch opens the system page again.
+    - ~~Low: while exact alarms are denied, the first rest of each launch opens the system page again.~~ Fixed in 1.39.0: only the button in the rest timer's sheet opens it.
     - Low (wording, owner's call): the Italian nav label "Allenamento" breaks onto two lines at 360 dp; the exercise chart's date labels collide.
   - **Not run:** the real phone, API 24 and 31–33, the PDF, the home-screen widget, the coach-block and template groups, supersets after a restart.
 
@@ -1169,6 +1169,7 @@ Never do these:
 | P4-M7 | Swap an exercise today | Nice | S | todo |
 | P4-M8 | Training calendar | Not now | n/a | not recommended |
 | Plan 9 | Body screen: 3D figure, habits, shape, photos, plan | asked for by the owner | L | merged, 1.27.0+67 (schema v18); the owner's phone (Vulkan) to do (`plans/09-body.md`) |
+| Plan 12 | Third audit: bugs and performance (W1–W3) | asked for by the owner | L | built, 1.39.0+80 on `fix/audit-2026-12-30`, not merged; W4 (features) and W5 (coach rules, schema) wait for the owner (`plans/12-audit-2026-12-30.md`) |
 
 **Not worth doing, and why:**
 - Rebuilding restore as build-aside-and-swap: after P1-M4, P2-M7 and P2-M8 it gives the same guarantee.

@@ -33,7 +33,7 @@ class AppearanceSection extends StatelessWidget {
                     Row(
                       children: [
                         const Icon(Icons.brightness_6),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 16),
                         Expanded(
                           child: Text(
                             AppLocalizations.of(context).settingsTheme,
@@ -84,7 +84,7 @@ class AppearanceSection extends StatelessWidget {
                     Row(
                       children: [
                         const Icon(Icons.language),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 16),
                         Expanded(
                           child: Text(
                             l10n.settingsLanguage,

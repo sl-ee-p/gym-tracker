@@ -47,7 +47,7 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                         Row(
                           children: [
                             const Icon(Icons.straighten),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 16),
                             Expanded(
                               child: Text(
                                 l10n.settingsWeightUnit,
