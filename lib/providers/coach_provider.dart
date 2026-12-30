@@ -375,7 +375,9 @@ class CoachProvider extends ChangeNotifier {
     final asOf = _asOfFor(workoutId);
     final analysis = _analyses[_key(exercise, asOf)];
     if (!_enabled || analysis == null) return null;
-    if (workoutId == null || asOf != null) return analysis.engineReport;
+    if (workoutId == null || asOf != null || exercise.id == null) {
+      return analysis.engineReport;
+    }
     final order = workoutId == _activeWorkoutId ? _activeOrder : null;
     final from = (
       analysis,

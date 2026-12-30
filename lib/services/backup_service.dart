@@ -531,7 +531,14 @@ class BackupService {
           previousWorkouts: entries.first.workouts,
           newWorkouts: summary.workouts,
         );
-    var fileName = await _ownName(store, datedBackupFileName(when));
+    // The name it got earlier today, which can be "… (1).json" ([_ownName]).
+    final today = p.basenameWithoutExtension(datedBackupFileName(when));
+    var fileName = entries
+            .map((entry) => entry.fileName)
+            .where((name) =>
+                name == '$today.json' || name.startsWith('$today ('))
+            .firstOrNull ??
+        '$today.json';
     if ((shrank || export.errors.isNotEmpty) &&
         entries.any((e) => e.fileName == fileName)) {
       fileName = datedBackupFileName(when, withTime: true);

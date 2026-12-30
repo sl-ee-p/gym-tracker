@@ -196,6 +196,8 @@ void main() {
       expect(dated.own, {'platelog_2026-12-01 (1).json'});
       final entries = await BackupService.datedBackups();
       expect(entries.single.fileName, 'platelog_2026-12-01 (1).json');
+      // The list knows the name: storage isn't searched for it.
+      expect(dated.lookups, 0);
     });
 
     test('20 days of workouts keep 7 daily plus the older weeks', () async {
@@ -245,6 +247,7 @@ class _ReinstalledStore extends FolderStore {
 
   final Set<String> foreign;
   final own = <String>{};
+  int lookups = 0;
 
   @override
   Future<String> write(String fileName, Uint8List bytes) async {
@@ -262,5 +265,8 @@ class _ReinstalledStore extends FolderStore {
   }
 
   @override
-  Future<bool> exists(String fileName) async => own.contains(fileName);
+  Future<bool> exists(String fileName) async {
+    lookups++;
+    return own.contains(fileName);
+  }
 }

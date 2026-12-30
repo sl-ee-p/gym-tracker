@@ -142,6 +142,8 @@ void main() {
     rest = RestTimerController(alerts: _SilentAlerts(), scheduler: alarm);
     await tester.runAsync(() async {
       await user.initialize();
+      // Finishing would start one, still under way as the test ends.
+      await user.updateAutoBackupEnabled(false);
       await exercises.initialize();
       lifts = exercises.exercises
           .where(
