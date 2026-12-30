@@ -9352,7 +9352,7 @@ abstract class AppLocalizations {
   /// Under the check-in's title when some answers were filled in from the Body screen.
   ///
   /// In en, this message translates to:
-  /// **'Sleep and energy are from your habits today: change them if they’re off.'**
+  /// **'What you logged today is filled in: change it if it’s off.'**
   String get readinessFromHabits;
 
   /// A day without a value.
@@ -9478,7 +9478,7 @@ abstract class AppLocalizations {
   /// How many workouts are in a group, and their sets on average.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 workout} other{{count} workouts}}, {sets} sets each'**
+  /// **'{count, plural, =1{1 workout} other{{count} workouts}}\n{sets} sets each'**
   String patternGroup(int count, String sets);
 
   /// The two groups differ by more than chance usually does.
@@ -9562,7 +9562,7 @@ abstract class AppLocalizations {
   /// How recovered a muscle is.
   ///
   /// In en, this message translates to:
-  /// **'Recovered.'**
+  /// **'Ready to train.'**
   String get recoveryDone;
 
   /// How recovered a muscle is.
@@ -9690,6 +9690,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} a day'**
   String pdfADay(String amount);
+
+  /// Name of one of the drawings to choose for a habit, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing {number}'**
+  String habitIcon(int number);
 }
 
 class _AppLocalizationsDelegate

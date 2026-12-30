@@ -284,9 +284,10 @@ class _HabitEditorState extends State<_HabitEditor> {
               gap,
               Wrap(
                 children: [
-                  for (final MapEntry(key: name, value: icon)
-                      in habitIcons.entries)
+                  for (final (i, MapEntry(key: name, value: icon))
+                      in habitIcons.entries.indexed)
                     IconButton(
+                      tooltip: l10n.habitIcon(i + 1),
                       isSelected: _habit.icon == name,
                       style: IconButton.styleFrom(
                         backgroundColor: _habit.icon == name
@@ -300,7 +301,7 @@ class _HabitEditorState extends State<_HabitEditor> {
                 ],
               ),
               // What was logged can't change from done to an amount.
-              if (widget.habit == null)
+              if (widget.habit == null) ...[
                 ChoiceChips<HabitKind>(
                   choices: {
                     HabitKind.check: l10n.habitKindCheck,
@@ -317,6 +318,8 @@ class _HabitEditorState extends State<_HabitEditor> {
                     ),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
             ],
             if (_isWater) ...[
               ChoiceChips<WaterUnit>(

@@ -1,3 +1,27 @@
+# Handoff: PlateLog, 1.35.1+76: body and habits, expanded (plan 11, H1–H7) (2026-12-30)
+
+## Current state
+- **Branch** `feature/body-habits`, from `main` 1.28.0+68. Pushed, **not merged**: a fast-forward once the owner agrees.
+- **Plan:** `docs/plans/11-body-and-habits-expansion.md`. Gemini wrote it; section 0 lists what was wrong in it (V1–V18) and section 9 what was built and where it differs. Rules and sources: `docs/BODY.md` §§ 3–9.
+- **Schema v19.** A phone that runs this can't go back to 1.28.0 without its v18 copy.
+- **The coach's maths is untouched** (guard: 10 of 10 real histories, 8 made-up ones, the same to the byte).
+- **Checks:** analyze clean, 1772 tests, a pass on the spare Redmi in IT and EN (`docs/device-checks.md`), the figure at 118–120 frames a second.
+- The spare Redmi's `com.slp.platelog` runs a debug build of this branch; its data before v19 is `~/scratch/plan11/phone/before-v18.tar`.
+
+## Next
+1. The owner looks at it, then the merge.
+2. **H8, Health Connect: the owner decides** (plan 11, question 7). It needs Google's declaration form and a new privacy policy.
+3. P4-M4 (Undo last set, high), P4-M5 (the rest timer survives the process, high), what is left of P4-M3, or the P1-M9 release.
+
+## Not verified
+- The owner's phone (Vulkan) and a release build: only on their word.
+- The evening reminder's notification: its alarm was seen scheduled, not going off.
+- Photos of a real person (renders of the figure were used), a HEIC photo, TalkBack on the new cards.
+- The checks still open from 1.28.0, in the section below.
+- Before a release: read the privacy policy again, now that the app keeps habits, food and more about the body (all on the phone).
+
+---
+
 # Handoff: PlateLog, 1.28.0+68: the last session above the set fields (P4-M2) (2026-12-30)
 
 ## Current state

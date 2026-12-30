@@ -10,6 +10,7 @@ import 'package:gym_app/body/body_math.dart';
 import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/body/body_shape.dart';
+import 'package:gym_app/body/muscle_recovery.dart';
 import 'package:gym_app/food/food_catalog.dart';
 import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/l10n/app_locale.dart';
@@ -461,6 +462,15 @@ void main() {
         tester.widget<BodyScene>(find.byType(BodyScene)).heat,
         state.heat(null),
       );
+      // A recovered muscle isn't red.
+      for (final region in BodyRegion.values) {
+        final left = state.fatigue(region);
+        expect(
+          state.heat(null)[region.index],
+          RecoveryStage.of(left) == RecoveryStage.recovered ? 0 : left,
+        );
+      }
+      expect(state.heat(null)[BodyRegion.chest.index], 0);
       showMuscleSheet(tester.element(find.byType(BodyScene)), BodyRegion.chest);
       await settle(tester);
       expect(find.textContaining(l10n.recoveryDone), findsOneWidget);

@@ -8425,7 +8425,7 @@
       }
     }
   },
-  "readinessFromHabits": "Sleep and energy are from your habits today: change them if they’re off.",
+  "readinessFromHabits": "What you logged today is filled in: change it if it’s off.",
   "@readinessFromHabits": {
     "description": "Under the check-in's title when some answers were filled in from the Body screen."
   },
@@ -8527,7 +8527,7 @@
   "@patternEnergyPoor": {
     "description": "A group of workouts: how the lifter felt."
   },
-  "patternGroup": "{count, plural, =1{1 workout} other{{count} workouts}}, {sets} sets each",
+  "patternGroup": "{count, plural, =1{1 workout} other{{count} workouts}}\n{sets} sets each",
   "@patternGroup": {
     "description": "How many workouts are in a group, and their sets on average.",
     "placeholders": {
@@ -8614,7 +8614,7 @@
   "@recoveryLegend": {
     "description": "Over the figure in the recovery view."
   },
-  "recoveryDone": "Recovered.",
+  "recoveryDone": "Ready to train.",
   "@recoveryDone": {
     "description": "How recovered a muscle is."
   },
@@ -8724,6 +8724,15 @@
     "placeholders": {
       "amount": {
         "type": "String"
+      }
+    }
+  },
+  "habitIcon": "Drawing {number}",
+  "@habitIcon": {
+    "description": "Name of one of the drawings to choose for a habit, for a screen reader.",
+    "placeholders": {
+      "number": {
+        "type": "int"
       }
     }
   }

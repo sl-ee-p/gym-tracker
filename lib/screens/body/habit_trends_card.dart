@@ -65,11 +65,17 @@ class _HabitTrendsCardState extends State<HabitTrendsCard> {
     final nights = SleepWeek.of(hoursOn, today: today);
 
     Widget habitRow(HabitDefinition habit) {
+      final first = switch (body.firstDayOf(habit)) {
+        final date? => epochDay(date),
+        null => null,
+      };
       // A tick is there or not: its week is a count of days, not an average
       // of the ones done.
       double? valueOn(int day) {
         final value = state.habitValue(habit, date(day));
-        return habit.isCheck ? (value > 0 ? 7 : 0) : (value > 0 ? value : null);
+        if (!habit.isCheck) return value > 0 ? value : null;
+        // Before its first day it wasn't missed: it wasn't there.
+        return first == null || day < first ? null : (value > 0 ? 7 : 0);
       }
 
       final averages = weeklyAverages(

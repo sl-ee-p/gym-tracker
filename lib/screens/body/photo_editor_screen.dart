@@ -405,42 +405,49 @@ class _Previous extends StatelessWidget {
     return Semantics(
       label: AppLocalizations.of(context).bodyPhotoPrevious,
       child: DecoratedBox(
+        // Over the picture, which would cover the rounded frame.
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(
-          color: Colors.black,
           borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: Colors.white70),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AspectRatio(
-              aspectRatio: photo.aspect,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.file(photo.file, fit: BoxFit.fill, cacheWidth: 320),
-                  CustomPaint(
-                    painter: _PointsPainter(
-                      points: photo.points,
-                      line: theme.colorScheme.secondary,
-                      isSmall: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(2),
-              child: FittedBox(
-                child: Text(
-                  L10nFormat.monthDay(photo.date),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: ColoredBox(
+            color: Colors.black,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AspectRatio(
+                  aspectRatio: photo.aspect,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(photo.file, fit: BoxFit.fill, cacheWidth: 320),
+                      CustomPaint(
+                        painter: _PointsPainter(
+                          points: photo.points,
+                          line: theme.colorScheme.secondary,
+                          isSmall: true,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: FittedBox(
+                    child: Text(
+                      L10nFormat.monthDay(photo.date),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

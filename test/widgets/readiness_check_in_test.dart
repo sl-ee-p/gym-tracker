@@ -257,7 +257,7 @@ void main() {
     final service = _FakeService();
     final body = _FakeBody(sleep: 5.5, energy: 5);
     await _pump(tester, service, body: body);
-    expect(find.textContaining('from your habits today'), findsOneWidget);
+    expect(find.textContaining('is filled in'), findsOneWidget);
     // Nothing is saved, or lighter, before the lifter says so.
     expect(service.stored, isNull);
     expect(find.text('92.5 kg × 8'), findsOneWidget);
@@ -278,7 +278,7 @@ void main() {
   ) async {
     final body = _FakeBody();
     await _pump(tester, _FakeService(), body: body);
-    expect(find.textContaining('from your habits today'), findsNothing);
+    expect(find.textContaining('is filled in'), findsNothing);
     await _answer(tester, ['Well', 'Fresh', 'High']);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();

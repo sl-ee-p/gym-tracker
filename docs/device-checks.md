@@ -127,6 +127,22 @@ The real phone was not used (adb "unauthorized"), so this pass does not replace 
 - The macro square: the plus opens the foods, search finds a plural ("uova"), the plus on a row logs its amount, a tap asks how much; the keyboard doesn't come back over "Done". A food of one's own, only numbers, a day before. Delete and Undo. Own targets show on the Plan tab too. **IT** *(macros_screen, food_screen; done on the spare Redmi, 29 Dec 2026)*
 - A JSON export holds habits and food but no photo; the CSV holds none of them. *(pending, plan 9)*
 
+## Body and habits, expanded (plan 11)
+
+All done on the spare Redmi (OpenGL), 30 Dec 2026, IT light and EN dark, on a separate copy of the app with made-up data; what wasn't is marked.
+
+- Upgrade v18 → v19 over a used app: every row the same, a copy made before it. *(schema v19; done over the spare Redmi's own data, checked in the database)*
+- Home → Body card: a habit's drawing opens the habit, the ring opens the food. A day before filled in from the sheet and from the Habits card; a new habit of one's own; what the score is made of. **IT** *(habit_sheet, habits_card, habit_editor)*
+- The evening reminder: the time is set and Android has the alarm. **IT** *(reminder_setting; the alarm was seen scheduled for 21:00, the notification itself pending)*
+- Macros: meals, a saved meal, the day before copied, fibre, the day's targets; "What you use, by your logs" and its target used. **IT** *(macros_screen, energy_card)*
+- Progress: the weight's trend and pace, girths over time, five weeks of sets, habits, sleep and protein, habits over the weeks, patterns. Shape: the notes on weight and fat, 12 weeks. **IT** *(progress_panel, habit_trends_card, patterns_card, weight_note)*
+- The recovery view: only what is still recovering is red, and a muscle's sheet says the same. **IT** *(body_state, muscle_sheet)*
+- The coach's check-in comes filled in from the day's habits. **IT** *(readiness check-in)*
+- Photos: any two dates; in the editor the level lines and the photo before, in the corner. **IT** *(photos_panel, photo_editor_screen; with renders of the figure, a real person pending)*
+- Export: habits and food as CSV, the PDF with body and habits ticked. **IT** *(body_report)*
+- The figure still turns at 118 to 120 frames a second in a profile build. *(`integration_test/body_perf_test.dart`, two runs)*
+- TalkBack on the new cards; the owner's phone (Vulkan). *(pending)*
+
 ## Second audit (plan 10)
 
 - Home greets by name; the recent workouts, the heatmap and the Body card are right after scrolling. **IT** *(home_screen; done on the spare Redmi, 29 Dec 2026)*

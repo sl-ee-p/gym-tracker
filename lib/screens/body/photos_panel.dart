@@ -608,6 +608,7 @@ class _CompareCardState extends State<_CompareCard> {
           ),
         // With two there is nothing to pick.
         if (photos.length > 2) ...[
+          const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
               Expanded(

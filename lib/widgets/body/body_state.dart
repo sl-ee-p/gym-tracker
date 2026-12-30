@@ -210,9 +210,15 @@ class BodyState {
   List<double> heat(GlowPeriod? period) => [
     for (final region in BodyRegion.values)
       period == null
-          ? fatigue(region)
+          ? _tiredness(region)
           : period.heat(setsIn(period)[region]?.effective ?? 0),
   ];
+
+  /// Red is only what its sheet calls still recovering.
+  double _tiredness(BodyRegion region) {
+    final left = fatigue(region);
+    return RecoveryStage.of(left) == RecoveryStage.recovered ? 0 : left;
+  }
 
   /// How tired [region] still is, 0 to 1.
   double fatigue(BodyRegion region) => MuscleRecovery.fatigue(

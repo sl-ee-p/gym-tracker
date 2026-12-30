@@ -1539,7 +1539,7 @@
   "energySwitch": "Impara dai miei dati",
   "energySwitchBody": "Quanto consumi, da cibo e peso",
   "bodyForecastPace": "Al ritmo attuale: {weight}.",
-  "readinessFromHabits": "Sonno ed energia vengono dalle abitudini di oggi: correggili se non tornano.",
+  "readinessFromHabits": "Quello che hai registrato oggi è già inserito: correggilo se non torna.",
   "habitNotLogged": "non registrato",
   "bodyFiveWeeksHabits": "Più un giorno è acceso, più è vicino al tuo obiettivo.",
   "habitTrends": "Abitudini e recupero",
@@ -1560,7 +1560,7 @@
   "patternEnergy": "In un giorno in cui stavi bene o eri stanco",
   "patternEnergyGood": "bene o meglio",
   "patternEnergyPoor": "stanco o scarico",
-  "patternGroup": "{count, plural, =1{1 allenamento} other{{count} allenamenti}}, {sets} serie l’uno",
+  "patternGroup": "{count, plural, =1{1 allenamento} other{{count} allenamenti}}\n{sets} serie l’uno",
   "patternClear": "Una differenza che finora si vede nei tuoi dati.",
   "patternUnclear": "Finora troppo vicini per distinguerli.",
   "patternsNote": "Descrive gli ultimi sei mesi dei tuoi dati. Non può dire che cosa ha causato cosa.",
@@ -1574,7 +1574,7 @@
   "exerciseFormMusclesOrder": "Prima il principale: nella schermata Corpo gli altri contano metà.",
   "recoveryTitle": "Recupero",
   "recoveryLegend": "Rosso: sta ancora recuperando",
-  "recoveryDone": "Recuperato.",
+  "recoveryDone": "Pronto per allenarsi.",
   "recoveryUnderway": "Sta ancora recuperando.",
   "recoveryTired": "Appena allenato: dagli tempo.",
   "recoverySince": "{hours, plural, =0{Allenato meno di un’ora fa.} =1{Allenato un’ora fa.} other{Allenato {hours} ore fa.}}",
@@ -1595,5 +1595,6 @@
   "pdfBodyEmpty": "Niente registrato in questo periodo.",
   "pdfWeightTrend": "Peso, tendenza",
   "pdfEnergy": "Energia dal cibo",
-  "pdfADay": "{amount} al giorno"
+  "pdfADay": "{amount} al giorno",
+  "habitIcon": "Disegno {number}"
 }

@@ -288,7 +288,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                         children: [
                           if (!workoutProvider.isBackfill) const _CheckIn(),
-                          const SizedBox(height: 48),
+                          // Little room: with the check-in above, the button
+                          // below would end up under the Rest Timer's.
+                          const SizedBox(height: 8),
                           Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -310,7 +312,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 8),
                             FilledButton.icon(
                               onPressed: _showAddExerciseDialog,
                               icon: const Icon(Icons.add),

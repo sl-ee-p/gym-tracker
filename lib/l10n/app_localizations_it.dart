@@ -6350,7 +6350,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get readinessFromHabits =>
-      'Sonno ed energia vengono dalle abitudini di oggi: correggili se non tornano.';
+      'Quello che hai registrato oggi è già inserito: correggilo se non torna.';
 
   @override
   String get habitNotLogged => 'non registrato';
@@ -6434,7 +6434,7 @@ class AppLocalizationsIt extends AppLocalizations {
       other: '$count allenamenti',
       one: '1 allenamento',
     );
-    return '$_temp0, $sets serie l’uno';
+    return '$_temp0\n$sets serie l’uno';
   }
 
   @override
@@ -6507,7 +6507,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get recoveryLegend => 'Rosso: sta ancora recuperando';
 
   @override
-  String get recoveryDone => 'Recuperato.';
+  String get recoveryDone => 'Pronto per allenarsi.';
 
   @override
   String get recoveryUnderway => 'Sta ancora recuperando.';
@@ -6601,5 +6601,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String pdfADay(String amount) {
     return '$amount al giorno';
+  }
+
+  @override
+  String habitIcon(int number) {
+    return 'Disegno $number';
   }
 }

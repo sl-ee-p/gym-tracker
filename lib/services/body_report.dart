@@ -145,10 +145,12 @@ class BodyReport {
           ),
           (label: l10n.macroFat, value: l10n.pdfADay('${eaten.fat.round()} g')),
         ],
-        (
-          label: l10n.macroFiber,
-          value: l10n.pdfADay('${eaten.fiber.round()} g'),
-        ),
+        // None in what was logged before 1.31.0.
+        if (eaten.fiber >= .5)
+          (
+            label: l10n.macroFiber,
+            value: l10n.pdfADay('${eaten.fiber.round()} g'),
+          ),
       ],
     ];
   }
