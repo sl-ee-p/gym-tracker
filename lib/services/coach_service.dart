@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+
 import '../coach/body_load.dart';
 import '../coach/coach_models.dart';
 import '../coach/confidence.dart';
@@ -235,12 +237,17 @@ class CoachService {
     return DateTime(today.year, today.month, today.day - todayWindowDays);
   }
 
+  /// Off in tests: one that ends in the middle of the coach's work would
+  /// leave a timer behind, more often the slower the machine.
+  @visibleForTesting
+  static bool breathes = true;
+
   final _sinceBreath = Stopwatch()..start();
 
   /// Between two lifts' maths: lets a frame through once they have held the
   /// screen up for a few milliseconds.
   Future<void> _breathe() async {
-    if (_sinceBreath.elapsedMilliseconds < 4) return;
+    if (!breathes || _sinceBreath.elapsedMilliseconds < 4) return;
     await Future<void>.delayed(Duration.zero);
     _sinceBreath.reset();
   }
