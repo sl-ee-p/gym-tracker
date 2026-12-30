@@ -80,6 +80,23 @@ void main() {
     });
   });
 
+  test('a part of the trend is the days asked for, gaps and all', () {
+    final random = math.Random(5);
+    var day = 100;
+    final trend = [
+      for (var i = 0; i < 60; i++) (day: day += 1 + random.nextInt(4), kg: 80.0),
+    ];
+    for (var from = 95; from < day + 5; from += 3) {
+      for (final to in [from - 2, from, from + 1, from + 20, day + 9]) {
+        expect(trendBetween(trend, from, to), [
+          for (final each in trend)
+            if (each.day >= from && each.day <= to) each,
+        ]);
+      }
+    }
+    expect(trendBetween(const [], 0, 10), isEmpty);
+  });
+
   test('the pace against the goal', () {
     WeightPace pace(
       double percent,

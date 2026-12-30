@@ -19,6 +19,7 @@ import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/services/database_consistency.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/utils/app_date.dart';
 import 'package:path/path.dart' as p;
@@ -254,6 +255,25 @@ void main() {
     expect(contexts.past, isNotEmpty);
   });
 
+  test('the Coach tab: a report for every lift', () async {
+    final lifts = (await ExerciseRepository().getAllExercises())
+        .where(CoachService.supports)
+        .toList();
+    var generation = 0;
+    final reports = await within(
+      'Coach tab, every lift',
+      const Duration(seconds: 5),
+      () {
+        final service = CoachService()..generation = ++generation;
+        return Future.wait([
+          for (final lift in lifts)
+            service.analyse(lift, unit: 'kg', defaultBarWeightKg: 20),
+        ]);
+      },
+    );
+    expect(reports.where((r) => r.history.isNotEmpty).length, greaterThan(5));
+  });
+
   test('export, inspect, trial restore', () async {
     final json = await within(
       'Export',
@@ -290,7 +310,7 @@ void main() {
       const Duration(milliseconds: 50),
       () async => estimateEnergy(
         eaten: body.dailyKcal,
-        weighIns: body.dailyWeights,
+        trend: body.weightTrend,
         prior: 2500,
         basal: 1700,
         monday: epochDay(startOfWeek(now)),

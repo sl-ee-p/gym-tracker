@@ -41,9 +41,13 @@ class CoachService {
   final ReadinessModel model;
 
   /// Counts the changes to what the coach reads. Set by [CoachProvider]: the
-  /// whole history and the weigh-ins are then read once per change and not
-  /// once per question. Null (tools, tests) reads them every time.
+  /// whole history, the ratings and the weigh-ins are then read once per
+  /// change and not once per question. Null (tools, tests) reads them every
+  /// time.
   int? generation;
+  final _logged = _PerGeneration<Map<int, _LoggedLift>>();
+  final _ratings =
+      _PerGeneration<List<({int exerciseId, CoachFeedback feedback})>>();
   final _lifts = _PerGeneration<Map<int, SteeredLift>>();
   final _weighIns = _PerGeneration<List<BodyWeightEntry>>();
 
@@ -87,19 +91,9 @@ class CoachService {
     // [asOf]: the plan as it was then, for a workout logged after the fact
     // (plan 3, H3). Only what came before counts, like the backtest's
     // cut-off.
-    final rows = await _repository.getExerciseProgressData(
-      exercise.id!,
-      endDate: asOf?.subtract(const Duration(microseconds: 1)),
-    );
-    final feedback = await _repository.getCoachFeedback(
-      exercise.id!,
-      before: asOf,
-    );
-    final others = await _repository.getRecentCoachRatings(
-      excludeExerciseId: exercise.id!,
-      before: asOf,
-    );
-    final logged = exposuresFromRows(rows);
+    final (:logged, :feedback, :others) = generation == null
+        ? await _read(exercise.id!, asOf)
+        : await _kept(exercise.id!, asOf);
     final at = asOf ?? now ?? DateTime.now();
 
     // Bodyweight and assisted lifts run on effective load (docs/COACH.md
@@ -153,6 +147,62 @@ class CoachService {
     );
   }
 
+  /// What [analyse] needs to know of [exerciseId] before [asOf], from the
+  /// database: for a tool or a test that asks about one lift.
+  Future<_LiftPast> _read(int exerciseId, DateTime? asOf) async => (
+    logged: exposuresFromRows(
+      await _repository.getExerciseProgressData(
+        exerciseId,
+        endDate: asOf?.subtract(const Duration(microseconds: 1)),
+      ),
+    ),
+    feedback: await _repository.getCoachFeedback(exerciseId, before: asOf),
+    others: await _repository.getRecentCoachRatings(
+      excludeExerciseId: exerciseId,
+      before: asOf,
+    ),
+  );
+
+  /// The same out of what is kept for this [generation]. The Coach tab asks
+  /// about every lift at once: three queries for each, one after the other,
+  /// took longer than reading the whole history, which it needs anyway.
+  Future<_LiftPast> _kept(int exerciseId, DateTime? asOf) async {
+    bool counts(DateTime date) => asOf == null || date.isBefore(asOf);
+    final lifts = await _loggedLifts();
+    final ratings = [
+      for (final each in await _ratings.of(
+        generation,
+        _repository.getAllCoachFeedback,
+      ))
+        if (counts(each.feedback.date)) each,
+    ];
+    // Nothing above waits once it is there: every lift would be worked out in
+    // one go.
+    await _breathe();
+    final logged = lifts[exerciseId]?.history ?? const <CoachExposure>[];
+    return (
+      logged: asOf == null
+          ? logged
+          : [
+              for (final each in logged)
+                if (counts(each.date)) each,
+            ],
+      feedback: [
+        for (final each in ratings.reversed)
+          if (each.exerciseId == exerciseId) each.feedback,
+      ],
+      others: ratings
+          .where(
+            (each) =>
+                each.exerciseId != exerciseId &&
+                each.feedback.action != CoachAction.deload,
+          )
+          .take(WorkoutRepository.recentRatings)
+          .map((each) => each.feedback.rating.value)
+          .toList(),
+    );
+  }
+
   Future<List<BodyWeightEntry>> _bodyWeights() => _weighIns.of(
     generation,
     () async => [
@@ -185,6 +235,37 @@ class CoachService {
     return DateTime(today.year, today.month, today.day - todayWindowDays);
   }
 
+  final _sinceBreath = Stopwatch()..start();
+
+  /// Between two lifts' maths: lets a frame through once they have held the
+  /// screen up for a few milliseconds.
+  Future<void> _breathe() async {
+    if (_sinceBreath.elapsedMilliseconds < 4) return;
+    await Future<void>.delayed(Duration.zero);
+    _sinceBreath.reset();
+  }
+
+  /// Every steered lift's whole history as it was logged, by exercise id.
+  Future<Map<int, _LoggedLift>> _loggedLifts() => _logged.of(
+    generation,
+    () async {
+      final byExercise = <int, List<Map<String, dynamic>>>{};
+      for (final row in await _repository.getCoachWorkingSets()) {
+        byExercise.putIfAbsent(row['exerciseId'] as int, () => []).add(row);
+      }
+      final lifts = <int, _LoggedLift>{};
+      for (final MapEntry(key: id, value: rows) in byExercise.entries) {
+        await _breathe();
+        lifts[id] = (
+          history: exposuresFromRows(rows),
+          loadType: LoadType.fromStored(rows.first['loadType']),
+          repsBothSides: rows.first['repsBothSides'] == 1,
+        );
+      }
+      return lifts;
+    },
+  );
+
   /// Every steered lift's whole history, on effective load for a bodyweight
   /// or assisted one ([BodyLoad.acrossLifts]; left out without a body
   /// weight), by exercise id.
@@ -192,24 +273,18 @@ class CoachService {
       _lifts.of(generation, _readSteeredLifts);
 
   Future<Map<int, SteeredLift>> _readSteeredLifts() async {
-    final byExercise = <int, List<Map<String, dynamic>>>{};
-    for (final row in await _repository.getCoachWorkingSets()) {
-      byExercise.putIfAbsent(row['exerciseId'] as int, () => []).add(row);
-    }
+    final lifts = await _loggedLifts();
     final bodyWeights = await _bodyWeights();
     return {
-      for (final MapEntry(key: id, value: rows) in byExercise.entries)
+      for (final MapEntry(key: id, value: lift) in lifts.entries)
         if (BodyLoad.acrossLifts(
-              LoadType.fromStored(rows.first['loadType']),
-              exposuresFromRows(rows),
+              lift.loadType,
+              lift.history,
               bodyWeights,
               fallbackKg: profileBodyWeightKg,
             )
             case final history?)
-          id: (
-            history: history,
-            repsBothSides: rows.first['repsBothSides'] == 1,
-          ),
+          id: (history: history, repsBothSides: lift.repsBothSides),
     };
   }
 
@@ -217,11 +292,13 @@ class CoachService {
   /// ([DeloadWeekPlanner.detect] on every steered lift's light sessions).
   Future<List<DeloadWindow>> detectedDeloadWeeks() async {
     final lifts = await _steeredLifts();
+    final light = <int, List<DateTime>>{};
+    for (final MapEntry(key: id, value: lift) in lifts.entries) {
+      await _breathe();
+      light[id] = engine.lightSessionDates(lift.history);
+    }
     return const DeloadWeekPlanner().detect(
-      lightDates: {
-        for (final MapEntry(key: id, value: lift) in lifts.entries)
-          id: engine.lightSessionDates(lift.history),
-      },
+      lightDates: light,
       sessionDates: {
         for (final MapEntry(key: id, value: lift) in lifts.entries)
           id: [for (final e in lift.history) e.date],
@@ -253,16 +330,22 @@ class CoachService {
   /// ([ReadinessModel.performances]).
   Future<Map<int, double>> workoutPerformances({
     List<DeloadWindow> deloadWeeks = const [],
-  }) async => model.performances([
+  }) async {
+    final sessions = <ReadinessSession>[];
     for (final MapEntry(key: id, value: lift)
-        in (await _steeredLifts()).entries)
-      ...engine.readinessSessions(
-        exerciseId: id,
-        history: lift.history,
-        deloadWeeks: deloadWeeks,
-        repsBothSides: lift.repsBothSides,
-      ),
-  ]);
+        in (await _steeredLifts()).entries) {
+      await _breathe();
+      sessions.addAll(
+        engine.readinessSessions(
+          exerciseId: id,
+          history: lift.history,
+          deloadWeeks: deloadWeeks,
+          repsBothSides: lift.repsBothSides,
+        ),
+      );
+    }
+    return model.performances(sessions);
+  }
 
   /// Where each lift came in every completed workout and what that has cost
   /// the lifter (docs/COACH.md § 19). [deloadWeeks] are left out of the
@@ -286,24 +369,26 @@ class CoachService {
         (setCounts[id] ??= []).add(order.where((x) => x == id).length);
       }
     }
+    final sessions = <ContextSession>[];
+    for (final MapEntry(key: id, value: lift)
+        in (await _steeredLifts()).entries) {
+      await _breathe();
+      sessions.addAll(
+        engine.contextSessions(
+          exerciseId: id,
+          history: lift.history,
+          contexts: past[id] ?? const {},
+          deloadWeeks: deloadWeeks,
+          repsBothSides: lift.repsBothSides,
+        ),
+      );
+    }
     final contextModel = ContextModel(engine.config.context);
     return ContextHistory(
       muscleGroups: muscles,
       past: past,
       setCounts: setCounts,
-      calibration: contextModel.calibrate(
-        contextModel.effects([
-          for (final MapEntry(key: id, value: lift)
-              in (await _steeredLifts()).entries)
-            ...engine.contextSessions(
-              exerciseId: id,
-              history: lift.history,
-              contexts: past[id] ?? const {},
-              deloadWeeks: deloadWeeks,
-              repsBothSides: lift.repsBothSides,
-            ),
-        ]),
-      ),
+      calibration: contextModel.calibrate(contextModel.effects(sessions)),
     );
   }
 
@@ -385,6 +470,21 @@ class CoachService {
 
 /// One lift's history as the whole-history questions read it.
 typedef SteeredLift = ({List<CoachExposure> history, bool repsBothSides});
+
+/// The same as it was logged.
+typedef _LoggedLift = ({
+  List<CoachExposure> history,
+  LoadType loadType,
+  bool repsBothSides,
+});
+
+/// What [CoachService.analyse] looks back on: the lift's sessions and
+/// ratings, oldest first, and the latest ratings of the other lifts.
+typedef _LiftPast = ({
+  List<CoachExposure> logged,
+  List<CoachFeedback> feedback,
+  List<int> others,
+});
 
 /// Keeps the last answer until the generation changes. One that failed is
 /// asked for again.

@@ -470,29 +470,49 @@ class WorkoutRepository {
         ${before == null ? '' : 'AND ws.date < ?'}
       ORDER BY ws.date ASC
     ''', [exerciseId, ?before?.toIso8601String()]);
-    return [
-      for (final row in rows)
-        CoachFeedback(
-          date: DateTime.parse(row['workoutDate'] as String),
-          action: CoachAction.values.firstWhere(
-            (a) => a.name == row['action'],
-            orElse: () => CoachAction.repeat,
-          ),
-          weightKg: (row['weightKg'] as num).toDouble(),
-          repsMin: (row['repsMin'] as num).toInt(),
-          repsMax: (row['repsMax'] as num).toInt(),
-          rating: CoachRating.fromValue((row['rating'] as num).toInt()),
-          workoutSessionId: (row['workoutSessionId'] as num).toInt(),
-        ),
-    ];
+    return [for (final row in rows) _feedbackOf(row)];
   }
+
+  static CoachFeedback _feedbackOf(Map<String, Object?> row) => CoachFeedback(
+        date: DateTime.parse(row['workoutDate'] as String),
+        action: CoachAction.values.firstWhere(
+          (a) => a.name == row['action'],
+          orElse: () => CoachAction.repeat,
+        ),
+        weightKg: (row['weightKg'] as num).toDouble(),
+        repsMin: (row['repsMin'] as num).toInt(),
+        repsMax: (row['repsMax'] as num).toInt(),
+        rating: CoachRating.fromValue((row['rating'] as num).toInt()),
+        workoutSessionId: (row['workoutSessionId'] as num).toInt(),
+      );
+
+  /// [getCoachFeedback] of every exercise at once, newest workout first: in
+  /// this order [getRecentCoachRatings] takes its twenty.
+  Future<List<({int exerciseId, CoachFeedback feedback})>>
+      getAllCoachFeedback() async => [
+            for (final row in await _dbHelper.rawQuery('''
+              SELECT cf.exerciseId, ws.date AS workoutDate,
+                     cf.workoutSessionId, cf.action,
+                     cf.weightKg, cf.repsMin, cf.repsMax, cf.rating
+              FROM coach_feedback cf
+              INNER JOIN workout_sessions ws ON cf.workoutSessionId = ws.id
+              WHERE ws.isCompleted = 1
+              ORDER BY ws.date DESC, cf.id ASC
+            '''))
+              (
+                exerciseId: (row['exerciseId'] as num).toInt(),
+                feedback: _feedbackOf(row),
+              ),
+          ];
+
+  static const recentRatings = 20;
 
   /// The most recent ratings (-1/0/1) for every exercise but
   /// [excludeExerciseId], deloads left out: the coach's prior for an
   /// exercise with few ratings of its own.
   Future<List<int>> getRecentCoachRatings({
     required int excludeExerciseId,
-    int limit = 20,
+    int limit = recentRatings,
     DateTime? before,
   }) async {
     final rows = await _dbHelper.rawQuery('''
@@ -501,7 +521,7 @@ class WorkoutRepository {
       INNER JOIN workout_sessions ws ON cf.workoutSessionId = ws.id
       WHERE cf.exerciseId != ? AND ws.isCompleted = 1 AND cf.action != 'deload'
         ${before == null ? '' : 'AND ws.date < ?'}
-      ORDER BY ws.date DESC
+      ORDER BY ws.date DESC, cf.id ASC
       LIMIT ?
     ''', [excludeExerciseId, ?before?.toIso8601String(), limit]);
     return [for (final row in rows) (row['rating'] as num).toInt()];
@@ -925,7 +945,7 @@ class WorkoutRepository {
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       WHERE $whereClause
-      ORDER BY ws.date ASC, es.setNumber ASC
+      ORDER BY ws.date ASC, es.setNumber ASC, es.id ASC
     ''', whereArgs);
   }
 
@@ -1003,18 +1023,18 @@ class WorkoutRepository {
 
   /// Every working set (no warm-ups) of completed workouts, for the
   /// exercises the coach steers (weight x reps, not timed), oldest first.
-  /// Feeds the deload-week detector (docs/COACH.md § 13) and the check-in
-  /// calibration (§ 14).
+  /// Feeds every report, the deload-week detector (docs/COACH.md § 13) and
+  /// the check-in calibration (§ 14).
   Future<List<Map<String, dynamic>>> getCoachWorkingSets() async {
     return await _dbHelper.rawQuery('''
       SELECT ws.id as workoutId, ws.date as workoutDate, es.exerciseId,
-        es.weight, es.reps, e.loadType, e.repsBothSides
+        es.weight, es.reps, es.rpe, e.loadType, e.repsBothSides
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id
       WHERE ws.isCompleted = 1 AND es.isWarmup = 0
         AND e.isWeightBased = 1 AND e.isRepsBased = 1 AND e.isTimeBased = 0
-      ORDER BY ws.date ASC, es.setNumber ASC
+      ORDER BY ws.date ASC, es.setNumber ASC, es.id ASC
     ''');
   }
 

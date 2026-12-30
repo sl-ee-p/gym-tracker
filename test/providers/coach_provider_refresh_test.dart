@@ -52,6 +52,18 @@ class _FakeService extends CoachService {
     return const [];
   }
 
+  var performanceLoads = 0;
+  bool performancesFail = false;
+
+  @override
+  Future<Map<int, double>> workoutPerformances({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async {
+    performanceLoads++;
+    if (performancesFail) throw StateError('no database');
+    return {1: .02};
+  }
+
   @override
   Future<List<WeekRecord>> recentRecords({DateTime? now}) async => const [];
 
@@ -71,6 +83,7 @@ void main() {
   final press = Exercise(id: 1, name: 'Press', categoryId: 1);
   late _FakeService service;
   late CoachProvider coach;
+  Exercise? shown;
 
   void update({
     int history = 1,
@@ -95,9 +108,28 @@ void main() {
     service = _FakeService();
     coach = CoachProvider(service: service);
     update();
-    coach.reportFor(press);
+    shown = press;
+    // A screen: it asks again whenever the coach says something.
+    coach
+      ..addListener(() {
+        if (shown case final lift?) coach.reportFor(lift);
+      })
+      ..reportFor(press);
     await _settle();
     service.analysed.clear();
+  });
+
+  test('a lift that is no longer on screen waits until it is again', () async {
+    shown = null;
+    update(history: 2);
+    await _settle();
+    update(history: 3);
+    await _settle();
+    expect(service.analysed, isEmpty);
+    // The old report shows until the new one is there.
+    expect(coach.reportFor(press), isNotNull);
+    await _settle();
+    expect(service.analysed, ['Press kg']);
   });
 
   test('a set in the running workout reloads nothing', () async {
@@ -204,13 +236,25 @@ void main() {
   });
 
   test('an edited exercise is not loaded under its old settings', () async {
-    final edited = press.copyWith(usesPlateCalculator: true);
+    final edited = shown = press.copyWith(usesPlateCalculator: true);
     coach.reportFor(edited);
     await _settle();
     service.analysed.clear();
     update(history: 2);
     await _settle();
     expect(service.analysed, hasLength(1));
+  });
+
+  test('how workouts went is worked out once per change', () async {
+    service.performancesFail = true;
+    await expectLater(coach.workoutPerformances(), throwsStateError);
+    service.performancesFail = false;
+    expect(await coach.workoutPerformances(), {1: .02});
+    await coach.workoutPerformances();
+    expect(service.performanceLoads, 2);
+    update(history: 2);
+    await coach.workoutPerformances();
+    expect(service.performanceLoads, 3);
   });
 
   test('a finished backfill plan is let go', () async {

@@ -100,7 +100,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
-      await tester.pump();
+      // With time passing: the coach pauses between lifts.
+      await tester.pump(const Duration(milliseconds: 20));
     }
     await tester.pumpAndSettle();
   }

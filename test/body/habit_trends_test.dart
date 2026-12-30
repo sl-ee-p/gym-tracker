@@ -13,6 +13,30 @@ void main() {
     expect(averages.last.day, 16);
   });
 
+  test('each day is asked for once, and the weeks are what they were', () {
+    final random = math.Random(3);
+    final values = {
+      for (var day = 0; day < 200; day++)
+        if (random.nextInt(4) > 0) day: random.nextDouble() * 9,
+    };
+    final asked = <int>[];
+    final averages = weeklyAverages(
+      (day) {
+        asked.add(day);
+        return values[day];
+      },
+      from: 6,
+      to: 199,
+    );
+    expect(asked, [for (var day = 0; day < 200; day++) day]);
+    expect(averages, [
+      for (var day = 6; day < 200; day++)
+        if ([for (var i = 0; i < 7; i++) ?values[day - i]] case final week
+            when week.length >= 3)
+          (day: day, value: week.reduce((a, b) => a + b) / week.length),
+    ]);
+  });
+
   group('the last nights', () {
     SleepWeek? of(List<double?> nights) =>
         SleepWeek.of((day) => nights.elementAtOrNull(100 - day), today: 100);

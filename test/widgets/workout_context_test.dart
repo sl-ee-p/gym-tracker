@@ -45,6 +45,28 @@ final _history = [
     ),
 ];
 
+class _CountingEngine extends ProgressionEngine {
+  _CountingEngine();
+
+  int shifted = 0;
+
+  @override
+  CoachReport withContext(
+    CoachReport report,
+    ContextAdjustment adjustment, {
+    required List<CoachExposure> history,
+    CoachEquipment equipment = const CoachEquipment.stack(),
+  }) {
+    shifted++;
+    return super.withContext(
+      report,
+      adjustment,
+      history: history,
+      equipment: equipment,
+    );
+  }
+}
+
 class _FakeService extends CoachService {
   _FakeService({required this.then, this.shifts = true});
 
@@ -313,6 +335,31 @@ void main() {
       expect((service.analysed, service.read), (1, 1));
     },
   );
+
+  test('is worked out once for all who ask in a build', () async {
+    final engine = _CountingEngine();
+    final service = _FakeService(then: 0)..engine = engine;
+    final coach = CoachProvider(service: service);
+    addTearDown(coach.dispose);
+    double? target() =>
+        coach.sessionReportFor(_press, _workout)?.suggestion?.weight;
+    _update(coach, const []);
+    for (var i = 0; i < 20; i++) {
+      target();
+      await Future<void>.delayed(Duration.zero);
+    }
+    engine.shifted = 0;
+    _update(coach, _logged(six));
+    expect([for (var i = 0; i < 6; i++) target()], everyElement(90));
+    expect(engine.shifted, 1);
+    // The same sets again: another part of the workout said something.
+    _update(coach, _logged(six));
+    expect(target(), 90);
+    expect(engine.shifted, 1);
+    _update(coach, _logged([...six, 2]));
+    expect(target(), 90);
+    expect(engine.shifted, 2);
+  });
 
   test('an edit of the muscle groups reads the history again', () async {
     final service = _FakeService(then: 0);

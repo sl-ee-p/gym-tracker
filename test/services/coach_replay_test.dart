@@ -37,6 +37,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../tool/backtest_data.dart';
 import '../../tool/coach_replay.dart';
 
+/// All the next set reads of a workout, RPE included.
+String _sets(CoachExposure x) => [
+  x.date,
+  x.workoutSessionId,
+  for (final s in x.sets) (s.weightKg, s.reps, s.rpe),
+].join(' ');
+
 const _fixture = 'test/fixtures/synthetic_varied.json';
 
 /// The backup as it would have been at [now]. Only the profile's weight is
@@ -238,7 +245,11 @@ void main() {
         DatabaseHelper.setDatabaseForTesting(db);
         try {
           await DatabaseHelper().importAllTables(_cutAt(now));
+          // As the app has it: the history read once for every lift.
           final service = CoachService()
+            ..profileBodyWeightKg = data.profileBodyWeightKg
+            ..generation = 1;
+          final direct = CoachService()
             ..profileBodyWeightKg = data.profileBodyWeightKg;
           exercises = await ExerciseRepository().getAllExercises();
           templates = await WorkoutTemplateRepository().getAllTemplates();
@@ -263,6 +274,25 @@ void main() {
                 ),
             },
           );
+          // Lift by lift from the database it is the same, also for a workout
+          // logged after the fact.
+          final before = now.subtract(const Duration(days: 40));
+          for (final e in exercises.where(CoachService.supports)) {
+            for (final asOf in [null, before]) {
+              Future<CoachAnalysis> ask(CoachService from) => from.analyse(
+                e,
+                unit: 'kg',
+                defaultBarWeightKg: 20,
+                now: now,
+                deloadWeeks: weeks,
+                asOf: asOf,
+              );
+              final kept = await ask(service), read = await ask(direct);
+              expect(_report(kept.report), _report(read.report));
+              expect(kept.confidence.level, read.confidence.level);
+              expect(kept.history.map(_sets), read.history.map(_sets));
+            }
+          }
         } finally {
           DatabaseHelper.setDatabaseForTesting(null);
           await db.close();

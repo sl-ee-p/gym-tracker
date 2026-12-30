@@ -6,15 +6,20 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/body/adaptive_energy.dart';
+import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/models/body_measurement.dart';
 import 'package:gym_app/models/daily_habits.dart';
+import 'package:gym_app/models/food.dart';
 import 'package:gym_app/models/habit_definition.dart';
 import 'package:gym_app/models/weight_entry.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/food_repository.dart';
 import 'package:gym_app/services/habit_repository.dart';
 import 'package:gym_app/services/measurement_repository.dart';
 import 'package:gym_app/services/weight_repository.dart';
+import 'package:gym_app/utils/app_date.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -200,6 +205,108 @@ void main() {
     expect(stored[Habit.sleep], 7.5);
     expect(stored[Habit.steps], 8500);
     expect(stored.energy, 4);
+  });
+
+  test('an edit reads its own part again, and what it overtakes is dropped',
+      () async {
+    await body.ensureLoaded();
+    final girths = body.measurements, dates = body.workoutDates;
+    final trend = body.weightTrend, definitions = body.allHabitDefinitions;
+    await body.logWeight(80);
+    expect(body.weightTrend, isNot(same(trend)));
+    expect(body.latest(MeasurementType.waist), isNull);
+    await body.logMeasurement(MeasurementType.waist, 84);
+    expect(body.latest(MeasurementType.waist)!.value, 84);
+    await body.reachBack(DateTime(2026, 5));
+    expect(identical(body.workoutDates, dates), isTrue);
+    expect(identical(body.allHabitDefinitions, definitions), isTrue);
+    expect(identical(body.measurements, girths), isFalse);
+
+    // Everything is being read, slowly, while two edits come in.
+    final all = body.refresh();
+    await Future.wait([
+      body.logMeasurement(MeasurementType.waist, 85),
+      body.logWeight(81),
+      all,
+    ]);
+    expect(body.latest(MeasurementType.waist)!.value, 85);
+    expect(body.weighIns.single.weight, 81);
+  });
+
+  test('the energy is estimated once for what is logged', () async {
+    final weights = WeightRepository();
+    for (var i = 1; i <= 40; i++) {
+      final day = DateTime(2026, 12, 28 - i, 7);
+      await weights.insertWeightEntry(WeightEntry(weight: 80, date: day));
+      await FoodRepository().saveEntry(
+        FoodEntry(
+          day: DailyHabits.keyOf(day),
+          name: 'All of it',
+          macros: const Macros(kcal: 2400, protein: 1, carbs: 1, fat: 1),
+        ),
+      );
+    }
+    await body.ensureLoaded();
+    EnergyEstimate ask({double prior = 2500}) => body.energyEstimate(
+      prior: prior,
+      basal: 1700,
+      monday: epochDay(DateTime(2026, 12, 28)),
+    )!;
+    final first = ask();
+    expect(first.maintenance, closeTo(2400, 1));
+    expect(identical(ask(), first), isTrue);
+    expect(identical(ask(prior: 2600), first), isFalse);
+    ask();
+    await body.logWeight(80);
+    expect(identical(ask(), first), isFalse);
+    expect(ask().maintenance, first.maintenance);
+  });
+
+  test('the first question loads everything, whatever it asks for', () async {
+    await WeightRepository().insertWeightEntry(
+      WeightEntry(weight: 80, date: DateTime(2026, 12, 29, 7)),
+    );
+    await body.reachBack(DateTime(2026, 5));
+    expect(body.isLoaded, isTrue);
+    expect(body.weighIns, hasLength(1));
+  });
+
+  test('after a part that failed, everything is read', () async {
+    await body.ensureLoaded();
+    final db = await DatabaseHelper().database;
+    await db.insert('weight_entries', {
+      'weight': 80.0,
+      'date': DateTime(2026, 12, 28, 7).toIso8601String(),
+    });
+    await db.execute('ALTER TABLE body_measurements RENAME TO elsewhere');
+    await body.reload();
+    expect(body.weighIns, isEmpty);
+    await db.execute('ALTER TABLE elsewhere RENAME TO body_measurements');
+    await body.logMeasurement(MeasurementType.waist, 84);
+    expect(body.weighIns, hasLength(1));
+    expect(body.latest(MeasurementType.waist)!.value, 84);
+  });
+
+  test('a finished workout reads the workouts, a weigh-in the weights',
+      () async {
+    body.update(historyVersion: 1, weighInVersion: 1);
+    await body.ensureLoaded();
+    final db = await DatabaseHelper().database;
+    await db.insert('workout_sessions', {
+      'date': DateTime(2026, 12, 29, 18).toIso8601String(),
+      'isCompleted': 1,
+    });
+    await db.insert('weight_entries', {
+      'weight': 80.0,
+      'date': DateTime(2026, 12, 29, 7).toIso8601String(),
+    });
+    body.update(historyVersion: 2, weighInVersion: 1);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(body.workoutDays, {epochDay(DateTime(2026, 12, 29))});
+    expect(body.weighIns, isEmpty);
+    body.update(historyVersion: 2, weighInVersion: 2);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(body.weighIns, hasLength(1));
   });
 
   test('a habit taken off the list gives up its place beside the figure',

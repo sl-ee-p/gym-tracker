@@ -48,6 +48,27 @@ List<DayWeight> weightTrend(List<DayWeight> weighIns) {
   ];
 }
 
+/// The part of [trend] from day [from] to day [to], both included, found
+/// without looking at the years before it.
+List<DayWeight> trendBetween(List<DayWeight> trend, int from, int to) {
+  /// The first one on [day] or later.
+  int first(int day) {
+    var low = 0, high = trend.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (trend[middle].day < day) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  }
+
+  final start = first(from);
+  return trend.sublist(start, math.max(start, first(to + 1)));
+}
+
 /// The change in kg a week over the last [days] up to [today]: the slope of
 /// the [trend], half as shaky as that of the weigh-ins. Null with fewer than
 /// four of them, or less than ten days between the first and the last.
@@ -56,10 +77,7 @@ double? weeklyRate(
   required int today,
   int days = rateDays,
 }) {
-  final line = _line([
-    for (final each in trend)
-      if (each.day <= today && today - each.day <= days) each,
-  ]);
+  final line = _line(trendBetween(trend, today - days, today));
   return line == null ? null : line.slope * 7;
 }
 

@@ -55,7 +55,10 @@ void main() {
     final service = _FakeService();
     final coach = CoachProvider(service: service)
       ..update(unit: 'kg', defaultBarWeightKg: 20);
-    coach.reportFor(exercise);
+    coach
+      // A screen that shows it.
+      ..addListener(() => coach.reportFor(exercise))
+      ..reportFor(exercise);
     await _settle();
     expect(service.configs.last.deloadWeekStalled, 3);
     final before = service.configs.length;

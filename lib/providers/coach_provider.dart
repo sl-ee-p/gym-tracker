@@ -25,7 +25,7 @@ import '../utils/app_date.dart';
 /// proxy provider in main.dart). A set logged in the running workout is not
 /// among them: the engine reads finished workouts only. A stale report keeps
 /// being shown while the fresh one loads, so the card never flashes back to
-/// its loading state.
+/// its loading state; it loads when a screen asks for it again.
 class CoachProvider extends ChangeNotifier {
   CoachProvider({CoachService? service, CoachReviewStore? reviewStore})
     : _service = service ?? CoachService(),
@@ -217,10 +217,8 @@ class CoachProvider extends ChangeNotifier {
     _enabled = enabled;
     if (settingsChanged) _analyses.clear();
     if (changed || settingsChanged) _refresh();
-    // Screens that only watch the coach (the charts' deload weeks) hear of
-    // the switch, and of another goal, unit or history/weigh-in change when
-    // no report is there to reload; after the build this may run in.
-    if (switched || settingsChanged || (changed && _exercises.isEmpty)) {
+    // After the build this may run in.
+    if (switched || changed || settingsChanged) {
       scheduleMicrotask(() {
         if (!_disposed) notifyListeners();
       });
@@ -251,19 +249,10 @@ class CoachProvider extends ChangeNotifier {
     }
   }
 
-  /// Marks every report stale and reloads the ones on screen after the
-  /// current build, never during it. Stale reports stay shown meanwhile.
-  void _refresh() {
-    _service.generation = ++_generation;
-    if (!_enabled) return;
-    final keys = _exercises.keys.toList();
-    scheduleMicrotask(() {
-      for (final key in keys) {
-        final exercise = _exercises[key];
-        if (exercise != null) _load(key, exercise);
-      }
-    });
-  }
+  /// Marks every report stale. Whoever shows one hears of it next, and asks
+  /// for it again: only what is on screen is made anew, not every lift seen
+  /// since the app was opened. Stale reports stay shown meanwhile.
+  void _refresh() => _service.generation = ++_generation;
 
   /// The latest report for [exercise], possibly stale, or null while the
   /// first one loads. Starts a load when needed.
@@ -387,12 +376,46 @@ class CoachProvider extends ChangeNotifier {
     final analysis = _analyses[_key(exercise, asOf)];
     if (!_enabled || analysis == null) return null;
     if (workoutId == null || asOf != null) return analysis.engineReport;
-    final report = _readyReport(analysis, workoutId);
+    final order = workoutId == _activeWorkoutId ? _activeOrder : null;
+    final from = (
+      analysis,
+      readinessFor(workoutId),
+      readinessCalibration(),
+      order == null ? null : _contextHistory(),
+    );
+    final last = _sessionReports[(workoutId, exercise.id!)];
+    if (last != null && last.from == from && listEquals(last.order, order)) {
+      return last.report;
+    }
+    var report = _readyReport(analysis, workoutId);
     // Readiness first: a low day is never the day for more weight.
-    return workoutId == _activeWorkoutId
-        ? _inContext(exercise, analysis, report, _activeOrder)
-        : report;
+    if (order != null) report = _inContext(exercise, analysis, report, order);
+    _sessionReports[(workoutId, exercise.id!)] = (
+      from: from,
+      order: order,
+      report: report,
+    );
+    return report;
   }
+
+  /// The last answer of [_engineSessionReport] for (workout, exercise), and
+  /// what it was made from. Every part of the screen that shows the plan asks
+  /// for it on each build, and each shift goes through the whole history.
+  final Map<
+    (int, int),
+    ({
+      (
+        CoachAnalysis,
+        ReadinessCheckIn?,
+        ReadinessCalibration?,
+        ContextHistory?,
+      )
+      from,
+      List<int>? order,
+      CoachReport report,
+    })
+  >
+  _sessionReports = {};
 
   CoachReport _readyReport(CoachAnalysis analysis, int workoutId) {
     final report = analysis.engineReport;
@@ -440,8 +463,27 @@ class CoachProvider extends ChangeNotifier {
 
   /// How each workout went against the ones before it, by its id: for the
   /// Body screen, which compares it with the day's habits.
-  Future<Map<int, double>> workoutPerformances() async =>
-      _service.workoutPerformances(deloadWeeks: await loadDeloadWeeks());
+  /// Kept until something it reads changes.
+  Future<Map<int, double>> workoutPerformances() {
+    final kept = _performances;
+    if (kept != null && _performancesGeneration == _generation) return kept;
+    _performancesGeneration = _generation;
+    late final Future<Map<int, double>> read;
+    read = () async {
+      try {
+        return await _service.workoutPerformances(
+          deloadWeeks: await loadDeloadWeeks(),
+        );
+      } catch (_) {
+        if (identical(_performances, read)) _performances = null;
+        rethrow;
+      }
+    }();
+    return _performances = read;
+  }
+
+  Future<Map<int, double>>? _performances;
+  int? _performancesGeneration;
 
   /// The check-in of [workoutId], or null (none, or still loading: see
   /// [readinessLoaded]).
@@ -989,6 +1031,7 @@ class CoachProvider extends ChangeNotifier {
     _block = null;
     _ratings.clear();
     _changingRating.clear();
+    _sessionReports.clear();
     _checkIns.clear();
     _checkInSkipped.clear();
     _dismissed.clear();

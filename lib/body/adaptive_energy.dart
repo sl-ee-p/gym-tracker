@@ -82,16 +82,16 @@ class EnergyProgress {
 }
 
 /// The estimate of the Monday [monday] (days since the epoch), or null when
-/// the logs don't hold one. [eaten] is each logged day's kcal, [prior] what
-/// the formula says and [basal] what the body uses at rest.
+/// the logs don't hold one. [eaten] is each logged day's kcal, [trend] the
+/// weight's ([weightTrend]), [prior] what the formula says and [basal] what
+/// the body uses at rest.
 EnergyEstimate? estimateEnergy({
   required Map<int, double> eaten,
-  required List<DayWeight> weighIns,
+  required List<DayWeight> trend,
   required double prior,
   required double basal,
   required int monday,
 }) {
-  final trend = weightTrend(weighIns);
   EnergyEstimate? last;
   var missing = 0;
   for (var week = energyWeeks - 1; week >= 0; week--) {
@@ -130,23 +130,18 @@ EnergyEstimate? estimateEnergy({
 /// next one.
 EnergyProgress energyProgress({
   required Map<int, double> eaten,
-  required List<DayWeight> weighIns,
+  required List<DayWeight> trend,
   required double basal,
   required int today,
   required int monday,
 }) {
   final from = today - energyWindow + 1;
-  final weighed = [
-    for (final each in weighIns)
-      if (each.day >= from && each.day <= today) each.day,
-  ];
+  final weighed = trendBetween(trend, from, today);
   return EnergyProgress(
     foodDays: _whole(eaten, basal: basal, from: from, to: today).length,
     weighIns: weighed.length,
-    span: weighed.isEmpty ? 0 : weighed.last - weighed.first,
-    isEnough:
-        _measure(eaten, weightTrend(weighIns), basal: basal, until: monday) !=
-        null,
+    span: weighed.isEmpty ? 0 : weighed.last.day - weighed.first.day,
+    isEnough: _measure(eaten, trend, basal: basal, until: monday) != null,
   );
 }
 
@@ -158,10 +153,7 @@ EnergyEstimate? _measure(
   required double basal,
   required int until,
 }) {
-  final recent = [
-    for (final each in trend)
-      if (each.day >= until - energyWindow && each.day < until) each,
-  ];
+  final recent = trendBetween(trend, until - energyWindow, until - 1);
   if (recent.length < neededWeighIns ||
       recent.last.day - recent.first.day < neededSpan) {
     return null;

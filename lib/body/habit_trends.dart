@@ -11,11 +11,20 @@ List<({int day, double value})> weeklyAverages(
   required int to,
   int atLeast = 3,
 }) {
+  // Each day is asked for once, not for each of the seven weeks it is in.
+  final values = [for (var day = from - 6; day <= to; day++) valueOn(day)];
   final result = <({int day, double value})>[];
   for (var day = from; day <= to; day++) {
-    final week = [for (var i = 0; i < 7; i++) ?valueOn(day - i)];
-    if (week.length < atLeast) continue;
-    result.add((day: day, value: week.reduce((a, b) => a + b) / week.length));
+    var logged = 0;
+    var sum = 0.0;
+    for (var i = 0; i < 7; i++) {
+      if (values[day - from + 6 - i] case final value?) {
+        logged++;
+        sum += value;
+      }
+    }
+    if (logged < atLeast) continue;
+    result.add((day: day, value: sum / logged));
   }
   return result;
 }

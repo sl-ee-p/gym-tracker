@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../body/adaptive_energy.dart' show energyWeeks, energyWindow;
+import '../body/adaptive_energy.dart';
 import '../body/habit_patterns.dart';
 import '../body/weight_trend.dart' as trend;
 import '../body/weight_trend.dart' show DayWeight;
@@ -20,6 +20,9 @@ import '../services/weight_repository.dart';
 import '../services/workout_repository.dart';
 import '../utils/app_date.dart';
 import '../utils/daily_weight.dart' as daily;
+
+/// What is read together, and read again when it changed.
+enum _Part { workouts, girths, weights, diary, habits, food }
 
 /// What the Body screen and its Home card read from the database: the recent
 /// workouts' sets, the measurements, the weigh-ins, the habits and the food.
@@ -52,8 +55,6 @@ class BodyProvider extends ChangeNotifier {
   bool _wanted = false;
   bool _loaded = false;
   bool _disposed = false;
-  int _generation = 0;
-  int _foodGeneration = 0;
   int? _historyVersion;
   int? _weighInVersion;
   DateTime? _day;
@@ -79,10 +80,14 @@ class BodyProvider extends ChangeNotifier {
   /// read.
   DateTime? _loadedDiaryFrom;
 
-  /// The [refresh] under way, if any, and whether the last one failed.
-  Future<void>? _refreshing;
+  /// The reading of the diary under way, if any.
+  Future<void>? _readingDiary;
+
+  /// Something couldn't be read: the next reading is of everything.
   bool _failed = false;
   List<DateTime> _workoutDates = const [];
+  Set<int> _workoutDays = const {};
+  Map<MeasurementType, BodyMeasurement> _latest = const {};
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
   List<SavedMeal> _meals = const [];
@@ -115,6 +120,9 @@ class BodyProvider extends ChangeNotifier {
 
   /// Every distinct calendar date with a completed workout, oldest first.
   List<DateTime> get workoutDates => _workoutDates;
+
+  /// The same as `epochDay`s.
+  Set<int> get workoutDays => _workoutDays;
 
   /// The first workout ever completed.
   DateTime? get firstWorkout => _workoutDates.firstOrNull;
@@ -197,25 +205,46 @@ class BodyProvider extends ChangeNotifier {
   }
 
   /// The newest value of [type], or null.
-  BodyMeasurement? latest(MeasurementType type) {
-    for (final entry in _measured.reversed) {
-      if (entry.type == type) return entry;
+  BodyMeasurement? latest(MeasurementType type) => _latest[type];
+
+  /// [estimateEnergy] on what was logged. Several parts of a screen ask for
+  /// it on every build, and it goes through half a year.
+  EnergyEstimate? energyEstimate({
+    required double prior,
+    required double basal,
+    required int monday,
+  }) {
+    final from = (_dailyKcal, _weightTrend, prior, basal, monday);
+    if (from != _estimatedFrom) {
+      _estimatedFrom = from;
+      _estimate = estimateEnergy(
+        eaten: _dailyKcal,
+        trend: _weightTrend,
+        prior: prior,
+        basal: basal,
+        monday: monday,
+      );
     }
-    return null;
+    return _estimate;
   }
+
+  (Map<int, double>, List<DayWeight>, double, double, int)? _estimatedFrom;
+  EnergyEstimate? _estimate;
 
   /// Called by the proxy provider on every notify of the workouts and the
   /// profile; reads again only when what is shown here changed.
   void update({int? historyVersion, int? weighInVersion}) {
     final day = startOfDay(now());
-    final changed =
-        historyVersion != _historyVersion ||
-        weighInVersion != _weighInVersion ||
-        day != _day;
+    final changed = day != _day
+        ? _Part.values.toSet()
+        : {
+            if (historyVersion != _historyVersion) _Part.workouts,
+            if (weighInVersion != _weighInVersion) _Part.weights,
+          };
     _historyVersion = historyVersion;
     _weighInVersion = weighInVersion;
     _day = day;
-    if (changed && _wanted) unawaited(refresh());
+    if (changed.isNotEmpty && _wanted) unawaited(_reload(changed));
   }
 
   /// Reads again if a new day has begun: "today" is another one now.
@@ -236,67 +265,132 @@ class BodyProvider extends ChangeNotifier {
 
   /// Reads everything again. Also for data changed behind its back: the
   /// Measurements tab, a restore.
-  Future<void> refresh() {
+  Future<void> refresh() => _reload(_Part.values.toSet());
+
+  /// Counts the readings of each part: one overtaken by a newer reading of
+  /// the same is dropped.
+  final Map<_Part, int> _asked = {};
+
+  /// Reads [parts] again. An edit names what it changed: all of it is years
+  /// of weigh-ins, girths and workouts. The first time that is all there is.
+  Future<void> _reload(Set<_Part> parts) {
+    if (!_wanted || _failed) parts = _Part.values.toSet();
     late final Future<void> run;
-    run = _read().whenComplete(() {
-      if (identical(_refreshing, run)) _refreshing = null;
+    run = _read(parts).whenComplete(() {
+      if (identical(_readingDiary, run)) _readingDiary = null;
     });
-    return _refreshing = run;
+    if (parts.contains(_Part.diary)) _readingDiary = run;
+    return run;
   }
 
-  Future<void> _read() async {
+  Future<void> _read(Set<_Part> parts) async {
     _wanted = true;
-    final generation = ++_generation;
+    final asked = {
+      for (final part in parts) part: _asked[part] = (_asked[part] ?? 0) + 1,
+    };
     final today = startOfDay(now());
-    _tapped.clear();
-    _tappedLogs.clear();
+    final all = parts.length == _Part.values.length;
+    final diary = parts.contains(_Part.diary);
+    if (diary) {
+      _tapped.clear();
+      _tappedLogs.clear();
+    }
     final sinceDate = _diaryStart;
     final since = DailyHabits.keyOf(sinceDate);
     try {
       await _writing;
-      final results = await Future.wait<Object?>([
-        _workouts.getTrainedSessionsSince(addDays(today, 1 - historyDays)),
-        _measurements.getAll(),
-        _weights.getWeightEntriesByDateRange(null, null),
-        _habitRows.getSince(since),
-        _workouts.getWorkoutDates(),
-        _readFood(),
-        _habitRows.getDefinitions(),
-        _habitRows.getLogsSince(since),
-        _habitRows.getFirstDays(),
+      // Each reads its part and says how to put it in place, once all are in.
+      final placed = await Future.wait([
+        for (final part in parts)
+          (switch (part) {
+            _Part.workouts => _readWorkouts(addDays(today, 1 - historyDays)),
+            _Part.girths => _readGirths(),
+            _Part.weights => _readWeights(),
+            _Part.diary => _readDiary(since),
+            _Part.habits => _readHabits(),
+            _Part.food => _readFood(),
+          }).then((place) => (part, place)),
       ]);
-      // A newer call has overtaken this one.
-      if (_disposed || generation != _generation) return;
-      _sessions = results[0]! as List<TrainedSession>;
-      _measured = results[1]! as List<BodyMeasurement>;
-      _weighIns = results[2]! as List<WeightEntry>;
-      _dailyWeights = daily.dailyWeights(_weighIns);
-      _weightTrend = trend.weightTrend(_dailyWeights);
-      _habits = {
-        for (final day in results[3]! as List<DailyHabits>) day.day: day,
-        ..._tapped,
-      };
-      _workoutDates = results[4]! as List<DateTime>;
-      _definitions = allHabits(results[6]! as List<HabitDefinition>);
-      _logs = {
-        for (final log in results[7]! as List<HabitLog>)
-          (log.day, log.habitId): log.value,
-        ..._tappedLogs,
-      };
-      _firstDays = results[8]! as Map<Object, String>;
-      _weighInDays = {for (final each in _dailyWeights) each.day};
-      _loadedDiaryFrom = sinceDate;
-      _failed = false;
-      _loaded = true;
+      if (_disposed) return;
+      var isNew = false;
+      for (final (part, place) in placed) {
+        if (asked[part] != _asked[part]) continue;
+        place();
+        isNew = true;
+        if (part == _Part.diary) _loadedDiaryFrom = sinceDate;
+      }
+      if (!isNew) return;
+      if (all) {
+        _loaded = true;
+        _failed = false;
+      }
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading the body data: $e');
-      if (_disposed || generation != _generation) return;
-      _diaryFrom = _loadedDiaryFrom;
+      if (_disposed ||
+          parts.every((part) => asked[part] != _asked[part])) {
+        return;
+      }
+      if (diary) _diaryFrom = _loadedDiaryFrom;
+      if (all) _loaded = true;
       _failed = true;
-      _loaded = true;
       notifyListeners();
     }
+  }
+
+  Future<void Function()> _readWorkouts(DateTime from) async {
+    final (sessions, dates) = await (
+      _workouts.getTrainedSessionsSince(from),
+      _workouts.getWorkoutDates(),
+    ).wait;
+    return () {
+      _sessions = sessions;
+      _workoutDates = dates;
+      _workoutDays = {for (final date in dates) epochDay(date)};
+    };
+  }
+
+  Future<void Function()> _readGirths() async {
+    final measured = await _measurements.getAll();
+    return () {
+      _measured = measured;
+      _latest = {for (final entry in measured) entry.type: entry};
+    };
+  }
+
+  Future<void Function()> _readWeights() async {
+    final weighIns = await _weights.getWeightEntriesByDateRange(null, null);
+    return () {
+      _weighIns = weighIns;
+      _dailyWeights = daily.dailyWeights(weighIns);
+      _weightTrend = trend.weightTrend(_dailyWeights);
+      _weighInDays = {for (final each in _dailyWeights) each.day};
+    };
+  }
+
+  Future<void Function()> _readDiary(String since) async {
+    final (days, logs) = await (
+      _habitRows.getSince(since),
+      _habitRows.getLogsSince(since),
+    ).wait;
+    return () {
+      _habits = {for (final day in days) day.day: day, ..._tapped};
+      _logs = {
+        for (final log in logs) (log.day, log.habitId): log.value,
+        ..._tappedLogs,
+      };
+    };
+  }
+
+  Future<void Function()> _readHabits() async {
+    final (definitions, firstDays) = await (
+      _habitRows.getDefinitions(),
+      _habitRows.getFirstDays(),
+    ).wait;
+    return () {
+      _definitions = allHabits(definitions);
+      _firstDays = firstDays;
+    };
   }
 
   /// Reads the habits back to [day], if they weren't yet: before showing, and
@@ -307,21 +401,21 @@ class BodyProvider extends ChangeNotifier {
     if (hasDiaryOf(target)) return;
     if (_diaryFrom != null &&
         !target.isBefore(_diaryFrom!) &&
-        _refreshing != null) {
-      await _refreshing;
+        _readingDiary != null) {
+      await _readingDiary;
       if (hasDiaryOf(target)) return;
     }
     if (_diaryFrom == null || target.isBefore(_diaryFrom!)) {
       _diaryFrom = target;
     }
-    await refresh();
+    await _reload({_Part.diary});
   }
 
   /// [reachBack] for a build, for a day that dropped out of the diary while
   /// it was on screen (midnight). Every read ends in a notify, and so in
   /// another build: one that failed isn't tried again from here.
   void keepDiaryOf(DateTime day) {
-    if (_failed || _refreshing != null || hasDiaryOf(day)) return;
+    if (_failed || _readingDiary != null || hasDiaryOf(day)) return;
     unawaited(reachBack(day));
   }
 
@@ -419,7 +513,7 @@ class BodyProvider extends ChangeNotifier {
         for (final other in others.skip(HabitDefinition.maxPinned - 1))
           other.copyWith(isPinned: false),
     ]);
-    await refresh();
+    await _reload({_Part.habits});
   }
 
   /// Takes [habit] off the list. What was logged of it stays, and it can come
@@ -427,7 +521,7 @@ class BodyProvider extends ChangeNotifier {
   Future<void> removeHabit(HabitDefinition habit) async {
     if (habit.core == null && habit.id != null && firstDayOf(habit) == null) {
       await _habitRows.deleteDefinition(habit.id!);
-      await refresh();
+      await _reload({_Part.habits});
     } else {
       await saveHabit(habit.copyWith(archivedAt: now, isPinned: false));
     }
@@ -437,7 +531,7 @@ class BodyProvider extends ChangeNotifier {
   Future<void> deleteHabit(HabitDefinition habit) async {
     await _writing;
     await _habitRows.deleteDefinition(habit.id!);
-    await refresh();
+    await _reload({_Part.habits, _Part.diary});
   }
 
   /// Shown at once, written behind: a row of quick taps lands in order.
@@ -460,9 +554,7 @@ class BodyProvider extends ChangeNotifier {
     }();
   }
 
-  /// Its own guard: food logged while [refresh] is still reading stays.
-  Future<void> _readFood() async {
-    final generation = ++_foodGeneration;
+  Future<void Function()> _readFood() async {
     final since = DailyHabits.keyOf(addDays(startOfDay(now()), 1 - diaryDays));
     final (foods, entries, meals, totals) = await (
       _foodRows.getFoods(),
@@ -472,26 +564,25 @@ class BodyProvider extends ChangeNotifier {
         DailyHabits.keyOf(addDays(startOfDay(now()), -energyDays)),
       ),
     ).wait;
-    if (_disposed || generation != _foodGeneration) return;
-    _foods = foods;
-    _meals = meals;
-    _totals = {
-      for (final MapEntry(key: day, :value) in totals.entries)
-        epochDay(DateTime.parse(day)): value,
+    return () {
+      _foods = foods;
+      _meals = meals;
+      _totals = {
+        for (final MapEntry(key: day, :value) in totals.entries)
+          epochDay(DateTime.parse(day)): value,
+      };
+      _dailyKcal = {
+        for (final MapEntry(key: day, :value) in _totals.entries)
+          day: value.kcal,
+      };
+      _eaten = {};
+      for (final entry in entries) {
+        (_eaten[entry.day] ??= []).add(entry);
+      }
     };
-    _dailyKcal = {
-      for (final MapEntry(key: day, :value) in _totals.entries) day: value.kcal,
-    };
-    _eaten = {};
-    for (final entry in entries) {
-      (_eaten[entry.day] ??= []).add(entry);
-    }
   }
 
-  Future<void> _afterFood() async {
-    await _readFood();
-    if (!_disposed) notifyListeners();
-  }
+  Future<void> _afterFood() => _reload({_Part.food});
 
   /// Logs [entry], or writes it over itself if it has an id.
   Future<void> saveEntry(FoodEntry entry) async {
@@ -565,7 +656,7 @@ class BodyProvider extends ChangeNotifier {
     String? notes,
   }) async {
     await _measurements.upsertForDate(values, now(), notes: notes);
-    await refresh();
+    await _reload({_Part.girths});
   }
 
   Future<void> logMeasurement(MeasurementType type, double value) =>
@@ -588,7 +679,7 @@ class BodyProvider extends ChangeNotifier {
     } else {
       await _weights.insertWeightEntry(WeightEntry(weight: kg, date: at));
     }
-    await refresh();
+    await _reload({_Part.weights});
   }
 
   @override

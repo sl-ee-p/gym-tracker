@@ -57,7 +57,7 @@ _Life _live({
 
 EnergyEstimate? _estimate(_Life life, {int monday = _monday}) => estimateEnergy(
   eaten: life.eaten,
-  weighIns: life.weighIns,
+  trend: weightTrend(life.weighIns),
   prior: _prior,
   basal: _basal,
   monday: monday,
@@ -182,7 +182,7 @@ void main() {
     final life = _live(uses: 2300, eats: 2500, days: 6, weighEvery: 3);
     final progress = energyProgress(
       eaten: life.eaten,
-      weighIns: life.weighIns,
+      trend: weightTrend(life.weighIns),
       basal: _basal,
       today: _monday,
       monday: _monday + 7,
@@ -203,7 +203,7 @@ void main() {
         for (var today = _monday - 1; today < _monday + 6; today++) {
           final progress = energyProgress(
             eaten: life.eaten,
-            weighIns: life.weighIns,
+            trend: weightTrend(life.weighIns),
             basal: _basal,
             today: today,
             monday: _monday + 7,

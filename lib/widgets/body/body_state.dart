@@ -83,7 +83,7 @@ class BodyState {
     required this.weeklyKg,
     required this.habits,
     required this.eaten,
-    required this.workout,
+    required this._workoutOf,
     required this.isRestDay,
     required this.activeWeeks,
     required this.isExperienced,
@@ -112,8 +112,10 @@ class BodyState {
   /// What was eaten today.
   final Macros eaten;
 
-  /// Null with nothing running, done today or to suggest.
-  final TodayWorkout? workout;
+  /// Null with nothing running, done today or to suggest. Worked out when it
+  /// is first asked for: not every sheet over the page shows it.
+  late final TodayWorkout? workout = _workoutOf();
+  final TodayWorkout? Function() _workoutOf;
 
   /// The week's workouts are done and none was started today.
   final bool isRestDay;
@@ -287,9 +289,7 @@ class BodyState {
   /// they don't say, or aren't to be asked.
   late final EnergyEstimate? energyEstimate = !_canEstimate
       ? null
-      : estimateEnergy(
-          eaten: _body.dailyKcal,
-          weighIns: _body.dailyWeights,
+      : _body.energyEstimate(
           prior: energy!.maintenance.toDouble(),
           basal: energy!.basal.toDouble(),
           monday: epochDay(startOfWeek(now)),
@@ -300,7 +300,7 @@ class BodyState {
       ? null
       : energyProgress(
           eaten: _body.dailyKcal,
-          weighIns: _body.dailyWeights,
+          trend: _body.weightTrend,
           basal: energy!.basal.toDouble(),
           today: epochDay(now),
           monday: epochDay(startOfWeek(now)) + 7,
@@ -544,6 +544,7 @@ class BodyState {
         .where((s) => !s.date.isBefore(monday))
         .length;
     final first = body.firstWorkout;
+    final namer = workoutNamerOf(context);
 
     return BodyState._(
       settings: settings,
@@ -562,9 +563,9 @@ class BodyState {
       weeklyKg: weeklyRate(body.weightTrend, today: epochDay(now)),
       habits: body.today,
       eaten: body.macrosOn(now),
-      workout: _workout(
+      workoutOf: () => _workout(
         l10n: l10n,
-        namer: workoutNamerOf(context),
+        namer: namer,
         body: body,
         workouts: workouts,
         library: library,
@@ -577,7 +578,11 @@ class BodyState {
       // Nor with a workout open, however old: it is on the page as running.
       isRestDay:
           !running && today.isEmpty && thisWeek >= user.weeklyWorkoutGoal,
-      activeWeeks: _activeWeeks(body.workoutDates, now, running: training),
+      activeWeeks: _activeWeeks(
+        body.workoutDays,
+        epochDay(now),
+        running: training,
+      ),
       isExperienced: first != null && daysBetween(first, now) >= 365,
       library: library,
       lastDone: lastDone,
@@ -589,24 +594,23 @@ class BodyState {
         if (active.isNotEmpty) workOf(now, active),
       ],
       body: body,
-      trainedDays: {
-        for (final date in body.workoutDates) epochDay(date),
-        if (training) epochDay(now),
-      },
+      trainedDays: training
+          ? {...body.workoutDays, epochDay(now)}
+          : body.workoutDays,
     );
   }
 
   /// Seven-day spans back from today, each with a workout. The current one
   /// may still be empty.
   static int _activeWeeks(
-    List<DateTime> workoutDates,
-    DateTime now, {
+    Set<int> workoutDays,
+    int today, {
     required bool running,
   }) {
     final weeks = {
       if (running) 0,
-      for (final date in workoutDates)
-        if (daysBetween(date, now) case final days when days >= 0) days ~/ 7,
+      for (final day in workoutDays)
+        if (day <= today) (today - day) ~/ 7,
     };
     var count = weeks.contains(0) ? 1 : 0;
     for (var week = 1; weeks.contains(week); week++) {

@@ -22,6 +22,23 @@ class _CountingRepository extends WorkoutRepository {
   int reads = 0;
   int failures = 0;
 
+  /// The reads of one lift by itself.
+  int single = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> getExerciseProgressData(
+    int exerciseId, {
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    single++;
+    return super.getExerciseProgressData(
+      exerciseId,
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
   @override
   Future<List<Map<String, dynamic>>> getCoachWorkingSets() async {
     reads++;
@@ -565,11 +582,21 @@ void main() {
         service.readinessCalibration(),
       ]);
       await service.contextHistory();
-      expect(repository.reads, 1);
+      // The Coach tab: a report for every lift.
+      Future<CoachAnalysis> ask(int id) => service.analyse(
+        Exercise(id: id, name: 'Lift $id', categoryId: 1),
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+      );
+      final reports = await Future.wait([for (var id = 1; id <= 9; id++) ask(id)]);
+      expect(reports.first.history, hasLength(1));
+      expect(reports.last.history, isEmpty);
+      expect((repository.reads, repository.single), (1, 0));
 
       service.generation = 2;
       await service.contextHistory();
-      expect(repository.reads, 2);
+      await ask(1);
+      expect((repository.reads, repository.single), (2, 0));
     });
 
     test('is read again after a failure, and always without a count', () async {
