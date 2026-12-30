@@ -149,6 +149,10 @@ class BackupInspector {
     'daily_habits': 18,
     'foods': 18,
     'food_entries': 18,
+    'habit_definitions': 19,
+    'habit_logs': 19,
+    'meal_templates': 19,
+    'meal_template_items': 19,
   };
 
   /// The current schema's columns, held to the real one by
@@ -198,6 +202,15 @@ class BackupInspector {
       'kcalGoal': _intOrNull,
       'proteinGoal': _intOrNull,
       'fatGoal': _intOrNull,
+      'waterUnit': _textOrNull,
+      'waterGlassMl': _realOrNull,
+      'waterTrainingExtra': _intDefault,
+      'hideCalories': _intDefault,
+      'hideDayScore': _intDefault,
+      'macroCycling': _intDefault,
+      'adaptiveTdee': _intDefault,
+      'habitReminderDays': _textOrNull,
+      'habitReminderMinutes': _intDefault,
     },
     'exercise_categories': {
       'id': _id,
@@ -313,6 +326,7 @@ class BackupInspector {
       'protein': _real,
       'carbs': _real,
       'fat': _real,
+      'fiber': _realDefault,
     },
     'food_entries': {
       'id': _id,
@@ -326,6 +340,45 @@ class BackupInspector {
       'protein': _real,
       'carbs': _real,
       'fat': _real,
+      'fiber': _realDefault,
+      'mealSlot': _textOrNull,
+    },
+    'habit_definitions': {
+      'id': _id,
+      'key': _textOrNull,
+      'name': _text,
+      'icon': _textOrNull,
+      'kind': _text,
+      'unit': _textOrNull,
+      'target': _real,
+      'step': _realDefault,
+      'weeklyTarget': _intDefault,
+      'cue': _textOrNull,
+      'pinned': _intDefault,
+      'sortOrder': _intDefault,
+      'archivedAt': _dateOrNull,
+    },
+    'habit_logs': {
+      'id': _id,
+      'day': _date,
+      'habitId': _int,
+      'value': _real,
+    },
+    'meal_templates': {'id': _id, 'name': _text, 'sortOrder': _intDefault},
+    'meal_template_items': {
+      'id': _id,
+      'templateId': _int,
+      'catalogKey': _textOrNull,
+      'foodId': _intOrNull,
+      'name': _text,
+      'amount': _realOrNull,
+      'perPortion': _intDefault,
+      'kcal': _real,
+      'protein': _real,
+      'carbs': _real,
+      'fat': _real,
+      'fiber': _realDefault,
+      'sortOrder': _intDefault,
     },
   };
 
@@ -337,6 +390,8 @@ class BackupInspector {
     'coach_feedback': ['workoutSessionId', 'exerciseId'],
     'readiness': ['workoutSessionId'],
     'daily_habits': ['day'],
+    'habit_definitions': ['key'],
+    'habit_logs': ['day', 'habitId'],
   };
 
   /// The `"integrity"` block of an export of [tables]: what wrote it, how
@@ -466,8 +521,10 @@ class BackupInspector {
         continue;
       }
       final newId = ids.add((row['id'] as num).toInt());
+      // SQLite lets any number of rows have no key: a habit of one's own.
       final newKey =
           uniqueKey == null ||
+          uniqueKey.any((column) => row[column] == null) ||
           keys.add(jsonEncode([for (final column in uniqueKey) row[column]]));
       if (!newId || !newKey) duplicates++;
     }
@@ -551,6 +608,18 @@ class BackupInspector {
           .where((row) => dangling(row, 'workoutSessionId', workouts))
           .length,
     );
+    for (final (table, column, target) in const [
+      ('habit_logs', 'habitId', 'habit_definitions'),
+      ('meal_template_items', 'templateId', 'meal_templates'),
+    ]) {
+      add(
+        BackupIssueKind.danglingReference,
+        table,
+        rowsOf(table)
+            .where((row) => dangling(row, column, ids[target] ?? const {}))
+            .length,
+      );
+    }
     // Templates store their exercises as comma-joined ids (WorkoutTemplate).
     add(
       BackupIssueKind.danglingReference,

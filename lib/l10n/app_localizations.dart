@@ -6675,7 +6675,7 @@ abstract class AppLocalizations {
   /// What a database table holds, lower case, for lists in the restore errors.
   ///
   /// In en, this message translates to:
-  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} foods{your foods} food_entries{food eaten} other{other data}}'**
+  /// **'{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} foods{your foods} food_entries{food eaten} habit_definitions{habit settings} habit_logs{habits by day} meal_templates{saved meals} meal_template_items{foods of saved meals} other{other data}}'**
   String backupTableName(String table);
 
   /// Restore dialog warning: the checksum differs.
@@ -8736,6 +8736,396 @@ abstract class AppLocalizations {
     String last,
     String to,
   );
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 habit entry without its habit} other{{count} habit entries without their habit}}'**
+  String healthFindHabitLog(int count);
+
+  /// System health screen: data check finding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 food of a saved meal that is gone} other{{count} foods of saved meals that are gone}}'**
+  String healthFindMealItem(int count);
+
+  /// Title of the habits card and screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get habitsTitle;
+
+  /// Button that opens the habits screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage habits'**
+  String get habitsManage;
+
+  /// Title of the list of habits in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits'**
+  String get habitsYours;
+
+  /// Title of the list of habits taken off the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get habitsRemoved;
+
+  /// In the habits card, when all habits are shown beside the 3D figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Your habits are beside the figure. Go back a day to fill in what you forgot, or add another one.'**
+  String get habitsNoMore;
+
+  /// Under the list of habits in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Every habit here counts the same in the day’s score, with protein.'**
+  String get habitsScoreNote;
+
+  /// Button and title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a habit'**
+  String get habitAdd;
+
+  /// Button that makes a new habit, and the title of its form.
+  ///
+  /// In en, this message translates to:
+  /// **'One of your own'**
+  String get habitNew;
+
+  /// Button that opens a habit's form.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit settings'**
+  String get habitSettings;
+
+  /// Button beside a removed habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Put it back'**
+  String get habitRestore;
+
+  /// Button in a habit's form. What was logged stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it off the list'**
+  String get habitRemove;
+
+  /// Snackbar after removing a habit.
+  ///
+  /// In en, this message translates to:
+  /// **'{habit}: off the list. What you logged is kept.'**
+  String habitRemoved(String habit);
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{habit}”?'**
+  String habitDeleteTitle(String habit);
+
+  /// Dialog text when deleting a habit for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day you logged of it is deleted too.'**
+  String get habitDeleteBody;
+
+  /// A habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Creatine'**
+  String get habitCreatine;
+
+  /// A habit: minutes of mobility or stretching.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobility'**
+  String get habitMobility;
+
+  /// A habit: minutes outside in daylight.
+  ///
+  /// In en, this message translates to:
+  /// **'Daylight'**
+  String get habitOutdoors;
+
+  /// A habit.
+  ///
+  /// In en, this message translates to:
+  /// **'No alcohol'**
+  String get habitNoAlcohol;
+
+  /// A habit: no caffeine in the hours before bed.
+  ///
+  /// In en, this message translates to:
+  /// **'No late caffeine'**
+  String get habitCaffeine;
+
+  /// A habit: stepping on the scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Weigh-in'**
+  String get habitWeighIn;
+
+  /// Under the creatine habit.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 5 g a day, at any time: what counts is every day. With kidney problems, ask a doctor first.'**
+  String get habitCreatineHint;
+
+  /// Under the caffeine habit.
+  ///
+  /// In en, this message translates to:
+  /// **'None in the eight hours before bed.'**
+  String get habitCaffeineHint;
+
+  /// Under the weigh-in habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticks itself when you log your weight.'**
+  String get habitWeighInHint;
+
+  /// Under the sleep habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Last night’s sleep goes on the day you woke up.'**
+  String get habitSleepHint;
+
+  /// Under the sleep target, in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Adults need at least 7 hours.'**
+  String get habitSleepFloor;
+
+  /// A habit that is done for the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get habitDone;
+
+  /// A habit that isn't done yet today.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get habitNotDone;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as done'**
+  String get habitMarkDone;
+
+  /// Tooltip of a habit's tick.
+  ///
+  /// In en, this message translates to:
+  /// **'{habit}: done or not'**
+  String habitToggle(String habit);
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Day before'**
+  String get habitDayBefore;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Day after'**
+  String get habitDayAfter;
+
+  /// Label of the field with a habit's amount for the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: {amount}'**
+  String habitTargetOf(String amount);
+
+  /// How often a habit was done since Monday, against its goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {goal} days this week'**
+  String habitThisWeek(int done, int goal);
+
+  /// How often a habit was done lately.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of the last {days} days ({percent}%)'**
+  String habitLastDays(int done, int days, int percent);
+
+  /// Why there is no streak.
+  ///
+  /// In en, this message translates to:
+  /// **'A missed day doesn’t undo a habit: what counts is how often you come back to it.'**
+  String get habitNoStreak;
+
+  /// Label of the field with a habit's daily target.
+  ///
+  /// In en, this message translates to:
+  /// **'A day'**
+  String get habitTarget;
+
+  /// Label of the field with a habit's unit, e.g. "pages".
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get habitUnit;
+
+  /// Label of the field with how much the plus button adds.
+  ///
+  /// In en, this message translates to:
+  /// **'A tap adds'**
+  String get habitStep;
+
+  /// Button that fills in the suggested target.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested: {amount}'**
+  String habitSuggested(String amount);
+
+  /// Label over 1 to 7.
+  ///
+  /// In en, this message translates to:
+  /// **'Days a week'**
+  String get habitDaysAWeek;
+
+  /// Under the choice of days a week.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave yourself a free day: a goal with some slack is kept for longer.'**
+  String get habitDaysHint;
+
+  /// Label of the field with the moment a habit is done.
+  ///
+  /// In en, this message translates to:
+  /// **'When (optional)'**
+  String get habitCue;
+
+  /// Example in the field with the moment a habit is done.
+  ///
+  /// In en, this message translates to:
+  /// **'After breakfast'**
+  String get habitCueHint;
+
+  /// Switch: show the habit on the Body screen's stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Beside the figure'**
+  String get habitPinned;
+
+  /// Under the switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Three fit. The others are in the card below it.'**
+  String get habitPinnedBody;
+
+  /// In a list, after the target of a habit.
+  ///
+  /// In en, this message translates to:
+  /// **'beside the figure'**
+  String get habitBesideFigure;
+
+  /// Kind of a new habit.
+  ///
+  /// In en, this message translates to:
+  /// **'Done or not'**
+  String get habitKindCheck;
+
+  /// Kind of a new habit.
+  ///
+  /// In en, this message translates to:
+  /// **'An amount'**
+  String get habitKindCount;
+
+  /// A habit's target.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a day'**
+  String habitADay(String amount);
+
+  /// A habit's goal.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day a week} other{{days} days a week}}'**
+  String habitAWeek(int days);
+
+  /// Setting: a notification in the evening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening check on habits'**
+  String get habitReminder;
+
+  /// Habit reminder title.
+  ///
+  /// In en, this message translates to:
+  /// **'How did today go?'**
+  String get notifHabitsTitle;
+
+  /// Habit reminder body.
+  ///
+  /// In en, this message translates to:
+  /// **'A minute to fill in your habits.'**
+  String get notifHabitsBody;
+
+  /// Unit to count water in.
+  ///
+  /// In en, this message translates to:
+  /// **'Glasses'**
+  String get waterGlasses;
+
+  /// Unit to count water in.
+  ///
+  /// In en, this message translates to:
+  /// **'Litres'**
+  String get waterLitres;
+
+  /// Label of the field with the size of a glass, in ml.
+  ///
+  /// In en, this message translates to:
+  /// **'Your glass'**
+  String get waterGlassSize;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Half a litre more on training days'**
+  String get waterTraining;
+
+  /// Switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the day’s score'**
+  String get scoreShow;
+
+  /// Under the switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Points out of 100, here and on Home'**
+  String get scoreShowBody;
+
+  /// A part of the day's score.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get scoreSets;
+
+  /// Under Habits in the parts of the day's score.
+  ///
+  /// In en, this message translates to:
+  /// **'All worth the same'**
+  String get scoreHabitsEach;
+
+  /// A habit counts in full today without being done.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s goal is reached: today is free'**
+  String get scoreWeekDone;
+
+  /// Title of the feeling card for a day before, e.g. "How did you feel? Yesterday".
+  ///
+  /// In en, this message translates to:
+  /// **'How did you feel? {day}'**
+  String bodyFeelTitleOn(String day);
 }
 
 class _AppLocalizationsDelegate

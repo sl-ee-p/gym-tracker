@@ -9,7 +9,9 @@ import '../../widgets/body/body_state.dart';
 import '../../widgets/start_workout.dart';
 import '../workout_screen.dart';
 import 'body_labels.dart';
+import 'habits_card.dart';
 import 'panel_parts.dart';
+import 'score_sheet.dart';
 
 /// Over the stage: today's workout on the left, the day's score on the right.
 class TodayHeader extends StatelessWidget {
@@ -69,65 +71,97 @@ class TodayHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: AppSpacing.md),
-        Semantics(
-          label: l10n.bodyScoreLabel(score.points),
-          child: ExcludeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(end: score.points.toDouble()),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) => Text(
-                    '${value.round()}',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 30,
-                      height: 1,
-                      color: scheme.secondary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+        if (!state.settings.hideDayScore) ...[
+          const SizedBox(width: AppSpacing.md),
+          Semantics(
+            button: true,
+            label: l10n.bodyScoreLabel(score.points),
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              onTap: () => showScoreSheet(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: score.points.toDouble()),
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => Text(
+                      '${value.round()}',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 30,
+                        height: 1,
+                        color: scheme.secondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.bodyScoreOf,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.bodyScoreOf,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Under the figure on Today: the workout's sets, the habits and how the
+/// lifter feels, the last two of any day.
+class TodayPanel extends StatefulWidget {
+  const TodayPanel({super.key, required this.state});
+
+  final BodyState state;
+
+  @override
+  State<TodayPanel> createState() => _TodayPanelState();
+}
+
+class _TodayPanelState extends State<TodayPanel> {
+  /// Null is today, also past midnight.
+  DateTime? _day;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = _day;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.md),
+        _SetsCard(state: widget.state),
+        const SizedBox(height: AppSpacing.lg),
+        HabitsCard(
+          state: widget.state,
+          day: day,
+          onDay: (to) => setState(() => _day = to),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _FeelCard(
+          day: day,
+          energy: day == null
+              ? widget.state.habits.energy
+              : context.watch<BodyProvider>().habitsOn(day).energy,
         ),
       ],
     );
   }
 }
 
-/// Under the figure on Today: how the lifter feels and the workout's sets.
-class TodayPanel extends StatelessWidget {
-  const TodayPanel({super.key, required this.state});
-
-  final BodyState state;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const SizedBox(height: AppSpacing.md),
-      _SetsCard(state: state),
-      const SizedBox(height: AppSpacing.lg),
-      _FeelCard(energy: state.habits.energy),
-    ],
-  );
-}
-
 class _FeelCard extends StatelessWidget {
-  const _FeelCard({required this.energy});
+  const _FeelCard({required this.energy, required this.day});
 
   final int? energy;
+
+  /// Null is today.
+  final DateTime? day;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +169,9 @@ class _FeelCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
     return PanelCard(
-      title: l10n.bodyFeelTitle,
+      title: day == null
+          ? l10n.bodyFeelTitle
+          : l10n.bodyFeelTitleOn(dayLabel(l10n, day!)),
       trailing: Text(
         feelLabel(l10n, energy),
         style: theme.textTheme.titleSmall?.copyWith(
@@ -153,13 +189,15 @@ class _FeelCard extends StatelessWidget {
           activeColor: energy == null ? scheme.outline : scheme.secondary,
           inactiveColor: scheme.surfaceContainerHighest,
           onChanged: (value) =>
-              context.read<BodyProvider>().setEnergy(value.round()),
+              context.read<BodyProvider>().setEnergy(value.round(), day: day),
         ),
-        PanelNote(
-          energy != null && energy! <= 2
-              ? l10n.bodyFeelLight
-              : l10n.bodyFeelHint,
-        ),
+        // The plan it lightens is today's.
+        if (day == null)
+          PanelNote(
+            energy != null && energy! <= 2
+                ? l10n.bodyFeelLight
+                : l10n.bodyFeelHint,
+          ),
       ],
     );
   }

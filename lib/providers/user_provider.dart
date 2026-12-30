@@ -377,6 +377,11 @@ class UserProvider extends ChangeNotifier {
     await _afterReminderChange(schedule);
   }
 
+  Future<void> updateHabitReminder(ReminderSchedule schedule) async {
+    await updateBody((b) => b.copyWith(habitReminder: schedule));
+    await _afterReminderChange(schedule);
+  }
+
   Future<void> _afterReminderChange(ReminderSchedule schedule) async {
     // Asked at the moment it's obviously needed — the user just switched a
     // reminder on — not at launch.
@@ -393,6 +398,7 @@ class UserProvider extends ChangeNotifier {
     return NotificationService.instance.syncReminders(
       workout: workoutReminder,
       weighIn: weighInReminder,
+      habits: body.habitReminder,
     );
   }
 

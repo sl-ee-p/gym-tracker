@@ -176,14 +176,26 @@ class DayScore {
 
   int get setsLeft => math.max(0, setsPlanned - setsDone);
 
-  int get points {
-    final habit = habits.isEmpty
-        ? 0.0
-        : habits.reduce((a, b) => a + b) / habits.length;
-    if (isRestDay || setsPlanned == 0) return (habit * 100).round();
-    final sets = math.min(1, setsDone / setsPlanned);
-    return (60 * sets + 40 * habit).round();
-  }
+  /// What the habits are worth together: all of it on a rest day, nothing
+  /// when there are none.
+  int get habitPoints => habits.isEmpty
+      ? 0
+      : isRestDay || setsPlanned == 0
+      ? 100
+      : 40;
+  int get setPoints =>
+      isRestDay || setsPlanned == 0 ? 0 : 100 - habitPoints;
+
+  double get _habit => habits.isEmpty
+      ? 0
+      : habits.reduce((a, b) => a + b) / habits.length;
+  double get _sets =>
+      setsPlanned == 0 ? 0 : math.min(1, setsDone / setsPlanned);
+
+  /// What the sets, and the habits, have earned of theirs.
+  int get setsEarned => (setPoints * _sets).round();
+
+  int get points => (setPoints * _sets + habitPoints * _habit).round();
 }
 
 /// The sets a window counts as "fully worked", for the figure's colour.

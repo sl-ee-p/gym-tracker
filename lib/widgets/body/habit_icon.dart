@@ -3,10 +3,29 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/daily_habits.dart';
+import '../../models/habit_definition.dart';
+
+/// The drawings a habit of one's own can have, by the name that is stored.
+const habitIcons = <String, IconData>{
+  'star': Icons.star_outline,
+  'pill': Icons.medication_outlined,
+  'stretch': Icons.self_improvement,
+  'sun': Icons.wb_sunny_outlined,
+  'run': Icons.directions_run,
+  'bike': Icons.directions_bike,
+  'fruit': Icons.eco_outlined,
+  'coffee': Icons.coffee_outlined,
+  'noDrinks': Icons.no_drinks_outlined,
+  'book': Icons.menu_book_outlined,
+  'heart': Icons.favorite_outline,
+  'bath': Icons.shower_outlined,
+  'phone': Icons.phonelink_off,
+  'scale': Icons.monitor_weight_outlined,
+};
 
 /// A habit's drawing, which fills up from the bottom as the day goes: a
-/// glass, a moon and a shoe. Copper once the target is reached, like
-/// the plate's rim.
+/// glass, a moon and a shoe, a disc with an icon for the others. Copper once
+/// the target is reached, like the plate's rim.
 class HabitIcon extends StatelessWidget {
   const HabitIcon({
     super.key,
@@ -15,7 +34,7 @@ class HabitIcon extends StatelessWidget {
     this.size = 42,
   });
 
-  final Habit habit;
+  final HabitDefinition habit;
 
   /// 0 to 1.
   final double progress;
@@ -24,14 +43,15 @@ class HabitIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final core = habit.core;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: progress),
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
-      builder: (context, value, _) => CustomPaint(
+      builder: (context, value, child) => CustomPaint(
         size: Size.square(size),
         painter: _HabitPainter(
-          habit: habit,
+          habit: core,
           progress: value,
           line: scheme.onSurface.withValues(alpha: .7),
           empty: scheme.onSurface.withValues(alpha: .08),
@@ -41,7 +61,20 @@ class HabitIcon extends StatelessWidget {
             ((value - .985) * 70).clamp(0, 1),
           )!,
         ),
+        child: child,
       ),
+      child: core != null
+          ? null
+          : SizedBox.square(
+              dimension: size,
+              child: Icon(
+                habitIcons[habit.icon] ?? Icons.star_outline,
+                size: size * .5,
+                color: progress >= .5
+                    ? (progress >= 1 ? scheme.onSecondary : scheme.onPrimary)
+                    : scheme.onSurface.withValues(alpha: .75),
+              ),
+            ),
     );
   }
 }
@@ -55,7 +88,8 @@ class _HabitPainter extends CustomPainter {
     required this.fill,
   });
 
-  final Habit habit;
+  /// Null for the disc.
+  final Habit? habit;
   final double progress;
   final Color line;
   final Color empty;
@@ -93,7 +127,11 @@ class _HabitPainter extends CustomPainter {
     ..cubicTo(3, 23, 3.6, 18, 5, 14)
     ..close();
 
+  static final _disc = Path()
+    ..addOval(Rect.fromCircle(center: const Offset(24, 24), radius: 20));
+
   Path get _outline => switch (habit) {
+    null => _disc,
     Habit.water => _glass,
     Habit.sleep => _moon,
     Habit.steps => _shoe,
@@ -143,7 +181,7 @@ class _HabitPainter extends CustomPainter {
           ..drawLine(const Offset(4, 34), const Offset(44, 34), stroke)
           ..drawLine(const Offset(20, 24), const Offset(24, 20.5), stroke)
           ..drawLine(const Offset(25.5, 26.5), const Offset(29, 23), stroke);
-      case Habit.water || Habit.sleep:
+      case Habit.water || Habit.sleep || null:
         break;
     }
   }

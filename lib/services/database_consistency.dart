@@ -11,6 +11,8 @@ enum ConsistencyCheck {
   feedbackWithoutWorkout,
   feedbackWithoutExercise,
   readinessWithoutWorkout,
+  habitLogWithoutHabit,
+  mealItemWithoutMeal,
   templateWithMissingExercise,
 
   /// More than one workout with `isCompleted = 0`: the app keeps one.
@@ -150,6 +152,14 @@ class DatabaseConsistency {
     await ids(
       ConsistencyCheck.readinessWithoutWorkout,
       missing('readiness', 'workoutSessionId', 'workout_sessions'),
+    );
+    await ids(
+      ConsistencyCheck.habitLogWithoutHabit,
+      missing('habit_logs', 'habitId', 'habit_definitions'),
+    );
+    await ids(
+      ConsistencyCheck.mealItemWithoutMeal,
+      missing('meal_template_items', 'templateId', 'meal_templates'),
     );
 
     // Templates store their exercises as comma-joined ids (WorkoutTemplate).

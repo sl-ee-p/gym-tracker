@@ -4592,6 +4592,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'daily_habits': 'abitudini',
       'foods': 'i tuoi cibi',
       'food_entries': 'cibo mangiato',
+      'habit_definitions': 'impostazioni delle abitudini',
+      'habit_logs': 'abitudini per giorno',
+      'meal_templates': 'pasti salvati',
+      'meal_template_items': 'cibi dei pasti salvati',
       'other': 'altri dati',
     });
     return '$_temp0';
@@ -5924,5 +5928,251 @@ class AppLocalizationsIt extends AppLocalizations {
     String to,
   ) {
     return '$name: $first il $from, $last il $to';
+  }
+
+  @override
+  String healthFindHabitLog(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voci di abitudini che non ci sono più',
+      one: '1 voce di un’abitudine che non c’è più',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindMealItem(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cibi di pasti salvati che non ci sono più',
+      one: '1 cibo di un pasto salvato che non c’è più',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitsTitle => 'Abitudini';
+
+  @override
+  String get habitsManage => 'Gestisci le abitudini';
+
+  @override
+  String get habitsYours => 'Le tue abitudini';
+
+  @override
+  String get habitsRemoved => 'Tolte';
+
+  @override
+  String get habitsNoMore =>
+      'Le tue abitudini sono accanto alla figura. Torna indietro di un giorno per completare quello che hai dimenticato, o aggiungine un’altra.';
+
+  @override
+  String get habitsScoreNote =>
+      'Nel punteggio del giorno contano tutte allo stesso modo, insieme alle proteine.';
+
+  @override
+  String get habitAdd => 'Aggiungi un’abitudine';
+
+  @override
+  String get habitNew => 'Una tua';
+
+  @override
+  String get habitSettings => 'Impostazioni dell’abitudine';
+
+  @override
+  String get habitRestore => 'Rimettila';
+
+  @override
+  String get habitRemove => 'Togli dalla lista';
+
+  @override
+  String habitRemoved(String habit) {
+    return '$habit: tolta dalla lista. Quello che hai registrato resta.';
+  }
+
+  @override
+  String habitDeleteTitle(String habit) {
+    return 'Eliminare “$habit”?';
+  }
+
+  @override
+  String get habitDeleteBody =>
+      'Vengono eliminati anche tutti i giorni registrati.';
+
+  @override
+  String get habitCreatine => 'Creatina';
+
+  @override
+  String get habitMobility => 'Mobilità';
+
+  @override
+  String get habitOutdoors => 'Luce del giorno';
+
+  @override
+  String get habitNoAlcohol => 'Niente alcol';
+
+  @override
+  String get habitCaffeine => 'Niente caffè tardi';
+
+  @override
+  String get habitWeighIn => 'Pesata';
+
+  @override
+  String get habitCreatineHint =>
+      'Da 3 a 5 g al giorno, a qualsiasi ora: conta la costanza. Con problemi ai reni, prima chiedi al medico.';
+
+  @override
+  String get habitCaffeineHint => 'Niente nelle otto ore prima di dormire.';
+
+  @override
+  String get habitWeighInHint => 'Si spunta da sola quando registri il peso.';
+
+  @override
+  String get habitSleepHint =>
+      'Il sonno di stanotte va nel giorno in cui ti sei svegliato.';
+
+  @override
+  String get habitSleepFloor => 'Agli adulti ne servono almeno 7.';
+
+  @override
+  String get habitDone => 'Fatto';
+
+  @override
+  String get habitNotDone => 'Da fare';
+
+  @override
+  String get habitMarkDone => 'Segna come fatto';
+
+  @override
+  String habitToggle(String habit) {
+    return '$habit: fatto o no';
+  }
+
+  @override
+  String get habitDayBefore => 'Giorno prima';
+
+  @override
+  String get habitDayAfter => 'Giorno dopo';
+
+  @override
+  String habitTargetOf(String amount) {
+    return 'Obiettivo: $amount';
+  }
+
+  @override
+  String habitThisWeek(int done, int goal) {
+    return '$done giorni su $goal questa settimana';
+  }
+
+  @override
+  String habitLastDays(int done, int days, int percent) {
+    return '$done degli ultimi $days giorni ($percent%)';
+  }
+
+  @override
+  String get habitNoStreak =>
+      'Un giorno saltato non cancella un’abitudine: conta quante volte la riprendi.';
+
+  @override
+  String get habitTarget => 'Al giorno';
+
+  @override
+  String get habitUnit => 'Unità';
+
+  @override
+  String get habitStep => 'Un tocco aggiunge';
+
+  @override
+  String habitSuggested(String amount) {
+    return 'Suggerito: $amount';
+  }
+
+  @override
+  String get habitDaysAWeek => 'Giorni a settimana';
+
+  @override
+  String get habitDaysHint =>
+      'Lasciati un giorno libero: un obiettivo con un po’ di margine dura di più.';
+
+  @override
+  String get habitCue => 'Quando (facoltativo)';
+
+  @override
+  String get habitCueHint => 'Dopo colazione';
+
+  @override
+  String get habitPinned => 'Accanto alla figura';
+
+  @override
+  String get habitPinnedBody =>
+      'Ce ne stanno tre. Le altre sono nella scheda sotto.';
+
+  @override
+  String get habitBesideFigure => 'accanto alla figura';
+
+  @override
+  String get habitKindCheck => 'Fatto o no';
+
+  @override
+  String get habitKindCount => 'Una quantità';
+
+  @override
+  String habitADay(String amount) {
+    return '$amount al giorno';
+  }
+
+  @override
+  String habitAWeek(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni a settimana',
+      one: '1 giorno a settimana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitReminder => 'Promemoria serale abitudini';
+
+  @override
+  String get notifHabitsTitle => 'Com’è andata oggi?';
+
+  @override
+  String get notifHabitsBody => 'Un minuto per completare le abitudini.';
+
+  @override
+  String get waterGlasses => 'Bicchieri';
+
+  @override
+  String get waterLitres => 'Litri';
+
+  @override
+  String get waterGlassSize => 'Il tuo bicchiere';
+
+  @override
+  String get waterTraining => 'Mezzo litro in più nei giorni di allenamento';
+
+  @override
+  String get scoreShow => 'Mostra il punteggio del giorno';
+
+  @override
+  String get scoreShowBody => 'Punti su 100, qui e nella Home';
+
+  @override
+  String get scoreSets => 'Serie';
+
+  @override
+  String get scoreHabitsEach => 'Valgono tutte uguale';
+
+  @override
+  String get scoreWeekDone =>
+      'Obiettivo della settimana raggiunto: oggi è libero';
+
+  @override
+  String bodyFeelTitleOn(String day) {
+    return 'Come stavi? $day';
   }
 }

@@ -378,6 +378,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
       ConsistencyCheck.readinessWithoutWorkout => l10n.healthFindReadiness(
         count,
       ),
+      ConsistencyCheck.habitLogWithoutHabit => l10n.healthFindHabitLog(count),
+      ConsistencyCheck.mealItemWithoutMeal => l10n.healthFindMealItem(count),
       ConsistencyCheck.templateWithMissingExercise => l10n.healthFindTemplate(
         count,
       ),

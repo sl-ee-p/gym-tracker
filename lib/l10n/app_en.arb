@@ -6122,7 +6122,7 @@
       }
     }
   },
-  "backupTableName": "{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} foods{your foods} food_entries{food eaten} other{other data}}",
+  "backupTableName": "{table, select, user_profiles{profile and settings} exercise_categories{categories} exercises{exercises} workout_sessions{workouts} exercise_sets{sets} weight_entries{body weight} workout_templates{templates} workout_exercise_groups{supersets} body_measurements{measurements} coach_feedback{coach ratings} readiness{check-ins} daily_habits{habits} foods{your foods} food_entries{food eaten} habit_definitions{habit settings} habit_logs{habits by day} meal_templates{saved meals} meal_template_items{foods of saved meals} other{other data}}",
   "@backupTableName": {
     "description": "What a database table holds, lower case, for lists in the restore errors.",
     "placeholders": {
@@ -7860,6 +7860,335 @@
         "type": "String"
       },
       "to": {
+        "type": "String"
+      }
+    }
+  },
+  "healthFindHabitLog": "{count, plural, =1{1 habit entry without its habit} other{{count} habit entries without their habit}}",
+  "@healthFindHabitLog": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthFindMealItem": "{count, plural, =1{1 food of a saved meal that is gone} other{{count} foods of saved meals that are gone}}",
+  "@healthFindMealItem": {
+    "description": "System health screen: data check finding.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitsTitle": "Habits",
+  "@habitsTitle": {
+    "description": "Title of the habits card and screen."
+  },
+  "habitsManage": "Manage habits",
+  "@habitsManage": {
+    "description": "Button that opens the habits screen."
+  },
+  "habitsYours": "Your habits",
+  "@habitsYours": {
+    "description": "Title of the list of habits in use."
+  },
+  "habitsRemoved": "Removed",
+  "@habitsRemoved": {
+    "description": "Title of the list of habits taken off the list."
+  },
+  "habitsNoMore": "Your habits are beside the figure. Go back a day to fill in what you forgot, or add another one.",
+  "@habitsNoMore": {
+    "description": "In the habits card, when all habits are shown beside the 3D figure."
+  },
+  "habitsScoreNote": "Every habit here counts the same in the day’s score, with protein.",
+  "@habitsScoreNote": {
+    "description": "Under the list of habits in use."
+  },
+  "habitAdd": "Add a habit",
+  "@habitAdd": {
+    "description": "Button and title."
+  },
+  "habitNew": "One of your own",
+  "@habitNew": {
+    "description": "Button that makes a new habit, and the title of its form."
+  },
+  "habitSettings": "Habit settings",
+  "@habitSettings": {
+    "description": "Button that opens a habit's form."
+  },
+  "habitRestore": "Put it back",
+  "@habitRestore": {
+    "description": "Button beside a removed habit."
+  },
+  "habitRemove": "Take it off the list",
+  "@habitRemove": {
+    "description": "Button in a habit's form. What was logged stays."
+  },
+  "habitRemoved": "{habit}: off the list. What you logged is kept.",
+  "@habitRemoved": {
+    "description": "Snackbar after removing a habit.",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "habitDeleteTitle": "Delete “{habit}”?",
+  "@habitDeleteTitle": {
+    "description": "Dialog title.",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "habitDeleteBody": "Every day you logged of it is deleted too.",
+  "@habitDeleteBody": {
+    "description": "Dialog text when deleting a habit for good."
+  },
+  "habitCreatine": "Creatine",
+  "@habitCreatine": {
+    "description": "A habit."
+  },
+  "habitMobility": "Mobility",
+  "@habitMobility": {
+    "description": "A habit: minutes of mobility or stretching."
+  },
+  "habitOutdoors": "Daylight",
+  "@habitOutdoors": {
+    "description": "A habit: minutes outside in daylight."
+  },
+  "habitNoAlcohol": "No alcohol",
+  "@habitNoAlcohol": {
+    "description": "A habit."
+  },
+  "habitCaffeine": "No late caffeine",
+  "@habitCaffeine": {
+    "description": "A habit: no caffeine in the hours before bed."
+  },
+  "habitWeighIn": "Weigh-in",
+  "@habitWeighIn": {
+    "description": "A habit: stepping on the scale."
+  },
+  "habitCreatineHint": "3 to 5 g a day, at any time: what counts is every day. With kidney problems, ask a doctor first.",
+  "@habitCreatineHint": {
+    "description": "Under the creatine habit."
+  },
+  "habitCaffeineHint": "None in the eight hours before bed.",
+  "@habitCaffeineHint": {
+    "description": "Under the caffeine habit."
+  },
+  "habitWeighInHint": "Ticks itself when you log your weight.",
+  "@habitWeighInHint": {
+    "description": "Under the weigh-in habit."
+  },
+  "habitSleepHint": "Last night’s sleep goes on the day you woke up.",
+  "@habitSleepHint": {
+    "description": "Under the sleep habit."
+  },
+  "habitSleepFloor": "Adults need at least 7 hours.",
+  "@habitSleepFloor": {
+    "description": "Under the sleep target, in hours."
+  },
+  "habitDone": "Done",
+  "@habitDone": {
+    "description": "A habit that is done for the day."
+  },
+  "habitNotDone": "Not yet",
+  "@habitNotDone": {
+    "description": "A habit that isn't done yet today."
+  },
+  "habitMarkDone": "Mark as done",
+  "@habitMarkDone": {
+    "description": "Button."
+  },
+  "habitToggle": "{habit}: done or not",
+  "@habitToggle": {
+    "description": "Tooltip of a habit's tick.",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      }
+    }
+  },
+  "habitDayBefore": "Day before",
+  "@habitDayBefore": {
+    "description": "Button."
+  },
+  "habitDayAfter": "Day after",
+  "@habitDayAfter": {
+    "description": "Button."
+  },
+  "habitTargetOf": "Target: {amount}",
+  "@habitTargetOf": {
+    "description": "Label of the field with a habit's amount for the day.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "habitThisWeek": "{done} of {goal} days this week",
+  "@habitThisWeek": {
+    "description": "How often a habit was done since Monday, against its goal.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "habitLastDays": "{done} of the last {days} days ({percent}%)",
+  "@habitLastDays": {
+    "description": "How often a habit was done lately.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "habitNoStreak": "A missed day doesn’t undo a habit: what counts is how often you come back to it.",
+  "@habitNoStreak": {
+    "description": "Why there is no streak."
+  },
+  "habitTarget": "A day",
+  "@habitTarget": {
+    "description": "Label of the field with a habit's daily target."
+  },
+  "habitUnit": "Unit",
+  "@habitUnit": {
+    "description": "Label of the field with a habit's unit, e.g. \"pages\"."
+  },
+  "habitStep": "A tap adds",
+  "@habitStep": {
+    "description": "Label of the field with how much the plus button adds."
+  },
+  "habitSuggested": "Suggested: {amount}",
+  "@habitSuggested": {
+    "description": "Button that fills in the suggested target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "habitDaysAWeek": "Days a week",
+  "@habitDaysAWeek": {
+    "description": "Label over 1 to 7."
+  },
+  "habitDaysHint": "Leave yourself a free day: a goal with some slack is kept for longer.",
+  "@habitDaysHint": {
+    "description": "Under the choice of days a week."
+  },
+  "habitCue": "When (optional)",
+  "@habitCue": {
+    "description": "Label of the field with the moment a habit is done."
+  },
+  "habitCueHint": "After breakfast",
+  "@habitCueHint": {
+    "description": "Example in the field with the moment a habit is done."
+  },
+  "habitPinned": "Beside the figure",
+  "@habitPinned": {
+    "description": "Switch: show the habit on the Body screen's stage."
+  },
+  "habitPinnedBody": "Three fit. The others are in the card below it.",
+  "@habitPinnedBody": {
+    "description": "Under the switch."
+  },
+  "habitBesideFigure": "beside the figure",
+  "@habitBesideFigure": {
+    "description": "In a list, after the target of a habit."
+  },
+  "habitKindCheck": "Done or not",
+  "@habitKindCheck": {
+    "description": "Kind of a new habit."
+  },
+  "habitKindCount": "An amount",
+  "@habitKindCount": {
+    "description": "Kind of a new habit."
+  },
+  "habitADay": "{amount} a day",
+  "@habitADay": {
+    "description": "A habit's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "habitAWeek": "{days, plural, =1{1 day a week} other{{days} days a week}}",
+  "@habitAWeek": {
+    "description": "A habit's goal.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "habitReminder": "Evening check on habits",
+  "@habitReminder": {
+    "description": "Setting: a notification in the evening."
+  },
+  "notifHabitsTitle": "How did today go?",
+  "@notifHabitsTitle": {
+    "description": "Habit reminder title."
+  },
+  "notifHabitsBody": "A minute to fill in your habits.",
+  "@notifHabitsBody": {
+    "description": "Habit reminder body."
+  },
+  "waterGlasses": "Glasses",
+  "@waterGlasses": {
+    "description": "Unit to count water in."
+  },
+  "waterLitres": "Litres",
+  "@waterLitres": {
+    "description": "Unit to count water in."
+  },
+  "waterGlassSize": "Your glass",
+  "@waterGlassSize": {
+    "description": "Label of the field with the size of a glass, in ml."
+  },
+  "waterTraining": "Half a litre more on training days",
+  "@waterTraining": {
+    "description": "Switch."
+  },
+  "scoreShow": "Show the day’s score",
+  "@scoreShow": {
+    "description": "Switch."
+  },
+  "scoreShowBody": "Points out of 100, here and on Home",
+  "@scoreShowBody": {
+    "description": "Under the switch."
+  },
+  "scoreSets": "Sets",
+  "@scoreSets": {
+    "description": "A part of the day's score."
+  },
+  "scoreHabitsEach": "All worth the same",
+  "@scoreHabitsEach": {
+    "description": "Under Habits in the parts of the day's score."
+  },
+  "scoreWeekDone": "This week’s goal is reached: today is free",
+  "@scoreWeekDone": {
+    "description": "A habit counts in full today without being done."
+  },
+  "bodyFeelTitleOn": "How did you feel? {day}",
+  "@bodyFeelTitleOn": {
+    "description": "Title of the feeling card for a day before, e.g. \"How did you feel? Yesterday\".",
+    "placeholders": {
+      "day": {
         "type": "String"
       }
     }

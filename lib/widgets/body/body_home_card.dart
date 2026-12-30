@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../../body/body_light.dart';
 import '../../body/body_math.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/daily_habits.dart';
+import '../../models/habit_definition.dart';
 import '../../providers/body_provider.dart';
 import '../../screens/body/body_labels.dart';
 import '../../screens/body/body_screen.dart';
@@ -118,27 +118,28 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                         ],
                       ),
                       const Spacer(),
-                      Semantics(
-                        label: l10n.bodyScoreLabel(score.points),
-                        excludeSemantics: true,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '${score.points}',
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontSize: 32,
-                                color: scheme.secondary,
+                      if (!state.settings.hideDayScore)
+                        Semantics(
+                          label: l10n.bodyScoreLabel(score.points),
+                          excludeSemantics: true,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                '${score.points}',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontSize: 32,
+                                  color: scheme.secondary,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(l10n.bodyScoreOf, style: muted),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(l10n.bodyScoreOf, style: muted),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                       Text(
                         state.isRestDay
                             ? l10n.bodyRestDay
@@ -151,9 +152,9 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                       const Spacer(),
                       Row(
                         children: [
-                          for (final habit in Habit.values) ...[
-                            if (habit.index > 0)
-                              const SizedBox(width: AppSpacing.sm),
+                          for (final (i, habit)
+                              in state.pinnedHabits.indexed) ...[
+                            if (i > 0) const SizedBox(width: AppSpacing.sm),
                             _Habit(habit: habit, state: state),
                           ],
                           if (!state.isMinor) ...[
@@ -184,21 +185,25 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
 class _Habit extends StatelessWidget {
   const _Habit({required this.habit, required this.state});
 
-  final Habit habit;
+  final HabitDefinition habit;
   final BodyState state;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final format = HabitFormat(context, state.settings);
+    final value = format.full(habit, state.habitValue(habit));
     return Semantics(
       label: habit.label(l10n),
-      value: l10n.bodyHabitProgress(
-        formatHabitWithUnit(context, habit, state.habits[habit]),
-        formatHabitWithUnit(context, habit, habit.target),
-      ),
+      value: habit.isCheck
+          ? value
+          : l10n.bodyHabitProgress(
+              value,
+              format.full(habit, state.habitTarget(habit)),
+            ),
       child: HabitIcon(
         habit: habit,
-        progress: state.habits.progress(habit),
+        progress: state.habitProgress(habit),
         size: 28,
       ),
     );

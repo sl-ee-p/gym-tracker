@@ -1,6 +1,7 @@
-/// The habits a day is scored on, besides training and protein (`Macros`).
+/// The habits kept in `daily_habits`, as they come: what the lifter changes
+/// of them is a `HabitDefinition`.
 enum Habit {
-  /// Glasses.
+  /// Glasses of 250 ml.
   water(step: 1, target: 8, most: 40),
 
   /// Hours.
@@ -37,21 +38,11 @@ class DailyHabits {
 
   bool get isEmpty => energy == null && values.values.every((v) => v == 0);
 
-  DailyHabits changed(Habit habit, double by) {
-    // Tenths, so half hours don't gather rounding errors.
-    final next = ((this[habit] + by) * 10).roundToDouble() / 10;
-    return DailyHabits(
-      day: day,
-      energy: energy,
-      values: {...values, habit: next.clamp(0, habit.most)},
-    );
-  }
+  DailyHabits withValue(Habit habit, double value) =>
+      DailyHabits(day: day, energy: energy, values: {...values, habit: value});
 
   DailyHabits withEnergy(int level) =>
       DailyHabits(day: day, values: values, energy: level.clamp(1, 5));
-
-  /// How much of [habit]'s target is done, 0 to 1.
-  double progress(Habit habit) => (this[habit] / habit.target).clamp(0, 1);
 
   Map<String, Object?> toMap() => {
     'day': day,

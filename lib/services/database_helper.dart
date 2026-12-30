@@ -114,7 +114,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 18;
+  static const int _databaseVersion = 19;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -396,8 +396,110 @@ class DatabaseHelper {
     if (oldVersion < 18) {
       await _upgradeToV18(db);
     }
+    if (oldVersion < 19) {
+      await _upgradeToV19(db);
+    }
     await upgradeFaultForTesting?.call(db);
   }
+
+  /// Plan 11: habits with targets of one's own and habits of one's own,
+  /// fibre, the meals of a day and saved meals. Everything has a default, and
+  /// a habit without a row is as it was: nothing changes until the lifter
+  /// changes it.
+  Future<void> _upgradeToV19(Database db) async {
+    for (final column in const [
+      'waterUnit TEXT',
+      'waterGlassMl REAL',
+      'waterTrainingExtra INTEGER NOT NULL DEFAULT 0',
+      'hideCalories INTEGER NOT NULL DEFAULT 0',
+      'hideDayScore INTEGER NOT NULL DEFAULT 0',
+      'macroCycling INTEGER NOT NULL DEFAULT 0',
+      'adaptiveTdee INTEGER NOT NULL DEFAULT 1',
+      'habitReminderDays TEXT',
+      'habitReminderMinutes INTEGER NOT NULL DEFAULT 1260',
+    ]) {
+      await db.execute('ALTER TABLE user_profiles ADD COLUMN $column');
+    }
+    await db.execute('ALTER TABLE foods ADD COLUMN fiber REAL NOT NULL DEFAULT 0');
+    await db.execute('ALTER TABLE food_entries ADD COLUMN fiber REAL NOT NULL DEFAULT 0');
+    await db.execute('ALTER TABLE food_entries ADD COLUMN mealSlot TEXT');
+    await db.execute(_habitDefinitionsTable);
+    await db.execute(_habitDefinitionsIndex);
+    await db.execute(_habitLogsTable);
+    await db.execute(_habitLogsDayIndex);
+    await db.execute(_habitLogsHabitIndex);
+    await db.execute(_mealTemplatesTable);
+    await db.execute(_mealTemplateItemsTable);
+    await db.execute(_mealTemplateItemsIndex);
+  }
+
+  /// A habit that isn't as it comes: `key` names one of the app's own (water,
+  /// sleep, steps and the optional ones), null is the lifter's. Water, sleep
+  /// and steps without a row have their defaults, so a backup from before v19
+  /// needs none. New in v19.
+  static const String _habitDefinitionsTable = '''
+      CREATE TABLE habit_definitions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        key TEXT,
+        name TEXT NOT NULL,
+        icon TEXT,
+        kind TEXT NOT NULL,
+        unit TEXT,
+        target REAL NOT NULL,
+        step REAL NOT NULL DEFAULT 1,
+        weeklyTarget INTEGER NOT NULL DEFAULT 6,
+        cue TEXT,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        sortOrder INTEGER NOT NULL DEFAULT 0,
+        archivedAt TEXT
+      )
+    ''';
+  static const String _habitDefinitionsIndex =
+      'CREATE UNIQUE INDEX idx_habit_definitions_key ON habit_definitions (key)';
+
+  /// What was done of a habit on a local calendar day. Water, sleep and steps
+  /// stay in `daily_habits`. New in v19.
+  static const String _habitLogsTable = '''
+      CREATE TABLE habit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        habitId INTEGER NOT NULL,
+        value REAL NOT NULL
+      )
+    ''';
+  static const String _habitLogsDayIndex =
+      'CREATE UNIQUE INDEX idx_habit_logs_day ON habit_logs (day, habitId)';
+  static const String _habitLogsHabitIndex =
+      'CREATE INDEX idx_habit_logs_habit ON habit_logs (habitId, day)';
+
+  /// A meal to log again: its foods keep the numbers they had, so deleting a
+  /// food breaks none. New in v19.
+  static const String _mealTemplatesTable = '''
+      CREATE TABLE meal_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        sortOrder INTEGER NOT NULL DEFAULT 0
+      )
+    ''';
+  static const String _mealTemplateItemsTable = '''
+      CREATE TABLE meal_template_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        templateId INTEGER NOT NULL,
+        catalogKey TEXT,
+        foodId INTEGER,
+        name TEXT NOT NULL,
+        amount REAL,
+        perPortion INTEGER NOT NULL DEFAULT 0,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        carbs REAL NOT NULL,
+        fat REAL NOT NULL,
+        fiber REAL NOT NULL DEFAULT 0,
+        sortOrder INTEGER NOT NULL DEFAULT 0
+      )
+    ''';
+  static const String _mealTemplateItemsIndex =
+      'CREATE INDEX idx_meal_template_items_template ON meal_template_items (templateId)';
 
   /// Plan 9: the Body screen's profile and plan, the daily habits and the
   /// food. Every new column is nullable, so nothing is assumed about an existing lifter.
@@ -927,7 +1029,16 @@ class DatabaseHelper {
         bodyLight TEXT,
         kcalGoal INTEGER,
         proteinGoal INTEGER,
-        fatGoal INTEGER
+        fatGoal INTEGER,
+        waterUnit TEXT,
+        waterGlassMl REAL,
+        waterTrainingExtra INTEGER NOT NULL DEFAULT 0,
+        hideCalories INTEGER NOT NULL DEFAULT 0,
+        hideDayScore INTEGER NOT NULL DEFAULT 0,
+        macroCycling INTEGER NOT NULL DEFAULT 0,
+        adaptiveTdee INTEGER NOT NULL DEFAULT 1,
+        habitReminderDays TEXT,
+        habitReminderMinutes INTEGER NOT NULL DEFAULT 1260
       )
     ''');
 
@@ -1082,10 +1193,51 @@ class DatabaseHelper {
     await db.execute(_dailyHabitsTable);
     await db.execute(_dailyHabitsIndex);
 
-    await db.execute(_foodsTable);
-    await db.execute(_foodEntriesTable);
+    await db.execute(_foodsTableV19);
+    await db.execute(_foodEntriesTableV19);
     await db.execute(_foodEntriesIndex);
+
+    await db.execute(_habitDefinitionsTable);
+    await db.execute(_habitDefinitionsIndex);
+    await db.execute(_habitLogsTable);
+    await db.execute(_habitLogsDayIndex);
+    await db.execute(_habitLogsHabitIndex);
+    await db.execute(_mealTemplatesTable);
+    await db.execute(_mealTemplateItemsTable);
+    await db.execute(_mealTemplateItemsIndex);
   }
+
+  /// `foods` and `food_entries` with what v19 added; [_foodsTable] and
+  /// [_foodEntriesTable] are v18's and belong to its migration.
+  static const String _foodsTableV19 = '''
+      CREATE TABLE foods (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        perPortion INTEGER NOT NULL DEFAULT 0,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        carbs REAL NOT NULL,
+        fat REAL NOT NULL,
+        fiber REAL NOT NULL DEFAULT 0
+      )
+    ''';
+  static const String _foodEntriesTableV19 = '''
+      CREATE TABLE food_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        catalogKey TEXT,
+        foodId INTEGER,
+        name TEXT NOT NULL,
+        amount REAL,
+        perPortion INTEGER NOT NULL DEFAULT 0,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        carbs REAL NOT NULL,
+        fat REAL NOT NULL,
+        fiber REAL NOT NULL DEFAULT 0,
+        mealSlot TEXT
+      )
+    ''';
 
   Future<void> _seedDefaultData(DatabaseExecutor db) async {
     // Check if data already exists
@@ -1165,6 +1317,10 @@ class DatabaseHelper {
     'daily_habits',
     'foods',
     'food_entries',
+    'habit_definitions',
+    'habit_logs',
+    'meal_templates',
+    'meal_template_items',
   ];
 
   Future<Map<String, dynamic>> exportAllTables() async {
@@ -1459,6 +1615,10 @@ class DatabaseHelper {
       await txn.delete('daily_habits');
       await txn.delete('foods');
       await txn.delete('food_entries');
+      await txn.delete('habit_definitions');
+      await txn.delete('habit_logs');
+      await txn.delete('meal_templates');
+      await txn.delete('meal_template_items');
 
       if (reseedDefaults) {
         await _seedDefaultData(txn);

@@ -8,7 +8,6 @@ import '../../body/body_light.dart';
 import '../../body/body_math.dart';
 import '../../body/body_region.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/daily_habits.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
@@ -220,6 +219,7 @@ class _BodyScreenState extends State<BodyScreen>
         ? state.inTwelveWeeks
         : state.shape;
     final header = _tab == BodyTab.today;
+    final pinned = state.pinnedHabits;
     return Stack(
       children: [
         Positioned.fill(
@@ -254,7 +254,8 @@ class _BodyScreenState extends State<BodyScreen>
             bottom: 122,
             left: AppSpacing.md,
             child: _tiles([
-              HabitTile(habit: Habit.water, state: state),
+              if (pinned.isNotEmpty)
+                HabitTile(habit: pinned.first, state: state),
               if (!state.isMinor) MacroTile(state: state),
             ]),
           ),
@@ -263,7 +264,7 @@ class _BodyScreenState extends State<BodyScreen>
             bottom: 122,
             right: AppSpacing.md,
             child: _tiles([
-              for (final habit in const [Habit.sleep, Habit.steps])
+              for (final habit in pinned.skip(1))
                 HabitTile(habit: habit, state: state),
             ]),
           ),

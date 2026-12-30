@@ -4564,6 +4564,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'daily_habits': 'habits',
       'foods': 'your foods',
       'food_entries': 'food eaten',
+      'habit_definitions': 'habit settings',
+      'habit_logs': 'habits by day',
+      'meal_templates': 'saved meals',
+      'meal_template_items': 'foods of saved meals',
       'other': 'other data',
     });
     return '$_temp0';
@@ -5888,5 +5892,249 @@ class AppLocalizationsEn extends AppLocalizations {
     String to,
   ) {
     return '$name: $first on $from, $last on $to';
+  }
+
+  @override
+  String healthFindHabitLog(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count habit entries without their habit',
+      one: '1 habit entry without its habit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthFindMealItem(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count foods of saved meals that are gone',
+      one: '1 food of a saved meal that is gone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitsTitle => 'Habits';
+
+  @override
+  String get habitsManage => 'Manage habits';
+
+  @override
+  String get habitsYours => 'Your habits';
+
+  @override
+  String get habitsRemoved => 'Removed';
+
+  @override
+  String get habitsNoMore =>
+      'Your habits are beside the figure. Go back a day to fill in what you forgot, or add another one.';
+
+  @override
+  String get habitsScoreNote =>
+      'Every habit here counts the same in the day’s score, with protein.';
+
+  @override
+  String get habitAdd => 'Add a habit';
+
+  @override
+  String get habitNew => 'One of your own';
+
+  @override
+  String get habitSettings => 'Habit settings';
+
+  @override
+  String get habitRestore => 'Put it back';
+
+  @override
+  String get habitRemove => 'Take it off the list';
+
+  @override
+  String habitRemoved(String habit) {
+    return '$habit: off the list. What you logged is kept.';
+  }
+
+  @override
+  String habitDeleteTitle(String habit) {
+    return 'Delete “$habit”?';
+  }
+
+  @override
+  String get habitDeleteBody => 'Every day you logged of it is deleted too.';
+
+  @override
+  String get habitCreatine => 'Creatine';
+
+  @override
+  String get habitMobility => 'Mobility';
+
+  @override
+  String get habitOutdoors => 'Daylight';
+
+  @override
+  String get habitNoAlcohol => 'No alcohol';
+
+  @override
+  String get habitCaffeine => 'No late caffeine';
+
+  @override
+  String get habitWeighIn => 'Weigh-in';
+
+  @override
+  String get habitCreatineHint =>
+      '3 to 5 g a day, at any time: what counts is every day. With kidney problems, ask a doctor first.';
+
+  @override
+  String get habitCaffeineHint => 'None in the eight hours before bed.';
+
+  @override
+  String get habitWeighInHint => 'Ticks itself when you log your weight.';
+
+  @override
+  String get habitSleepHint =>
+      'Last night’s sleep goes on the day you woke up.';
+
+  @override
+  String get habitSleepFloor => 'Adults need at least 7 hours.';
+
+  @override
+  String get habitDone => 'Done';
+
+  @override
+  String get habitNotDone => 'Not yet';
+
+  @override
+  String get habitMarkDone => 'Mark as done';
+
+  @override
+  String habitToggle(String habit) {
+    return '$habit: done or not';
+  }
+
+  @override
+  String get habitDayBefore => 'Day before';
+
+  @override
+  String get habitDayAfter => 'Day after';
+
+  @override
+  String habitTargetOf(String amount) {
+    return 'Target: $amount';
+  }
+
+  @override
+  String habitThisWeek(int done, int goal) {
+    return '$done of $goal days this week';
+  }
+
+  @override
+  String habitLastDays(int done, int days, int percent) {
+    return '$done of the last $days days ($percent%)';
+  }
+
+  @override
+  String get habitNoStreak =>
+      'A missed day doesn’t undo a habit: what counts is how often you come back to it.';
+
+  @override
+  String get habitTarget => 'A day';
+
+  @override
+  String get habitUnit => 'Unit';
+
+  @override
+  String get habitStep => 'A tap adds';
+
+  @override
+  String habitSuggested(String amount) {
+    return 'Suggested: $amount';
+  }
+
+  @override
+  String get habitDaysAWeek => 'Days a week';
+
+  @override
+  String get habitDaysHint =>
+      'Leave yourself a free day: a goal with some slack is kept for longer.';
+
+  @override
+  String get habitCue => 'When (optional)';
+
+  @override
+  String get habitCueHint => 'After breakfast';
+
+  @override
+  String get habitPinned => 'Beside the figure';
+
+  @override
+  String get habitPinnedBody =>
+      'Three fit. The others are in the card below it.';
+
+  @override
+  String get habitBesideFigure => 'beside the figure';
+
+  @override
+  String get habitKindCheck => 'Done or not';
+
+  @override
+  String get habitKindCount => 'An amount';
+
+  @override
+  String habitADay(String amount) {
+    return '$amount a day';
+  }
+
+  @override
+  String habitAWeek(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days a week',
+      one: '1 day a week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get habitReminder => 'Evening check on habits';
+
+  @override
+  String get notifHabitsTitle => 'How did today go?';
+
+  @override
+  String get notifHabitsBody => 'A minute to fill in your habits.';
+
+  @override
+  String get waterGlasses => 'Glasses';
+
+  @override
+  String get waterLitres => 'Litres';
+
+  @override
+  String get waterGlassSize => 'Your glass';
+
+  @override
+  String get waterTraining => 'Half a litre more on training days';
+
+  @override
+  String get scoreShow => 'Show the day’s score';
+
+  @override
+  String get scoreShowBody => 'Points out of 100, here and on Home';
+
+  @override
+  String get scoreSets => 'Sets';
+
+  @override
+  String get scoreHabitsEach => 'All worth the same';
+
+  @override
+  String get scoreWeekDone => 'This week’s goal is reached: today is free';
+
+  @override
+  String bodyFeelTitleOn(String day) {
+    return 'How did you feel? $day';
   }
 }

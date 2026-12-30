@@ -18,6 +18,7 @@ import 'package:gym_app/models/body_measurement.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
 import 'package:gym_app/models/food.dart';
+import 'package:gym_app/models/habit_definition.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
@@ -27,6 +28,7 @@ import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/body/body_labels.dart';
 import 'package:gym_app/screens/body/body_screen.dart';
 import 'package:gym_app/screens/body/girths_card.dart';
+import 'package:gym_app/screens/body/habits_screen.dart';
 import 'package:gym_app/screens/body/macros_screen.dart';
 import 'package:gym_app/screens/body/muscle_sheet.dart';
 import 'package:gym_app/screens/body/progress_panel.dart';
@@ -52,6 +54,9 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+BodyState stateOfHeader(WidgetTester tester) =>
+    tester.widget<TodayHeader>(find.byType(TodayHeader)).state;
 
 void main() {
   sqfliteFfiInit();
@@ -384,6 +389,188 @@ void main() {
       () => HabitRepository().getDay(DailyHabits.keyOf(DateTime.now())),
     );
     expect(saved?[Habit.water], 1);
+  });
+
+  group('habits', () {
+    BodyProvider bodyOf(WidgetTester tester) => tester
+        .element(find.byType(BodyScene, skipOffstage: false))
+        .read<BodyProvider>();
+    HabitDefinition of(WidgetTester tester, Object key) => bodyOf(tester)
+        .allHabitDefinitions
+        .firstWhere((h) => h.core == key || h.preset == key || h.name == key);
+    Future<void> tapText(WidgetTester tester, String text) async {
+      final target = find.text(text).last;
+      await tester.ensureVisible(target);
+      await settle(tester, rounds: 2);
+      await tester.tap(target);
+      await settle(tester);
+    }
+
+    Future<void> openManage(WidgetTester tester, AppLocalizations l10n) async {
+      final manage = find.byTooltip(l10n.habitsManage, skipOffstage: false);
+      await tester.scrollUntilVisible(
+        manage,
+        300,
+        scrollable: find.byType(Scrollable).at(1),
+      );
+      await settle(tester, rounds: 2);
+      await tester.tap(manage);
+      await settle(tester);
+      expect(find.byType(HabitsScreen), findsOneWidget);
+    }
+
+    for (final language in ['en', 'it']) {
+      testWidgets('yesterday’s sleep is filled in, in $language', (
+        tester,
+      ) async {
+        final l10n = await open(tester, language);
+        await tester.tap(find.text(l10n.bodyHabitSleep));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byTooltip(l10n.habitDayBefore).last);
+        await settle(tester);
+        await tester.enterText(find.byType(TextField), '7,5');
+        await settle(tester);
+        final body = bodyOf(tester);
+        final yesterday = addDays(DateTime.now(), -1);
+        expect(body.habitsOn(yesterday)[Habit.sleep], 7.5);
+        expect(body.today[Habit.sleep], 0);
+        // More than a day has: cut off, and the field says so.
+        await tester.enterText(find.byType(TextField), '99');
+        await settle(tester);
+        expect(body.habitsOn(yesterday)[Habit.sleep], 24);
+        expect(find.widgetWithText(TextField, '24'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('one of one’s own is made, ticked and taken off, in '
+          '$language', (tester) async {
+        final l10n = await open(tester, language);
+        await openManage(tester, l10n);
+        expect(tester.takeException(), isNull);
+        await tapText(tester, l10n.habitCreatine);
+        await waitFor(
+          tester,
+          () => bodyOf(tester).habits.any((h) => h.key == 'creatine'),
+        );
+        await tapText(tester, l10n.habitNew);
+        expect(tester.takeException(), isNull);
+        await tapText(tester, l10n.commonSave);
+        expect(find.text(l10n.foodNameMissing), findsOneWidget);
+        await tester.enterText(find.byType(TextFormField).first, 'Reading');
+        await tapText(tester, l10n.habitKindCount);
+        expect(tester.takeException(), isNull);
+        // Name, target, unit.
+        await tester.enterText(find.byType(TextFormField).at(1), '20');
+        await tester.enterText(find.byType(TextFormField).at(2), 'p.');
+        await tapText(tester, l10n.commonSave);
+        await waitFor(
+          tester,
+          () => bodyOf(tester).habits.any((h) => h.name == 'Reading'),
+        );
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final reading = of(tester, 'Reading');
+        expect((reading.target, reading.unit), (20, 'p.'));
+
+        Navigator.of(tester.element(find.byType(HabitsScreen))).pop();
+        await settle(tester);
+        final tick = find.byTooltip(l10n.habitToggle(l10n.habitCreatine));
+        await tester.ensureVisible(tick);
+        await settle(tester, rounds: 2);
+        await tester.tap(tick);
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        final body = bodyOf(tester);
+        final creatine = of(tester, HabitPreset.creatine);
+        expect(body.valueOn(creatine, DateTime.now()), 1);
+
+        // Opened from its row, then its settings, then off the list.
+        await tapText(tester, l10n.habitCreatine);
+        await tester.tap(find.byTooltip(l10n.habitSettings));
+        await settle(tester);
+        await tapText(tester, l10n.habitRemove);
+        await waitFor(
+          tester,
+          () => of(tester, HabitPreset.creatine).isArchived,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('water in litres is the same water', (tester) async {
+      final l10n = await open(tester, 'it');
+      final more = find.byTooltip(l10n.bodyHabitMore(l10n.bodyHabitWater));
+      await tester.tap(more);
+      await tester.tap(more);
+      await settle(tester);
+      await tester.tap(find.text(l10n.bodyHabitWater));
+      await settle(tester);
+      await tester.tap(find.byTooltip(l10n.habitSettings));
+      await settle(tester);
+      await tapText(tester, l10n.waterLitres);
+      expect(find.widgetWithText(TextFormField, '2'), findsOneWidget);
+      // 78 kg: 2,184 ml.
+      await tapText(tester, l10n.habitSuggested('2,2 l'));
+      expect(find.widgetWithText(TextFormField, '2,2'), findsOneWidget);
+      await tapText(tester, l10n.commonSave);
+      await waitFor(tester, () => of(tester, Habit.water).target == 8.8);
+      await settle(tester);
+      expect(bodyOf(tester).today[Habit.water], 2);
+      expect(find.widgetWithText(TextField, '0,5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the score says what it is made of, or isn’t there', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'en');
+      final score = find.text(l10n.bodyScoreOf);
+      await tester.tap(score);
+      await settle(tester);
+      expect(find.text(l10n.scoreHabitsEach), findsOneWidget);
+      expect(find.text(l10n.habitThisWeek(0, 6)), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+      await tester.tapAt(const Offset(20, 40));
+      await settle(tester);
+      await tester.runAsync(
+        () => tester
+            .element(find.byType(BodyScene))
+            .read<UserProvider>()
+            .updateBody((b) => b.copyWith(hideDayScore: true)),
+      );
+      await settle(tester);
+      expect(score, findsNothing);
+    });
+
+    testWidgets('a day off costs nothing once the week’s goal is reached', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'en');
+      final body = bodyOf(tester);
+      final now = DateTime.now();
+      // As many days as this week has had.
+      final gone = now.weekday - 1;
+      await tester.runAsync(() async {
+        for (var i = 1; i <= gone; i++) {
+          await body.setHabit(
+            of(tester, Habit.steps),
+            9000,
+            day: addDays(now, -i),
+          );
+        }
+        await body.saveHabit(
+          of(tester, Habit.steps).copyWith(weeklyTarget: gone == 0 ? 1 : gone),
+        );
+      });
+      await settle(tester);
+      final state = stateOfHeader(tester);
+      final steps = of(tester, Habit.steps);
+      expect(state.habitThisWeek(steps), gone);
+      expect(state.habitProgress(steps), 0);
+      expect(state.habitCredit(steps), gone == 0 ? 0 : 1);
+      expect(l10n.scoreWeekDone, isNotEmpty);
+    });
   });
 
   testWidgets('a tap on the figure opens the muscle under it', (tester) async {

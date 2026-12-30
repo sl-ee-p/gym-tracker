@@ -162,6 +162,37 @@ void main() {
     expectOnly(await check(), ConsistencyCheck.readinessWithoutWorkout, [r]);
   });
 
+  test('a habit entry and a saved food whose parent is gone', () async {
+    await base();
+    final habit = await db.insert('habit_definitions', {
+      'name': 'Read',
+      'kind': 'check',
+      'target': 1,
+    });
+    await db.insert('habit_logs', {
+      'day': '2026-12-01',
+      'habitId': habit,
+      'value': 1,
+    });
+    expect((await check()).findings, isEmpty);
+    final log = await db.insert('habit_logs', {
+      'day': '2026-12-01',
+      'habitId': 9999,
+      'value': 1,
+    });
+    expectOnly(await check(), ConsistencyCheck.habitLogWithoutHabit, [log]);
+    await db.delete('habit_logs');
+    final item = await db.insert('meal_template_items', {
+      'templateId': 9999,
+      'name': 'Oats',
+      'kcal': 1,
+      'protein': 1,
+      'carbs': 1,
+      'fat': 1,
+    });
+    expectOnly(await check(), ConsistencyCheck.mealItemWithoutMeal, [item]);
+  });
+
   test('a template naming a missing exercise', () async {
     final b = await base();
     await db.insert('workout_templates', {

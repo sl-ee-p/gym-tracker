@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../body/body_math.dart';
 import '../../body/body_region.dart';
 import '../../body/body_shape.dart';
+import '../../body/habit_math.dart';
 import '../../body/training_plan.dart';
 import '../../body/weight_trend.dart';
 import '../../coach/today_plan.dart';
@@ -14,6 +15,7 @@ import '../../models/body_measurement.dart';
 import '../../models/body_settings.dart';
 import '../../models/daily_habits.dart';
 import '../../models/exercise.dart';
+import '../../models/habit_definition.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/user_provider.dart';
@@ -84,6 +86,8 @@ class BodyState {
     required this.library,
     required this.lastDone,
     required this._sets,
+    required this._body,
+    required this._trainedDays,
   });
 
   final BodySettings settings;
@@ -119,6 +123,71 @@ class BodyState {
   /// When each exercise was last done, within the loaded weeks.
   final Map<int, DateTime> lastDone;
   final Map<GlowPeriod, Map<BodyRegion, int>> _sets;
+  final BodyProvider _body;
+
+  /// The days with a workout, today's running one included (`epochDay`).
+  final Set<int> _trainedDays;
+
+  /// The habits in use, in order; [pinnedHabits] are the ones beside the
+  /// figure.
+  late final List<HabitDefinition> habitList = _body.habits;
+  late final List<HabitDefinition> pinnedHabits = habitList
+      .where((habit) => habit.isPinned)
+      .take(HabitDefinition.maxPinned)
+      .toList();
+
+  double habitValue(HabitDefinition habit, [DateTime? day]) =>
+      _body.valueOn(habit, day ?? now);
+
+  /// What [habit] asks for on [day]: water can ask for more with a workout.
+  double habitTarget(HabitDefinition habit, [DateTime? day]) =>
+      habit.core == Habit.water &&
+          settings.waterTrainingExtra &&
+          _trainedDays.contains(epochDay(day ?? now))
+      ? habit.target + trainingWaterMl / BodySettings.defaultGlassMl
+      : habit.target;
+
+  /// Half a litre.
+  static const trainingWaterMl = 500.0;
+
+  /// 0 to 1.
+  double habitProgress(HabitDefinition habit, [DateTime? day]) {
+    final part = habitValue(habit, day) / habitTarget(habit, day);
+    // Ounces and odd glasses don't add up to the last digit.
+    return part >= .995 ? 1 : part.clamp(0, 1);
+  }
+
+  /// What a tap adds to [habit].
+  double habitStep(HabitDefinition habit) =>
+      habit.core == Habit.water ? settings.waterStep : habit.step;
+
+  bool _isDoneOn(HabitDefinition habit, int day) =>
+      habitProgress(habit, addDays(now, day - epochDay(now))) >= 1;
+
+  /// The days [habit] was done this week, Monday to today.
+  int habitThisWeek(HabitDefinition habit) => doneThisWeek(
+    (day) => _isDoneOn(habit, day),
+    monday: epochDay(startOfWeek(now)),
+    today: epochDay(now),
+  );
+
+  /// The days [habit] was done out of the last thirty.
+  ({int done, int days}) habitRecently(HabitDefinition habit) => recentDays(
+    (day) => _isDoneOn(habit, day),
+    today: epochDay(now),
+    since: switch (_body.firstDayOf(habit)) {
+      final first? => epochDay(first),
+      null => null,
+    },
+  );
+
+  /// How much [habit] counts today, 0 to 1: a day off costs nothing once the
+  /// week's goal is reached without it.
+  double habitCredit(HabitDefinition habit) {
+    final progress = habitProgress(habit);
+    if (progress >= 1) return 1;
+    return habitThisWeek(habit) >= habit.weeklyTarget ? 1 : progress;
+  }
 
   Map<BodyRegion, int> setsIn(GlowPeriod period) => _sets[period]!;
 
@@ -219,7 +288,7 @@ class BodyState {
     setsDone: workout?.done ?? 0,
     setsPlanned: workout?.planned ?? 0,
     habits: [
-      for (final habit in Habit.values) habits.progress(habit),
+      for (final habit in habitList) habitCredit(habit),
       // No protein target under 18.
       if (!isMinor) proteinProgress,
     ],
@@ -353,6 +422,11 @@ class BodyState {
       library: library,
       lastDone: lastDone,
       sets: sets,
+      body: body,
+      trainedDays: {
+        for (final date in body.workoutDates) epochDay(date),
+        if (training) epochDay(now),
+      },
     );
   }
 

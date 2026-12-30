@@ -7,6 +7,8 @@ import 'package:gym_app/body/body_shape.dart';
 import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
+import 'package:gym_app/models/habit_definition.dart';
+import 'package:gym_app/models/reminder_schedule.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/habit_repository.dart';
 import 'package:path/path.dart' as p;
@@ -38,10 +40,10 @@ void main() {
     expect((await habits.getDay(today)).isEmpty, isTrue);
 
     var day = DailyHabits(day: today);
-    day = day.changed(Habit.sleep, .5).changed(Habit.sleep, .5);
-    day = day.changed(Habit.water, 1).withEnergy(4);
+    day = day.withValue(Habit.sleep, 1);
+    day = day.withValue(Habit.water, 1).withEnergy(4);
     await habits.save(day);
-    day = day.changed(Habit.water, 1);
+    day = day.withValue(Habit.water, 2);
     await habits.save(day);
     await habits.save(
       const DailyHabits(day: '2026-12-03', values: {Habit.steps: 5200}),
@@ -56,13 +58,97 @@ void main() {
     expect(await habits.getSince('2026-12-29'), isEmpty);
   });
 
-  test('habits stay in range, and progress stops at the target', () {
-    const empty = DailyHabits(day: '2026-01-01');
-    expect(empty.changed(Habit.water, -1)[Habit.water], 0);
-    expect(empty.changed(Habit.sleep, 99)[Habit.sleep], 24);
-    expect(empty.changed(Habit.water, 12).progress(Habit.water), 1);
-    expect(empty.changed(Habit.steps, 4000).progress(Habit.steps), .5);
-    expect(empty.withEnergy(9).energy, 5);
+  test('habits stay in range, without rounding errors', () {
+    final water = HabitDefinition.ofCore(Habit.water);
+    final sleep = HabitDefinition.ofCore(Habit.sleep);
+    expect(water.clean(-1), 0);
+    expect(sleep.clean(99), 24);
+    var hours = 0.0;
+    for (var i = 0; i < 14; i++) {
+      hours = sleep.clean(hours + .1);
+    }
+    expect(hours, 1.4);
+    expect(const HabitDefinition(kind: HabitKind.check, target: 1).clean(3), 1);
+    expect(const DailyHabits(day: '2026-01-01').withEnergy(9).energy, 5);
+  });
+
+  test('without rows, water, sleep and steps are as they come', () async {
+    final all = allHabits(await habits.getDefinitions());
+    expect([for (final h in all) h.core], Habit.values);
+    expect([for (final h in all) h.target], [8, 8, 8000]);
+    expect(all.every((h) => h.isPinned && h.weeklyTarget == 6), isTrue);
+  });
+
+  test(
+    'a definition survives storage; a changed one takes its place',
+    () async {
+      final sleep = HabitDefinition.ofCore(Habit.sleep);
+      final read = HabitDefinition(
+        name: 'Read',
+        icon: 'book',
+        kind: HabitKind.count,
+        unit: 'pages',
+        target: 20,
+        step: 5,
+        weeklyTarget: 5,
+        cue: 'In bed',
+        sortOrder: 3,
+        archivedAt: DateTime(2026, 12, 1),
+      );
+      await habits.saveDefinitions([sleep.copyWith(target: 7.5), read]);
+      final all = allHabits(await habits.getDefinitions());
+      expect([for (final h in all) h.key], ['water', 'sleep', 'steps', null]);
+      expect(all[1].target, 7.5);
+      expect(all.last.toMap(), read.toMap());
+      // A second tap on what has a row by now doesn't make another.
+      await habits.saveDefinitions([sleep.copyWith(target: 9)]);
+      expect((await habits.getDefinitions()).where((h) => h.core != null), [
+        isA<HabitDefinition>().having((h) => h.target, 'target', 9),
+      ]);
+
+      expect(
+        HabitDefinition.fromMap({
+          'id': 1,
+          'name': 'Odd',
+          'kind': 'fly',
+          'target': 0,
+          'weeklyTarget': 12,
+        }).weeklyTarget,
+        7,
+      );
+    },
+  );
+
+  test('what was done is one value a day; the habit takes it along', () async {
+    await habits.saveDefinitions([
+      const HabitDefinition(name: 'Read', kind: HabitKind.check, target: 1),
+    ]);
+    final id = (await habits.getDefinitions()).single.id!;
+    for (final (day, value) in [
+      ('2026-12-28', 1.0),
+      ('2026-12-28', 2.0),
+      ('2026-12-20', 1.0),
+      ('2026-12-29', 1.0),
+      ('2026-12-29', 0.0),
+    ]) {
+      await habits.saveLog((day: day, habitId: id, value: value));
+    }
+    expect(await habits.getLogsSince('2026-12-21'), [
+      (day: '2026-12-28', habitId: id, value: 2.0),
+    ]);
+    await habits.save(
+      const DailyHabits(day: '2026-12-02', values: {Habit.steps: 5200}),
+    );
+    await habits.save(
+      const DailyHabits(day: '2026-12-03', values: {Habit.water: 1}),
+    );
+    expect(await habits.getFirstDays(), {
+      Habit.water: '2026-12-03',
+      Habit.steps: '2026-12-02',
+      id: '2026-12-20',
+    });
+    await habits.deleteDefinition(id);
+    expect(await habits.getLogsSince('2026-01-01'), isEmpty);
   });
 
   test('a backup carries the habits and the body profile', () async {
@@ -89,6 +175,14 @@ void main() {
       priorities: {BodyRegion.glutes, BodyRegion.lats},
       light: BodyLight.night,
       macroTargets: MacroTargets(kcal: 2300, protein: 150, fat: 70),
+      waterUnit: WaterUnit.litre,
+      glassMl: 330,
+      waterTrainingExtra: true,
+      hideCalories: true,
+      hideDayScore: true,
+      macroCycling: true,
+      adaptiveEnergy: false,
+      habitReminder: ReminderSchedule(days: {1, 5}, minutesOfDay: 1200),
     );
     final read = BodySettings.fromMap(settings.toMap());
     expect(read.toMap(), settings.toMap());
@@ -101,7 +195,10 @@ void main() {
       'trainingDays': 40,
       'priorityMuscles': 'lats,wings',
       'kcalGoal': 2000,
+      'waterUnit': 'bucket',
+      'waterGlassMl': 0,
     });
+    expect((odd.waterUnit, odd.glassMl), (WaterUnit.glass, 250));
     expect(odd.sex, isNull);
     expect(odd.goal, BodyGoal.health);
     expect(odd.trainingDays, 6);

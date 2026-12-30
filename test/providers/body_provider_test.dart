@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/body_measurement.dart';
 import 'package:gym_app/models/daily_habits.dart';
+import 'package:gym_app/models/habit_definition.dart';
 import 'package:gym_app/models/weight_entry.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/services/database_helper.dart';
@@ -23,6 +24,7 @@ void main() {
   late Directory dir;
   late BodyProvider body;
   late DateTime clock;
+  final water = HabitDefinition.ofCore(Habit.water);
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('body_provider');
@@ -47,7 +49,7 @@ void main() {
       const DailyHabits(day: '2026-12-28', values: {Habit.water: 6}),
     );
     await body.ensureLoaded();
-    await body.changeHabit(Habit.water, 1);
+    await body.changeHabit(water, 1);
     // At every point of the reading.
     for (var turns = 0; turns < 40; turns++) {
       final before = body.today[Habit.water];
@@ -55,7 +57,7 @@ void main() {
       for (var i = 0; i < turns; i++) {
         await Future<void>.delayed(Duration.zero);
       }
-      final tap = body.changeHabit(Habit.water, turns.isEven ? 1 : -1);
+      final tap = body.changeHabit(water, turns.isEven ? 1 : -1);
       await reading;
       expect(body.today[Habit.water], before + (turns.isEven ? 1 : -1));
       await tap;
@@ -101,7 +103,7 @@ void main() {
   test('back in the app after midnight, today is a new day', () async {
     body.update(historyVersion: 1, weighInVersion: 1);
     await body.ensureLoaded();
-    await body.changeHabit(Habit.water, 3);
+    await body.changeHabit(water, 3);
     var told = 0;
     body.addListener(() => told++);
     body.checkDayRollover();
@@ -115,5 +117,140 @@ void main() {
     await read.future;
     expect(body.today.isEmpty, isTrue);
     expect(body.habitsOn(DateTime(2026, 12, 29))[Habit.water], 3);
+  });
+
+  test('a day before is changed, with the rest of that day', () async {
+    final repository = HabitRepository();
+    await repository.save(
+      const DailyHabits(
+        day: '2026-12-28',
+        values: {Habit.water: 6, Habit.steps: 7000},
+        energy: 3,
+      ),
+    );
+    await body.ensureLoaded();
+    final yesterday = DateTime(2026, 12, 28, 9);
+    final sleep = HabitDefinition.ofCore(Habit.sleep);
+    await body.setHabit(sleep, 7.5, day: yesterday);
+    await body.changeHabit(water, 1, day: yesterday);
+    await body.setEnergy(5, day: yesterday);
+    final stored = await repository.getDay('2026-12-28');
+    expect(stored.values, {
+      Habit.water: 7,
+      Habit.sleep: 7.5,
+      Habit.steps: 7000,
+    });
+    expect(stored.energy, 5);
+    expect(body.today.isEmpty, isTrue);
+  });
+
+  test('a day further back than is loaded is read before it is changed, and '
+      'stays read', () async {
+    final repository = HabitRepository();
+    await repository.save(
+      const DailyHabits(day: '2026-06-01', values: {Habit.steps: 7000}),
+    );
+    await body.ensureLoaded();
+    final june = DateTime(2026, 6);
+    expect(body.hasDiaryOf(june), isFalse);
+    await body.reachBack(june);
+    expect(body.hasDiaryOf(june), isTrue);
+    await body.changeHabit(water, 1, day: june);
+    await body.refresh();
+    expect(body.habitsOn(june)[Habit.water], 1);
+    // The row is written whole: the steps would be gone otherwise.
+    expect((await repository.getDay('2026-06-01'))[Habit.steps], 7000);
+    expect(body.firstDayOf(water), june);
+  });
+
+  test(
+    'a habit of one’s own is logged, also while all is read again',
+    () async {
+      await body.ensureLoaded();
+      await body.saveHabit(
+        const HabitDefinition(
+          name: 'Read',
+          kind: HabitKind.count,
+          target: 20,
+          step: 5,
+          sortOrder: 9,
+        ),
+      );
+      final read = body.habits.last;
+      expect(read.name, 'Read');
+      for (var turns = 0; turns < 20; turns++) {
+        final before = body.valueOn(read, clock);
+        final reading = body.refresh();
+        for (var i = 0; i < turns; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        final tap = body.changeHabit(read, 5);
+        await reading;
+        await tap;
+        expect(body.valueOn(read, clock), before + 5);
+      }
+      expect((await HabitRepository().getLogsSince('2026-12-01')).single, (
+        day: '2026-12-29',
+        habitId: read.id!,
+        value: 100.0,
+      ));
+    },
+  );
+
+  test('only three fit beside the figure', () async {
+    await body.ensureLoaded();
+    await body.saveHabit(
+      HabitDefinition.ofPreset(
+        HabitPreset.creatine,
+        sortOrder: 5,
+      ).copyWith(isPinned: true),
+    );
+    expect(
+      [
+        for (final h in body.habits)
+          if (h.isPinned) h.key,
+      ],
+      ['water', 'sleep', 'creatine'],
+    );
+  });
+
+  test('a removed habit keeps its days; one never logged is gone', () async {
+    await body.ensureLoaded();
+    for (final preset in [HabitPreset.creatine, HabitPreset.mobility]) {
+      await body.saveHabit(HabitDefinition.ofPreset(preset, sortOrder: 5));
+    }
+    HabitDefinition of(HabitPreset preset) =>
+        body.allHabitDefinitions.firstWhere((h) => h.preset == preset);
+    await body.setHabit(of(HabitPreset.creatine), 1);
+    await body.removeHabit(of(HabitPreset.creatine));
+    await body.removeHabit(of(HabitPreset.mobility));
+    await body.removeHabit(water);
+    expect([for (final h in body.habits) h.key], ['sleep', 'steps']);
+    expect(
+      [
+        for (final h in body.allHabitDefinitions)
+          if (h.isArchived) h.key,
+      ],
+      ['water', 'creatine'],
+    );
+    final back = of(HabitPreset.creatine).copyWith(archivedAt: () => null);
+    await body.saveHabit(back);
+    expect(body.valueOn(back, clock), 1);
+    await body.deleteHabit(back);
+    expect(await HabitRepository().getLogsSince('2026-01-01'), isEmpty);
+  });
+
+  test('the weigh-in ticks itself', () async {
+    await body.ensureLoaded();
+    await body.saveHabit(
+      HabitDefinition.ofPreset(HabitPreset.weighIn, sortOrder: 5),
+    );
+    final habit = body.habits.last;
+    expect(body.valueOn(habit, clock), 0);
+    await body.setHabit(habit, 1);
+    expect(body.valueOn(habit, clock), 0);
+    await body.logWeight(80);
+    expect(body.valueOn(habit, clock), 1);
+    expect(body.valueOn(habit, DateTime(2026, 12, 28)), 0);
   });
 }

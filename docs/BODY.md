@@ -82,3 +82,15 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **Its start.** Such an average runs a week behind a steady change. Started on the first weigh-in it has to fall behind first, and shows only 59% of the change after two weeks and 78% after four (simulated). So it starts as far behind as it will be, by the line through the first two weeks.
 - **The pace a week** is the slope of the weigh-ins themselves over the last three weeks, not of the trend. It needs four of them over ten days.
 - **What suits the goal**, in percent of body weight a week: −0.8 to −0.4 to lose fat (Garthe 2011: at 0.7% athletes kept, and gained, muscle; at 1.4% they didn't), +0.25 to +0.5 to gain muscle, +0.15 to +0.35 after a year of training (Iraki 2019, Slater 2019), ±0.25 otherwise. Losing over 1% is pointed out whatever the goal. Nothing of this is shown under 18.
+
+## 6. Habits
+
+`habit_definitions` and `habit_logs` (schema v19), `lib/body/habit_math.dart`, `lib/models/habit_definition.dart`.
+
+- **Water, sleep and steps** stay in `daily_habits` and need no definition: without a row they have their defaults (8 glasses, 8 h, 8,000 steps), so a backup from before v19 restores as it was. A row appears when the lifter changes something of them. The optional ones (creatine, mobility, daylight, no alcohol, no late caffeine, the weigh-in) and the lifter's own have a row and their days in `habit_logs`.
+- **Water is stored in glasses of 250 ml** whatever it is counted in, so changing the glass or the unit changes no day.
+- **A day further back than five weeks** is read before it is changed (`BodyProvider.reachBack`): the row of a day is written whole.
+- **No streak.** Missing one day doesn't harm a habit in the making (Lally 2010: 66 days in the middle, 18 to 254), and goals with a little slack are kept for longer (Sharif and Shu 2017). So a habit has days a week, 6 to start with, and shows the days done this week and out of the last 30, today only once it is done.
+- **In the day's score** all habits in use and protein count the same. A habit whose goal for the week is reached counts in full on the days left.
+- **Suggested targets**, never applied by themselves: water 28 ml per kg, between 1.6 and 4 l (35 ml of all water, less the fifth that food brings; EFSA 2010: 2.0 l for women and 2.5 for men, all sources); steps 8,000, or 7,000 from sixty (Paluch 2022: the benefit levels off at 8,000 to 10,000, and at 6,000 to 8,000 from sixty). Sleep can be set from 6 to 10 h, with the 7 h adults need (Watson 2015) said there.
+- **Creatine** is 3 to 5 g a day at any time (Kreider 2017).

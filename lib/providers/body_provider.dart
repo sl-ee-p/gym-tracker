@@ -9,6 +9,7 @@ import '../models/body_measurement.dart';
 import '../food/macros.dart';
 import '../models/daily_habits.dart';
 import '../models/food.dart';
+import '../models/habit_definition.dart';
 import '../models/weight_entry.dart';
 import '../services/food_repository.dart';
 import '../services/habit_repository.dart';
@@ -57,6 +58,16 @@ class BodyProvider extends ChangeNotifier {
   List<DayWeight> _dailyWeights = const [];
   List<DayWeight> _weightTrend = const [];
   Map<String, DailyHabits> _habits = const {};
+  List<HabitDefinition> _definitions = allHabits(const []);
+
+  /// By day and habit id: what is in `habit_logs`.
+  Map<(String, int), double> _logs = const {};
+  Map<Object, String> _firstDays = const {};
+  Set<int> _weighInDays = const {};
+
+  /// The first day read of the habits, when it is further back than
+  /// [diaryDays].
+  DateTime? _diaryFrom;
   List<DateTime> _workoutDates = const [];
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
@@ -67,6 +78,7 @@ class BodyProvider extends ChangeNotifier {
   /// The days tapped since the last [refresh] began: what it reads may be
   /// from before.
   final Map<String, DailyHabits> _tapped = {};
+  final Map<(String, int), double> _tappedLogs = {};
 
   /// False until everything below was read once.
   bool get isLoaded => _loaded;
@@ -96,6 +108,37 @@ class BodyProvider extends ChangeNotifier {
   }
 
   DailyHabits get today => habitsOn(now());
+
+  /// Every habit in the order it is shown, the archived ones too.
+  List<HabitDefinition> get allHabitDefinitions => _definitions;
+
+  List<HabitDefinition> get habits => [
+    for (final habit in _definitions)
+      if (!habit.isArchived) habit,
+  ];
+
+  /// Whether what was done on [day] has been read ([reachBack]).
+  bool hasDiaryOf(DateTime day) => !startOfDay(day).isBefore(_diaryStart);
+
+  DateTime get _diaryStart {
+    final usual = addDays(startOfDay(now()), 1 - diaryDays);
+    final from = _diaryFrom;
+    return from != null && from.isBefore(usual) ? from : usual;
+  }
+
+  /// How much of [habit] was done on [day], in its own unit.
+  double valueOn(HabitDefinition habit, DateTime day) {
+    if (habit.isAutomatic) return _weighInDays.contains(epochDay(day)) ? 1 : 0;
+    if (habit.core case final core?) return habitsOn(day)[core];
+    return _logs[(DailyHabits.keyOf(day), habit.id ?? -1)] ?? 0;
+  }
+
+  /// The first day anything of [habit] was logged, ever.
+  DateTime? firstDayOf(HabitDefinition habit) {
+    if (habit.isAutomatic) return _weighIns.firstOrNull?.date;
+    final day = _firstDays[habit.core ?? habit.id];
+    return day == null ? null : DateTime.parse(day);
+  }
 
   /// The foods the lifter typed in, by name.
   List<Food> get foods => _foods;
@@ -166,15 +209,20 @@ class BodyProvider extends ChangeNotifier {
     final generation = ++_generation;
     final today = startOfDay(now());
     _tapped.clear();
+    _tappedLogs.clear();
+    final since = DailyHabits.keyOf(_diaryStart);
     try {
       await _writing;
       final results = await Future.wait<Object?>([
         _workouts.getTrainedSessionsSince(addDays(today, 1 - historyDays)),
         _measurements.getAll(),
         _weights.getWeightEntriesByDateRange(null, null),
-        _habitRows.getSince(DailyHabits.keyOf(addDays(today, 1 - diaryDays))),
+        _habitRows.getSince(since),
         _workouts.getWorkoutDates(),
         _readFood(),
+        _habitRows.getDefinitions(),
+        _habitRows.getLogsSince(since),
+        _habitRows.getFirstDays(),
       ]);
       // A newer call has overtaken this one.
       if (_disposed || generation != _generation) return;
@@ -188,6 +236,14 @@ class BodyProvider extends ChangeNotifier {
         ..._tapped,
       };
       _workoutDates = results[4]! as List<DateTime>;
+      _definitions = allHabits(results[6]! as List<HabitDefinition>);
+      _logs = {
+        for (final log in results[7]! as List<HabitLog>)
+          (log.day, log.habitId): log.value,
+        ..._tappedLogs,
+      };
+      _firstDays = results[8]! as Map<Object, String>;
+      _weighInDays = {for (final each in _dailyWeights) each.day};
       _loaded = true;
       notifyListeners();
     } catch (e) {
@@ -198,21 +254,100 @@ class BodyProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> changeHabit(Habit habit, double by) =>
-      _saveDay(today.changed(habit, by));
+  /// Reads the habits back to [day], if they weren't yet: before showing, and
+  /// above all before changing a day that far back, whose row is written
+  /// whole.
+  Future<void> reachBack(DateTime day) async {
+    if (hasDiaryOf(day)) return;
+    _diaryFrom = startOfDay(day);
+    await refresh();
+  }
 
-  Future<void> setEnergy(int level) => _saveDay(today.withEnergy(level));
+  /// Adds [by] to what was done of [habit] on [day], or today.
+  Future<void> changeHabit(HabitDefinition habit, double by, {DateTime? day}) =>
+      setHabit(habit, valueOn(habit, day ?? now()) + by, day: day);
+
+  /// Writes how much was done of [habit] on [day], or today.
+  Future<void> setHabit(HabitDefinition habit, double value, {DateTime? day}) {
+    if (habit.isAutomatic) return Future.value();
+    final on = day ?? now();
+    assert(hasDiaryOf(on), 'reachBack first');
+    final clean = habit.clean(value);
+    if (habit.core case final core?) {
+      if (clean > 0) _logged(core, on);
+      return _saveDay(habitsOn(on).withValue(core, clean));
+    }
+    final id = habit.id!;
+    if (clean > 0) _logged(id, on);
+    final key = (DailyHabits.keyOf(on), id);
+    _logs = {..._logs, key: clean};
+    _tappedLogs[key] = clean;
+    notifyListeners();
+    return _write(
+      () => _habitRows.saveLog((day: key.$1, habitId: id, value: clean)),
+    );
+  }
+
+  /// Keeps the first day of a habit right until the next reading.
+  void _logged(Object habit, DateTime day) {
+    final key = DailyHabits.keyOf(day);
+    final first = _firstDays[habit];
+    if (first == null || key.compareTo(first) < 0) {
+      _firstDays = {..._firstDays, habit: key};
+    }
+  }
+
+  Future<void> setEnergy(int level, {DateTime? day}) =>
+      _saveDay(habitsOn(day ?? now()).withEnergy(level));
+
+  /// Writes [habit] as changed, or as a new one. Only [HabitDefinition.
+  /// maxPinned] fit beside the figure: one more takes the last one's place.
+  Future<void> saveHabit(HabitDefinition habit) async {
+    final others = [
+      for (final other in habits)
+        if (!other.isSameAs(habit) && other.isPinned) other,
+    ];
+    await _habitRows.saveDefinitions([
+      habit,
+      if (habit.isPinned && !habit.isArchived)
+        for (final other in others.skip(HabitDefinition.maxPinned - 1))
+          other.copyWith(isPinned: false),
+    ]);
+    await refresh();
+  }
+
+  /// Takes [habit] off the list. What was logged of it stays, and it can come
+  /// back; one that never was logged is gone.
+  Future<void> removeHabit(HabitDefinition habit) async {
+    if (habit.core == null && habit.id != null && firstDayOf(habit) == null) {
+      await _habitRows.deleteDefinition(habit.id!);
+      await refresh();
+    } else {
+      await saveHabit(habit.copyWith(archivedAt: now));
+    }
+  }
+
+  /// Deletes [habit] and everything logged of it.
+  Future<void> deleteHabit(HabitDefinition habit) async {
+    await _writing;
+    await _habitRows.deleteDefinition(habit.id!);
+    await refresh();
+  }
 
   /// Shown at once, written behind: a row of quick taps lands in order.
   Future<void> _saveDay(DailyHabits day) {
     _habits = {..._habits, day.day: day};
     _tapped[day.day] = day;
     notifyListeners();
+    return _write(() => _habitRows.save(day));
+  }
+
+  Future<void> _write(Future<void> Function() write) {
     final before = _writing;
     return _writing = () async {
       await before;
       try {
-        await _habitRows.save(day);
+        await write();
       } catch (e) {
         debugPrint('Error saving the habits: $e');
       }

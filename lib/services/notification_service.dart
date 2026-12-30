@@ -96,6 +96,7 @@ class NotificationService {
   /// repeating notification and can be cancelled on its own.
   static const int _workoutReminderBaseId = 2000;
   static const int _weighInReminderBaseId = 2100;
+  static const int _habitReminderBaseId = 2200;
 
   /// Ids of the ongoing notification's buttons. Part of this class's public
   /// contract rather than an implementation detail: they cross a broadcast
@@ -286,19 +287,22 @@ class NotificationService {
   Future<void> syncReminders({
     required ReminderSchedule workout,
     required ReminderSchedule weighIn,
+    required ReminderSchedule habits,
   }) =>
-      _reminderSync = _reminderSync
-          .then((_) => _syncReminders(workout: workout, weighIn: weighIn));
+      _reminderSync = _reminderSync.then((_) =>
+          _syncReminders(workout: workout, weighIn: weighIn, habits: habits));
 
   Future<void> _syncReminders({
     required ReminderSchedule workout,
     required ReminderSchedule weighIn,
+    required ReminderSchedule habits,
   }) async {
     try {
       if (!_initialized) await initialize();
       for (var day = DateTime.monday; day <= DateTime.sunday; day++) {
         await _plugin.cancel(id: _workoutReminderBaseId + day);
         await _plugin.cancel(id: _weighInReminderBaseId + day);
+        await _plugin.cancel(id: _habitReminderBaseId + day);
       }
       await _scheduleWeekly(
         schedule: workout,
@@ -311,6 +315,12 @@ class NotificationService {
         baseId: _weighInReminderBaseId,
         title: AppLocale.l10n.notifWeighInTitle,
         body: AppLocale.l10n.notifWeighInBody,
+      );
+      await _scheduleWeekly(
+        schedule: habits,
+        baseId: _habitReminderBaseId,
+        title: AppLocale.l10n.notifHabitsTitle,
+        body: AppLocale.l10n.notifHabitsBody,
       );
     } catch (e) {
       debugPrint('Error scheduling reminders: $e');

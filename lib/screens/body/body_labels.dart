@@ -4,6 +4,8 @@ import '../../body/body_light.dart';
 import '../../body/body_math.dart';
 import '../../body/body_shape.dart';
 import '../../food/macros.dart';
+import '../../models/body_settings.dart';
+import '../../models/habit_definition.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
 import '../../models/daily_habits.dart';
@@ -61,34 +63,89 @@ extension GlowPeriodL10n on GlowPeriod {
   };
 }
 
-extension HabitL10n on Habit {
-  String label(AppLocalizations l) => switch (this) {
+extension HabitL10n on HabitDefinition {
+  String label(AppLocalizations l) => switch (core) {
     Habit.water => l.bodyHabitWater,
     Habit.sleep => l.bodyHabitSleep,
     Habit.steps => l.bodyHabitSteps,
+    null => switch (preset) {
+      HabitPreset.creatine => l.habitCreatine,
+      HabitPreset.mobility => l.habitMobility,
+      HabitPreset.outdoors => l.habitOutdoors,
+      HabitPreset.noAlcohol => l.habitNoAlcohol,
+      HabitPreset.caffeine => l.habitCaffeine,
+      HabitPreset.weighIn => l.habitWeighIn,
+      null => name,
+    },
   };
 
-  /// After the number; empty for steps.
-  String unit(AppLocalizations l, double value) => switch (this) {
-    // "1 glass", but "0.5 glasses" and "1.5 glasses".
-    Habit.water => l.bodyHabitWaterUnit(value == 1 ? 1 : 2),
-    Habit.sleep => 'h',
-    Habit.steps => '',
+  /// What the app has to say about its own.
+  String? hint(AppLocalizations l) => switch (core) {
+    Habit.water => null,
+    Habit.sleep => l.habitSleepHint,
+    Habit.steps => null,
+    null => switch (preset) {
+      HabitPreset.creatine => l.habitCreatineHint,
+      HabitPreset.caffeine => l.habitCaffeineHint,
+      HabitPreset.weighIn => l.habitWeighInHint,
+      _ => null,
+    },
   };
 }
 
-/// "7,5 h", "1 bicch.", "5.200": the number with its own unit, for a screen
-/// reader.
-String formatHabitWithUnit(BuildContext context, Habit habit, double value) =>
-    '${formatHabit(context, habit, value)} '
-            '${habit.unit(AppLocalizations.of(context), value)}'
-        .trimRight();
+/// Habits' amounts in words and digits, the way the lifter counts them.
+class HabitFormat {
+  HabitFormat(this.context, this.settings);
 
-/// "7,5", and "5.200" for steps.
-String formatHabit(BuildContext context, Habit habit, double value) =>
-    habit == Habit.steps
-    ? MaterialLocalizations.of(context).formatDecimal(value.round())
-    : formatDecimal(value);
+  final BuildContext context;
+  final BodySettings settings;
+  late final _l10n = AppLocalizations.of(context);
+
+  /// "7.5", "5,200", "Done": without the unit.
+  String amount(HabitDefinition habit, double value) {
+    if (habit.isCheck) return value > 0 ? _l10n.habitDone : _l10n.habitNotDone;
+    final shown = this.shown(habit, value);
+    return shown >= 1000
+        ? MaterialLocalizations.of(context).formatDecimal(shown.round())
+        : formatDecimal(shown);
+  }
+
+  /// The number as it is shown and typed: water in its unit.
+  double shown(HabitDefinition habit, double value) {
+    if (habit.core != Habit.water) return value;
+    final amount = settings.waterShown(value);
+    final to = switch (settings.waterUnit) {
+      WaterUnit.glass => 10,
+      WaterUnit.litre => 100,
+      WaterUnit.ml || WaterUnit.ounce => 1,
+    };
+    return (amount * to).roundToDouble() / to;
+  }
+
+  double stored(HabitDefinition habit, double shown) =>
+      habit.core == Habit.water ? settings.waterStored(shown) : shown;
+
+  /// After the number; may be empty.
+  String unit(HabitDefinition habit, double value) => switch (habit.core) {
+    Habit.water => switch (settings.waterUnit) {
+      // "1 glass", but "0.5 glasses" and "1.5 glasses".
+      WaterUnit.glass => _l10n.bodyHabitWaterUnit(
+        shown(habit, value) == 1 ? 1 : 2,
+      ),
+      WaterUnit.ml => 'ml',
+      WaterUnit.litre => 'l',
+      WaterUnit.ounce => 'fl oz',
+    },
+    Habit.sleep => 'h',
+    Habit.steps => '',
+    null =>
+      habit.isCheck ? '' : habit.unit ?? (habit.preset == null ? '' : 'min'),
+  };
+
+  /// "7.5 h", "1 glass", "5,200", "Done".
+  String full(HabitDefinition habit, double value) =>
+      '${amount(habit, value)} ${unit(habit, value)}'.trimRight();
+}
 
 /// "2.340": kcal and grams of a day.
 String formatWhole(BuildContext context, num value) =>

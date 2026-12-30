@@ -5,7 +5,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/models/daily_habits.dart';
+import 'package:gym_app/models/habit_definition.dart';
 import 'package:gym_app/models/home_block.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
@@ -141,9 +143,22 @@ void main() {
       Builder(
         builder: (context) {
           read = [
-            formatHabitWithUnit(context, Habit.water, 1),
-            formatHabitWithUnit(context, Habit.water, 8),
-            formatHabitWithUnit(context, Habit.steps, 5200),
+            for (final settings in const [
+              BodySettings(),
+              BodySettings(waterUnit: WaterUnit.litre),
+              BodySettings(waterUnit: WaterUnit.ml, glassMl: 330),
+              BodySettings(waterUnit: WaterUnit.ounce),
+              BodySettings(glassMl: 500),
+            ])
+              for (final glasses in [1.0, 8.0])
+                HabitFormat(
+                  context,
+                  settings,
+                ).full(HabitDefinition.ofCore(Habit.water), glasses),
+            HabitFormat(
+              context,
+              const BodySettings(),
+            ).full(HabitDefinition.ofCore(Habit.steps), 5200),
           ];
           return const SizedBox();
         },
@@ -152,6 +167,15 @@ void main() {
     expect(read, [
       '1 ${it.bodyHabitWaterUnit(1)}',
       '8 ${it.bodyHabitWaterUnit(8)}',
+      // The separator is the app's own, which this test doesn't set.
+      '0.25 l',
+      '2 l',
+      '250 ml',
+      '2.000 ml',
+      '8 fl oz',
+      '68 fl oz',
+      '0.5 ${it.bodyHabitWaterUnit(2)}',
+      '4 ${it.bodyHabitWaterUnit(4)}',
       '5.200',
     ]);
   });
