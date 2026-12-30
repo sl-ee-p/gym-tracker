@@ -1152,7 +1152,7 @@ Never do these:
 | P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |
 | P4-M2 | Last session in the card | Must | M | done (1.28.0+68) |
 | P4-M3 | Faster set entry | Should | M | first part done (1.26.0+62): keyboard, scrolling, labels |
-| P4-M4 | Undo last set | Should | S–M | done on its branch (1.36.0+77), not merged |
+| P4-M4 | Undo last set | Should | S–M | done (1.36.0+77) |
 | P4-M5 | Timer survives the process | Should | M | todo |
 | P4-M6 | Key lifts 3/6/12 months | Should | M | todo |
 | P4-M7 | Swap an exercise today | Nice | S | todo |
