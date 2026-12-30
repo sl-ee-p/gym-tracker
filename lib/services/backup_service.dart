@@ -380,24 +380,28 @@ class BackupService {
         fileName: fileName, detail: export.errors.join('; '));
   }
 
-  /// Runs [action] in order with other whole-file backup/restore operations so
-  /// post-workout auto-backups, manual exports, trial restores, and journaled
-  /// changes cannot race on the same MediaStore files or DataJournal.
-  static Future<void> _turn = Future<void>.value();
+  static Future<void>? _last;
 
-  static Future<T> _inTurn<T>(Future<T> Function() action) {
-    final prev = _turn;
-    final done = Completer<void>();
-    _turn = done.future;
-    return () async {
-      await prev;
-      try {
-        return await action();
-      } finally {
-        done.complete();
-      }
-    }();
+  /// Runs [work] after the backup, trial or change before it: two at once
+  /// would write the same files, the same trial database or the same journal.
+  /// Nothing in here may wait for another turn, or both wait for ever. One
+  /// that hangs would hold up the rest, so every storage call has its
+  /// [storageTimeout].
+  static Future<T> _inTurn<T>(Future<T> Function() work) {
+    final before = _last;
+    final result = before == null ? work() : before.then((_) => work());
+    late final Future<void> done;
+    void end() {
+      if (identical(_last, done)) _last = null;
+    }
+
+    _last = done = result.then((_) => end(), onError: (_) => end());
+    return result;
   }
+
+  /// What a widget test left unfinished never ends: its clock is gone.
+  @visibleForTesting
+  static void resetTurns() => _last = null;
 
   /// Never throws. A backup failing must not be able to fail the workout that
   /// triggered it — the previous implementation swallowed errors for that

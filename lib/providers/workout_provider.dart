@@ -151,13 +151,16 @@ class WorkoutProvider extends ChangeNotifier {
           await _restoreTemplateExercises();
         }
 
-        final activeLibrary = {
-          for (final e in await _exerciseRepository.getAllExercises())
-            if (e.id != null && !e.isArchived) e.id!,
-        };
-        final loggedIds = _orderedExerciseIds(_currentSets).toSet();
         final groups =
             await _repository.getWorkoutExerciseGroups(_activeWorkout!.id!);
+        // A member deleted or archived meanwhile goes, unless it has sets, and
+        // a superset of one is none.
+        final activeLibrary = {
+          if (groups.isNotEmpty)
+            for (final e in await _exerciseRepository.getAllExercises())
+              if (e.id != null && !e.isArchived) e.id!,
+        };
+        final loggedIds = _orderedExerciseIds(_currentSets).toSet();
         final byGroup = <int, List<WorkoutExerciseGroup>>{};
         final staleGroupExercises = <int>[];
         for (final group in groups) {

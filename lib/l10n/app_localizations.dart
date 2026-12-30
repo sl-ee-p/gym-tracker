@@ -8974,7 +8974,7 @@ abstract class AppLocalizations {
   /// How often a habit was done lately.
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{{done} of the last 1 day ({percent}%)} other{{done} of the last {days} days ({percent}%)}}'**
+  /// **'{days, plural, =1{{done} of 1 day ({percent}%)} other{{done} of the last {days} days ({percent}%)}}'**
   String habitLastDays(int done, int days, int percent);
 
   /// Why there is no streak.
@@ -9732,6 +9732,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo set'**
   String get setsUndoSet;
+
+  /// Instead of energyWhy when the estimate is from weeks ago. date is e.g. "Dec 14"; days is 10 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'In the four weeks up to {date} you logged {days} full days, {kcal} kcal on average, while your weight moved by {change} a week. Since then too little is logged to work it out again.'**
+  String energyWhyUntil(String date, int days, String kcal, String change);
+
+  /// In the energy card, under the counts of what is logged, once an estimate is certain.
+  ///
+  /// In en, this message translates to:
+  /// **'That is enough: your own figure comes next Monday.'**
+  String get energyOnMonday;
+
+  /// In the energy card: enough weigh-ins, but too close together.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 more day needed between the first and the last weigh-in.} other{{days} more days needed between the first and the last weigh-in.}}'**
+  String energySpan(int days);
 }
 
 class _AppLocalizationsDelegate

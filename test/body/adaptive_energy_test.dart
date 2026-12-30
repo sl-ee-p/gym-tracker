@@ -139,6 +139,9 @@ void main() {
       closeTo(2300, 25),
     );
     expect(_estimate(life, monday: _monday + 70), isNull);
+    // It says which weeks it is from: a week on, there were still enough.
+    expect(_estimate(life)!.until, _monday);
+    expect(_estimate(life, monday: _monday + 28)!.until, _monday + 7);
   });
 
   test('it moves by a hundred a week at most', () {
@@ -182,8 +185,36 @@ void main() {
       weighIns: life.weighIns,
       basal: _basal,
       today: _monday,
+      monday: _monday + 7,
     );
     expect((progress.foodDays, progress.weighIns), (6, 2));
+    expect((progress.span, progress.isEnough), (3, false));
+  });
+
+  test('"next Monday" is said only when that Monday has an estimate', () {
+    for (var days = 1; days <= 40; days++) {
+      for (final weighEvery in [1, 3, 5, 7]) {
+        final life = _live(
+          uses: 2300,
+          eats: 2500,
+          days: days,
+          weighEvery: weighEvery,
+        );
+        for (var today = _monday - 1; today < _monday + 6; today++) {
+          final progress = energyProgress(
+            eaten: life.eaten,
+            weighIns: life.weighIns,
+            basal: _basal,
+            today: today,
+            monday: _monday + 7,
+          );
+          expect(
+            progress.isEnough,
+            _estimate(life, monday: _monday + 7)?.until == _monday + 7,
+          );
+        }
+      }
+    }
   });
 
   group('weeks ahead', () {

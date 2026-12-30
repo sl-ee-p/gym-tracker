@@ -221,26 +221,26 @@ void main() {
 
       // Group two exercises, but only ever log a set for one of them — the
       // other has no footprint in exercise_sets at all.
-      await provider.groupExercises([100, 200]);
-      await provider.addSet(exerciseId: 100, weight: 50, reps: 8);
+      await provider.groupExercises([10, 20]);
+      await provider.addSet(exerciseId: 10, weight: 50, reps: 8);
 
-      expect(provider.getCurrentWorkoutExercises(), containsAll([100, 200]));
+      expect(provider.getCurrentWorkoutExercises(), containsAll([10, 20]));
 
       // Simulate an app restart: a fresh provider, rehydrated from the DB.
       final reloaded = WorkoutProvider();
       await reloaded.loadActiveWorkout();
 
       final ids = reloaded.getCurrentWorkoutExercises();
-      expect(ids, containsAll([100, 200]),
+      expect(ids, containsAll([10, 20]),
           reason: 'the zero-set member must not vanish on reload');
-      final indexOf100 = ids.indexOf(100);
-      final indexOf200 = ids.indexOf(200);
-      expect((indexOf100 - indexOf200).abs(), 1,
+      final firstAt = ids.indexOf(10);
+      final secondAt = ids.indexOf(20);
+      expect((firstAt - secondAt).abs(), 1,
           reason: 'the group must stay contiguous after reload');
 
-      expect(reloaded.isLastInGroup(100), isFalse);
-      expect(reloaded.isLastInGroup(200), isTrue);
-      expect(reloaded.groupMembersFor(100), [100, 200]);
+      expect(reloaded.isLastInGroup(10), isFalse);
+      expect(reloaded.isLastInGroup(20), isTrue);
+      expect(reloaded.groupMembersFor(10), [10, 20]);
     });
 
     test('ungroupExercise dissolves a two-member group entirely', () async {

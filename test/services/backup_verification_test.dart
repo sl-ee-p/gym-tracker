@@ -124,6 +124,37 @@ void main() {
     );
   }
 
+  test('backups, trials and changes asked for at once take turns', () async {
+    final slow = _SlowStore(Directory(p.join(tempDir.path, 'auto')));
+    BackupService.store = BackupService.rootStore = slow;
+    final backup = await BackupService.exportAll();
+    final done = <String>[];
+    final results = await Future.wait<Object?>([
+      BackupService.run().then((outcome) {
+        done.add('backup');
+        return outcome.succeeded;
+      }),
+      BackupService.trialRestore(backup).then((_) => done.add('trial')),
+      BackupService.exportToDownloads('mine.json')
+          .then((_) => done.add('export')),
+      BackupService.run().then((outcome) {
+        done.add('again');
+        return outcome.succeeded;
+      }),
+    ]);
+    expect(done, ['backup', 'trial', 'export', 'again']);
+    expect((results.first, results.last), (true, true));
+    expect(slow.most, 1);
+    expect((await BackupService.datedBackups()).single.fileName, _today);
+  });
+
+  test('one that fails leaves the next its turn', () async {
+    final bad = BackupService.trialRestore({'format': 'not ours'});
+    final next = BackupService.run();
+    await expectLater(bad, throwsFormatException);
+    expect((await next).succeeded, isTrue);
+  });
+
   testWidgets('storage that never answers is a failure, not a wait', (
     tester,
   ) async {
@@ -307,4 +338,21 @@ class _HangingStore implements BackupFileStore {
 
   @override
   Future<bool> delete(String fileName) async => true;
+}
+
+/// Counts how many writes were ever under way at once.
+class _SlowStore extends FolderStore {
+  _SlowStore(super.dir);
+
+  int _now = 0;
+  int most = 0;
+
+  @override
+  Future<String> write(String fileName, String content) async {
+    _now++;
+    if (_now > most) most = _now;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    _now--;
+    return super.write(fileName, content);
+  }
 }

@@ -94,18 +94,8 @@ class _BodyweightHintCardState extends State<BodyweightHintCard> {
     );
     if (rewrite == null || !mounted) return;
     setState(() => _hidden = true);
-    WorkoutProvider? workouts;
-    ProgressProvider? progress;
-    try {
-      workouts = context.read<WorkoutProvider>();
-    } on ProviderNotFoundException {
-      workouts = null;
-    }
-    try {
-      progress = context.read<ProgressProvider>();
-    } on ProviderNotFoundException {
-      progress = null;
-    }
+    final workouts = context.read<WorkoutProvider?>();
+    final progress = context.read<ProgressProvider?>();
     final int rewritten;
     try {
       rewritten = await context.read<ExerciseProvider>().markBodyweight(

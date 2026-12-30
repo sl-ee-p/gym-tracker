@@ -237,10 +237,10 @@ void main() {
     final en = lookupAppLocalizations(const Locale('en'));
     expect(it.habitThisWeek(1, 6), '1 giorno su 6 questa settimana');
     expect(it.habitDaysOf7(1), '1 giorno su 7');
-    expect(it.habitLastDays(1, 1, 100), '1 dell’ultimo giorno (100%)');
+    expect(it.habitLastDays(1, 1, 100), '1 su 1 giorno (100%)');
     expect(it.coachBaselineBody(1, 3), startsWith('1 sessione registrata su 3'));
     expect(en.habitThisWeek(0, 1), '0 of 1 day this week');
-    expect(en.habitLastDays(1, 1, 100), '1 of the last 1 day (100%)');
+    expect(en.habitLastDays(1, 1, 100), '1 of 1 day (100%)');
     expect(en.bodyCardSets(0, 1), '0 of 1 set');
   });
 

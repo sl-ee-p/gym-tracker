@@ -407,10 +407,10 @@ class NotificationService {
     }
   }
 
-  /// Asks only for permission to post notifications — for turning on a
-  /// reminder. Unlike [ensurePermissions] it never asks for exact alarms:
-  /// reminders don't need them, and on Android 12+ that request throws the
-  /// user out to a system settings screen.
+  /// Asks for permission to post notifications, for turning on a reminder.
+  /// Like [ensurePermissions] it leaves exact alarms alone: that request
+  /// throws the user out to a system settings screen, so only the button in
+  /// the rest timer's sheet makes it ([openExactAlarmSettings]).
   Future<void> requestNotificationPermission() async {
     if (!_initialized) await initialize();
     try {

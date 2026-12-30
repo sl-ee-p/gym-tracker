@@ -26,7 +26,7 @@ const int energyWeeks = 26;
 /// What an estimate needs within the window.
 const int neededFoodDays = 10;
 const int neededWeighIns = 4;
-const int _neededSpan = 14;
+const int neededSpan = 14;
 
 /// Days of food at which the logs are believed in full.
 const int _fullTrust = 21;
@@ -44,6 +44,7 @@ class EnergyEstimate {
     required this.eaten,
     required this.foodDays,
     required this.weeklyKg,
+    required this.until,
   });
 
   /// kcal a day that would keep the weight where it is.
@@ -55,14 +56,29 @@ class EnergyEstimate {
 
   /// The change of weight that went with it.
   final double weeklyKg;
+
+  /// The Monday whose four weeks it was worked out from: an earlier one than
+  /// this week's while too little is logged.
+  final int until;
 }
 
 /// How far the logs of the last four weeks are from an estimate.
 class EnergyProgress {
-  const EnergyProgress({required this.foodDays, required this.weighIns});
+  const EnergyProgress({
+    required this.foodDays,
+    required this.weighIns,
+    required this.span,
+    required this.isEnough,
+  });
 
   final int foodDays;
   final int weighIns;
+
+  /// Days between the first weigh-in and the last.
+  final int span;
+
+  /// Whether next Monday has an estimate even if nothing more is logged.
+  final bool isEnough;
 }
 
 /// The estimate of the Monday [monday] (days since the epoch), or null when
@@ -104,24 +120,33 @@ EnergyEstimate? estimateEnergy({
       eaten: fresh.eaten,
       foodDays: fresh.foodDays,
       weeklyKg: fresh.weeklyKg,
+      until: fresh.until,
     );
   }
   return last;
 }
 
-/// What there is of what an estimate needs, today included.
+/// What there is of what an estimate needs, today included. [monday] is the
+/// next one.
 EnergyProgress energyProgress({
   required Map<int, double> eaten,
   required List<DayWeight> weighIns,
   required double basal,
   required int today,
+  required int monday,
 }) {
   final from = today - energyWindow + 1;
+  final weighed = [
+    for (final each in weighIns)
+      if (each.day >= from && each.day <= today) each.day,
+  ];
   return EnergyProgress(
     foodDays: _whole(eaten, basal: basal, from: from, to: today).length,
-    weighIns: weighIns
-        .where((each) => each.day >= from && each.day <= today)
-        .length,
+    weighIns: weighed.length,
+    span: weighed.isEmpty ? 0 : weighed.last - weighed.first,
+    isEnough:
+        _measure(eaten, weightTrend(weighIns), basal: basal, until: monday) !=
+        null,
   );
 }
 
@@ -138,7 +163,7 @@ EnergyEstimate? _measure(
       if (each.day >= until - energyWindow && each.day < until) each,
   ];
   if (recent.length < neededWeighIns ||
-      recent.last.day - recent.first.day < _neededSpan) {
+      recent.last.day - recent.first.day < neededSpan) {
     return null;
   }
   // Only what was eaten between the weigh-ins moved them.
@@ -157,6 +182,7 @@ EnergyEstimate? _measure(
     eaten: mean,
     foodDays: food.length,
     weeklyKg: weekly,
+    until: until,
   );
 }
 

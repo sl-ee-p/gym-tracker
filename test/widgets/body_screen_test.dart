@@ -1372,6 +1372,75 @@ void main() {
       }
     });
 
+    /// A day of 2,300 kcal and the weight that morning, [ago] days ago.
+    Future<void> logDay(int ago, {bool weighed = true}) async {
+      final day = addDays(startOfDay(DateTime.now()), -ago);
+      if (weighed) {
+        await db.insert('weight_entries', {
+          'weight': 80.0,
+          'date': day.add(const Duration(hours: 7)).toIso8601String(),
+        });
+      }
+      await db.insert('food_entries', {
+        'day': DailyHabits.keyOf(day),
+        'name': 'All of it',
+        'kcal': 2300,
+        'protein': 150,
+        'carbs': 200,
+        'fat': 80,
+      });
+    }
+
+    testWidgets('all counted but no figure yet: it says why', (tester) async {
+      // Twelve days of food, but the weigh-ins are of this week only.
+      await tester.runAsync(() async {
+        for (var ago = 12; ago >= 1; ago--) {
+          await logDay(ago, weighed: ago <= 4);
+        }
+      });
+      final l10n = await open(tester, 'it');
+      final progress = stateOf(tester).energySoFar!;
+      expect((progress.foodDays, progress.isEnough), (12, false));
+      expect(progress.weighIns, greaterThanOrEqualTo(4));
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      expect(
+        find.text(l10n.energySpan(14 - progress.span), skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.energyOnMonday, skipOffstage: false),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an estimate from weeks ago says which weeks', (tester) async {
+      // Eight weeks logged, then nothing for the last three.
+      final monday = startOfWeek(DateTime.now());
+      final last = daysBetween(monday, DateTime.now()) + 21;
+      await tester.runAsync(() async {
+        for (var ago = last + 56; ago > last; ago--) {
+          await logDay(ago);
+        }
+      });
+      final l10n = await open(tester, 'it');
+      final estimate = stateOf(tester).energyEstimate!;
+      expect(estimate.until, lessThan(epochDay(monday)));
+      final until = addDays(monday, estimate.until - 1 - epochDay(monday));
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      expect(
+        find.textContaining(
+          'fino al ${L10nFormat.monthDay(until)} ',
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(l10n.energyWhyUntil('x', 10, '1', '2'), contains('fino al x '));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the carbs follow the workouts when asked to', (tester) async {
       final l10n = await open(tester, 'en');
       final base = stateOf(tester).macroTargets!;

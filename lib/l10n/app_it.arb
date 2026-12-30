@@ -1476,7 +1476,7 @@
   "habitDayAfter": "Giorno dopo",
   "habitTargetOf": "Obiettivo: {amount}",
   "habitThisWeek": "{done, plural, =1{1 giorno su {goal} questa settimana} other{{done} giorni su {goal} questa settimana}}",
-  "habitLastDays": "{days, plural, =1{{done} dell’ultimo giorno ({percent}%)} other{{done} degli ultimi {days} giorni ({percent}%)}}",
+  "habitLastDays": "{days, plural, =1{{done} su 1 giorno ({percent}%)} other{{done} degli ultimi {days} giorni ({percent}%)}}",
   "habitNoStreak": "Un giorno saltato non cancella un’abitudine: conta quante volte la riprendi.",
   "habitTarget": "Al giorno",
   "habitUnit": "Unità",
@@ -1602,5 +1602,8 @@
   "pdfEnergy": "Energia dal cibo",
   "pdfADay": "{amount} al giorno",
   "habitIcon": "Disegno {number}",
-  "setsUndoSet": "Annulla serie"
+  "setsUndoSet": "Annulla serie",
+  "energyWhyUntil": "Nelle quattro settimane fino al {date} hai registrato {days} giorni completi, in media {kcal} kcal, e intanto il peso è cambiato di {change} a settimana. Da allora i dati sono troppo pochi per ricalcolarlo.",
+  "energyOnMonday": "Bastano: il tuo valore arriva lunedì prossimo.",
+  "energySpan": "{days, plural, =1{Manca ancora 1 giorno tra la prima e l’ultima pesata.} other{Mancano ancora {days} giorni tra la prima e l’ultima pesata.}}"
 }

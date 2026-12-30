@@ -303,6 +303,7 @@ class BodyState {
           weighIns: _body.dailyWeights,
           basal: energy!.basal.toDouble(),
           today: epochDay(now),
+          monday: epochDay(startOfWeek(now)) + 7,
         );
 
   /// The day's kcal by [energyEstimate], when it is worth a change: at least

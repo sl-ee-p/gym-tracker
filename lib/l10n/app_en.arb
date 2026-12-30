@@ -8079,7 +8079,7 @@
       }
     }
   },
-  "habitLastDays": "{days, plural, =1{{done} of the last 1 day ({percent}%)} other{{done} of the last {days} days ({percent}%)}}",
+  "habitLastDays": "{days, plural, =1{{done} of 1 day ({percent}%)} other{{done} of the last {days} days ({percent}%)}}",
   "@habitLastDays": {
     "description": "How often a habit was done lately.",
     "placeholders": {
@@ -8780,5 +8780,36 @@
   "setsUndoSet": "Undo set",
   "@setsUndoSet": {
     "description": "Menu item on the set logged last in the running workout: takes it back at once, with the rest it started."
+  },
+  "energyWhyUntil": "In the four weeks up to {date} you logged {days} full days, {kcal} kcal on average, while your weight moved by {change} a week. Since then too little is logged to work it out again.",
+  "@energyWhyUntil": {
+    "description": "Instead of energyWhy when the estimate is from weeks ago. date is e.g. \"Dec 14\"; days is 10 or more.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "kcal": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "energyOnMonday": "That is enough: your own figure comes next Monday.",
+  "@energyOnMonday": {
+    "description": "In the energy card, under the counts of what is logged, once an estimate is certain."
+  },
+  "energySpan": "{days, plural, =1{1 more day needed between the first and the last weigh-in.} other{{days} more days needed between the first and the last weigh-in.}}",
+  "@energySpan": {
+    "description": "In the energy card: enough weigh-ins, but too close together.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

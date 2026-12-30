@@ -6100,7 +6100,7 @@ class AppLocalizationsIt extends AppLocalizations {
       days,
       locale: localeName,
       other: '$done degli ultimi $days giorni ($percent%)',
-      one: '$done dell’ultimo giorno ($percent%)',
+      one: '$done su 1 giorno ($percent%)',
     );
     return '$_temp0';
   }
@@ -6654,4 +6654,23 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get setsUndoSet => 'Annulla serie';
+
+  @override
+  String energyWhyUntil(String date, int days, String kcal, String change) {
+    return 'Nelle quattro settimane fino al $date hai registrato $days giorni completi, in media $kcal kcal, e intanto il peso è cambiato di $change a settimana. Da allora i dati sono troppo pochi per ricalcolarlo.';
+  }
+
+  @override
+  String get energyOnMonday => 'Bastano: il tuo valore arriva lunedì prossimo.';
+
+  @override
+  String energySpan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Mancano ancora $days giorni tra la prima e l’ultima pesata.',
+      one: 'Manca ancora 1 giorno tra la prima e l’ultima pesata.',
+    );
+    return '$_temp0';
+  }
 }

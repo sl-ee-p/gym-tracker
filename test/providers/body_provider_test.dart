@@ -202,6 +202,51 @@ void main() {
     expect(stored.energy, 4);
   });
 
+  test('an older day that can’t be read isn’t asked for by every build',
+      () async {
+    await body.ensureLoaded();
+    final may = DateTime(2026, 5);
+    final db = await DatabaseHelper().database;
+    await db.execute('ALTER TABLE daily_habits RENAME TO elsewhere');
+    // The Today panel: every notify is followed by a build, and every build
+    // asks.
+    var builds = 0;
+    void build() {
+      builds++;
+      if (builds < 50) body.keepDiaryOf(may);
+    }
+
+    body.addListener(() => Timer.run(build));
+    build();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(builds, 2);
+    expect(body.hasDiaryOf(may), isFalse);
+
+    // Asked for by hand, it is tried again, and so are the builds after.
+    await db.execute('ALTER TABLE elsewhere RENAME TO daily_habits');
+    await body.reachBack(may);
+    expect(body.hasDiaryOf(may), isTrue);
+  });
+
+  test('a day on screen that midnight takes out of the diary is read again',
+      () async {
+    await HabitRepository().save(
+      const DailyHabits(day: '2026-11-25', values: {Habit.water: 6}),
+    );
+    await body.ensureLoaded();
+    final first = DateTime(2026, 11, 25);
+    expect(body.hasDiaryOf(first), isTrue);
+    clock = DateTime(2026, 12, 30, 0, 5);
+    await body.refresh();
+    expect(body.hasDiaryOf(first), isFalse);
+    body.keepDiaryOf(first);
+    // Builds while it is being read start nothing of their own.
+    body.keepDiaryOf(first);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(body.hasDiaryOf(first), isTrue);
+    expect(body.habitsOn(first)[Habit.water], 6);
+  });
+
   test(
     'a habit of one’s own is logged, also while all is read again',
     () async {

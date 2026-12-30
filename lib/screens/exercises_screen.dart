@@ -367,24 +367,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
 
     if (confirmed == true && mounted) {
-      WorkoutProvider? workouts;
-      UserProvider? user;
-      try {
-        workouts = context.read<WorkoutProvider>();
-      } on ProviderNotFoundException {
-        workouts = null;
-      }
-      try {
-        user = context.read<UserProvider>();
-      } on ProviderNotFoundException {
-        user = null;
-      }
+      final workouts = context.read<WorkoutProvider?>();
+      final user = context.read<UserProvider?>();
       try {
         await exerciseProvider.deleteExercise(exerciseId);
         await workouts?.loadActiveWorkout();
         await workouts?.loadTemplates();
         if (user?.lastProgressExerciseId == exerciseId) {
-          await user!.updateLastProgressExercise(null);
+          await user?.updateLastProgressExercise(null);
         }
       } catch (e) {
         if (!mounted) return;
@@ -421,12 +411,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     );
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    WorkoutProvider? workouts;
-    try {
-      workouts = context.read<WorkoutProvider>();
-    } on ProviderNotFoundException {
-      workouts = null;
-    }
+    final workouts = context.read<WorkoutProvider?>();
     try {
       await exerciseProvider.deleteOrArchive(exerciseId);
       await workouts?.loadActiveWorkout();

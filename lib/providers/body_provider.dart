@@ -75,10 +75,13 @@ class BodyProvider extends ChangeNotifier {
   /// [diaryDays].
   DateTime? _diaryFrom;
 
-  /// The earliest day actually loaded into [_habits]/[_logs] by a completed
-  /// [refresh].
+  /// The first day that is in [_habits] and [_logs]: [_diaryFrom] once it was
+  /// read.
   DateTime? _loadedDiaryFrom;
+
+  /// The [refresh] under way, if any, and whether the last one failed.
   Future<void>? _refreshing;
+  bool _failed = false;
   List<DateTime> _workoutDates = const [];
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
@@ -234,12 +237,14 @@ class BodyProvider extends ChangeNotifier {
   /// Reads everything again. Also for data changed behind its back: the
   /// Measurements tab, a restore.
   Future<void> refresh() {
-    final run = _refreshImpl();
-    _refreshing = run;
-    return run;
+    late final Future<void> run;
+    run = _read().whenComplete(() {
+      if (identical(_refreshing, run)) _refreshing = null;
+    });
+    return _refreshing = run;
   }
 
-  Future<void> _refreshImpl() async {
+  Future<void> _read() async {
     _wanted = true;
     final generation = ++_generation;
     final today = startOfDay(now());
@@ -281,12 +286,14 @@ class BodyProvider extends ChangeNotifier {
       _firstDays = results[8]! as Map<Object, String>;
       _weighInDays = {for (final each in _dailyWeights) each.day};
       _loadedDiaryFrom = sinceDate;
+      _failed = false;
       _loaded = true;
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading the body data: $e');
       if (_disposed || generation != _generation) return;
       _diaryFrom = _loadedDiaryFrom;
+      _failed = true;
       _loaded = true;
       notifyListeners();
     }
@@ -308,6 +315,14 @@ class BodyProvider extends ChangeNotifier {
       _diaryFrom = target;
     }
     await refresh();
+  }
+
+  /// [reachBack] for a build, for a day that dropped out of the diary while
+  /// it was on screen (midnight). Every read ends in a notify, and so in
+  /// another build: one that failed isn't tried again from here.
+  void keepDiaryOf(DateTime day) {
+    if (_failed || _refreshing != null || hasDiaryOf(day)) return;
+    unawaited(reachBack(day));
   }
 
   /// The workouts of the last half year with what is known of their day.

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -136,9 +134,7 @@ class _TodayPanelState extends State<TodayPanel> {
   Widget build(BuildContext context) {
     final body = context.watch<BodyProvider>();
     final day = _day;
-    if (day != null && !body.hasDiaryOf(day)) {
-      unawaited(body.reachBack(day));
-    }
+    if (day != null) body.keepDiaryOf(day);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

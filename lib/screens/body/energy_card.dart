@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../../body/adaptive_energy.dart';
 import '../../food/macros.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n_format.dart';
 import '../../providers/user_provider.dart';
+import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../widgets/body/body_state.dart';
 import 'body_labels.dart';
@@ -53,6 +55,14 @@ class EnergyCard extends StatelessWidget {
               label: l10n.energyWeighIns,
             ),
           ]),
+          if (progress.isEnough) ...[
+            const SizedBox(height: AppSpacing.sm),
+            PanelNote(l10n.energyOnMonday),
+          ] else if (progress.weighIns >= neededWeighIns &&
+              progress.span < neededSpan) ...[
+            const SizedBox(height: AppSpacing.sm),
+            PanelNote(l10n.energySpan(neededSpan - progress.span)),
+          ],
         ] else ...[
           PanelFigure(
             value: '${kcal(estimate.maintenance)} kcal',
@@ -60,11 +70,23 @@ class EnergyCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            l10n.energyWhy(
-              estimate.foodDays,
-              kcal(estimate.eaten),
-              formatChange(estimate.weeklyKg, unit),
-            ),
+            estimate.until == epochDay(startOfWeek(state.now))
+                ? l10n.energyWhy(
+                    estimate.foodDays,
+                    kcal(estimate.eaten),
+                    formatChange(estimate.weeklyKg, unit),
+                  )
+                : l10n.energyWhyUntil(
+                    L10nFormat.monthDay(
+                      addDays(
+                        state.now,
+                        estimate.until - 1 - epochDay(state.now),
+                      ),
+                    ),
+                    estimate.foodDays,
+                    kcal(estimate.eaten),
+                    formatChange(estimate.weeklyKg, unit),
+                  ),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           if (better != null) ...[
