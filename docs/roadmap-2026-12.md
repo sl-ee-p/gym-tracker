@@ -982,6 +982,12 @@ Should · S–M, high: state spans the timer and the coach.
 - **Tests:**
   - undo with a rest running, inside a superset, and on a record set;
   - the coach row after the undo equals the row before that set.
+- **Outcome (2026-12-30, 1.36.0+77):** `WorkoutProvider.undoLastSet`, from the SnackBar and from "Undo set" in the row's menu, without a question.
+  - The SnackBar holds two actions when there is a rest to offer, and stays 4 s. A newer one replaces it at once, and it goes when the workout ends.
+  - "A rest started by that set" is any rest begun after it, whichever button started it (`RestTimerController.startedSince`): from the SnackBar, the coach's chip and the Rest Timer button the lifter means the same. One already running goes on.
+  - The app never moved on by itself in a superset, so stepping back means the form returns to the undone set's exercise.
+  - The coach keeps nothing per set, so its row re-plans by itself. The rating does stay, so it is deleted when no working set of the lift is left for it to be about.
+  - One set only: after an Undo, the set before has just the normal delete.
 
 #### P4-M5 · The rest timer survives the process
 Should · M, high: native.
@@ -1146,7 +1152,7 @@ Never do these:
 | P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |
 | P4-M2 | Last session in the card | Must | M | done (1.28.0+68) |
 | P4-M3 | Faster set entry | Should | M | first part done (1.26.0+62): keyboard, scrolling, labels |
-| P4-M4 | Undo last set | Should | S–M | todo |
+| P4-M4 | Undo last set | Should | S–M | done on its branch (1.36.0+77), not merged |
 | P4-M5 | Timer survives the process | Should | M | todo |
 | P4-M6 | Key lifts 3/6/12 months | Should | M | todo |
 | P4-M7 | Swap an exercise today | Nice | S | todo |

@@ -1,3 +1,21 @@
+# Handoff: PlateLog, 1.36.0+77: undo the last set (P4-M4) (2026-12-30)
+
+## Current state
+- **Branch** `feature/p4-m4-undo-set`, on top of `feature/body-habits` (1.35.1+76, below). Both pushed, **neither merged**: `main` is 1.28.0+68, and fast-forwarding it to this branch brings both.
+- **What it does**, and how the rules were read: `docs/roadmap-2026-12.md`, P4-M4 "Outcome". No schema change, no coach maths touched.
+- **Checks:** analyze clean, 1790 tests, each fix taken out to see its test fail, a pass on the spare Redmi in IT (light) and EN (dark) on a separate copy with real history, since removed. That phone's own PlateLog still runs 1.35.1.
+
+## Next
+1. The owner looks at plan 11 and at this, then the merge.
+2. **H8, Health Connect: the owner decides** (see below).
+3. P4-M5 (the rest timer survives the process, effort **high**: native). It should also store when the rest began, or Undo won't know whose rest it is after a restart. Then what is left of P4-M3, or the P1-M9 release.
+
+## Not verified
+- Undo in a workout logged after the fact, and on an assisted lift, on a phone (the first has a test). TalkBack on the message with two actions.
+- Everything under "Not verified" and "Checks still to run" in the two sections below.
+
+---
+
 # Handoff: PlateLog, 1.35.1+76: body and habits, expanded (plan 11, H1–H7) (2026-12-30)
 
 ## Current state
