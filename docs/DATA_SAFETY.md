@@ -6,7 +6,7 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 
 | What | Where | Written | Kept |
 |---|---|---|---|
-| Latest automatic backup (`platelog_auto_backup.json` + `.csv`) | `Download/PlateLog/` | After every finished workout (Settings → Automatic backup), and by Settings → Backups → Back up now | One, overwritten every time (same name, so a sync tool can find it) |
+| Latest automatic backup (`platelog_auto_backup.json` + `.csv`) | `Download/PlateLog/` | After every finished workout (Settings → Automatic backup), and by Settings → Backups → Back up now | One, overwritten every time (same name, so a sync tool can find it). After a reinstall Android keeps the old install's file and numbers ours (`… (1).json`); that one is then overwritten |
 | Dated automatic backups (`platelog_<yyyy-MM-dd>.json`) | `Download/PlateLog/auto/` | With every automatic backup, one per day (a later one that day replaces it) | The newest 7, plus the newest of each of the last 8 ISO weeks that have one. Weeks are counted among the weeks with a backup, not back from today, so a long break never empties the folder |
 | Safety copy before a restore (`platelog_pre_restore_<time>.json`) | `Download/PlateLog/` | Before every restore | All (never deleted by the app) |
 | Database snapshots (`<time>-pre-<reason>.db`) | The app's private storage (`<app support>/snapshots/`) | Before a restore, Clear All Data, an exercise merge, a coach reset, an Undo, and a schema upgrade | The newest 3, plus the ones Undo still needs |

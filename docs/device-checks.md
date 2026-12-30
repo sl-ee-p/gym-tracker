@@ -158,10 +158,13 @@ All done on the spare Redmi (OpenGL), 30 Dec 2026, IT light and EN dark, on a se
 - A double tap on "Start workout" makes one workout, with the template's exercises; a set logged and the workout finished. *(start_workout; done on the spare Redmi, 29 Dec 2026)*
 - Merge two exercises: sets moved, records worked out again; Undo puts both back. Restore a daily copy, then Undo: the data and the theme follow. *(exercise merge, backups; done on the spare Redmi, 29 Dec 2026, checked in the database)*
 - A HEIC photo, a new day in the background. *(pending)*
+- Uninstall, install again, restore, back up twice: the second backup writes over the first, no new "(n)" file in Download/PlateLog or its `auto`. *(backup_service; done on the spare Redmi, 30 Dec 2026)*
+- Habits more than 35 days back: the day loads once, then the app is idle (`/proc/<pid>/stat`). The figure breathes for 40 s after a touch, so wait that long. *(body_provider; done on the spare Redmi, 30 Dec 2026)*
+- Water in ml: change the glass and the goal, save, open again: the same numbers. Hide calories with a wrong kcal typed: it saves. *(habit_editor, food_sheets; done on the spare Redmi, 30 Dec 2026)*
 
 ## L10n and themes
 
-- Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; pending, plan 1 / N7)*
+- Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; the widget done on the spare Redmi, 30 Dec 2026; the rest pending, plan 1 / N7)*
 - The Progress chip "Tutto" fits on a 360 dp phone. *(l10n; pending, plan 1)*
 - Progress charts and body weight in Italian: decimals with a comma, axis labels that don't collide. **IT** *(charts; pending, 1.21.0)*
 - Dark theme on the Coach tab and the template screens; light theme on one workout. *(theme; pending, plans 1 and 4)*

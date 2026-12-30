@@ -334,6 +334,25 @@ class BackupService {
       ? error
       : BackupFailure(BackupProblem.notWritten, detail: '$error');
 
+  /// The name this install's [fileName] has in [store], for writing over it.
+  /// While a file of an earlier install holds the name, MediaStore saves ours
+  /// as "… (1).json", and asked for [fileName] again it would start another
+  /// one each time, up to 31: from there on it refuses.
+  static Future<String> _ownName(BackupFileStore store, String fileName) async {
+    final stem = p.basenameWithoutExtension(fileName);
+    final extension = p.extension(fileName);
+    try {
+      for (var i = 0; i <= 31; i++) {
+        final name = i == 0 ? fileName : '$stem ($i)$extension';
+        if (await store.exists(name).timeout(storageTimeout)) return name;
+      }
+    } catch (e) {
+      // The write itself reports what is wrong with storage.
+      debugPrint('Could not look for $fileName: $e');
+    }
+    return fileName;
+  }
+
   static Future<String> _write(
     BackupFileStore store,
     String fileName,
@@ -446,9 +465,17 @@ class BackupService {
       if (writeFixedFiles) {
         // A problem here must not cost the dated copy too.
         try {
-          location = await writeVerified(rootStore, jsonFileName, export.json);
+          location = await writeVerified(
+            rootStore,
+            await _ownName(rootStore, jsonFileName),
+            export.json,
+          );
           final csv = await DatabaseHelper().exportAllSetsAsCsv();
-          await _write(rootStore, csvFileName, utf8.encode(csv));
+          await _write(
+            rootStore,
+            await _ownName(rootStore, csvFileName),
+            utf8.encode(csv),
+          );
         } catch (e) {
           failure = _asFailure(e);
         }
@@ -504,7 +531,7 @@ class BackupService {
           previousWorkouts: entries.first.workouts,
           newWorkouts: summary.workouts,
         );
-    var fileName = datedBackupFileName(when);
+    var fileName = await _ownName(store, datedBackupFileName(when));
     if ((shrank || export.errors.isNotEmpty) &&
         entries.any((e) => e.fileName == fileName)) {
       fileName = datedBackupFileName(when, withTime: true);

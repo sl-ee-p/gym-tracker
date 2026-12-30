@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/services/backup_rotation.dart';
@@ -171,6 +172,32 @@ void main() {
       expect(DatabaseHelper.validateBackup(restored).workouts, 2);
     });
 
+    test('after a reinstall the same files are written over', () async {
+      await addWorkouts(1);
+      final root = _ReinstalledStore(tempDir, {
+        BackupService.jsonFileName,
+        BackupService.csvFileName,
+        '${p.basenameWithoutExtension(BackupService.jsonFileName)} (1).json',
+      });
+      final dated = _ReinstalledStore(store.dir, {'platelog_2026-12-01.json'});
+      BackupService.rootStore = root;
+      BackupService.store = dated;
+      BackupService.writeFixedFiles = true;
+      addTearDown(
+        () => BackupService.rootStore = const DownloadsBackupFileStore.root(),
+      );
+      for (var i = 0; i < 40; i++) {
+        expect((await BackupService.run()).succeeded, isTrue);
+      }
+      expect(root.own, {
+        'platelog_auto_backup (2).json',
+        'platelog_auto_backup (1).csv',
+      });
+      expect(dated.own, {'platelog_2026-12-01 (1).json'});
+      final entries = await BackupService.datedBackups();
+      expect(entries.single.fileName, 'platelog_2026-12-01 (1).json');
+    });
+
     test('20 days of workouts keep 7 daily plus the older weeks', () async {
       for (var d = 0; d < 20; d++) {
         await addWorkouts(1);
@@ -209,4 +236,31 @@ void main() {
       expect((await BackupService.run()).shrank, isFalse);
     });
   });
+}
+
+/// Downloads after a reinstall: [foreign] names are taken by files the app
+/// can no longer see, and MediaStore numbers ours around them, up to 31.
+class _ReinstalledStore extends FolderStore {
+  _ReinstalledStore(super.dir, this.foreign);
+
+  final Set<String> foreign;
+  final own = <String>{};
+
+  @override
+  Future<String> write(String fileName, Uint8List bytes) async {
+    own.remove(fileName);
+    for (var i = 0; i <= 31; i++) {
+      final name = i == 0
+          ? fileName
+          : '${p.basenameWithoutExtension(fileName)} ($i)'
+                '${p.extension(fileName)}';
+      if (foreign.contains(name) || own.contains(name)) continue;
+      own.add(name);
+      return super.write(name, bytes);
+    }
+    throw StateError('Failed to build unique file: $fileName');
+  }
+
+  @override
+  Future<bool> exists(String fileName) async => own.contains(fileName);
 }

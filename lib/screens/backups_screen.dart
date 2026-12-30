@@ -162,7 +162,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.backupsUndo),
+            child: Text(l10n.backupsUndoConfirmButton),
           ),
         ],
       ),

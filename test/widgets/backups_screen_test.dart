@@ -368,9 +368,11 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, it.backupsUndo));
     // The dialog opens once it has counted the workouts Undo would drop.
     await settle(tester,
-        () => find.widgetWithText(FilledButton, it.backupsUndo).evaluate().isNotEmpty);
+        () => find.widgetWithText(FilledButton, it.backupsUndoConfirmButton).evaluate().isNotEmpty);
     expect(find.text(it.backupsUndoConfirm), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, it.backupsUndo));
+    // Cancel and Undo are the same word in Italian.
+    expect(it.backupsUndoConfirmButton, isNot(it.commonCancel));
+    await tester.tap(find.widgetWithText(FilledButton, it.backupsUndoConfirmButton));
     await settle(
         tester, () => find.text(it.backupsUndone).evaluate().isNotEmpty);
 

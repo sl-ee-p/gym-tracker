@@ -9750,6 +9750,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days, plural, =1{1 more day needed between the first and the last weigh-in.} other{{days} more days needed between the first and the last weigh-in.}}'**
   String energySpan(int days);
+
+  /// Button that confirms undoing a restore, a merge or a reset. Next to Cancel, so the two must read differently (in Italian both would be Annulla)
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get backupsUndoConfirmButton;
 }
 
 class _AppLocalizationsDelegate

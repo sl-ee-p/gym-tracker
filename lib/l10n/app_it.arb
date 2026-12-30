@@ -1605,5 +1605,6 @@
   "setsUndoSet": "Annulla serie",
   "energyWhyUntil": "Nelle quattro settimane fino al {date} hai registrato {days} giorni completi, in media {kcal} kcal, e intanto il peso è cambiato di {change} a settimana. Da allora i dati sono troppo pochi per ricalcolarlo.",
   "energyOnMonday": "Bastano: il tuo valore arriva lunedì prossimo.",
-  "energySpan": "{days, plural, =1{Manca ancora 1 giorno tra la prima e l’ultima pesata.} other{Mancano ancora {days} giorni tra la prima e l’ultima pesata.}}"
+  "energySpan": "{days, plural, =1{Manca ancora 1 giorno tra la prima e l’ultima pesata.} other{Mancano ancora {days} giorni tra la prima e l’ultima pesata.}}",
+  "backupsUndoConfirmButton": "Rimetti i dati di prima"
 }

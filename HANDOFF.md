@@ -1,3 +1,23 @@
+# Handoff: PlateLog, 1.39.0+80: the third audit, waves 1 to 3 (plan 12) (2026-12-30)
+
+## Current state
+- **Branch** `fix/audit-2026-12-30`, pushed, **not merged**. `main` and Play are at 1.38.0+79.
+- **What it does:** `docs/plans/12-audit-2026-12-30.md`, section 0: what was fixed, what differs from the plan, the measurements, the phone pass. Coach engine version 5, no schema change.
+- **Checks:** analyze clean, the full suite, a pass on the spare Redmi in IT (light) and EN (dark) on a separate copy, since removed. That phone's own PlateLog is untouched.
+- **Also in the released 1.38.0:** backups stop after about 31 when the app was reinstalled. Fixed here.
+
+## Next (the owner decides)
+1. Merge to `main`, and a release: only on the owner's word.
+2. The exact-alarm permission: ask once per install, or leave it to the timer's sheet as now.
+3. Which features of W4 (F1 to F18) to build; whether W5 (coach version 6, schema v20) goes ahead.
+4. The three open Lows of the phone pass.
+
+## Not verified
+- On a phone: the Photos tab, a real new day in the background, pounds, TalkBack, and how fast a release build is (only a debug one was on the phone).
+- The owner's own phone.
+
+---
+
 # Handoff: PlateLog 1.38.0+79, in production (P1-M9) (2026-12-30)
 
 ## Current state

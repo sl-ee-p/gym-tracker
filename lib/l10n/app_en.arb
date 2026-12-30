@@ -8811,5 +8811,9 @@
         "type": "int"
       }
     }
+  },
+  "backupsUndoConfirmButton": "Undo",
+  "@backupsUndoConfirmButton": {
+    "description": "Button that confirms undoing a restore, a merge or a reset. Next to Cancel, so the two must read differently (in Italian both would be Annulla)"
   }
 }

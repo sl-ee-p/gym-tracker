@@ -6673,4 +6673,7 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get backupsUndoConfirmButton => 'Rimetti i dati di prima';
 }
