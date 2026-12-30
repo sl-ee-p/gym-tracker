@@ -79,6 +79,18 @@ void main() {
     expect(service.calls.last.last.end, DateTime(2026, 12, 14));
   });
 
+  test('one called off on the day it began never was', () async {
+    final coach = CoachProvider(service: _FakeService(const []))
+      ..update(unit: 'kg', defaultBarWeightKg: 20);
+    await coach.startDeloadWeek(now: today);
+    final week = (await CoachReviewStore().plannedDeloadWeeks()).single;
+    await coach.endDeloadWeek(week, now: DateTime(2026, 12, 11, 21));
+    // Not a week of no days, which the replay's data would trip over.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList(CoachReviewStore.deloadKey), isEmpty);
+    expect(await CoachReviewStore().plannedDeloadWeeks(), isEmpty);
+  });
+
   test("ending a block's deload week early ends the block", () async {
     final coach = CoachProvider(service: _FakeService(const []))
       ..update(unit: 'kg', defaultBarWeightKg: 20);

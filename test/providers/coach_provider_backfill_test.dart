@@ -11,6 +11,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeService extends CoachService {
   final asOfs = <DateTime?>[];
+  final rated = <int, DateTime>{};
+
+  @override
+  Future<void> rate({
+    required int workoutId,
+    required int exerciseId,
+    required CoachFeedback feedback,
+  }) async => rated[workoutId] = feedback.date;
 
   @override
   Future<CoachAnalysis> analyse(
@@ -68,5 +76,29 @@ void main() {
     expect(coach.reportFor(exercise)?.exposures, 9);
     expect(coach.sessionReportFor(exercise, 8)?.exposures, 9,
         reason: 'another workout is not the backfill');
+  });
+
+  test('a rating given while logging a past workout is from that day',
+      () async {
+    final service = _FakeService();
+    final coach = CoachProvider(service: service)
+      ..update(
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        backfillWorkoutId: 7,
+        backfillStart: start,
+      );
+    const suggestion = CoachSuggestion(
+      action: CoachAction.repeat,
+      weight: 60,
+      weightKg: 60,
+      repsMin: 6,
+      repsMax: 8,
+      reasons: [],
+    );
+    await coach.rate(7, 1, suggestion, CoachRating.right);
+    await coach.rate(8, 1, suggestion, CoachRating.right);
+    expect(service.rated[7], start);
+    expect(service.rated[8]!.isAfter(start), isTrue);
   });
 }

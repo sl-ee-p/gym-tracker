@@ -64,6 +64,27 @@ void main() {
     expect(methods().where((m) => m == 'zonedSchedule'), hasLength(1));
   });
 
+  test('a first rest asks to post notifications and opens no settings page',
+      () async {
+    await service.ensurePermissions();
+    expect(methods(), contains('requestNotificationsPermission'));
+    expect(methods(), isNot(contains('requestExactAlarmsPermission')));
+
+    // That page is the button's in the rest timer's sheet.
+    await service.openExactAlarmSettings();
+    expect(methods(), contains('requestExactAlarmsPermission'));
+  });
+
+  test('a paused rest shows the seconds the app shows', () async {
+    await service.showRestOngoing(
+      running: false,
+      endTime: null,
+      remaining: const Duration(seconds: 61, milliseconds: 400),
+    );
+    final shown = calls.singleWhere((c) => c.method == 'show').arguments as Map;
+    expect(shown['body'], contains('1:02'));
+  });
+
   test('a rest that is over takes its ongoing notification down', () async {
     await service.showRestOngoing(
         running: true, endTime: DateTime.now(), remaining: Duration.zero);

@@ -236,9 +236,14 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens the menu of the last set shown.
-  Future<void> openRowMenu(WidgetTester tester, AppLocalizations l10n) async {
-    final menu = find.byTooltip(l10n.setsSetOptions).last;
+  /// Opens the menu of the last set shown, or of the [first].
+  Future<void> openRowMenu(
+    WidgetTester tester,
+    AppLocalizations l10n, {
+    bool first = false,
+  }) async {
+    final menus = find.byTooltip(l10n.setsSetOptions);
+    final menu = first ? menus.first : menus.last;
     await tester.ensureVisible(menu);
     await settle(tester);
     await tester.tap(menu);
@@ -407,6 +412,58 @@ void main() {
     expect(await ratings(), 0);
     await tester.pumpAndSettle();
   });
+
+  for (final toWarmUp in [false, true]) {
+    testWidgets(
+        'so does a set ${toWarmUp ? 'turned into a warm-up' : 'deleted'}', (
+      tester,
+    ) async {
+      final l10n = await open(tester);
+      final workoutId = workouts.activeWorkout!.id!;
+      final id = lifts.first.id!;
+      await log(tester, l10n);
+      await log(tester, l10n);
+      await tester.runAsync(
+        () => coach.rate(
+          workoutId,
+          id,
+          coach.reportFor(lifts.first)!.suggestion!,
+          CoachRating.tooHard,
+        ),
+      );
+      Future<void> takeOne({required bool first}) async {
+        await openRowMenu(tester, l10n, first: first);
+        if (toWarmUp) {
+          await tester.tap(find.text(l10n.commonEdit));
+          await settle(tester);
+          final warmUp = find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(l10n.setWarmup),
+          );
+          await tester.ensureVisible(warmUp);
+          await tester.tap(warmUp);
+          await settle(tester);
+          await tester.tap(find.text(l10n.commonSave));
+        } else {
+          await tester.tap(find.text(l10n.commonDelete));
+          await settle(tester);
+          await tester.tap(find.widgetWithText(FilledButton, l10n.commonDelete));
+        }
+        await settle(tester);
+      }
+
+      await takeOne(first: false);
+      expect(coach.ratingFor(workoutId, id), CoachRating.tooHard);
+      await takeOne(first: true);
+      expect(workouts.currentSets.where((s) => !s.isWarmup), isEmpty);
+      expect(coach.ratingFor(workoutId, id), isNull);
+      expect(
+        await tester.runAsync(() => db.query('coach_feedback')),
+        isEmpty,
+      );
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('a workout logged after the fact has it too', (tester) async {
     final l10n = await open(tester, backfill: true);

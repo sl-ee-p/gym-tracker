@@ -172,6 +172,23 @@ void main() {
     expect(find.text('Alex'), findsOneWidget);
   });
 
+  testWidgets('a name can be taken off again', (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  ');
+    await tester.tap(find.byIcon(Icons.check));
+    for (var i = 0; i < 100 && user.userName == 'Sam'; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(user.hasName, isFalse);
+    expect(find.text('Sam'), findsNothing);
+  });
+
   /// Opens the dialog, which looks for body photos on disk first.
   Future<void> askToClear(WidgetTester tester) async {
     await scrollTo(tester, find.text(it.commonClear));

@@ -161,6 +161,34 @@ void main() {
     expect(told, 1);
   });
 
+  test('so is a changed history or weigh-in: the charts only watch', () async {
+    final idle = CoachProvider(service: service)
+      ..update(
+        unit: 'kg',
+        defaultBarWeightKg: 20,
+        historyVersion: 1,
+        weighInVersion: 1,
+      );
+    await _settle();
+    var told = 0;
+    void update(int history, int weighIns) => idle.update(
+      unit: 'kg',
+      defaultBarWeightKg: 20,
+      historyVersion: history,
+      weighInVersion: weighIns,
+    );
+    idle.addListener(() => told++);
+    update(2, 1);
+    await _settle();
+    expect(told, 1);
+    update(2, 2);
+    await _settle();
+    expect(told, 2);
+    update(2, 2);
+    await _settle();
+    expect(told, 2);
+  });
+
   test('a result overtaken by a unit change is not shown', () async {
     service.gate = Completer<void>();
     update(history: 2);

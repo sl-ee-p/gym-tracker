@@ -131,6 +131,12 @@ void main() {
     ]) {
       expect(full, contains(line));
     }
+    for (final (unit, amount) in [
+      (WaterUnit.ml, '2000 ml al giorno'),
+      (WaterUnit.ounce, 'fl oz al giorno'),
+    ]) {
+      expect(await withBody(BodySettings(waterUnit: unit)), contains(amount));
+    }
     final quiet = await withBody(const BodySettings(hideCalories: true));
     expect(quiet, isNot(contains('kcal')));
     expect(quiet, contains('120 g al giorno'));

@@ -57,6 +57,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/tappable.dart';
+
 BodyState stateOfHeader(WidgetTester tester) =>
     tester.widget<TodayHeader>(find.byType(TodayHeader)).state;
 
@@ -254,9 +256,18 @@ void main() {
         l10n.bodyTabProgress,
       ]) {
         await openTab(tester, tab);
+        if (tab == l10n.bodyTabPhotos) {
+          final mine = find.text(l10n.bodyPhotoMine, skipOffstage: false);
+          await waitFor(tester, () => mine.evaluate().isNotEmpty);
+        }
         for (var i = 0; i < 6; i++) {
           expect(tester.takeException(), isNull, reason: tab);
-          await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+          for (var wait = 0; wait < 5; wait++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expectButtonsArePressable(tester, reason: tab);
+          // Down the margin: the photos' divider takes a drag for itself.
+          await tester.dragFrom(const Offset(4, 700), const Offset(0, -500));
           await settle(tester, rounds: 1);
         }
         expect(tester.takeException(), isNull, reason: tab);
@@ -405,6 +416,97 @@ void main() {
     await openTab(tester, l10n.bodyTabProgress);
     expect(find.textContaining('a week (', skipOffstage: false), findsNothing);
     expect(find.text(l10n.bodyLeanChoice, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('under 18 no figure previews losing fat', (tester) async {
+    await tester.runAsync(logBody);
+    final l10n = await open(tester, 'en');
+    final user = tester.element(find.byType(BodyScene)).read<UserProvider>();
+    Future<BodyState> aged(
+      int years, {
+      BodyGoal goal = BodyGoal.leaner,
+    }) async {
+      await tester.runAsync(
+        () => user.updateBody(
+          (b) => b.copyWith(
+            goal: goal,
+            birthYear: () => DateTime.now().year - years,
+          ),
+        ),
+      );
+      await settle(tester);
+      return stateOfHeader(tester);
+    }
+
+    double loss(BodyState state) =>
+        state.shape[BodyGirth.waist] - state.inTwelveWeeks[BodyGirth.waist];
+    final keeping = loss(await aged(16, goal: BodyGoal.health));
+    expect(loss(await aged(30)), greaterThan(keeping + 1));
+    expect(loss(await aged(16)), keeping);
+    await openTab(tester, l10n.bodyTabShape);
+    final ahead = find.text(l10n.bodyIn12Weeks, skipOffstage: false);
+    expect(ahead, findsNothing);
+    await tester.runAsync(
+      () => user.updateBody((b) => b.copyWith(birthYear: () => 1990)),
+    );
+    await settle(tester);
+    expect(ahead, findsOneWidget);
+  });
+
+  testWidgets('"already lean" talks of calories only to who sees them', (
+    tester,
+  ) async {
+    final l10n = await open(tester, 'en');
+    final user = tester.element(find.byType(BodyScene)).read<UserProvider>();
+    await tester.runAsync(() async {
+      await user.updateCurrentWeight(64);
+      await user.updateBody((b) => b.copyWith(goal: BodyGoal.leaner));
+    });
+    await openTab(tester, l10n.bodyTabPlan);
+    final note = find.text(l10n.bodyGoalLeanEnough, skipOffstage: false);
+    expect(note, findsOneWidget);
+    await tester.runAsync(
+      () => user.updateBody((b) => b.copyWith(hideCalories: true)),
+    );
+    await settle(tester);
+    expect(note, findsNothing);
+  });
+
+  testWidgets('patterns look at half a year, not at the loaded weeks', (
+    tester,
+  ) async {
+    // Eight workouts lately, twelve before that: too few in twelve weeks.
+    await tester.runAsync(() async {
+      final now = DateTime.now();
+      final lift = (await db.query('exercises', limit: 1)).single['id'];
+      for (var i = 0; i < 14; i++) {
+        final date = now.subtract(Duration(days: 170 - 5 * i));
+        final workout = await db.insert('workout_sessions', {
+          'date': date.toIso8601String(),
+          'isCompleted': 1,
+        });
+        await db.insert('exercise_sets', {
+          'workoutSessionId': workout,
+          'exerciseId': lift,
+          'setNumber': 1,
+          'weight': i.isOdd ? 90.0 : 100.0,
+          'reps': 8,
+          'timestamp': date.toIso8601String(),
+        });
+        await db.insert('daily_habits', {
+          'day': DailyHabits.keyOf(date),
+          'sleep': i.isOdd ? 6.0 : 8.0,
+        });
+      }
+    });
+    final l10n = await open(tester, 'en');
+    await openTab(tester, l10n.bodyTabProgress);
+    await tester.scrollUntilVisible(
+      find.text(l10n.patternsTitle),
+      400,
+      scrollable: find.byType(Scrollable).at(1),
+    );
+    expect(find.textContaining(l10n.patternSleepGood), findsOneWidget);
   });
 
   for (final language in ['en', 'it']) {
@@ -722,6 +824,11 @@ void main() {
       );
       await settle(tester);
       expect(score, findsNothing);
+      // Nor as light on the edge of the figure's plate.
+      expect(
+        tester.widget<BodyScene>(find.byType(BodyScene)).score,
+        isNull,
+      );
     });
 
     testWidgets('a day off costs nothing once the week’s goal is reached', (
@@ -1289,6 +1396,47 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('the protein alone changes no hidden number it needn’t', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'en');
+      final user = tester.element(find.byType(BodyScene)).read<UserProvider>();
+      await tester.runAsync(
+        () => user.updateBody(
+          (b) => b.copyWith(
+            macroTargets: () =>
+                const MacroTargets(kcal: 2300, protein: 150, fat: 100),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      await tester.tap(find.byTooltip(l10n.macroTargets));
+      await settle(tester);
+      // The energy is cleared, then hidden: the field is gone, not the target.
+      await type(tester, {0: '', 1: '160'});
+      await tapText(tester, l10n.macroQuiet);
+      await tapText(tester, l10n.commonSave);
+      (int, int, int)? own() => switch (user.body.macroTargets) {
+        final targets? => (targets.kcal, targets.protein, targets.fat),
+        null => null,
+      };
+      await waitFor(tester, () => own()?.$2 == 160);
+      expect(own(), (2300, 160, 100));
+      await settle(tester);
+
+      // More protein than the hidden energy has room for: it makes room, and
+      // says nothing of fields that aren't there.
+      await tester.tap(find.byTooltip(l10n.macroTargets));
+      await settle(tester);
+      await type(tester, {0: '400'});
+      await tapText(tester, l10n.commonSave);
+      await waitFor(tester, () => own()?.$2 == 400);
+      expect(own(), (2500, 400, 100));
+      expect(find.text(l10n.macroTargetsTooMuch), findsNothing);
+    });
 
     for (final language in ['en', 'it']) {
       testWidgets('the logs say what is used; the target waits for a yes, in '

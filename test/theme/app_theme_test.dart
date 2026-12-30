@@ -20,6 +20,9 @@ void main() {
     const Color(0xFFFFFFFF),
     const Color(0xFFFFEB3B),
     const Color(0xFF00FF00),
+    // Each just readable on the page, light or dark, and not on a card.
+    const Color(0xFF0064FF),
+    const Color(0xFF0078FF),
   ]) {
     final name = highlight == null ? 'the copper' : formatHexColor(highlight);
     test('$name as highlight can be read, light and dark', () {
@@ -34,6 +37,11 @@ void main() {
           AppTheme.contrast(scheme.secondary, scheme.surface),
           greaterThanOrEqualTo(4.5),
           reason: '$on on the page',
+        );
+        expect(
+          AppTheme.contrast(scheme.secondary, scheme.surfaceContainerLow),
+          greaterThanOrEqualTo(4.5),
+          reason: '$on on a card',
         );
         expect(
           AppTheme.contrast(scheme.onSecondary, scheme.secondary),

@@ -9,7 +9,9 @@ import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
@@ -17,6 +19,7 @@ import 'package:gym_app/widgets/bodyweight_hint_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -70,14 +73,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<ExerciseProvider> pumpCard(WidgetTester tester) async {
+  Future<ExerciseProvider> pumpCard(
+    WidgetTester tester, [
+    List<SingleChildWidget> others = const [],
+  ]) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final exercises = ExerciseProvider();
     await tester.runAsync(exercises.initialize);
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: exercises,
+    await tester.pumpWidget(MultiProvider(
+      providers: [ChangeNotifierProvider.value(value: exercises), ...others],
       child: MaterialApp(
         theme: AppTheme.light(),
         locale: const Locale('it'),
@@ -121,6 +127,32 @@ void main() {
     expect(find.text(it.bodyweightHintDone(0)), findsOneWidget);
     expect((await tester.runAsync(() => db.query('exercise_sets')))!
         .map((s) => s['weight']), everyElement(0.1));
+  });
+
+  testWidgets('the records change with it, and the app hears of them',
+      (tester) async {
+    // 0.2 kg was a record over 0.1; at body weight they are the same load.
+    await tester.runAsync(() => db.update(
+        'exercise_sets', {'weight': 0.2, 'reps': 7, 'isPersonalRecord': 1},
+        where: 'setNumber = 2'));
+    final workouts = WorkoutProvider(), progress = ProgressProvider();
+    await tester.runAsync(workouts.initialize);
+    final before = workouts.historyVersion;
+    final exercises = await pumpCard(tester, [
+      ChangeNotifierProvider.value(value: workouts),
+      ChangeNotifierProvider.value(value: progress),
+    ]);
+    await settle(tester, () => card.evaluate().isNotEmpty);
+    await tester.tap(find.byKey(const ValueKey('bodyweightMark')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bodyweightKeepWeights')));
+    await settle(tester, () => workouts.historyVersion > before);
+    expect(exercises.getExerciseById(pullUpsId)!.loadType,
+        LoadType.bodyweight);
+    final sets = (await tester.runAsync(
+        () => db.query('exercise_sets', orderBy: 'setNumber')))!;
+    expect([for (final s in sets) s['isPersonalRecord']], [0, 0, 0]);
+    expect(workouts.historyVersion, greaterThan(before));
   });
 
   testWidgets('Not now hides the card for good', (tester) async {

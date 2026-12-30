@@ -202,6 +202,32 @@ void main() {
     expect(stored.energy, 4);
   });
 
+  test('a habit taken off the list gives up its place beside the figure',
+      () async {
+    await body.ensureLoaded();
+    HabitDefinition steps() =>
+        body.allHabitDefinitions.firstWhere((h) => h.core == Habit.steps);
+    expect(steps().isPinned, isTrue);
+    await body.removeHabit(steps());
+    expect((steps().isArchived, steps().isPinned), (true, false));
+  });
+
+  test('girths are saved all together or not at all', () async {
+    final db = await DatabaseHelper().database;
+    await db.execute(
+      'CREATE TRIGGER no_neck BEFORE INSERT ON body_measurements '
+      "WHEN NEW.type = 'neck' BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+    await expectLater(
+      body.logMeasurements({
+        MeasurementType.waist: 84,
+        MeasurementType.neck: 38,
+      }),
+      throwsA(anything),
+    );
+    expect(await MeasurementRepository().getAll(), isEmpty);
+  });
+
   test('an older day that can’t be read isn’t asked for by every build',
       () async {
     await body.ensureLoaded();

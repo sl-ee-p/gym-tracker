@@ -5,6 +5,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,15 +18,27 @@ import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/backups_screen.dart';
+import 'package:gym_app/screens/body/body_screen.dart';
+import 'package:gym_app/screens/body/food_screen.dart';
+import 'package:gym_app/screens/body/habits_screen.dart';
+import 'package:gym_app/screens/body/macros_screen.dart';
+import 'package:gym_app/screens/categories_screen.dart';
 import 'package:gym_app/screens/home_screen.dart';
 import 'package:gym_app/screens/settings/system_health_screen.dart';
+import 'package:gym_app/screens/settings_screen.dart';
+import 'package:gym_app/screens/templates_screen.dart';
+import 'package:gym_app/screens/workout_heatmap_screen.dart';
 import 'package:gym_app/screens/workout_history_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/widgets/body/body_assets.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../helpers/tappable.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -73,6 +86,7 @@ void main() {
   });
 
   tearDown(() async {
+    BodyAssets.reset();
     DatabaseHelper.setDatabaseForTesting(null);
     await db.close();
     tempDir.deleteSync(recursive: true);
@@ -151,12 +165,21 @@ void main() {
       if (details.isNotEmpty) fail(details.map((d) => d.toString()).join("\n=====\n"));
     }
 
+    // A page that still moves takes no tap from anyone.
+    Future<void> pressable(String where) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expectButtonsArePressable(tester, reason: where);
+    }
+
     Future<void> openTab(String label) async {
       await tester.ensureVisible(find.text(label).last);
       // A row of tabs still sliding takes no tap.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text(label).last);
       await settle();
+      await pressable(label);
     }
 
     await settle();
@@ -220,6 +243,45 @@ void main() {
           .first,
     );
     await settle();
+
+    // The pushed screens, each to its end.
+    for (final (name, screen) in <(String, Widget)>[
+      ('Settings', const SettingsScreen()),
+      ('Body', const BodyScreen()),
+      ('Macros', const MacrosScreen()),
+      ('Food', FoodScreen(day: DateTime.now())),
+      ('Habits', const HabitsScreen()),
+      ('Templates', const TemplatesScreen()),
+      ('Categories', const CategoriesScreen()),
+      ('Backups', const BackupsScreen()),
+      ('Heatmap', const WorkoutHeatmapScreen()),
+    ]) {
+      unawaited(
+        Navigator.of(tester.element(find.byType(HomeScreen, skipOffstage: false)))
+            .push(MaterialPageRoute<void>(builder: (_) => screen)),
+      );
+      await settle();
+      await settle();
+      for (var i = 0; i < 8; i++) {
+        await pressable('$name, $i screens down');
+        final down = tester
+            .stateList<ScrollableState>(
+              find.descendant(
+                of: find.byType(screen.runtimeType),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .where((s) => s.axisDirection == AxisDirection.down)
+            .firstOrNull;
+        if (down == null || down.position.extentAfter <= 0) break;
+        down.position.jumpTo(
+          math.min(down.position.pixels + 500, down.position.maxScrollExtent),
+        );
+        await settle();
+      }
+      Navigator.of(tester.element(find.byType(screen.runtimeType))).pop();
+      await settle();
+    }
 
     expect(AppLocale.current, const Locale('it'));
   });
