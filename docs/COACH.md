@@ -264,7 +264,7 @@ v1 deloads one lift at a time (§ 7). N5 adds a whole-body week (`COACH_V2.md` B
   | Case | Engine says | Coach says |
   |---|---|---|
   | Bodyweight, never logged with added load, top set < cap | add weight | one more rep: `addReps`, same weight, target top + 1 (`bodyweightMoreReps`, which replaces the reason to add weight) |
-  | Same, after a break or on a low day | add weight, less a cut | the same weight in the engine's range (`repeat`): not the day for a rep record |
+  | Same, after a break, on a low day or late in the workout | add weight, less a cut | body weight in the engine's range (`repeat`): not the day for a rep record, nor for a first added plate. After a break the text says "fewer reps", as no percentage can be taken off |
   | Same, top set ≥ cap | add weight | add weight from the grid, 2.5 kg default (`bodyweightAddLoad`) |
   | Bodyweight with added load before | anything | as the engine, on the added weight |
   | Assisted | add weight | less assistance by a step |
@@ -297,6 +297,8 @@ How much history stands behind a suggestion: High, Moderate or Low, with the rea
 
 ### 18. Engine versions
 `engineVersion` goes up with every intentional change to what the coach decides.
+
+**Version 5** (2026-12-30). One rule, from the third audit (`docs/plans/12-audit-2026-12-30.md`, B22). Tests in `test/coach/engine_v5_test.dart`. **A bodyweight lift never done with added load** stays at body weight whenever something took a step back off (§ 16). Before, on a light lifter (about 42 kg or less) the cut after a break was smaller than the two steps earned, so the coach said "add 2.5 kg" and "start 5% lighter" together; at any body weight it quoted the percentage although nothing had been taken off. Every report, synthetic and on the owner's logs, differs from version 4 in its version line alone: none of them has such a lift coming back from a break.
 
 **Version 4** (2026-12-29). From an audit of the whole app, each claim checked against the code first. Tests in `test/coach/engine_v4_test.dart`. What moved:
 - **Windows of days count calendar days.** They were counted in hours, so the session exactly 3, 6 or 12 weeks back counted or not depending on whether today's workout started a little earlier or later than that one, or on a clock change.

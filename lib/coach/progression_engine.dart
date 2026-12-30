@@ -16,7 +16,7 @@ export 'coach_goal.dart';
 /// Which rules made a piece of advice. Bump it with any change that moves the
 /// coach's output on purpose, in the commit that regenerates the backtest
 /// reports (every report prints it) and says why in docs/COACH.md.
-const int engineVersion = 4;
+const int engineVersion = 5;
 
 /// Every tunable threshold of the coach, so the backtest can try variants.
 /// The defaults are the rules in docs/COACH.md.

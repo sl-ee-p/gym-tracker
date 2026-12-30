@@ -1,6 +1,6 @@
 # Coach backtest: workout context
 
-Engine version: 4.
+Engine version: 5.
 
 Backup: `synthetic_varied.json`. Tuning 2025-11-24 to 2026-05-06, holdout 2026-05-07 to 2026-06-30.
 
