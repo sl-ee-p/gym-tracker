@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../body/habit_trends.dart';
 import '../../coach/readiness.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/daily_habits.dart';
+import '../../models/habit_definition.dart';
+import '../../providers/body_provider.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
@@ -11,6 +17,9 @@ import '../../utils/app_spacing.dart';
 /// sleep, soreness and energy, one tap each, then Save; or Skip. Only with
 /// the Settings switch on and the coach on, before the workout's first set,
 /// and only until the workout has a check-in or it was skipped.
+///
+/// What the Body screen knows of today is filled in already, to be changed
+/// or saved; the coach only ever sees what is saved.
 class ReadinessCheckInCard extends StatefulWidget {
   const ReadinessCheckInCard({
     super.key,
@@ -31,6 +40,14 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
   int? _sleep;
   int? _soreness;
   int? _energy;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<BodyProvider?>()?.ensureLoaded());
+    });
+  }
 
   @override
   void didUpdateWidget(ReadinessCheckInCard old) {
@@ -58,7 +75,14 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
 
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final complete = _sleep != null && _soreness != null && _energy != null;
+    final body = context.watch<BodyProvider?>();
+    final (hours, target, level) = _today(body);
+    final sleep =
+        _sleep ?? (hours == null ? null : sleepAnswer(hours, target: target));
+    final energy = _energy ?? (level == null ? null : energyAnswer(level));
+    final isFilledIn =
+        _sleep == null && sleep != null || _energy == null && energy != null;
+    final complete = sleep != null && _soreness != null && energy != null;
 
     // The first item of the workout's list, which pads the sides.
     return Padding(
@@ -95,7 +119,7 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                l10n.readinessSubtitle,
+                isFilledIn ? l10n.readinessFromHabits : l10n.readinessSubtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -108,7 +132,7 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
                   l10n.readinessSleepOk,
                   l10n.readinessSleepGood,
                 ],
-                value: _sleep,
+                value: sleep,
                 onChanged: (v) => setState(() => _sleep = v),
               ),
               _Question(
@@ -128,7 +152,7 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
                   l10n.readinessEnergyOk,
                   l10n.readinessEnergyGood,
                 ],
-                value: _energy,
+                value: energy,
                 onChanged: (v) => setState(() => _energy = v),
               ),
               Align(
@@ -142,15 +166,23 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
                     ),
                     FilledButton.tonal(
                       onPressed: complete
-                          ? () => coach.saveReadiness(
-                              id,
-                              ReadinessCheckIn(
-                                date: DateTime.now(),
-                                sleep: _sleep!,
-                                soreness: _soreness!,
-                                energy: _energy!,
-                              ),
-                            )
+                          ? () {
+                              coach.saveReadiness(
+                                id,
+                                ReadinessCheckIn(
+                                  date: DateTime.now(),
+                                  sleep: sleep,
+                                  soreness: _soreness!,
+                                  energy: energy,
+                                ),
+                              );
+                              // Said once, it needn't be said again there.
+                              if (body != null &&
+                                  body.isLoaded &&
+                                  body.today.energy == null) {
+                                body.setEnergy(energyOfAnswer(energy));
+                              }
+                            }
                           : null,
                       child: Text(l10n.readinessSave),
                     ),
@@ -163,6 +195,18 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
       ),
     );
   }
+}
+
+/// Last night's hours, how many the lifter aims at, and today's energy; null
+/// for what the Body screen doesn't know.
+(double?, double, int?) _today(BodyProvider? body) {
+  if (body == null || !body.isLoaded) return (null, Habit.sleep.target, null);
+  final sleep = body.allHabitDefinitions.firstWhere(
+    (habit) => habit.core == Habit.sleep,
+    orElse: () => HabitDefinition.ofCore(Habit.sleep),
+  );
+  final hours = body.today[Habit.sleep];
+  return (hours > 0 ? hours : null, sleep.target, body.today.energy);
 }
 
 /// One question: its label over three answers, 1 (bad) to 3 (good).

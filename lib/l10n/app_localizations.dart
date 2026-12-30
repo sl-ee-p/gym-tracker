@@ -9354,6 +9354,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At your present pace: {weight}.'**
   String bodyForecastPace(String weight);
+
+  /// Under the check-in's title when some answers were filled in from the Body screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep and energy are from your habits today: change them if they’re off.'**
+  String get readinessFromHabits;
+
+  /// A day without a value.
+  ///
+  /// In en, this message translates to:
+  /// **'not logged'**
+  String get habitNotLogged;
+
+  /// Under the squares of the last five weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'The brighter a day is, the closer it came to your target.'**
+  String get bodyFiveWeeksHabits;
+
+  /// Title of a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits and recovery'**
+  String get habitTrends;
+
+  /// Under the title of the habits' lines.
+  ///
+  /// In en, this message translates to:
+  /// **'The last seven days, and each week before them. Dashed: your target.'**
+  String get habitTrendsHint;
+
+  /// How often a habit was done in the last week.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} of 7 days'**
+  String habitDaysOf7(int days);
+
+  /// How far back a chart goes.
+  ///
+  /// In en, this message translates to:
+  /// **'5 weeks'**
+  String get bodyRange5Weeks;
+
+  /// How far back a chart goes.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get bodyRange6Months;
+
+  /// Under the habits' lines.
+  ///
+  /// In en, this message translates to:
+  /// **'{nights, plural, other{Under 7 hours in {short} of the last {nights} nights logged.}}'**
+  String sleepShortNights(int short, int nights);
+
+  /// A gentle note after two or more nights under 6.5 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{nights} short nights in a row: big lifts like the squat feel it first. An early night does more than another set.'**
+  String sleepWearing(int nights);
+
+  /// Title of a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns in your logs'**
+  String get patternsTitle;
+
+  /// Under the title: what the percentages are.
+  ///
+  /// In en, this message translates to:
+  /// **'How much stronger or weaker each lift was than its time before, on average.'**
+  String get patternsIntro;
+
+  /// Two groups of workouts compared.
+  ///
+  /// In en, this message translates to:
+  /// **'After a full night or a short one'**
+  String get patternSleep;
+
+  /// A group of workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'7 h or more'**
+  String get patternSleepGood;
+
+  /// A group of workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'under 6.5 h'**
+  String get patternSleepPoor;
+
+  /// Two groups of workouts compared.
+  ///
+  /// In en, this message translates to:
+  /// **'After a day with enough protein or too little'**
+  String get patternProtein;
+
+  /// A group of workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'90% or more of the target'**
+  String get patternProteinGood;
+
+  /// A group of workouts.
+  ///
+  /// In en, this message translates to:
+  /// **'under 75%'**
+  String get patternProteinPoor;
+
+  /// Two groups of workouts compared.
+  ///
+  /// In en, this message translates to:
+  /// **'On a day you felt well or tired'**
+  String get patternEnergy;
+
+  /// A group of workouts: how the lifter felt.
+  ///
+  /// In en, this message translates to:
+  /// **'good or better'**
+  String get patternEnergyGood;
+
+  /// A group of workouts: how the lifter felt.
+  ///
+  /// In en, this message translates to:
+  /// **'tired or drained'**
+  String get patternEnergyPoor;
+
+  /// How many workouts are in a group, and their sets on average.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 workout} other{{count} workouts}}, {sets} sets each'**
+  String patternGroup(int count, String sets);
+
+  /// The two groups differ by more than chance usually does.
+  ///
+  /// In en, this message translates to:
+  /// **'A difference you can see in your logs so far.'**
+  String get patternClear;
+
+  /// The two groups differ by less than chance can.
+  ///
+  /// In en, this message translates to:
+  /// **'Too close to tell apart so far.'**
+  String get patternUnclear;
+
+  /// Under the patterns.
+  ///
+  /// In en, this message translates to:
+  /// **'This describes the last six months of your logs. It can’t say what caused what.'**
+  String get patternsNote;
 }
 
 class _AppLocalizationsDelegate

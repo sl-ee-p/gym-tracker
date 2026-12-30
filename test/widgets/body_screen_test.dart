@@ -498,6 +498,86 @@ void main() {
       });
     }
 
+    for (final language in ['en', 'it']) {
+      testWidgets('weeks of habits, and what they went with, in $language', (
+        tester,
+      ) async {
+        await tester.runAsync(() async {
+          final now = DateTime.now();
+          final lift = (await db.query('exercises', limit: 1)).single['id'];
+          for (var i = 0; i < 20; i++) {
+            final date = now.subtract(Duration(days: 70 - 2 * i));
+            final workout = await db.insert('workout_sessions', {
+              'date': date.toIso8601String(),
+              'isCompleted': 1,
+            });
+            final poor = i.isOdd;
+            await db.insert('exercise_sets', {
+              'workoutSessionId': workout,
+              'exerciseId': lift,
+              'setNumber': 1,
+              'weight': poor ? 90.0 : 100.0,
+              'reps': 8,
+              'timestamp': date.toIso8601String(),
+            });
+            await db.insert('daily_habits', {
+              'day': DailyHabits.keyOf(date),
+              'sleep': poor ? 6.0 : 8.0,
+            });
+          }
+          for (var i = 1; i <= 5; i++) {
+            await db.insert('daily_habits', {
+              'day': DailyHabits.keyOf(addDays(now, -i)),
+              'sleep': i < 3 ? 6.0 : 8.0,
+              'water': 7.0,
+              'energy': 4,
+            });
+          }
+        });
+        final l10n = await open(tester, language);
+        final body = bodyOf(tester);
+        await openTab(tester, l10n.bodyTabProgress);
+        Future<void> reveal(Finder finder) async {
+          await tester.scrollUntilVisible(
+            finder,
+            400,
+            scrollable: find.byType(Scrollable).at(1),
+          );
+          await settle(tester, rounds: 3);
+          expect(tester.takeException(), isNull);
+        }
+
+        await reveal(find.text(l10n.bodyFiveWeeks));
+        for (final glow in [l10n.habitsTitle, l10n.macroProtein]) {
+          await tapText(tester, glow);
+        }
+        final sleep = find.widgetWithText(ChoiceChip, l10n.bodyHabitSleep);
+        await Scrollable.ensureVisible(tester.element(sleep), alignment: .3);
+        await settle(tester, rounds: 2);
+        await tester.tap(sleep);
+        await settle(tester, rounds: 2);
+        expect(
+          find.text(l10n.bodyFiveWeeksHabits, skipOffstage: false),
+          findsOneWidget,
+        );
+
+        await reveal(find.text(l10n.sleepWearing(2)));
+        expect(find.text(l10n.sleepShortNights(2, 5)), findsOneWidget);
+        await tapText(tester, l10n.bodyRange6Months);
+        expect(body.hasDiaryOf(addDays(DateTime.now(), -180)), isTrue);
+        expect(tester.takeException(), isNull);
+
+        await reveal(find.text(l10n.patternsTitle));
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await settle(tester, rounds: 3);
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.patternClear), findsOneWidget);
+        expect(find.textContaining(l10n.patternSleepGood), findsOneWidget);
+        // Not a word about what wasn't logged.
+        expect(find.text(l10n.patternProtein), findsNothing);
+      });
+    }
+
     testWidgets('water in litres is the same water', (tester) async {
       final l10n = await open(tester, 'it');
       final more = find.byTooltip(l10n.bodyHabitMore(l10n.bodyHabitWater));

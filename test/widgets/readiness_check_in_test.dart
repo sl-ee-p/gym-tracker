@@ -8,8 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/readiness.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/models/daily_habits.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/exercise_set.dart';
+import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/services/coach_service.dart';
@@ -105,6 +107,33 @@ class _AskingUser extends UserProvider {
   bool get readinessPrompt => asks;
 }
 
+/// What the Body screen knows of today, without a database.
+class _FakeBody extends BodyProvider {
+  _FakeBody({double sleep = 0, int? energy})
+    : _today = DailyHabits(
+        day: '2026-12-01',
+        values: {Habit.sleep: sleep},
+        energy: energy,
+      );
+
+  DailyHabits _today;
+
+  @override
+  bool get isLoaded => true;
+
+  @override
+  Future<void> ensureLoaded() async {}
+
+  @override
+  DailyHabits get today => _today;
+
+  @override
+  Future<void> setEnergy(int level, {DateTime? day}) async {
+    _today = _today.withEnergy(level);
+    notifyListeners();
+  }
+}
+
 final _exercise = Exercise(id: 7, name: 'Chest Press', categoryId: 1);
 
 /// 90 then 92.5 kg: the grid one step below 92.5 is 90.
@@ -126,6 +155,7 @@ Future<void> _pump(
   bool asks = true,
   bool hasSets = false,
   Locale? locale,
+  _FakeBody? body,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.5;
@@ -134,6 +164,8 @@ Future<void> _pump(
     MultiProvider(
       providers: [
         ChangeNotifierProvider<UserProvider>(create: (_) => _AskingUser(asks)),
+        if (body != null)
+          ChangeNotifierProvider<BodyProvider>.value(value: body),
         ChangeNotifierProvider(
           create: (_) =>
               CoachProvider(service: service)
@@ -218,6 +250,39 @@ void main() {
       find.text('Slept badly, so start one step lighter.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('sleep and energy come from the day’s habits, to be changed or '
+      'saved', (tester) async {
+    final service = _FakeService();
+    final body = _FakeBody(sleep: 5.5, energy: 5);
+    await _pump(tester, service, body: body);
+    expect(find.textContaining('from your habits today'), findsOneWidget);
+    // Nothing is saved, or lighter, before the lifter says so.
+    expect(service.stored, isNull);
+    expect(find.text('92.5 kg × 8'), findsOneWidget);
+    expect(_save(tester).onPressed, isNull);
+    await _answer(tester, ['Fresh']);
+    await tester.tap(find.text('OK').last);
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final stored = service.stored!;
+    expect((stored.sleep, stored.soreness, stored.energy), (1, 3, 2));
+    // What was said there stays.
+    expect(body.today.energy, 5);
+  });
+
+  testWidgets('the check-in’s energy is kept for the day that has none', (
+    tester,
+  ) async {
+    final body = _FakeBody();
+    await _pump(tester, _FakeService(), body: body);
+    expect(find.textContaining('from your habits today'), findsNothing);
+    await _answer(tester, ['Well', 'Fresh', 'High']);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(body.today.energy, 4);
   });
 
   testWidgets('a good day leaves the plan as it is', (tester) async {
@@ -317,10 +382,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('5 MB needed, 1 MB free'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('5 MB needed, 1 MB free'), findsOneWidget);
     expect(service.ratings, 3);
   });
 

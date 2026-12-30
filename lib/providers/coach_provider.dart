@@ -438,6 +438,11 @@ class CoachProvider extends ChangeNotifier {
     return _calibration;
   }
 
+  /// How each workout went against the ones before it, by its id: for the
+  /// Body screen, which compares it with the day's habits.
+  Future<Map<int, double>> workoutPerformances() async =>
+      _service.workoutPerformances(deloadWeeks: await loadDeloadWeeks());
+
   /// The check-in of [workoutId], or null (none, or still loading: see
   /// [readinessLoaded]).
   ReadinessCheckIn? readinessFor(int workoutId) {

@@ -6314,4 +6314,103 @@ class AppLocalizationsEn extends AppLocalizations {
   String bodyForecastPace(String weight) {
     return 'At your present pace: $weight.';
   }
+
+  @override
+  String get readinessFromHabits =>
+      'Sleep and energy are from your habits today: change them if they’re off.';
+
+  @override
+  String get habitNotLogged => 'not logged';
+
+  @override
+  String get bodyFiveWeeksHabits =>
+      'The brighter a day is, the closer it came to your target.';
+
+  @override
+  String get habitTrends => 'Habits and recovery';
+
+  @override
+  String get habitTrendsHint =>
+      'The last seven days, and each week before them. Dashed: your target.';
+
+  @override
+  String habitDaysOf7(int days) {
+    return '$days of 7 days';
+  }
+
+  @override
+  String get bodyRange5Weeks => '5 weeks';
+
+  @override
+  String get bodyRange6Months => '6 months';
+
+  @override
+  String sleepShortNights(int short, int nights) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nights,
+      locale: localeName,
+      other: 'Under 7 hours in $short of the last $nights nights logged.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sleepWearing(int nights) {
+    return '$nights short nights in a row: big lifts like the squat feel it first. An early night does more than another set.';
+  }
+
+  @override
+  String get patternsTitle => 'Patterns in your logs';
+
+  @override
+  String get patternsIntro =>
+      'How much stronger or weaker each lift was than its time before, on average.';
+
+  @override
+  String get patternSleep => 'After a full night or a short one';
+
+  @override
+  String get patternSleepGood => '7 h or more';
+
+  @override
+  String get patternSleepPoor => 'under 6.5 h';
+
+  @override
+  String get patternProtein => 'After a day with enough protein or too little';
+
+  @override
+  String get patternProteinGood => '90% or more of the target';
+
+  @override
+  String get patternProteinPoor => 'under 75%';
+
+  @override
+  String get patternEnergy => 'On a day you felt well or tired';
+
+  @override
+  String get patternEnergyGood => 'good or better';
+
+  @override
+  String get patternEnergyPoor => 'tired or drained';
+
+  @override
+  String patternGroup(int count, String sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count workouts',
+      one: '1 workout',
+    );
+    return '$_temp0, $sets sets each';
+  }
+
+  @override
+  String get patternClear => 'A difference you can see in your logs so far.';
+
+  @override
+  String get patternUnclear => 'Too close to tell apart so far.';
+
+  @override
+  String get patternsNote =>
+      'This describes the last six months of your logs. It can’t say what caused what.';
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../body/adaptive_energy.dart' show energyWeeks, energyWindow;
+import '../body/habit_patterns.dart';
 import '../body/weight_trend.dart' as trend;
 import '../body/weight_trend.dart' show DayWeight;
 import '../coach/today_plan.dart';
@@ -77,6 +78,7 @@ class BodyProvider extends ChangeNotifier {
   List<Food> _foods = const [];
   Map<String, List<FoodEntry>> _eaten = const {};
   List<SavedMeal> _meals = const [];
+  Map<int, Macros> _totals = const {};
   Map<int, double> _dailyKcal = const {};
 
   /// The habits being written, if any.
@@ -153,6 +155,9 @@ class BodyProvider extends ChangeNotifier {
   /// The kcal of each day logged (`epochDay`), as far back as the energy
   /// estimate looks.
   Map<int, double> get dailyKcal => _dailyKcal;
+
+  /// What each of those days came to.
+  Map<int, Macros> get dailyTotals => _totals;
 
   /// The meals kept to log again, by name.
   List<SavedMeal> get meals => _meals;
@@ -277,6 +282,37 @@ class BodyProvider extends ChangeNotifier {
     await refresh();
   }
 
+  /// The workouts of the last half year with what is known of their day.
+  /// [performances] says how each went, by its id; [proteinTarget] is the
+  /// lifter's present one.
+  Future<List<TrainedDay>> trainedDays(
+    Map<int, double> performances, {
+    required int proteinTarget,
+  }) async {
+    final from = addDays(startOfDay(now()), -7 * energyWeeks);
+    final sessions = await _workouts.getTrainedSessionsSince(from);
+    final habits = {
+      for (final day in await _habitRows.getSince(DailyHabits.keyOf(from)))
+        day.day: day,
+    };
+    return [
+      for (final session in sessions)
+        if (performances[session.workoutId] case final change?)
+          () {
+            final day = habits[DailyHabits.keyOf(session.date)];
+            final sleep = day?[Habit.sleep] ?? 0;
+            final eaten = _totals[epochDay(session.date) - 1];
+            return TrainedDay(
+              change: change,
+              sets: session.workingSets.values.fold(0, (a, b) => a + b),
+              sleep: sleep > 0 ? sleep : null,
+              protein: eaten == null ? null : eaten.protein / proteinTarget,
+              energy: day?.energy,
+            );
+          }(),
+    ];
+  }
+
   /// Adds [by] to what was done of [habit] on [day], or today.
   Future<void> changeHabit(HabitDefinition habit, double by, {DateTime? day}) =>
       setHabit(habit, valueOn(habit, day ?? now()) + by, day: day);
@@ -372,18 +408,23 @@ class BodyProvider extends ChangeNotifier {
   Future<void> _readFood() async {
     final generation = ++_foodGeneration;
     final since = DailyHabits.keyOf(addDays(startOfDay(now()), 1 - diaryDays));
-    final foods = await _foodRows.getFoods();
-    final entries = await _foodRows.getEntriesSince(since);
-    final meals = await _foodRows.getMeals();
-    final kcal = await _foodRows.getKcalSince(
-      DailyHabits.keyOf(addDays(startOfDay(now()), -energyDays)),
-    );
+    final (foods, entries, meals, totals) = await (
+      _foodRows.getFoods(),
+      _foodRows.getEntriesSince(since),
+      _foodRows.getMeals(),
+      _foodRows.getTotalsSince(
+        DailyHabits.keyOf(addDays(startOfDay(now()), -energyDays)),
+      ),
+    ).wait;
     if (_disposed || generation != _foodGeneration) return;
     _foods = foods;
     _meals = meals;
-    _dailyKcal = {
-      for (final MapEntry(key: day, :value) in kcal.entries)
+    _totals = {
+      for (final MapEntry(key: day, :value) in totals.entries)
         epochDay(DateTime.parse(day)): value,
+    };
+    _dailyKcal = {
+      for (final MapEntry(key: day, :value) in _totals.entries) day: value.kcal,
     };
     _eaten = {};
     for (final entry in entries) {

@@ -8433,5 +8433,131 @@
         "type": "String"
       }
     }
+  },
+  "readinessFromHabits": "Sleep and energy are from your habits today: change them if they’re off.",
+  "@readinessFromHabits": {
+    "description": "Under the check-in's title when some answers were filled in from the Body screen."
+  },
+  "habitNotLogged": "not logged",
+  "@habitNotLogged": {
+    "description": "A day without a value."
+  },
+  "bodyFiveWeeksHabits": "The brighter a day is, the closer it came to your target.",
+  "@bodyFiveWeeksHabits": {
+    "description": "Under the squares of the last five weeks."
+  },
+  "habitTrends": "Habits and recovery",
+  "@habitTrends": {
+    "description": "Title of a card."
+  },
+  "habitTrendsHint": "The last seven days, and each week before them. Dashed: your target.",
+  "@habitTrendsHint": {
+    "description": "Under the title of the habits' lines."
+  },
+  "habitDaysOf7": "{days} of 7 days",
+  "@habitDaysOf7": {
+    "description": "How often a habit was done in the last week.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "bodyRange5Weeks": "5 weeks",
+  "@bodyRange5Weeks": {
+    "description": "How far back a chart goes."
+  },
+  "bodyRange6Months": "6 months",
+  "@bodyRange6Months": {
+    "description": "How far back a chart goes."
+  },
+  "sleepShortNights": "{nights, plural, other{Under 7 hours in {short} of the last {nights} nights logged.}}",
+  "@sleepShortNights": {
+    "description": "Under the habits' lines.",
+    "placeholders": {
+      "short": {
+        "type": "int"
+      },
+      "nights": {
+        "type": "int"
+      }
+    }
+  },
+  "sleepWearing": "{nights} short nights in a row: big lifts like the squat feel it first. An early night does more than another set.",
+  "@sleepWearing": {
+    "description": "A gentle note after two or more nights under 6.5 hours.",
+    "placeholders": {
+      "nights": {
+        "type": "int"
+      }
+    }
+  },
+  "patternsTitle": "Patterns in your logs",
+  "@patternsTitle": {
+    "description": "Title of a card."
+  },
+  "patternsIntro": "How much stronger or weaker each lift was than its time before, on average.",
+  "@patternsIntro": {
+    "description": "Under the title: what the percentages are."
+  },
+  "patternSleep": "After a full night or a short one",
+  "@patternSleep": {
+    "description": "Two groups of workouts compared."
+  },
+  "patternSleepGood": "7 h or more",
+  "@patternSleepGood": {
+    "description": "A group of workouts."
+  },
+  "patternSleepPoor": "under 6.5 h",
+  "@patternSleepPoor": {
+    "description": "A group of workouts."
+  },
+  "patternProtein": "After a day with enough protein or too little",
+  "@patternProtein": {
+    "description": "Two groups of workouts compared."
+  },
+  "patternProteinGood": "90% or more of the target",
+  "@patternProteinGood": {
+    "description": "A group of workouts."
+  },
+  "patternProteinPoor": "under 75%",
+  "@patternProteinPoor": {
+    "description": "A group of workouts."
+  },
+  "patternEnergy": "On a day you felt well or tired",
+  "@patternEnergy": {
+    "description": "Two groups of workouts compared."
+  },
+  "patternEnergyGood": "good or better",
+  "@patternEnergyGood": {
+    "description": "A group of workouts: how the lifter felt."
+  },
+  "patternEnergyPoor": "tired or drained",
+  "@patternEnergyPoor": {
+    "description": "A group of workouts: how the lifter felt."
+  },
+  "patternGroup": "{count, plural, =1{1 workout} other{{count} workouts}}, {sets} sets each",
+  "@patternGroup": {
+    "description": "How many workouts are in a group, and their sets on average.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "patternClear": "A difference you can see in your logs so far.",
+  "@patternClear": {
+    "description": "The two groups differ by more than chance usually does."
+  },
+  "patternUnclear": "Too close to tell apart so far.",
+  "@patternUnclear": {
+    "description": "The two groups differ by less than chance can."
+  },
+  "patternsNote": "This describes the last six months of your logs. It can’t say what caused what.",
+  "@patternsNote": {
+    "description": "Under the patterns."
   }
 }

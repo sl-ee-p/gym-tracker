@@ -100,6 +100,9 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **In the day's score** all habits in use and protein count the same. A habit whose goal for the week is reached counts in full on the days left.
 - **Suggested targets**, never applied by themselves: water 28 ml per kg, between 1.6 and 4 l (35 ml of all water, less the fifth that food brings; EFSA 2010: 2.0 l for women and 2.5 for men, all sources); steps 8,000, or 7,000 from sixty (Paluch 2022: the benefit levels off at 8,000 to 10,000, and at 6,000 to 8,000 from sixty). Sleep can be set from 6 to 10 h, with the 7 h adults need (Watson 2015) said there.
 - **Creatine** is 3 to 5 g a day at any time (Kreider 2017).
+- **Over weeks** (Progress, `habit_trends.dart`): the average of the logged days of each seven, with at least three of them; a day that wasn't logged is not a 0. A tick counts days out of seven. Up to half a year, read when asked for.
+- **Nights:** those under 7 h in the last week (Watson 2015), and a note after two or more in a row under 6.5 h: short nights one after another show in heavy compound lifts (Knowles 2018).
+- **The coach's check-in** (`docs/COACH.md` § 14) starts from the day's habits: sleep under the lifter's target by more than an hour and a half is 1, by more than half an hour 2, else 3; energy 1 and 2 are 1, 3 is 2, 4 and 5 are 3. The lifter changes or saves it: the coach sees what is saved and nothing else. The other way round, the check-in's energy becomes the day's when that has none.
 
 ## 7. The energy a lifter uses
 
@@ -113,3 +116,11 @@ The fourth square beside the figure is the macro tracker (`macros_screen.dart`):
 - **What it means:** food left out of the log is missing from the figure too, so it fits the lifter's way of logging and may differ from what a laboratory would find.
 - **The target** changes only with "Make … my target", offered when it would move by 50 kcal or more. No target is under the basal rate, 1,200 kcal for women or 1,500 for men, and nobody under BMI 21 is told to eat less.
 - **In twelve weeks**, for "less fat": each week's deficit by the best figure there is, 24 kcal a day less used for each kilo lost (Hall 2011's 100 kJ, which already holds the body's adaptation). A 500 kcal deficit takes off 4.8 kg, not the 5.5 of a straight line. The weight "at your present pace" slows down in the same way. Gaining muscle is still what beginners gain in studies: food isn't what limits it.
+
+## 8. Patterns
+
+`lib/body/habit_patterns.dart`, in Progress: workouts after a night of 7 h or more against those after under 6.5; after a day with 90% of the protein target against one under 75%; on a day at energy 4 or 5 against 1 or 2. Over the last half year, for adults.
+
+- **How a workout went** is the coach's own measure (`ReadinessModel.performances`): the mean change of each lift's estimated 1RM against its time before.
+- **Nothing is said** with fewer than twelve workouts whose habit was logged, or fewer than four in either group.
+- **"Too close to tell apart"** unless the two averages are more than twice the standard error of their difference apart. Chance alone gets past that about one time in fifteen with so few workouts, which is why the card also says what it can't know: what caused what.

@@ -238,16 +238,7 @@ class CoachService {
   }) async {
     final history = await _repository.getReadinessHistory();
     if (history.isEmpty) return model.calibrate(const []);
-    final performances = model.performances([
-      for (final MapEntry(key: id, value: lift)
-          in (await _steeredLifts()).entries)
-        ...engine.readinessSessions(
-          exerciseId: id,
-          history: lift.history,
-          deloadWeeks: deloadWeeks,
-          repsBothSides: lift.repsBothSides,
-        ),
-    ]);
+    final performances = await workoutPerformances(deloadWeeks: deloadWeeks);
     return model.calibrate([
       for (final (workoutId, checkIn, ratings) in history)
         ReadinessOutcome(
@@ -257,6 +248,21 @@ class CoachService {
         ),
     ]);
   }
+
+  /// How each workout went against the ones before it, by its id
+  /// ([ReadinessModel.performances]).
+  Future<Map<int, double>> workoutPerformances({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => model.performances([
+    for (final MapEntry(key: id, value: lift)
+        in (await _steeredLifts()).entries)
+      ...engine.readinessSessions(
+        exerciseId: id,
+        history: lift.history,
+        deloadWeeks: deloadWeeks,
+        repsBothSides: lift.repsBothSides,
+      ),
+  ]);
 
   /// Where each lift came in every completed workout and what that has cost
   /// the lifter (docs/COACH.md § 19). [deloadWeeks] are left out of the

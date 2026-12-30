@@ -7,6 +7,8 @@ import '../../body/weight_trend.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
 import '../../models/body_measurement.dart';
+import '../../models/daily_habits.dart';
+import '../../models/habit_definition.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_date.dart';
@@ -15,9 +17,12 @@ import '../../utils/body_regions.dart';
 import '../../utils/length_format.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/body/body_state.dart';
+import 'body_labels.dart';
 import 'girths_card.dart';
+import 'habit_trends_card.dart';
 import 'panel_chart.dart';
 import 'panel_parts.dart';
+import 'patterns_card.dart';
 import 'weight_note.dart';
 
 /// Under the figure on Progress: the weight curve, the last five weeks, the
@@ -97,6 +102,9 @@ class ProgressPanel extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         _FiveWeeks(state: state, body: body),
         const SizedBox(height: AppSpacing.lg),
+        HabitTrendsCard(state: state),
+        PatternsCard(state: state),
+        const SizedBox(height: AppSpacing.lg),
         _MuscleBars(state: state, onMuscle: onMuscle),
         const SizedBox(height: AppSpacing.lg),
         _Measures(body: body, unit: unit),
@@ -123,26 +131,91 @@ class ProgressPanel extends StatelessWidget {
   }
 }
 
-/// A square a day for five weeks, glowing with the sets done.
-class _FiveWeeks extends StatelessWidget {
+/// What the squares of the last five weeks glow with.
+enum _Glow { sets, habits, sleep, protein }
+
+/// A square a day for five weeks: the sets done, or how much of the habits,
+/// the sleep or the protein was reached, on the same grid to compare.
+class _FiveWeeks extends StatefulWidget {
   const _FiveWeeks({required this.state, required this.body});
 
   final BodyState state;
   final BodyProvider body;
 
   @override
+  State<_FiveWeeks> createState() => _FiveWeeksState();
+}
+
+class _FiveWeeksState extends State<_FiveWeeks> {
+  _Glow _glow = _Glow.sets;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
+    final state = widget.state;
     final sets = List.filled(35, 0);
-    for (final session in body.sessions) {
+    for (final session in widget.body.sessions) {
       final age = daysBetween(session.date, state.now);
       if (age < 0 || age >= 35) continue;
       sets[34 - age] += session.workingSets.values.fold(0, (a, b) => a + b);
     }
+    final sleep = HabitDefinition.ofCore(Habit.sleep);
+    final sleepHabit =
+        state.habitList.where((habit) => habit.isSameAs(sleep)).firstOrNull ??
+        sleep;
+    final format = HabitFormat(context, state.settings);
+
+    /// How bright a day is, 0 to 1, and what it says.
+    (double, String) of(int index) {
+      final day = addDays(state.now, index - 34);
+      final date = L10nFormat.monthDay(day);
+      switch (_glow) {
+        case _Glow.sets:
+          final count = sets[index];
+          return (
+            count == 0 ? 0 : (.3 + .7 * count / 20).clamp(0, 1),
+            l10n.bodyDaySets(date, count),
+          );
+        case _Glow.habits:
+          final habits = state.habitList;
+          final done = habits.isEmpty
+              ? 0.0
+              : habits.fold(
+                      0.0,
+                      (sum, h) => sum + state.habitProgress(h, day),
+                    ) /
+                    habits.length;
+          return (done, '$date: ${(done * 100).round()}%');
+        case _Glow.sleep:
+          final hours = state.habitValue(sleepHabit, day);
+          return (
+            state.habitProgress(sleepHabit, day),
+            '$date: ${hours == 0 ? l10n.habitNotLogged : format.full(sleepHabit, hours)}',
+          );
+        case _Glow.protein:
+          final grams = widget.body.macrosOn(day).protein;
+          return (
+            (grams / state.proteinTarget).clamp(0, 1),
+            '$date: ${l10n.foodGrams(formatWhole(context, grams))}',
+          );
+      }
+    }
+
     return PanelCard(
       title: l10n.bodyFiveWeeks,
       children: [
+        ChoiceChips<_Glow>(
+          choices: {
+            _Glow.sets: l10n.scoreSets,
+            _Glow.habits: l10n.habitsTitle,
+            _Glow.sleep: l10n.bodyHabitSleep,
+            if (!state.isMinor) _Glow.protein: l10n.macroProtein,
+          },
+          isSelected: (glow) => glow == _glow,
+          onTap: (glow) => setState(() => _glow = glow),
+        ),
+        const SizedBox(height: AppSpacing.xs),
         for (var week = 0; week < 5; week++)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -151,39 +224,38 @@ class _FiveWeeks extends StatelessWidget {
                 for (var day = 0; day < 7; day++) ...[
                   if (day > 0) const SizedBox(width: 6),
                   Expanded(
-                    child: Tooltip(
-                      message: l10n.bodyDaySets(
-                        L10nFormat.monthDay(
-                          addDays(state.now, week * 7 + day - 34),
-                        ),
-                        sets[week * 7 + day],
-                      ),
-                      triggerMode: TooltipTriggerMode.tap,
-                      child: Container(
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: Color.lerp(
-                            scheme.surfaceContainerHighest,
-                            scheme.secondary,
-                            _glow(sets[week * 7 + day]),
+                    child: () {
+                      final (glow, message) = of(week * 7 + day);
+                      return Tooltip(
+                        message: message,
+                        triggerMode: TooltipTriggerMode.tap,
+                        child: Container(
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: Color.lerp(
+                              scheme.surfaceContainerHighest,
+                              scheme.secondary,
+                              glow,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                          borderRadius: BorderRadius.circular(6),
                         ),
-                      ),
-                    ),
+                      );
+                    }(),
                   ),
                 ],
               ],
             ),
           ),
         const SizedBox(height: AppSpacing.xs),
-        PanelNote(l10n.bodyFiveWeeksHint),
+        PanelNote(
+          _glow == _Glow.sets
+              ? l10n.bodyFiveWeeksHint
+              : l10n.bodyFiveWeeksHabits,
+        ),
       ],
     );
   }
-
-  static double _glow(int sets) =>
-      sets == 0 ? 0 : (.3 + .7 * sets / 20).clamp(0, 1);
 }
 
 /// The week's sets per muscle, most first. Also the way in for a screen

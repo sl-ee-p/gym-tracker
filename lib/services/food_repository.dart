@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../food/macros.dart';
 import '../models/food.dart';
 import 'database_helper.dart';
 
@@ -41,14 +42,15 @@ class FoodRepository {
       FoodEntry.fromMap(row),
   ];
 
-  /// The kcal of each day logged since [day].
-  Future<Map<String, double>> getKcalSince(String day) async => {
+  /// What each day logged since [day] came to.
+  Future<Map<String, Macros>> getTotalsSince(String day) async => {
     for (final row in await _dbHelper.rawQuery(
-      'SELECT day, SUM(kcal) AS kcal FROM food_entries WHERE day >= ? '
-      'GROUP BY day',
+      'SELECT day, SUM(kcal) AS kcal, SUM(protein) AS protein, '
+      'SUM(carbs) AS carbs, SUM(fat) AS fat, SUM(fiber) AS fiber '
+      'FROM food_entries WHERE day >= ? GROUP BY day',
       [day],
     ))
-      row['day'] as String: (row['kcal'] as num).toDouble(),
+      row['day'] as String: Macros.fromMap(row),
   };
 
   Future<void> saveEntry(FoodEntry entry) async {

@@ -6352,4 +6352,103 @@ class AppLocalizationsIt extends AppLocalizations {
   String bodyForecastPace(String weight) {
     return 'Al ritmo attuale: $weight.';
   }
+
+  @override
+  String get readinessFromHabits =>
+      'Sonno ed energia vengono dalle abitudini di oggi: correggili se non tornano.';
+
+  @override
+  String get habitNotLogged => 'non registrato';
+
+  @override
+  String get bodyFiveWeeksHabits =>
+      'Più un giorno è acceso, più è vicino al tuo obiettivo.';
+
+  @override
+  String get habitTrends => 'Abitudini e recupero';
+
+  @override
+  String get habitTrendsHint =>
+      'Gli ultimi sette giorni, e ogni settimana prima. Tratteggiato: il tuo obiettivo.';
+
+  @override
+  String habitDaysOf7(int days) {
+    return '$days giorni su 7';
+  }
+
+  @override
+  String get bodyRange5Weeks => '5 settimane';
+
+  @override
+  String get bodyRange6Months => '6 mesi';
+
+  @override
+  String sleepShortNights(int short, int nights) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nights,
+      locale: localeName,
+      other: 'Meno di 7 ore in $short delle ultime $nights notti registrate.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sleepWearing(int nights) {
+    return '$nights notti corte di fila: i primi a risentirne sono i grandi esercizi, come lo squat. Andare a letto presto vale più di una serie in più.';
+  }
+
+  @override
+  String get patternsTitle => 'Tendenze nei tuoi dati';
+
+  @override
+  String get patternsIntro =>
+      'Quanto ogni esercizio è andato meglio o peggio della volta prima, in media.';
+
+  @override
+  String get patternSleep => 'Dopo una notte piena o una corta';
+
+  @override
+  String get patternSleepGood => '7 h o più';
+
+  @override
+  String get patternSleepPoor => 'meno di 6,5 h';
+
+  @override
+  String get patternProtein => 'Dopo un giorno con abbastanza proteine o poche';
+
+  @override
+  String get patternProteinGood => 'almeno il 90% dell’obiettivo';
+
+  @override
+  String get patternProteinPoor => 'meno del 75%';
+
+  @override
+  String get patternEnergy => 'In un giorno in cui stavi bene o eri stanco';
+
+  @override
+  String get patternEnergyGood => 'bene o meglio';
+
+  @override
+  String get patternEnergyPoor => 'stanco o scarico';
+
+  @override
+  String patternGroup(int count, String sets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti',
+      one: '1 allenamento',
+    );
+    return '$_temp0, $sets serie l’uno';
+  }
+
+  @override
+  String get patternClear => 'Una differenza che finora si vede nei tuoi dati.';
+
+  @override
+  String get patternUnclear => 'Finora troppo vicini per distinguerli.';
+
+  @override
+  String get patternsNote =>
+      'Descrive gli ultimi sei mesi dei tuoi dati. Non può dire che cosa ha causato cosa.';
 }
