@@ -12,12 +12,15 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/body/adaptive_energy.dart';
+import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/services/database_consistency.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/workout_repository.dart';
+import 'package:gym_app/utils/app_date.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,6 +28,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../tool/synthetic_history.dart';
 
 const _workouts = 1300;
+const _days = 5 * 365;
 
 /// The synthetic history with more sets per workout: about 23, like a long
 /// session, instead of 13. Done here because the generator's own output is a
@@ -47,7 +51,55 @@ Map<String, dynamic> _fiveYears() {
       'timestamp': at.add(const Duration(minutes: 1)).toIso8601String(),
     });
   }
+  _addDiary(backup['tables'] as Map<String, dynamic>);
   return backup;
+}
+
+/// Five years of days: habits, one of the lifter's own, a weigh-in and five
+/// foods on each.
+void _addDiary(Map<String, dynamic> tables) {
+  final habits = <Map<String, Object?>>[], logs = <Map<String, Object?>>[];
+  final food = <Map<String, Object?>>[], weights = <Map<String, Object?>>[];
+  final today = DateTime.now();
+  for (var i = 0; i < _days; i++) {
+    final date = DateTime(today.year, today.month, today.day - _days + i, 7);
+    final day = date.toIso8601String().substring(0, 10);
+    habits.add({
+      'id': i + 1,
+      'day': day,
+      'water': 4.0 + i % 6,
+      'sleep': 6 + i % 5 / 2,
+      'steps': 4000.0 + i % 13 * 500,
+      'energy': 1 + i % 5,
+    });
+    logs.add({'id': i + 1, 'day': day, 'habitId': 1, 'value': 1.0});
+    weights.add({
+      'id': i + 1,
+      'weight': 80 - i / 400 + i % 3 / 2,
+      'date': date.toIso8601String(),
+    });
+    for (var meal = 0; meal < 5; meal++) {
+      food.add({
+        'id': food.length + 1,
+        'day': day,
+        'name': 'Food $meal',
+        'amount': 100.0,
+        'kcal': 440.0 + i % 7 * 10,
+        'protein': 28.0,
+        'carbs': 50.0,
+        'fat': 14.0,
+        'fiber': 6.0,
+        'mealSlot': meal < 1 ? 'breakfast' : 'lunch',
+      });
+    }
+  }
+  tables['daily_habits'] = habits;
+  tables['habit_logs'] = logs;
+  tables['habit_definitions'] = <Map<String, Object?>>[
+    {'id': 1, 'key': 'creatine', 'name': '', 'kind': 'check', 'target': 1.0},
+  ];
+  tables['weight_entries'] = weights;
+  tables['food_entries'] = food;
 }
 
 void main() {
@@ -221,6 +273,46 @@ void main() {
       () => BackupService.trialRestore(readable.backup),
     );
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('the Body screen: opened, half a year of habits, the energy', () async {
+    final body = BodyProvider();
+    addTearDown(body.dispose);
+    await within('Body screen', const Duration(seconds: 1), body.refresh);
+    expect(body.weightTrend, hasLength(_days));
+    final now = DateTime.now();
+    await within('Half a year of habits', const Duration(seconds: 1), () async {
+      await body.reachBack(addDays(now, -182));
+      await body.refresh();
+    });
+    expect(body.habitsOn(addDays(now, -180)).isEmpty, isFalse);
+    final estimate = await within(
+      'Energy estimate',
+      const Duration(milliseconds: 50),
+      () async => estimateEnergy(
+        eaten: body.dailyKcal,
+        weighIns: body.dailyWeights,
+        prior: 2500,
+        basal: 1700,
+        monday: epochDay(startOfWeek(now)),
+      ),
+    );
+    expect(estimate, isNotNull);
+  });
+
+  test('habits and food as spreadsheets', () async {
+    final habits = await within(
+      'Habits CSV',
+      const Duration(seconds: 2),
+      DatabaseHelper().exportHabitsAsCsv,
+    );
+    expect('\n'.allMatches(habits).length, 5 * _days + 1);
+    final food = await within(
+      'Food CSV',
+      const Duration(seconds: 2),
+      DatabaseHelper().exportFoodAsCsv,
+    );
+    expect('\n'.allMatches(food).length, 5 * _days + 1);
+  });
 
   test('consistency check', () async {
     for (final full in [false, true]) {

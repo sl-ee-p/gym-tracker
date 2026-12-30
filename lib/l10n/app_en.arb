@@ -8677,5 +8677,54 @@
   "bodyPhotoPrevious": "The photo before",
   "@bodyPhotoPrevious": {
     "description": "Button that shows the previous photo of the same view in the corner."
+  },
+  "exportHabits": "Habits (CSV)",
+  "@exportHabits": {
+    "description": "Export menu entry."
+  },
+  "exportHabitsBody": "one row for each habit and day",
+  "@exportHabitsBody": {
+    "description": "What the habits export holds, in a sentence."
+  },
+  "exportFood": "Food (CSV)",
+  "@exportFood": {
+    "description": "Export menu entry."
+  },
+  "exportFoodBody": "one row for each food you ate",
+  "@exportFoodBody": {
+    "description": "What the food export holds, in a sentence."
+  },
+  "pdfWithBody": "Include body and habits",
+  "@pdfWithBody": {
+    "description": "Checkbox before the PDF report is written."
+  },
+  "pdfWithBodyHint": "Weight, girths, and your average day of sleep, steps, water and food.",
+  "@pdfWithBodyHint": {
+    "description": "Under the checkbox."
+  },
+  "pdfBodyTitle": "Body and habits",
+  "@pdfBodyTitle": {
+    "description": "Heading in the PDF report."
+  },
+  "pdfBodyEmpty": "Nothing logged in this time.",
+  "@pdfBodyEmpty": {
+    "description": "In the PDF report, under Body and habits."
+  },
+  "pdfWeightTrend": "Weight, trend",
+  "@pdfWeightTrend": {
+    "description": "In the PDF report: the smoothed weight at the start and at the end."
+  },
+  "pdfEnergy": "Energy eaten",
+  "@pdfEnergy": {
+    "description": "In the PDF report: kcal eaten."
+  },
+  "pdfADay": "{amount} a day",
+  "@pdfADay": {
+    "description": "In the PDF report: an average.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

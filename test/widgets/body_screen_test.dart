@@ -283,6 +283,33 @@ void main() {
     }
   });
 
+  testWidgets('from Home a habit opens on its own, the card the figure', (
+    tester,
+  ) async {
+    final l10n = await open(
+      tester,
+      'en',
+      page: const Scaffold(body: Column(children: [BodyHomeCard()])),
+    );
+    await tester.tap(find.bySemanticsLabel(l10n.bodyHabitWater));
+    await settle(tester);
+    expect(find.byType(BodyScreen), findsNothing);
+    await tester.tap(find.byTooltip(l10n.bodyHabitMore(l10n.bodyHabitWater)));
+    await settle(tester);
+    final body = tester.element(find.byType(BodyHomeCard)).read<BodyProvider>();
+    expect(body.today[Habit.water], 1);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(l10n.macroTitle));
+    await settle(tester);
+    expect(find.byType(MacrosScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(MacrosScreen))).pop();
+    await settle(tester);
+    await tester.tap(find.text(l10n.bodyTitle));
+    await settle(tester);
+    expect(find.byType(BodyScreen), findsOneWidget);
+  });
+
   testWidgets('the before and after says where its divider goes', (
     tester,
   ) async {

@@ -19,6 +19,8 @@ typedef DataCounts = ({
   int exercises,
   int templates,
   int weightEntries,
+  int habitDays,
+  int foodEntries,
 });
 
 /// The settings System health shows, as the lifter chose them.
@@ -124,7 +126,10 @@ class SystemHealth {
         (SELECT COUNT(*) FROM exercise_sets) sets,
         (SELECT COUNT(*) FROM exercises) exercises,
         (SELECT COUNT(*) FROM workout_templates) templates,
-        (SELECT COUNT(*) FROM weight_entries) weightEntries
+        (SELECT COUNT(*) FROM weight_entries) weightEntries,
+        (SELECT COUNT(*) FROM (SELECT day FROM daily_habits
+          UNION SELECT day FROM habit_logs)) habitDays,
+        (SELECT COUNT(*) FROM food_entries) foodEntries
     ''');
     int count(String name) => rows.single[name]! as int;
     return (
@@ -133,6 +138,8 @@ class SystemHealth {
       exercises: count('exercises'),
       templates: count('templates'),
       weightEntries: count('weightEntries'),
+      habitDays: count('habitDays'),
+      foodEntries: count('foodEntries'),
     );
   }
 
@@ -181,6 +188,8 @@ class SystemHealth {
         'exercises: ${counts.exercises}',
         'templates: ${counts.templates}',
         'weight entries: ${counts.weightEntries}',
+        'days of habits: ${counts.habitDays}',
+        'food entries: ${counts.foodEntries}',
       ],
     ].join('\n');
   }

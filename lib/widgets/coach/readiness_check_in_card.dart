@@ -45,7 +45,10 @@ class _ReadinessCheckInCardState extends State<ReadinessCheckInCard> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<BodyProvider?>()?.ensureLoaded());
+      // Not for a lifter who isn't asked: it reads the whole diary.
+      if (mounted && context.read<UserProvider>().readinessPrompt) {
+        unawaited(context.read<BodyProvider?>()?.ensureLoaded());
+      }
     });
   }
 

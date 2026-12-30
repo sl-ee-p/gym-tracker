@@ -10,6 +10,8 @@ import '../../models/habit_definition.dart';
 import '../../providers/body_provider.dart';
 import '../../screens/body/body_labels.dart';
 import '../../screens/body/body_screen.dart';
+import '../../screens/body/habit_sheet.dart';
+import '../../screens/body/macros_screen.dart';
 import '../../utils/app_spacing.dart';
 import 'body_scene.dart';
 import 'body_state.dart';
@@ -152,16 +154,18 @@ class _BodyHomeCardState extends State<BodyHomeCard> {
                       const Spacer(),
                       Row(
                         children: [
-                          for (final (i, habit)
-                              in state.pinnedHabits.indexed) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.sm),
+                          for (final habit in state.pinnedHabits) ...[
                             _Habit(habit: habit, state: state),
                           ],
                           if (!state.isMinor) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            Semantics(
+                            _QuickTap(
                               label: l10n.macroTitle,
                               value: macroSummary(context, state),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const MacrosScreen(),
+                                ),
+                              ),
                               child: MacroRing(
                                 progress: state.macroProgress(
                                   state.eaten,
@@ -197,7 +201,7 @@ class _Habit extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final format = HabitFormat(context, state.settings);
     final value = format.full(habit, state.habitValue(habit));
-    return Semantics(
+    return _QuickTap(
       label: habit.label(l10n),
       value: habit.isCheck
           ? value
@@ -205,6 +209,7 @@ class _Habit extends StatelessWidget {
               value,
               format.full(habit, state.habitTarget(habit)),
             ),
+      onTap: () => showHabitSheet(context, habit),
       child: HabitIcon(
         habit: habit,
         progress: state.habitProgress(habit),
@@ -212,4 +217,35 @@ class _Habit extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small drawing on the card that opens its own page: a glass of water is
+/// logged from Home without a stop at the figure. As much room for a finger as
+/// four of them leave one another.
+class _QuickTap extends StatelessWidget {
+  const _QuickTap({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    value: value,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkResponse(
+      onTap: onTap,
+      radius: 22,
+      child: SizedBox(width: 36, height: 44, child: Center(child: child)),
+    ),
+  );
 }

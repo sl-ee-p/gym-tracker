@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../models/body_settings.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_session.dart';
 import '../utils/weight_format.dart';
+import 'body_report.dart';
 import 'exercise_repository.dart';
 import 'workout_repository.dart';
 import '../l10n/app_locale.dart';
@@ -24,6 +26,7 @@ typedef _ReportData = ({
   Map<int, Exercise> exercisesById,
   WorkoutNamer namer,
   String weightUnit,
+  List<ReportLine>? body,
 });
 
 /// Builds the printable workout-history report.
@@ -39,9 +42,12 @@ class PdfReportService {
   static final _exerciseRepository = ExerciseRepository();
 
   /// Generates the report for the most recent [limit] completed workouts.
+  /// With [body], also what the weight, the girths and the average day did
+  /// from the first of them to today.
   static Future<Uint8List> buildWorkoutHistoryReport({
     required String weightUnit,
     int limit = 100,
+    BodySettings? body,
   }) async {
     // Only completed workouts count towards the limit.
     final completed = await _workoutRepository
@@ -70,6 +76,18 @@ class PdfReportService {
       setsByWorkout.putIfAbsent(set.workoutSessionId, () => []).add(set);
     }
 
+    final today = DateTime.now();
+    final bodyLines = body == null
+        ? null
+        : await BodyReport.build(
+            // Newest first; without a workout, the last twelve weeks.
+            from: completed.lastOrNull?.date ??
+                today.subtract(const Duration(days: 84)),
+            to: today,
+            weightUnit: weightUnit,
+            settings: body,
+          );
+
     // Laying out and compressing a hundred workouts would freeze the screen.
     return compute(_layOut, (
       locale: AppLocale.current,
@@ -78,6 +96,7 @@ class PdfReportService {
       exercisesById: exercisesById,
       namer: namer,
       weightUnit: weightUnit,
+      body: bodyLines,
     ));
   }
 
@@ -90,6 +109,7 @@ class PdfReportService {
       :exercisesById,
       :namer,
       :weightUnit,
+      :body,
     ) = data;
     final document = pw.Document(
       title: AppLocale.l10n.pdfDocTitle,
@@ -119,6 +139,10 @@ class PdfReportService {
           _title(completed),
           pw.SizedBox(height: 16),
           _summaryTable(completed, setsByWorkout, exercisesById, weightUnit),
+          if (body != null) ...[
+            pw.SizedBox(height: 16),
+            _bodySection(body),
+          ],
           pw.SizedBox(height: 24),
           if (completed.isEmpty)
             pw.Text(_ascii(AppLocale.l10n.pdfNoWorkouts),
@@ -185,6 +209,43 @@ class PdfReportService {
         _statBox(_ascii(AppLocale.l10n.detailSets), '$totalSets'),
         _statBox(_ascii(AppLocale.l10n.metricVolume), formatWeight(totalVolumeKg, unit: weightUnit)),
         _statBox(_ascii(AppLocale.l10n.pdfTime), _ascii(AppLocale.l10n.durationHoursMinutes((totalMinutes / 60).floor(), totalMinutes % 60))),
+      ],
+    );
+  }
+
+  /// Two columns of what the body and the habits did.
+  static pw.Widget _bodySection(List<ReportLine> lines) {
+    pw.Widget cell(ReportLine? line) => pw.Expanded(
+          child: line == null
+              ? pw.SizedBox()
+              : pw.Padding(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 2),
+                  child: pw.Row(children: [
+                    pw.Expanded(
+                      child: pw.Text(_ascii(line.label),
+                          style: const pw.TextStyle(
+                              fontSize: 10, color: PdfColors.grey700)),
+                    ),
+                    pw.Text(_ascii(line.value),
+                        style: const pw.TextStyle(fontSize: 10)),
+                  ]),
+                ),
+        );
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(_ascii(AppLocale.l10n.pdfBodyTitle),
+            style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 6),
+        if (lines.isEmpty)
+          pw.Text(_ascii(AppLocale.l10n.pdfBodyEmpty),
+              style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600)),
+        for (var i = 0; i < lines.length; i += 2)
+          pw.Row(children: [
+            cell(lines[i]),
+            pw.SizedBox(width: 24),
+            cell(i + 1 < lines.length ? lines[i + 1] : null),
+          ]),
       ],
     );
   }

@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
+import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/pdf_report_service.dart';
 import 'package:path/path.dart' as p;
@@ -27,6 +28,13 @@ String _pages(Uint8List pdf) {
   }
   return '$out';
 }
+
+/// The words of [pages], which are laid out one by one, as a sentence.
+String _words(String pages) =>
+    RegExp(r'\[\(((?:[^()\\]|\\.)*)\)\]TJ')
+        .allMatches(pages)
+        .map((m) => m[1]!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e[1]!))
+        .join(' ');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -66,6 +74,71 @@ void main() {
     for (final word in ['Spinta', 'Allenamenti', 'Esercizio', '62,5']) {
       expect(pages, contains(word));
     }
+    expect(pages, isNot(contains('Corpo')));
+
+    // With the body, from the first workout of the report on.
+    Future<String> withBody(BodySettings body) async => _words(
+      _pages(
+        await PdfReportService.buildWorkoutHistoryReport(
+          weightUnit: 'kg',
+          body: body,
+        ),
+      ),
+    );
+    expect(await withBody(const BodySettings()), contains('Niente'));
+    for (final (day, kg, waist) in [
+      (1, 81.0, 88.0),
+      (20, 79.0, 86.0),
+      (29, 79.0, 85.5),
+    ]) {
+      final date = DateTime(2026, 12, day, 19).toIso8601String();
+      await db.insert('weight_entries', {'weight': kg, 'date': date});
+      await db.insert('body_measurements', {
+        'type': 'waist',
+        'value': waist,
+        'date': date,
+      });
+    }
+    for (final (day, sleep) in [
+      ('2026-11-30', 4.0),
+      ('2026-12-01', 7.0),
+      ('2026-12-02', 8.0),
+      ('2026-12-03', 0.0),
+    ]) {
+      await db.insert('daily_habits', {
+        'day': day,
+        'sleep': sleep,
+        'water': 8.0,
+      });
+      await db.insert('food_entries', {
+        'day': day,
+        'name': 'Riso',
+        'kcal': 2200,
+        'protein': 120,
+        'carbs': 250,
+        'fat': 70,
+        'fiber': 30,
+      });
+    }
+    final full = await withBody(const BodySettings());
+    for (final line in [
+      'Corpo e abitudini',
+      '88 > 85,5 cm (-2,5)',
+      '7,5 h al giorno',
+      '2 l al giorno',
+      '2200 kcal al giorno',
+      '120 g al giorno',
+    ]) {
+      expect(full, contains(line));
+    }
+    final quiet = await withBody(const BodySettings(hideCalories: true));
+    expect(quiet, isNot(contains('kcal')));
+    expect(quiet, contains('120 g al giorno'));
+    final young = await withBody(
+      BodySettings(birthYear: DateTime.now().year - 16),
+    );
+    expect(young, isNot(contains('120 g')));
+    expect(young, contains('7,5 h al giorno'));
   });
 
   test('typed quotes, dashes and line breaks keep a plain form', () {

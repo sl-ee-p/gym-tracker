@@ -6566,4 +6566,40 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyPhotoPrevious => 'La foto precedente';
+
+  @override
+  String get exportHabits => 'Abitudini (CSV)';
+
+  @override
+  String get exportHabitsBody => 'una riga per ogni abitudine e giorno';
+
+  @override
+  String get exportFood => 'Cibo (CSV)';
+
+  @override
+  String get exportFoodBody => 'una riga per ogni cibo mangiato';
+
+  @override
+  String get pdfWithBody => 'Includi corpo e abitudini';
+
+  @override
+  String get pdfWithBodyHint =>
+      'Peso, giri, e la tua giornata media di sonno, passi, acqua e cibo.';
+
+  @override
+  String get pdfBodyTitle => 'Corpo e abitudini';
+
+  @override
+  String get pdfBodyEmpty => 'Niente registrato in questo periodo.';
+
+  @override
+  String get pdfWeightTrend => 'Peso, tendenza';
+
+  @override
+  String get pdfEnergy => 'Energia dal cibo';
+
+  @override
+  String pdfADay(String amount) {
+    return '$amount al giorno';
+  }
 }

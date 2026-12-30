@@ -1584,5 +1584,16 @@
   "bodyPhotoDays": "{days, plural, =1{1 giorno} other{{days} giorni}}",
   "bodyPhotoWeeks": "{weeks, plural, =1{1 settimana} other{{weeks} settimane}}",
   "bodyPhotoWaist": "vita {change}",
-  "bodyPhotoPrevious": "La foto precedente"
+  "bodyPhotoPrevious": "La foto precedente",
+  "exportHabits": "Abitudini (CSV)",
+  "exportHabitsBody": "una riga per ogni abitudine e giorno",
+  "exportFood": "Cibo (CSV)",
+  "exportFoodBody": "una riga per ogni cibo mangiato",
+  "pdfWithBody": "Includi corpo e abitudini",
+  "pdfWithBodyHint": "Peso, giri, e la tua giornata media di sonno, passi, acqua e cibo.",
+  "pdfBodyTitle": "Corpo e abitudini",
+  "pdfBodyEmpty": "Niente registrato in questo periodo.",
+  "pdfWeightTrend": "Peso, tendenza",
+  "pdfEnergy": "Energia dal cibo",
+  "pdfADay": "{amount} al giorno"
 }

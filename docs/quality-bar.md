@@ -21,9 +21,9 @@ A milestone with UI changes is not done on green unit tests alone.
 
 ## Performance budgets
 
-Five years of training: 1,300 workouts and about 30,000 sets, made up by `tool/synthetic_history.dart`. `test/performance/long_history_test.dart` times it on real SQLite with the full suite, so CI enforces it. Each step has three tries and the best one counts.
+Five years of training: 1,300 workouts and about 30,000 sets, made up by `tool/synthetic_history.dart`, and since 1.35.0 as many days of habits, weigh-ins and food (9,000 entries). `test/performance/long_history_test.dart` times it on real SQLite with the full suite, so CI enforces it. Each step has three tries and the best one counts.
 
-| Step | Budget | Dev box, 2026-12-22 |
+| Step | Budget | Dev box, 2026-12-22 (the diary's, exports and backups 2026-12-30) |
 |---|---|---|
 | History: first page with its sets | 250 ms | 18 ms |
 | History: month counts | 250 ms | 1 ms |
@@ -32,9 +32,13 @@ Five years of training: 1,300 workouts and about 30,000 sets, made up by `tool/s
 | Workout: the last three sessions of a lift | 100 ms | 4 ms |
 | Analytics, all time | 10 s | 0.95 s |
 | Coach: the order of every past workout and its cost | 3 s | 0.33 s |
-| Export (JSON) | 5 s | 0.7 s |
-| Read and inspect a backup | 5 s | 0.6 s |
+| Export (JSON) | 5 s | 1.3 s |
+| Read and inspect a backup | 5 s | 1.1 s |
 | Trial restore | 30 s | 4.9 s |
+| Body screen: everything it reads | 1 s | 0.07 s |
+| Half a year of habits, read again | 1 s | 0.12 s |
+| Energy estimate | 50 ms | 4 ms |
+| Habits or food as CSV | 2 s | 0.04–0.08 s |
 | Consistency check, quick or full integrity | 500 ms | 42–60 ms |
 
 The margins are wide so that a slow runner passes: a failure means that the work grew, not that the machine was busy. Find the cause before raising a budget. These are computer times and promise nothing about a phone. For that, run `integration_test/perf_test.dart` on the phone once per phase (`device-checks.md`).

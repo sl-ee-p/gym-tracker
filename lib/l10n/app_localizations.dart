@@ -9624,6 +9624,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The photo before'**
   String get bodyPhotoPrevious;
+
+  /// Export menu entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits (CSV)'**
+  String get exportHabits;
+
+  /// What the habits export holds, in a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'one row for each habit and day'**
+  String get exportHabitsBody;
+
+  /// Export menu entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Food (CSV)'**
+  String get exportFood;
+
+  /// What the food export holds, in a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'one row for each food you ate'**
+  String get exportFoodBody;
+
+  /// Checkbox before the PDF report is written.
+  ///
+  /// In en, this message translates to:
+  /// **'Include body and habits'**
+  String get pdfWithBody;
+
+  /// Under the checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight, girths, and your average day of sleep, steps, water and food.'**
+  String get pdfWithBodyHint;
+
+  /// Heading in the PDF report.
+  ///
+  /// In en, this message translates to:
+  /// **'Body and habits'**
+  String get pdfBodyTitle;
+
+  /// In the PDF report, under Body and habits.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged in this time.'**
+  String get pdfBodyEmpty;
+
+  /// In the PDF report: the smoothed weight at the start and at the end.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight, trend'**
+  String get pdfWeightTrend;
+
+  /// In the PDF report: kcal eaten.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy eaten'**
+  String get pdfEnergy;
+
+  /// In the PDF report: an average.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a day'**
+  String pdfADay(String amount);
 }
 
 class _AppLocalizationsDelegate

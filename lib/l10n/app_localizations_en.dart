@@ -6528,4 +6528,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyPhotoPrevious => 'The photo before';
+
+  @override
+  String get exportHabits => 'Habits (CSV)';
+
+  @override
+  String get exportHabitsBody => 'one row for each habit and day';
+
+  @override
+  String get exportFood => 'Food (CSV)';
+
+  @override
+  String get exportFoodBody => 'one row for each food you ate';
+
+  @override
+  String get pdfWithBody => 'Include body and habits';
+
+  @override
+  String get pdfWithBodyHint =>
+      'Weight, girths, and your average day of sleep, steps, water and food.';
+
+  @override
+  String get pdfBodyTitle => 'Body and habits';
+
+  @override
+  String get pdfBodyEmpty => 'Nothing logged in this time.';
+
+  @override
+  String get pdfWeightTrend => 'Weight, trend';
+
+  @override
+  String get pdfEnergy => 'Energy eaten';
+
+  @override
+  String pdfADay(String amount) {
+    return '$amount a day';
+  }
 }

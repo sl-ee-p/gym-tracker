@@ -216,4 +216,59 @@ void main() {
     expect(const BodySettings(birthYear: 1800).ageIn(2026), isNull);
     expect(const BodySettings(birthYear: 1800).isMinorIn(2026), isFalse);
   });
+
+  test('the habits and the food as spreadsheets', () async {
+    final db = await DatabaseHelper().database;
+    await habits.save(
+      const DailyHabits(
+        day: '2026-12-28',
+        values: {Habit.water: 5.28, Habit.sleep: 7.5, Habit.steps: 5200},
+        energy: 4,
+      ),
+    );
+    await habits.saveDefinitions([
+      HabitDefinition.ofPreset(HabitPreset.mobility, sortOrder: 3),
+      const HabitDefinition(
+        name: 'Read, a lot',
+        kind: HabitKind.count,
+        target: 20,
+        unit: 'pages',
+      ),
+    ]);
+    for (final habit in await habits.getDefinitions()) {
+      await habits.saveLog((day: '2026-12-27', habitId: habit.id!, value: 15));
+    }
+    final lines = (await DatabaseHelper().exportHabitsAsCsv()).trim().split(
+      '\n',
+    );
+    expect(lines.first, 'day,habit,value,unit');
+    expect(
+      lines.skip(1),
+      unorderedEquals([
+        '2026-12-27,mobility,15,min',
+        '2026-12-27,"Read, a lot",15,pages',
+        // In ml, whatever the app shows it in.
+        '2026-12-28,water,1320,ml',
+        '2026-12-28,sleep,7.5,h',
+        '2026-12-28,steps,5200,',
+        '2026-12-28,energy,4,1-5',
+      ]),
+    );
+
+    const food = {'day': '2026-12-28', 'protein': 1.25, 'carbs': 2, 'fat': 0};
+    await db.insert('food_entries', {
+      ...food,
+      'name': 'Oats',
+      'amount': 80,
+      'kcal': 303.2,
+      'fiber': 8.08,
+      'mealSlot': 'breakfast',
+    });
+    await db.insert('food_entries', {...food, 'name': '', 'kcal': 900});
+    expect((await DatabaseHelper().exportFoodAsCsv()).trim().split('\n'), [
+      'day,meal,name,amount,unit,kcal,proteinG,carbsG,fatG,fiberG',
+      '2026-12-28,breakfast,Oats,80,g,303.2,1.25,2,0,8.08',
+      '2026-12-28,,,,,900,1.25,2,0,0',
+    ]);
+  });
 }

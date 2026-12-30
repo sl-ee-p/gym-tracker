@@ -23,6 +23,8 @@ enum _ExportFormat {
   csvWorkouts('Workouts (CSV)', 'csv', 'one row per completed workout'),
   csvWeight('Body weight (CSV)', 'csv', 'one row per weight entry'),
   csvMeasurements('Measurements (CSV)', 'csv', 'one row per body measurement'),
+  csvHabits('Habits (CSV)', 'csv', 'one row per habit and day'),
+  csvFood('Food (CSV)', 'csv', 'one row per food eaten'),
   pdf('Workout report (PDF)', 'pdf', 'a printable history of your workouts');
 
   const _ExportFormat(this.label, this.extension, this.description);
@@ -38,6 +40,8 @@ enum _ExportFormat {
         csvWorkouts => l10n.exportWorkouts,
         csvWeight => l10n.exportWeight,
         csvMeasurements => l10n.exportMeasurements,
+        csvHabits => l10n.exportHabits,
+        csvFood => l10n.exportFood,
         pdf => l10n.exportPdf,
       };
 
@@ -48,6 +52,8 @@ enum _ExportFormat {
         csvWorkouts => l10n.exportWorkoutsBody,
         csvWeight => l10n.exportWeightBody,
         csvMeasurements => l10n.exportMeasurementsBody,
+        csvHabits => l10n.exportHabitsBody,
+        csvFood => l10n.exportFoodBody,
         pdf => l10n.exportPdfBody,
       };
 
@@ -59,6 +65,8 @@ enum _ExportFormat {
         _ExportFormat.csvWorkouts => 'workouts',
         _ExportFormat.csvWeight => 'weight',
         _ExportFormat.csvMeasurements => 'measurements',
+        _ExportFormat.csvHabits => 'habits',
+        _ExportFormat.csvFood => 'food',
         _ExportFormat.pdf => 'report',
       };
 }
@@ -184,8 +192,49 @@ class _DataSectionState extends State<DataSection> {
     );
   }
 
+  /// Whether the report also tells about the body and the habits; null when
+  /// it isn't wanted after all. Off to start with: a report is easily shown
+  /// to someone.
+  Future<bool?> _askAboutBody() {
+    final l10n = AppLocalizations.of(context);
+    var withBody = false;
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(l10n.exportPdf),
+          content: CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l10n.pdfWithBody),
+            subtitle: Text(l10n.pdfWithBodyHint),
+            value: withBody,
+            onChanged: (on) => setState(() => withBody = on!),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(withBody),
+              child: Text(l10n.settingsExport),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _exportData(_ExportFormat format) async {
     if (_isDataActionInProgress) return;
+    final user = context.read<UserProvider>();
+    var withBody = false;
+    if (format == _ExportFormat.pdf) {
+      final answer = await _askAboutBody();
+      if (answer == null || !mounted) return;
+      withBody = answer;
+    }
 
     setState(() {
       _isDataActionInProgress = true;
@@ -207,7 +256,8 @@ class _DataSectionState extends State<DataSection> {
       final String exportLocationDescription;
       if (format == _ExportFormat.pdf) {
         final bytes = await PdfReportService.buildWorkoutHistoryReport(
-          weightUnit: context.read<UserProvider>().weightUnit,
+          weightUnit: user.weightUnit,
+          body: withBody ? user.body : null,
         );
         exportLocationDescription = await ExportService.exportBytesToDownloads(
           fileName: fileName,
@@ -226,6 +276,8 @@ class _DataSectionState extends State<DataSection> {
             await databaseHelper.exportWeightEntriesAsCsv(),
           _ExportFormat.csvMeasurements =>
             await databaseHelper.exportMeasurementsAsCsv(),
+          _ExportFormat.csvHabits => await databaseHelper.exportHabitsAsCsv(),
+          _ExportFormat.csvFood => await databaseHelper.exportFoodAsCsv(),
           _ExportFormat.json || _ExportFormat.pdf => '', // unreachable, handled above
         };
         exportLocationDescription = await ExportService.exportToDownloads(

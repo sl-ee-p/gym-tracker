@@ -1586,6 +1586,96 @@ class DatabaseHelper {
     return buffer.toString();
   }
 
+  /// Every habit of every day logged, one row each, so a habit added later
+  /// adds no column. Water is in ml whatever the app shows it in; energy is 1
+  /// to 5; a habit that is only done or not has 1.
+  Future<String> exportHabitsAsCsv() async {
+    final db = await database;
+    final days = await db.query('daily_habits', orderBy: 'day ASC');
+    final logs = await db.rawQuery('''
+      SELECT l.day, l.value, COALESCE(NULLIF(d.name, ''), d.key) AS habit,
+        COALESCE(d.unit,
+          CASE WHEN d.key IN ('mobility', 'outdoors') THEN 'min' END) AS unit
+      FROM habit_logs l
+      LEFT JOIN habit_definitions d ON d.id = l.habitId
+      ORDER BY l.day ASC, l.habitId ASC
+    ''');
+    return compute(_habitsAsCsv, (days, logs));
+  }
+
+  static String _habitsAsCsv(
+      (List<Map<String, Object?>>, List<Map<String, Object?>>) data) {
+    final (days, logs) = data;
+    final rows = <(String, String)>[
+      for (final day in days)
+        for (final (habit, unit, factor) in const [
+          ('water', 'ml', 250),
+          ('sleep', 'h', 1),
+          ('steps', '', 1),
+          ('energy', '1-5', 1),
+        ])
+          if (day[habit] case final num value when value > 0)
+            (
+              day['day']! as String,
+              '$habit,${_csvNumber(value * factor)},$unit'
+            ),
+      for (final log in logs)
+        (
+          log['day']! as String,
+          [
+            _csvField(log['habit'] ?? '(deleted habit)'),
+            _csvNumber(log['value']! as num),
+            _csvField(log['unit']),
+          ].join(',')
+        ),
+    ];
+    // By day; within one, in the order above.
+    final indexed = [for (var i = 0; i < rows.length; i++) i]
+      ..sort((a, b) {
+        final byDay = rows[a].$1.compareTo(rows[b].$1);
+        return byDay != 0 ? byDay : a - b;
+      });
+    final buffer = StringBuffer()..writeln('day,habit,value,unit');
+    for (final i in indexed) {
+      buffer.writeln('${rows[i].$1},${rows[i].$2}');
+    }
+    return buffer.toString();
+  }
+
+  /// 1250 and not 1250.0, without the last digits of a sum.
+  static String _csvNumber(num value) {
+    final short = (value * 1000).round() / 1000;
+    return short == short.roundToDouble() ? '${short.round()}' : '$short';
+  }
+
+  /// Everything eaten, one row per entry, with the kcal and grams it came to.
+  Future<String> exportFoodAsCsv() async {
+    final db = await database;
+    final rows = await db.query('food_entries', orderBy: 'day ASC, id ASC');
+    return compute(_foodAsCsv, rows);
+  }
+
+  static String _foodAsCsv(List<Map<String, Object?>> rows) {
+    final buffer = StringBuffer()
+      ..writeln('day,meal,name,amount,unit,kcal,proteinG,carbsG,fatG,fiberG');
+    for (final row in rows) {
+      buffer.writeln([
+        _csvField(row['day']),
+        _csvField(row['mealSlot']),
+        _csvField(row['name']),
+        row['amount'] == null ? '' : _csvNumber(row['amount']! as num),
+        row['amount'] == null
+            ? ''
+            : row['perPortion'] == 1
+                ? 'portion'
+                : 'g',
+        for (final column in const ['kcal', 'protein', 'carbs', 'fat', 'fiber'])
+          _csvNumber(row[column] as num? ?? 0),
+      ].join(','));
+    }
+    return buffer.toString();
+  }
+
   static final _csvSpecial = RegExp('[,"\r\n]');
 
   static String _csvField(Object? value) {
