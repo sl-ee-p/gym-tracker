@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -55,11 +54,10 @@ class ExportService {
     );
   }
 
-  /// Reads back a text file this app wrote with [exportToDownloads], or
+  /// Reads back a file this app wrote with [exportBytesToDownloads], or
   /// null if it is gone. MediaStore only hands an app the files it created
   /// itself (and only until it is reinstalled), which is all this needs.
-  /// Throws a [FormatException] if the file isn't valid UTF-8.
-  static Future<String?> readFromDownloads({
+  static Future<Uint8List?> readFromDownloads({
     required String fileName,
     String? subfolder,
   }) async {
@@ -79,11 +77,11 @@ class ExportService {
             )
             .timeout(storageTimeout);
         if (!found || !await tempFile.exists()) return null;
-        return utf8.decode(await tempFile.readAsBytes());
+        return tempFile.readAsBytes();
       });
     }
     final file = await _documentsFile(fileName, subfolder);
-    return await file.exists() ? utf8.decode(await file.readAsBytes()) : null;
+    return await file.exists() ? file.readAsBytes() : null;
   }
 
   /// Whether a file this app wrote with [exportToDownloads] is still there,
@@ -151,10 +149,11 @@ class ExportService {
   static Future<String> exportBytesToDownloads({
     required String fileName,
     required Uint8List bytes,
+    String? subfolder,
   }) {
     return _write(
       fileName: fileName,
-      subfolder: null,
+      subfolder: subfolder,
       writeTempFile: (file) => file.writeAsBytes(bytes),
     );
   }

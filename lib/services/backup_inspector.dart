@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -414,8 +415,41 @@ class BackupInspector {
   /// SHA-256 of [tables] as compact JSON with sorted keys, so neither the
   /// indentation nor the order of the columns matters. Rows keep their
   /// order.
-  static String tablesSha256(Map<String, dynamic> tables) =>
-      sha256.convert(utf8.encode(jsonEncode(_sorted(tables)))).toString();
+  ///
+  /// Row by row: five years as one text, on top of a sorted copy of every
+  /// row, took over 100 MB.
+  static String tablesSha256(Map<String, dynamic> tables) {
+    final digest = _DigestSink();
+    final hash = sha256.startChunkedConversion(digest);
+    final encoder = JsonUtf8Encoder();
+    final pending = BytesBuilder(copy: false);
+    void add(List<int> bytes) {
+      pending.add(bytes);
+      if (pending.length > 1 << 16) hash.add(pending.takeBytes());
+    }
+
+    void text(String text) => add(utf8.encode(text));
+    var separator = '{';
+    for (final table in tables.keys.toList()..sort()) {
+      text('$separator${jsonEncode(table)}:');
+      separator = ',';
+      final rows = tables[table];
+      if (rows is! List || rows.isEmpty) {
+        add(encoder.convert(_sorted(rows)));
+        continue;
+      }
+      for (final (i, row) in rows.indexed) {
+        text(i == 0 ? '[' : ',');
+        add(encoder.convert(_sorted(row)));
+      }
+      text(']');
+    }
+    text(tables.isEmpty ? '{}' : '}');
+    hash
+      ..add(pending.takeBytes())
+      ..close();
+    return digest.value.toString();
+  }
 
   static Object? _sorted(Object? value) => switch (value) {
     final Map<dynamic, dynamic> map => {
@@ -634,4 +668,15 @@ class BackupInspector {
           .length,
     );
   }
+}
+
+/// Keeps the one digest a chunked hash ends with.
+class _DigestSink implements Sink<Digest> {
+  late final Digest value;
+
+  @override
+  void add(Digest digest) => value = digest;
+
+  @override
+  void close() {}
 }

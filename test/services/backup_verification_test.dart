@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/services/backup_service.dart';
@@ -167,7 +168,7 @@ void main() {
         BackupService.writeVerified(
           _HangingStore(fault),
           'a.json',
-          '{}',
+          utf8.encode('{}'),
         ).then<void>(
           (_) {},
           onError: (Object e) => failure = e as BackupFailure,
@@ -179,6 +180,25 @@ void main() {
       expect(failure, isNull);
       await tester.pump(const Duration(seconds: 2));
       expect(failure!.problem, problem);
+    }
+  });
+
+  test('files are compared to the last byte, whatever their length', () {
+    for (final length in [0, 1, 7, 8, 9, 16, 1003]) {
+      final bytes = Uint8List.fromList([for (var i = 0; i < length; i++) i]);
+      expect(BackupService.sameBytes(bytes, Uint8List.fromList(bytes)), isTrue);
+      expect(BackupService.sameBytes(bytes, Uint8List(length + 1)), isFalse);
+      for (final at in {0, length ~/ 2, length - 1}) {
+        if (at < 0 || at >= length) continue;
+        final other = Uint8List.fromList(bytes)..[at] ^= 1;
+        expect(BackupService.sameBytes(bytes, other), isFalse, reason: '$at');
+      }
+      // Part of a longer one, where words can't be read.
+      final shifted = Uint8List.fromList([9, ...bytes]);
+      expect(
+        BackupService.sameBytes(bytes, Uint8List.sublistView(shifted, 1)),
+        isTrue,
+      );
     }
   });
 
@@ -325,13 +345,13 @@ class _HangingStore implements BackupFileStore {
   final Fault fault;
 
   @override
-  Future<String> write(String fileName, String content) =>
+  Future<String> write(String fileName, Uint8List bytes) =>
       fault == Fault.writeHangs
       ? Completer<String>().future
       : Future.value(fileName);
 
   @override
-  Future<String?> read(String fileName) => Completer<String?>().future;
+  Future<Uint8List?> read(String fileName) => Completer<Uint8List?>().future;
 
   @override
   Future<bool> exists(String fileName) => Completer<bool>().future;
@@ -348,11 +368,11 @@ class _SlowStore extends FolderStore {
   int most = 0;
 
   @override
-  Future<String> write(String fileName, String content) async {
+  Future<String> write(String fileName, Uint8List bytes) async {
     _now++;
     if (_now > most) most = _now;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     _now--;
-    return super.write(fileName, content);
+    return super.write(fileName, bytes);
   }
 }

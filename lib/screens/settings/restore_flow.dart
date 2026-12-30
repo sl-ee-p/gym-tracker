@@ -168,7 +168,7 @@ Future<bool> confirmAndRestore(
   if (confirmed != true || !context.mounted) return false;
 
   try {
-    await BackupService.trialRestore(picked.backup);
+    await BackupService.trialRestore(picked.backup, file: picked.file);
   } catch (e) {
     if (context.mounted) {
       final l10n = AppLocalizations.of(context);
@@ -198,7 +198,7 @@ Future<bool> confirmAndRestore(
   }
 
   try {
-    await BackupService.restoreUndoable(picked.backup);
+    await BackupService.restoreUndoable(picked.backup, file: picked.file);
   } catch (e) {
     if (context.mounted) {
       final l10n = AppLocalizations.of(context);

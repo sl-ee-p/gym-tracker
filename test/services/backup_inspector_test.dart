@@ -4,7 +4,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/app_version.dart';
 import 'package:gym_app/services/backup_inspector.dart';
@@ -161,6 +163,44 @@ void main() {
       expect((integrity['counts'] as Json)['exercise_sets'], 1);
       expect(integrity['tablesSha256'], hasLength(64));
       expect(_issues(backup), isEmpty);
+    });
+
+    test('the checksum is that of the tables as sorted JSON', () async {
+      Object? sorted(Object? value) => switch (value) {
+        final Map<String, dynamic> map => {
+          for (final key in map.keys.toList()..sort()) key: sorted(map[key]),
+        },
+        final List<dynamic> list => [for (final item in list) sorted(item)],
+        _ => value,
+      };
+      final rows = [
+        for (var i = 0; i < 2000; i++)
+          {
+            'note': 'più "forza" \u{1F4AA}\n$i',
+            'id': i,
+            'weight': i / 7,
+            if (i.isEven) 'cut': '\u{1F4AA}'.substring(0, 1),
+            'none': null,
+          },
+      ];
+      for (final tables in <Json>[
+        (await export())['tables'] as Json,
+        {},
+        {'b': <Object?>[], 'a': rows, 'c': null},
+        {
+          'odd': [
+            null,
+            1,
+            'x',
+            [1, <String, Object?>{}],
+          ],
+          'map': {'b': 1, 'a': 2},
+        },
+      ]) {
+        // Every backup already out there carries this one.
+        final whole = sha256.convert(utf8.encode(jsonEncode(sorted(tables))));
+        expect(BackupInspector.tablesSha256(tables), '$whole');
+      }
     });
 
     test(
@@ -321,7 +361,9 @@ void main() {
 
     test('another kind of file is not called a damaged backup', () {
       expect(
-        () => BackupService.readBackupBytes([0xff, 0xd8, 0xff, 0xe0]),
+        () => BackupService.readBackupBytes(
+          Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
+        ),
         throwsA(
           isA<BackupValidationError>().having(
             (e) => e.code,

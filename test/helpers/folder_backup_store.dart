@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:gym_app/services/backup_service.dart';
 import 'package:path/path.dart' as p;
@@ -16,15 +16,14 @@ class FolderStore implements BackupFileStore {
   Set<String> get names => {for (final f in dir.listSync()) p.basename(f.path)};
 
   @override
-  Future<String> write(String fileName, String content) async {
-    await _file(fileName).writeAsString(content);
+  Future<String> write(String fileName, Uint8List bytes) async {
+    await _file(fileName).writeAsBytes(bytes);
     return fileName;
   }
 
   @override
-  Future<String?> read(String fileName) async => _file(fileName).existsSync()
-      ? utf8.decode(_file(fileName).readAsBytesSync())
-      : null;
+  Future<Uint8List?> read(String fileName) async =>
+      _file(fileName).existsSync() ? _file(fileName).readAsBytesSync() : null;
 
   @override
   Future<bool> exists(String fileName) async => _file(fileName).existsSync();
@@ -55,8 +54,7 @@ class FaultyStore extends FolderStore {
   Fault? fault;
 
   @override
-  Future<String> write(String fileName, String content) async {
-    final bytes = utf8.encode(content);
+  Future<String> write(String fileName, Uint8List bytes) async {
     switch (fault) {
       case Fault.dropped:
         await delete(fileName);
@@ -73,15 +71,15 @@ class FaultyStore extends FolderStore {
       case Fault.writeHangs:
         return Completer<String>().future;
       case Fault.readThrows || Fault.readHangs || null:
-        return super.write(fileName, content);
+        return super.write(fileName, bytes);
     }
     return fileName;
   }
 
   @override
-  Future<String?> read(String fileName) => switch (fault) {
+  Future<Uint8List?> read(String fileName) => switch (fault) {
     Fault.readThrows => throw const FileSystemException('Permission denied'),
-    Fault.readHangs => Completer<String?>().future,
+    Fault.readHangs => Completer<Uint8List?>().future,
     _ => super.read(fileName),
   };
 

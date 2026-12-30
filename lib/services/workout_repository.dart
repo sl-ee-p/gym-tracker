@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -744,26 +746,37 @@ class WorkoutRepository {
           reps: (row['reps'] as num).toInt(),
         )));
 
-    // Blanket updates rather than one per set: an exercise with hundreds of
-    // logged sets would otherwise mean hundreds of round trips. Chunked,
-    // because rep records are common enough that a long history can pass
-    // SQLite's bound-variable limit.
     await db.rawUpdate(
       'UPDATE exercise_sets SET isPersonalRecord = 0 WHERE exerciseId = ?',
       [exerciseId],
     );
-    final ids = recordIds.toList();
-    const chunkSize = 500;
-    for (var i = 0; i < ids.length; i += chunkSize) {
-      final chunk =
-          ids.sublist(i, i + chunkSize > ids.length ? ids.length : i + chunkSize);
+    await _flagRecords(db, recordIds, true);
+    return recordIds;
+  }
+
+  static Iterable<List<int>> _chunks(List<int> ids, int size) sync* {
+    for (var i = 0; i < ids.length; i += size) {
+      yield ids.sublist(i, math.min(i + size, ids.length));
+    }
+  }
+
+  /// Blanket updates rather than one per set: an exercise with hundreds of
+  /// logged sets would otherwise mean hundreds of round trips. Chunked,
+  /// because rep records are common enough that a long history can pass
+  /// SQLite's bound-variable limit.
+  static Future<void> _flagRecords(
+    DatabaseExecutor db,
+    Iterable<int> setIds,
+    bool isRecord,
+  ) async {
+    for (final chunk in _chunks(setIds.toList(), 500)) {
       final placeholders = List.filled(chunk.length, '?').join(',');
       await db.rawUpdate(
-        'UPDATE exercise_sets SET isPersonalRecord = 1 WHERE id IN ($placeholders)',
+        'UPDATE exercise_sets SET isPersonalRecord = ${isRecord ? 1 : 0} '
+        'WHERE id IN ($placeholders)',
         chunk,
       );
     }
-    return recordIds;
   }
 
   /// Recalculates every stored record flag once when they come from an
@@ -778,15 +791,58 @@ class WorkoutRepository {
 
   /// [recalculatePersonalRecords] for every exercise that has a set — for
   /// after a backup restore, whose flags may come from an older rule.
+  ///
+  /// A restore does this twice (its trial too), so the exercises are read a
+  /// few at a time, not one by one, and only flags that change are written.
+  /// Not all in one go either: tens of thousands of rows at once hold the
+  /// screen up.
   Future<void> recalculateAllPersonalRecords({Database? on}) async {
     final db = on ?? await _dbHelper.database;
     await db.transaction<void>((txn) async {
-      final rows =
-          await txn.rawQuery('SELECT DISTINCT exerciseId FROM exercise_sets');
-      for (final row in rows) {
-        await recalculatePersonalRecords((row['exerciseId'] as num).toInt(),
-            on: txn);
+      final lifts = await txn.rawQuery(
+        'SELECT es.exerciseId, e.loadType FROM exercise_sets es '
+        'LEFT JOIN exercises e ON es.exerciseId = e.id GROUP BY es.exerciseId',
+      );
+      final types = {
+        for (final row in lifts)
+          (row['exerciseId'] as num).toInt():
+              LoadType.fromStored(row['loadType']),
+      };
+      final records = <int>{};
+      for (final some in _chunks(types.keys.toList(), 8)) {
+        // The rows, and their order, of [recalculatePersonalRecords].
+        final rows = await txn.rawQuery(
+          'SELECT es.id, es.exerciseId, es.weight, es.reps '
+          'FROM exercise_sets es '
+          'INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id '
+          'WHERE es.exerciseId IN (${some.map((_) => '?').join(',')}) '
+          'AND es.isWarmup = 0 '
+          'AND es.weight IS NOT NULL AND es.reps IS NOT NULL '
+          'ORDER BY es.exerciseId, es.timestamp ASC, es.id ASC',
+          some,
+        );
+        final byLift = <int, List<RecordCandidate>>{};
+        for (final row in rows) {
+          final lift = (row['exerciseId'] as num).toInt();
+          byLift.putIfAbsent(lift, () => []).add((
+            id: (row['id'] as num).toInt(),
+            weight:
+                recordWeight(types[lift]!, (row['weight'] as num).toDouble()),
+            reps: (row['reps'] as num).toInt(),
+          ));
+        }
+        for (final sets in byLift.values) {
+          records.addAll(findRepRecords(sets));
+        }
       }
+      final flagged = {
+        for (final row in await txn.rawQuery(
+          'SELECT id FROM exercise_sets WHERE isPersonalRecord IS NOT 0',
+        ))
+          (row['id'] as num).toInt(),
+      };
+      await _flagRecords(txn, flagged.difference(records), false);
+      await _flagRecords(txn, records.difference(flagged), true);
     });
   }
 

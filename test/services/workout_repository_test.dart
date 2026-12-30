@@ -10,6 +10,7 @@
 // migration tests do.
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
@@ -492,6 +493,54 @@ void main() {
           where: 'isPersonalRecord = 1', columns: ['id']);
       expect(flagged.map((row) => row['id']), [moreReps]);
       expect(records, isNot(contains(matched)));
+    });
+
+    test('for every lift at once: the flags of one lift after the other',
+        () async {
+      final random = math.Random(4);
+      final lifts = [
+        for (final row in await db.query('exercises', limit: 20))
+          row['id'] as int,
+      ];
+      for (final (i, id) in lifts.indexed) {
+        final type = LoadType.values[i % 3].storedName;
+        await db.update('exercises', {'loadType': type},
+            where: 'id = ?', whereArgs: [id]);
+      }
+      // Sets whose exercise is gone.
+      lifts.add(7777);
+      final workouts = [
+        for (var i = 0; i < 5; i++) await insertWorkout(completed: i < 4),
+        9999,
+      ];
+      for (var i = 0; i < 900; i++) {
+        await db.insert('exercise_sets', {
+          'workoutSessionId': workouts[random.nextInt(workouts.length)],
+          'exerciseId': lifts[random.nextInt(lifts.length)],
+          'setNumber': 1,
+          'weight': random.nextInt(12) == 0 ? null : random.nextInt(9) * .5,
+          'reps': random.nextInt(12) == 0 ? null : 1 + random.nextInt(9),
+          'isWarmup': random.nextInt(5) == 0 ? 1 : 0,
+          'isPersonalRecord': random.nextInt(2),
+          // Many share a time.
+          'timestamp':
+              DateTime(2026, 12, 1 + random.nextInt(20)).toIso8601String(),
+        });
+      }
+      Future<List<Object?>> flags() async => [
+            for (final row in await db.query('exercise_sets', orderBy: 'id'))
+              row['isPersonalRecord'],
+          ];
+
+      final before = await flags();
+      await repository.recalculateAllPersonalRecords();
+      final together = await flags();
+      for (final id in lifts) {
+        await repository.recalculatePersonalRecords(id);
+      }
+      expect(together, await flags());
+      expect(together, isNot(before));
+      expect(together.where((flag) => flag == 1).length, greaterThan(20));
     });
   });
 }

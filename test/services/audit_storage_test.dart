@@ -4,6 +4,7 @@
 // Real SQLite.
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/services/backup_service.dart';
@@ -21,8 +22,8 @@ class _RenamingStore extends FolderStore {
   _RenamingStore(super.dir);
 
   @override
-  Future<String> write(String fileName, String content) =>
-      super.write(fileName.replaceFirst('.json', ' (1).json'), content);
+  Future<String> write(String fileName, Uint8List bytes) =>
+      super.write(fileName.replaceFirst('.json', ' (1).json'), bytes);
 }
 
 void main() {

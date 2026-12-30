@@ -22,17 +22,19 @@ import 'exercise_repository.dart';
 import 'export_service.dart';
 import 'workout_repository.dart';
 
-/// A backup file that can be restored: its contents, what it holds, and
-/// what the lifter should know before restoring it.
+/// A backup file that can be restored: its contents, as read and as they
+/// were in the [file], what it holds, and what the lifter should know before
+/// restoring it.
 typedef ReadableBackup = ({
   Map<String, dynamic> backup,
+  Uint8List file,
   BackupSummary summary,
   List<BackupIssue> warnings,
 });
 
 /// An export ready to be written ([BackupService._export]).
 typedef _PreparedExport = ({
-  String json,
+  Uint8List json,
   BackupSummary summary,
   List<BackupIssue> errors,
 });
@@ -63,14 +65,14 @@ class BackupOutcome {
 /// A folder backups are written to. The app's own implementation is
 /// `Download/PlateLog/` through [ExportService]; tests use a folder.
 abstract class BackupFileStore {
-  /// Writes [content] as [fileName] (replacing a file of that name) and
+  /// Writes [bytes] as [fileName] (replacing a file of that name) and
   /// returns where, ending in the name it was saved under. MediaStore can
   /// pick another one ("… (1).json") when a file of that name belongs to an
   /// earlier install.
-  Future<String> write(String fileName, String content);
+  Future<String> write(String fileName, Uint8List bytes);
 
-  /// The file's text, or null if it is gone.
-  Future<String?> read(String fileName);
+  /// What the file holds, or null if it is gone.
+  Future<Uint8List?> read(String fileName);
 
   Future<bool> exists(String fileName);
 
@@ -88,15 +90,15 @@ class DownloadsBackupFileStore implements BackupFileStore {
   final String? subfolder;
 
   @override
-  Future<String> write(String fileName, String content) =>
-      ExportService.exportToDownloads(
+  Future<String> write(String fileName, Uint8List bytes) =>
+      ExportService.exportBytesToDownloads(
         fileName: fileName,
-        content: content,
+        bytes: bytes,
         subfolder: subfolder,
       );
 
   @override
-  Future<String?> read(String fileName) =>
+  Future<Uint8List?> read(String fileName) =>
       ExportService.readFromDownloads(fileName: fileName, subfolder: subfolder);
 
   @override
@@ -193,7 +195,9 @@ class BackupService {
         commit: gitSha,
       );
 
-  static Future<String> exportAllAsJson() async => (await _export()).json;
+  @visibleForTesting
+  static Future<String> exportAllAsJson() async =>
+      utf8.decode((await _export()).json);
 
   /// [exportAll] as it goes into a file, what it holds, and what a restore
   /// would refuse in it. All on another isolate, in one trip: a backup runs
@@ -205,7 +209,9 @@ class BackupService {
   static _PreparedExport _prepared(Map<String, dynamic> data) {
     data['integrity'] = _integrityOf(data['tables'] as Map<String, dynamic>);
     return (
-      json: const JsonEncoder.withIndent('  ').convert(data),
+      // Straight to bytes: as text, five years are 18 MB more in memory, and
+      // the app's own isolate would have to encode them for every file.
+      json: JsonUtf8Encoder('  ').convert(data) as Uint8List,
       summary: DatabaseHelper.validateBackup(data),
       // Its checksum was taken a line above.
       errors: BackupInspector.inspect(data, checksum: false).errors,
@@ -262,9 +268,9 @@ class BackupService {
     );
   }
 
-  /// The text of a dated copy, or null if the file is gone (deleted in the
+  /// What a dated copy holds, or null if the file is gone (deleted in the
   /// Files app, or written by an earlier install).
-  static Future<String?> readDated(String fileName) =>
+  static Future<Uint8List?> readDated(String fileName) =>
       store.read(fileName).timeout(storageTimeout);
 
   /// How many of [entries] are still in the folder, or null when storage
@@ -331,10 +337,10 @@ class BackupService {
   static Future<String> _write(
     BackupFileStore store,
     String fileName,
-    String content,
+    Uint8List bytes,
   ) async {
     try {
-      return await store.write(fileName, content).timeout(storageTimeout);
+      return await store.write(fileName, bytes).timeout(storageTimeout);
     } catch (e) {
       throw BackupFailure(BackupProblem.notWritten,
           fileName: fileName, detail: '$e');
@@ -347,16 +353,13 @@ class BackupService {
   static Future<String> writeVerified(
     BackupFileStore store,
     String fileName,
-    String json,
+    Uint8List json,
   ) async {
     final location = await _write(store, fileName, json);
     final saved = _nameIn(location);
-    final String? contents;
+    final Uint8List? contents;
     try {
       contents = await store.read(saved).timeout(storageTimeout);
-    } on FormatException {
-      // Cut in the middle of an accented letter: not valid UTF-8.
-      throw BackupFailure(BackupProblem.damaged, fileName: saved);
     } catch (e) {
       throw BackupFailure(BackupProblem.unreadable,
           fileName: saved, detail: '$e');
@@ -364,10 +367,32 @@ class BackupService {
     if (contents == null) {
       throw BackupFailure(BackupProblem.missing, fileName: saved);
     }
-    if (contents != json) {
+    if (!sameBytes(contents, json)) {
       throw BackupFailure(BackupProblem.damaged, fileName: saved);
     }
     return location;
+  }
+
+  /// Whether [a] and [b] hold the same. Eight bytes at a time: a few
+  /// milliseconds for a long history, where reading the file back as text and
+  /// comparing that held the screen up after every workout.
+  @visibleForTesting
+  static bool sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    var i = 0;
+    if (a.offsetInBytes % 8 == 0 && b.offsetInBytes % 8 == 0) {
+      final words = a.length ~/ 8;
+      final x = Uint64List.view(a.buffer, a.offsetInBytes, words);
+      final y = Uint64List.view(b.buffer, b.offsetInBytes, words);
+      for (; i < words; i++) {
+        if (x[i] != y[i]) return false;
+      }
+      i = words * 8;
+    }
+    for (; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   static String _nameIn(String location) => location.split('/').last;
@@ -423,7 +448,7 @@ class BackupService {
         try {
           location = await writeVerified(rootStore, jsonFileName, export.json);
           final csv = await DatabaseHelper().exportAllSetsAsCsv();
-          await _write(rootStore, csvFileName, csv);
+          await _write(rootStore, csvFileName, utf8.encode(csv));
         } catch (e) {
           failure = _asFailure(e);
         }
@@ -525,7 +550,10 @@ class BackupService {
   /// Decodes a picked backup file and checks it can be restored
   /// ([BackupInspector]). Throws a [FormatException] with a user-readable
   /// message for anything that isn't a complete JSON export.
-  static ReadableBackup readBackup(String contents) {
+  static ReadableBackup readBackup(String contents) =>
+      _readable(contents, utf8.encode(contents));
+
+  static ReadableBackup _readable(String contents, Uint8List file) {
     final Object? decoded;
     try {
       decoded = jsonDecode(contents);
@@ -545,13 +573,18 @@ class BackupService {
           'The backup is damaged: ${inspection.errors.join('; ')}.',
           issues: inspection.errors);
     }
-    return (backup: backup, summary: summary, warnings: inspection.warnings);
+    return (
+      backup: backup,
+      file: file,
+      summary: summary,
+      warnings: inspection.warnings,
+    );
   }
 
   /// [readBackup] for a file's bytes. A file cut in the middle of an
   /// accented letter isn't valid UTF-8, so the rest is decoded leniently
   /// only to tell a damaged backup from another kind of file.
-  static ReadableBackup readBackupBytes(List<int> bytes) {
+  static ReadableBackup readBackupBytes(Uint8List bytes) {
     final String contents;
     try {
       contents = utf8.decode(bytes);
@@ -563,7 +596,7 @@ class BackupService {
           isBackup ? BackupErrorCode.truncated : BackupErrorCode.notJson,
           'The file is not valid UTF-8.');
     }
-    return readBackup(contents);
+    return _readable(contents, bytes);
   }
 
   /// More than any backup holds: 20 years of daily workouts come to about
@@ -604,11 +637,18 @@ class BackupService {
   /// Rows that point at nothing don't fail it: old backups have them, and
   /// the restore dialog has already warned (`BackupIssueKind.isWarning`).
   /// Throws a [StorageFull] first if the restore wouldn't have the room.
-  static Future<void> trialRestore(Map<String, dynamic> backup) =>
-      _inTurn(() => _trialRestore(backup));
+  /// [file] is what [backup] was read from; left out, it is encoded again.
+  static Future<void> trialRestore(
+    Map<String, dynamic> backup, {
+    Uint8List? file,
+  }) => _inTurn(() => _trialRestore(backup, file));
 
-  static Future<void> _trialRestore(Map<String, dynamic> backup) async {
-    await ensureRoom(backupBytes: (await compute(_encoded, backup)).length);
+  static Future<void> _trialRestore(
+    Map<String, dynamic> backup,
+    Uint8List? file,
+  ) async {
+    final Uint8List bytes = file ?? await compute(_encoded, backup);
+    await ensureRoom(backupBytes: bytes.length);
     try {
       await DatabaseHelper().withTrialDatabase((trial) async {
         final repaired = await _load(backup, into: trial);
@@ -662,7 +702,7 @@ class BackupService {
     ReadableBackup picked, {
     required String fileName,
   }) async {
-    await trialRestore(picked.backup);
+    await trialRestore(picked.backup, file: picked.file);
     final passed = BackupVerification(
       at: now(),
       fileName: fileName,
@@ -690,7 +730,7 @@ class BackupService {
     return writeVerified(
       rootStore,
       'platelog_pre_restore_$timestamp.json',
-      await exportAllAsJson(),
+      (await _export()).json,
     );
   }
 
@@ -712,9 +752,12 @@ class BackupService {
   /// so Settings → Backups can undo it for [DbSnapshots.undoWindow], and a
   /// restore the app is killed in the middle of is finished at the next
   /// start ([resumeInterrupted]). Run [trialRestore] and [writeSafetyCopy]
-  /// before it (`confirmAndRestore`).
-  static Future<void> restoreUndoable(Map<String, dynamic> backup) async {
-    await _change(ChangeOperation.restore, backup: backup, arguments: {
+  /// before it (`confirmAndRestore`). [file] as in [trialRestore].
+  static Future<void> restoreUndoable(
+    Map<String, dynamic> backup, {
+    Uint8List? file,
+  }) async {
+    await _change(ChangeOperation.restore, backup: backup, file: file, arguments: {
       'prefs': _prefsOf(backup),
       'lastBackup': await _lastBackup(),
     });
@@ -777,16 +820,19 @@ class BackupService {
     ChangeOperation operation, {
     Map<String, dynamic> arguments = const {},
     Map<String, dynamic>? backup,
+    Uint8List? file,
   }) => _inTurn(
-        () => _runChange(operation, arguments: arguments, backup: backup),
+        () => _runChange(operation, arguments, backup, file),
       );
 
   static Future<Object?> _runChange(
-    ChangeOperation operation, {
-    Map<String, dynamic> arguments = const {},
+    ChangeOperation operation,
+    Map<String, dynamic> arguments,
     Map<String, dynamic>? backup,
-  }) async {
-    final stash = backup == null ? null : await compute(_encoded, backup);
+    Uint8List? file,
+  ) async {
+    final stash =
+        backup == null ? null : file ?? await compute(_encoded, backup);
     await ensureRoom(backupBytes: stash?.length ?? 0);
     DataChange? change;
     var changed = false;

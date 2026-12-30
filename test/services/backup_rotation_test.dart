@@ -164,7 +164,9 @@ void main() {
       expect(entries.single.workouts, 2);
 
       final restored = jsonDecode(
-        (await BackupService.readDated('platelog_2026-12-01.json'))!,
+        utf8.decode(
+          (await BackupService.readDated('platelog_2026-12-01.json'))!,
+        ),
       );
       expect(DatabaseHelper.validateBackup(restored).workouts, 2);
     });
@@ -196,7 +198,9 @@ void main() {
       expect(outcome.shrank, isTrue);
       expect(store.names, {...before, 'platelog_2026-12-09_1900.json'});
       final good = jsonDecode(
-        (await BackupService.readDated('platelog_2026-12-09.json'))!,
+        utf8.decode(
+          (await BackupService.readDated('platelog_2026-12-09.json'))!,
+        ),
       );
       expect(DatabaseHelper.validateBackup(good).workouts, 12);
 

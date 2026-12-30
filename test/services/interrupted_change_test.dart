@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/services/backup_service.dart';
@@ -144,6 +145,15 @@ void main() {
     'restore': () async => BackupService.restoreUndoable(
       otherBackup(await BackupService.exportAll()),
     ),
+    // The file itself is set aside for the relaunch, byte order mark and all.
+    'restore of a file': () async {
+      final backup = otherBackup(await BackupService.exportAll());
+      final text = const JsonEncoder.withIndent('  ').convert(backup);
+      await BackupService.restoreUndoable(
+        backup,
+        file: Uint8List.fromList([0xef, 0xbb, 0xbf, ...utf8.encode(text)]),
+      );
+    },
     'clear': BackupService.clearUndoable,
     'merge': () => BackupService.mergeUndoable(_source, _target),
     'coach reset': BackupService.resetCoachUndoable,

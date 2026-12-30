@@ -87,7 +87,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
     try {
       final contents = await BackupService.readDated(entry.fileName);
       if (contents != null) {
-        return await compute(BackupService.readBackup, contents);
+        return await compute(BackupService.readBackupBytes, contents);
       }
       error = l10n.backupsMissing;
     } on BackupValidationError catch (e) {
