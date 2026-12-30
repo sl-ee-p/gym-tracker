@@ -75,6 +75,7 @@ class WorkoutProvider extends ChangeNotifier {
   /// than [workoutHistory] reaches. Logging into the active workout leaves
   /// it alone, so listeners can tell the two apart.
   int get historyVersion => _historyVersion;
+  /// Replaced, never edited in place, so a widget can listen for it alone.
   List<WorkoutTemplate> get templates => _templates;
   bool get isLoading => _isLoading;
   bool get hasActiveWorkout => _activeWorkout != null;
@@ -1193,11 +1194,7 @@ class WorkoutProvider extends ChangeNotifier {
         : template;
     final id = await _templateRepository.insertTemplate(toSave);
     final saved = toSave.copyWith(id: id);
-    if (ordered) {
-      _templates.add(saved);
-    } else {
-      _templates.insert(0, saved);
-    }
+    _templates = ordered ? [..._templates, saved] : [saved, ..._templates];
     notifyListeners();
     return saved;
   }
@@ -1206,8 +1203,9 @@ class WorkoutProvider extends ChangeNotifier {
   /// the removal, as ReorderableListView.onReorderItem gives it) and stores
   /// the whole list's order.
   Future<void> reorderTemplates(int oldIndex, int newIndex) async {
-    final moved = _templates.removeAt(oldIndex);
-    _templates.insert(newIndex, moved);
+    final reordered = [..._templates];
+    reordered.insert(newIndex, reordered.removeAt(oldIndex));
+    _templates = reordered;
     for (var i = 0; i < _templates.length; i++) {
       _templates[i].sortOrder = i;
     }
@@ -1225,8 +1223,9 @@ class WorkoutProvider extends ChangeNotifier {
   Future<void> updateTemplate(WorkoutTemplate template) async {
     try {
       await _templateRepository.updateTemplate(template);
-      final index = _templates.indexWhere((t) => t.id == template.id);
-      if (index >= 0) _templates[index] = template;
+      _templates = [
+        for (final t in _templates) t.id == template.id ? template : t,
+      ];
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating template: $e');
@@ -1251,7 +1250,10 @@ class WorkoutProvider extends ChangeNotifier {
   Future<void> deleteTemplate(int templateId) async {
     try {
       await _templateRepository.deleteTemplate(templateId);
-      _templates.removeWhere((t) => t.id == templateId);
+      _templates = [
+        for (final t in _templates)
+          if (t.id != templateId) t,
+      ];
       notifyListeners();
     } catch (e) {
       debugPrint('Error deleting template: $e');

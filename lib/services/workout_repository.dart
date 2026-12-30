@@ -149,12 +149,24 @@ class WorkoutRepository {
       for (final term in terms) {
         any.add("ws.name LIKE ? ESCAPE '\\'");
         any.add("ws.notes LIKE ? ESCAPE '\\'");
-        any.add('EXISTS (SELECT 1 FROM exercise_sets es '
-            'JOIN exercises e ON e.id = es.exerciseId '
-            'LEFT JOIN exercise_categories c ON c.id = e.categoryId '
-            "WHERE es.workoutSessionId = ws.id AND (e.name LIKE ? ESCAPE '\\' "
-            "OR c.name LIKE ? ESCAPE '\\' OR e.muscleGroups LIKE ? ESCAPE '\\'))");
-        args.addAll([term, term, term, term, term]);
+        args.addAll([term, term]);
+      }
+      // The exercises first, once: joined in, their names were compared again
+      // for every set of every workout.
+      final exercises = await _dbHelper.rawQuery(
+        'SELECT e.id FROM exercises e '
+        'LEFT JOIN exercise_categories c ON c.id = e.categoryId '
+        'WHERE ${[
+          for (final _ in terms)
+            "e.name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' "
+                "OR e.muscleGroups LIKE ? ESCAPE '\\'",
+        ].join(' OR ')}',
+        [for (final term in terms) ...[term, term, term]],
+      );
+      if (exercises.isNotEmpty) {
+        any.add('ws.id IN (SELECT es.workoutSessionId FROM exercise_sets es '
+            'WHERE es.exerciseId IN '
+            '(${exercises.map((row) => row['id'] as int).join(',')}))');
       }
       final text = query.text.trim();
       if (text.isNotEmpty) {

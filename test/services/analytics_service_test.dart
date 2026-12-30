@@ -7,6 +7,7 @@
 // NULL handling in aggregates), which is exactly what these queries lean on.
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/analytics.dart';
@@ -179,6 +180,45 @@ void main() {
       final balance = await service.muscleGroupBalance();
       expect({for (final b in balance) b.muscleGroup: b.sets},
           {'Chest': 2, 'Triceps': 2, 'Back': 2});
+    });
+
+    test('the last weeks of a long history are those of all of it', () async {
+      final lifts = [
+        await insertExercise(name: 'Old press', muscleGroups: 'chest'),
+        await insertExercise(name: 'Press', muscleGroups: 'Chest, Triceps'),
+        await insertExercise(name: 'Curl', muscleGroups: 'Biceps'),
+        await insertExercise(name: 'Untagged'),
+      ];
+      // Two years, with days off, weeks off, and the week on both sides of
+      // New Year; the first lift only in the beginning.
+      final random = math.Random(6);
+      for (var day = 0; day < 730; day++) {
+        if (day ~/ 7 % 9 == 0 || random.nextInt(3) > 0) continue;
+        final workout = await insertWorkout(
+          date: DateTime(2024, 12, 25 + day, random.nextInt(24)),
+        );
+        for (final lift in day < 200 ? lifts : lifts.skip(1)) {
+          await insertSet(
+            workoutId: workout,
+            exerciseId: lift,
+            weight: random.nextInt(4) * 20,
+            reps: random.nextInt(10),
+          );
+        }
+      }
+      String all(List<MuscleGroupWeek> weeks) => [
+            for (final w in weeks) '${w.weekStart} ${w.volumeByGroup}',
+          ].join('\n');
+
+      final whole = await service.muscleGroupVolume(maxWeeks: 1000);
+      expect(whole.length, greaterThan(60));
+      expect(whole.last.volumeByGroup.keys, contains('chest'));
+      for (var weeks = 1; weeks <= 40; weeks++) {
+        expect(
+          all(await service.muscleGroupVolume(maxWeeks: weeks)),
+          all(whole.sublist(whole.length - weeks)),
+        );
+      }
     });
 
     test('the last day of the range is part of it', () async {

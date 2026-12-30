@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/coach_provider.dart';
+import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
+import '../providers/workout_provider.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/workout_heatmap.dart';
 import '../widgets/workout_heatmap_card.dart';
@@ -28,7 +30,10 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ProgressProvider>().loadHeatmapData();
+      context.read<ProgressProvider>().ensureHeatmapData(
+            history: context.read<WorkoutProvider>().historyVersion,
+            library: context.read<ExerciseProvider>().exercises,
+          );
     });
   }
 

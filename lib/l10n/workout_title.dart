@@ -56,7 +56,9 @@ WorkoutNamer workoutNamerFor({
 WorkoutNamer workoutNamerOf(BuildContext context) {
   final exercises = context.watch<ExerciseProvider>();
   return workoutNamerFor(
-    templates: context.watch<WorkoutProvider>().templates,
+    templates: context.select<WorkoutProvider, List<WorkoutTemplate>>(
+      (workouts) => workouts.templates,
+    ),
     exercises: exercises.exercises,
     categories: exercises.categories,
   );

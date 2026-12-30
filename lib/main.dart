@@ -348,6 +348,12 @@ class _AppInitializerState extends State<AppInitializer>
         ),
       ]);
 
+      // Home needn't read it again as it comes up.
+      progressProvider.heatmapIsOf(
+        history: workoutProvider.historyVersion,
+        library: exerciseProvider.exercises,
+      );
+
       // A rest the killed process left goes on, now that the workout it
       // belongs to is known and before the first screen shows it.
       await restTimer.restore();
@@ -358,17 +364,21 @@ class _AppInitializerState extends State<AppInitializer>
       // the user on the "Failed to initialize app" screen over a feature they
       // may never use.
       //
-      // A process killed mid-rest leaves its ongoing notification and its
-      // "Rest done" alarm behind: both go (roadmap N4). The app is on screen
-      // now, so a rest that goes on is announced by the chime.
-      unawaited(NotificationService.instance
-          .initialize()
-          .then((_) => restTimer.clearLeftovers()));
+      // After the first frame, not before it: decoding the time zones holds
+      // this isolate up.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // A process killed mid-rest leaves its ongoing notification and its
+        // "Rest done" alarm behind: both go (roadmap N4). The app is on
+        // screen now, so a rest that goes on is announced by the chime.
+        unawaited(NotificationService.instance
+            .initialize()
+            .then((_) => restTimer.clearLeftovers()));
 
-      // Re-applied every launch rather than trusted from last time: it picks
-      // up a timezone change, and it costs nothing when nothing changed.
-      // syncReminders awaits the initialize above itself.
-      unawaited(userProvider.syncReminders());
+        // Re-applied every launch rather than trusted from last time: it
+        // picks up a timezone change, and it costs nothing when nothing
+        // changed. syncReminders awaits the initialize above itself.
+        unawaited(userProvider.syncReminders());
+      });
 
       // Same treatment for the home-screen widget: renders a PNG, so it must
       // not sit between the user and the first frame. Refreshing here also

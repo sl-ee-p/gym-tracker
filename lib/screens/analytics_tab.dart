@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../coach/coach_models.dart' show DeloadWindow;
-import '../models/exercise.dart';
 import '../providers/coach_provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
@@ -46,7 +45,7 @@ class _AnalyticsTabState extends State<AnalyticsTab>
   /// The finished workouts and the library the snapshot was built from: a set
   /// corrected, or a lift given another muscle group, changes the figures.
   int? _loadedHistory;
-  List<Exercise>? _loadedExercises;
+  String? _loadedLibrary;
 
   /// The range the current snapshot was built for. The app-bar date filter
   /// lives on ProgressProvider, and this tab has no other way to notice it
@@ -83,7 +82,7 @@ class _AnalyticsTabState extends State<AnalyticsTab>
     _loadedEnd = _progressProvider.endDate;
     _loadedGoal = _userProvider.weeklyWorkoutGoal;
     _loadedHistory = _workoutProvider.historyVersion;
-    _loadedExercises = _exerciseProvider.exercises;
+    _loadedLibrary = _library();
     _snapshot = _load();
   }
 
@@ -110,14 +109,21 @@ class _AnalyticsTabState extends State<AnalyticsTab>
   void _onDataChanged() {
     if (!mounted) return;
     final history = _workoutProvider.historyVersion;
-    final exercises = _exerciseProvider.exercises;
-    if (history == _loadedHistory && identical(exercises, _loadedExercises)) {
-      return;
-    }
+    final library = _library();
+    if (history == _loadedHistory && library == _loadedLibrary) return;
     _loadedHistory = history;
-    _loadedExercises = exercises;
+    _loadedLibrary = library;
     _reload();
   }
+
+  /// All that the figures take from the library: a star or a note changes
+  /// none of them.
+  String _library() => [
+    for (final e in _exerciseProvider.exercises)
+      '${e.id}|${e.name}|${e.categoryId}|${e.muscleGroups.join(',')}'
+          '|${e.loadType.name}|${e.repsBothSides}',
+    for (final c in _exerciseProvider.categories) '${c.id}|${c.name}',
+  ].join('\n');
 
   /// ProgressProvider notifies for every domain it owns, so reload only when
   /// the date range this tab actually depends on has changed.

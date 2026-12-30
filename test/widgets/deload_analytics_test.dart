@@ -5,11 +5,13 @@
 import 'dart:io';
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/analytics.dart';
+import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
@@ -255,6 +257,48 @@ void main() {
       expect(find.textContaining(l10n.analyticsDeloadLeftOut), findsNothing);
       expect(find.text(l10n.coachDeloadWeekTitle), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('[$locale] a star reloads nothing, another muscle does', (
+      tester,
+    ) async {
+      phone(tester, height: 3000);
+      await pumpWithProviders(
+        tester,
+        const Scaffold(body: AnalyticsTab()),
+        locale,
+      );
+      final exercises = tester
+          .element(find.byType(AnalyticsTab))
+          .read<ExerciseProvider>();
+      Future<int> loads(Future<void> Function(Exercise) change) async {
+        var loads = 0;
+        widgets.debugOnRebuildDirtyWidget = (element, _) {
+          if (element.widget is AnalyticsTab) loads++;
+        };
+        try {
+          await tester.runAsync(
+            () => change(exercises.getExerciseById(exerciseId)!),
+          );
+          await settle(tester);
+        } finally {
+          widgets.debugOnRebuildDirtyWidget = null;
+        }
+        return loads;
+      }
+
+      expect(
+        await loads(
+          (e) => exercises.updateExercise(e.copyWith(isFavorite: true)),
+        ),
+        0,
+      );
+      expect(
+        await loads(
+          (e) => exercises.updateExercise(e.copyWith(muscleGroups: ['Glutes'])),
+        ),
+        greaterThan(0),
+      );
     });
 
     testWidgets('[$locale] the strength chart draws no drop', (tester) async {

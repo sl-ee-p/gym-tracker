@@ -57,6 +57,17 @@ class HeatmapWidgetProvider : HomeWidgetProvider() {
         val borderColor = widgetData.color(BORDER_COLOR_KEY)
         val textColor = widgetData.color(TEXT_COLOR_KEY)
 
+        // Once for every copy of the widget on the home screen. decodeFile
+        // returns null rather than throwing when the file is gone — after
+        // "Clear app data", or before the app has ever been opened — but a
+        // file cut short or a phone out of memory can still throw, and the
+        // launcher shows that as "Problem loading widget". All of them fall
+        // back to the placeholder, otherwise the widget is a silent blank
+        // rectangle.
+        val bitmap = widgetData.getString(IMAGE_KEY, null)?.let { path ->
+            runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+        }
+
         appWidgetIds.forEach { appWidgetId ->
             // A fresh RemoteViews per id — reusing one instance across
             // updateAppWidget calls is not safe on every API level.
@@ -79,13 +90,6 @@ class HeatmapWidgetProvider : HomeWidgetProvider() {
             if (textColor != null) {
                 views.setInt(R.id.hw_placeholder, "setTextColor", textColor)
             }
-
-            val path = widgetData.getString(IMAGE_KEY, null)
-            // decodeFile returns null rather than throwing when the file is
-            // gone — after "Clear app data", or before the app has ever been
-            // opened. Both must fall back to the placeholder, otherwise the
-            // widget is a silent blank rectangle.
-            val bitmap = path?.let { BitmapFactory.decodeFile(it) }
 
             if (bitmap != null) {
                 views.setImageViewBitmap(R.id.hw_image, bitmap)

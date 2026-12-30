@@ -115,8 +115,46 @@ class AnalyticsService {
       args.add(addDays(endDate, 1).toIso8601String());
     }
 
-    // Summed per lift and workout: years of single sets would be read here
-    // only to be added up.
+    // Bodyweight and assisted lifts count by sets, elsewhere: here they would
+    // only be a colour in the legend and an empty week.
+    clauses.add('$_volumeWeight * es.reps > 0');
+    const from = '''
+      FROM exercise_sets es
+      INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
+      LEFT JOIN exercises e ON es.exerciseId = e.id
+''';
+
+    // Only the weeks that are shown are read: of years of workouts, a day of
+    // the first of them is all that is needed.
+    final first = (await _dbHelper.rawQuery('''
+      SELECT MIN(day) AS day FROM (
+        SELECT MIN(substr(ws.date, 1, 10)) AS day,
+          date(substr(ws.date, 1, 10), 'weekday 0', '-6 days') AS week
+        $from
+        WHERE ${clauses.join(' AND ')}
+        GROUP BY week
+        ORDER BY week DESC
+        LIMIT ?
+      )
+    ''', [...args, maxWeeks])).first['day'] as String?;
+    if (first == null) return const [];
+
+    // A group is spelled as it was the first time, in all of the range.
+    final names = _MuscleGroupNames();
+    for (final row in await _dbHelper.rawQuery('''
+      SELECT e.muscleGroups
+      $from
+      WHERE ${clauses.join(' AND ')}
+      GROUP BY es.exerciseId
+      ORDER BY MIN(ws.date), MIN(es.id)
+    ''', args)) {
+      names.of(row['muscleGroups'] as String?);
+    }
+
+    clauses.add('ws.date >= ?');
+    args.add(first);
+    // Summed per lift and workout: single sets would be read here only to be
+    // added up.
     final rows = await _dbHelper.rawQuery('''
       SELECT ws.date, e.muscleGroups,
         SUM($_volumeWeight * es.reps) as volume
@@ -128,15 +166,11 @@ class AnalyticsService {
       ORDER BY ws.date ASC, MIN(es.id) ASC
     ''', args);
 
-    final names = _MuscleGroupNames();
     final byWeek = <int, Map<String, double>>{};
     final weekStarts = <int, DateTime>{};
     for (final row in rows) {
       final date = DateTime.parse(row['date'] as String);
-      final volume = (row['volume'] as num?)?.toDouble() ?? 0;
-      // Bodyweight and assisted lifts count by sets, elsewhere: here they
-      // would only be a colour in the legend and an empty week.
-      if (volume <= 0) continue;
+      final volume = (row['volume'] as num).toDouble();
       final groups = names.of(row['muscleGroups'] as String?);
       // An exercise with no muscle groups tagged still represents work done,
       // so it is bucketed rather than dropped.
@@ -151,12 +185,8 @@ class AnalyticsService {
       }
     }
 
-    final keys = byWeek.keys.toList()..sort();
-    final trimmed = keys.length > maxWeeks
-        ? keys.sublist(keys.length - maxWeeks)
-        : keys;
     return [
-      for (final key in trimmed)
+      for (final key in byWeek.keys.toList()..sort())
         MuscleGroupWeek(
           weekStart: weekStarts[key]!,
           volumeByGroup: byWeek[key]!,

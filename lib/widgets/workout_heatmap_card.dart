@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../coach/coach_models.dart' show DeloadWindow;
 import '../models/achievement.dart';
 import '../providers/coach_provider.dart';
+import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
+import '../providers/workout_provider.dart';
 import '../screens/workout_heatmap_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_date.dart';
@@ -36,7 +39,10 @@ class _WorkoutHeatmapCardState extends State<WorkoutHeatmapCard> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ProgressProvider>().loadHeatmapData();
+      context.read<ProgressProvider>().ensureHeatmapData(
+            history: context.read<WorkoutProvider>().historyVersion,
+            library: context.read<ExerciseProvider>().exercises,
+          );
     });
   }
 
@@ -50,10 +56,24 @@ class _WorkoutHeatmapCardState extends State<WorkoutHeatmapCard> {
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Consumer3<ProgressProvider, UserProvider, CoachProvider>(
-            builder: (context, progressProvider, userProvider, coach, child) {
+          child: Builder(
+            builder: (context) {
+              // Only what it shows: it stays mounted under the workout
+              // screen, where these say something with every set.
+              context.select<ProgressProvider, Object>(
+                (p) => (p.workoutDates, p.workoutsThisWeek, p.achievements),
+              );
+              final progressProvider = context.read<ProgressProvider>();
+              context.select<UserProvider, Object>(
+                (u) => (u.weeklyWorkoutGoal, u.weightUnit),
+              );
+              final userProvider = context.read<UserProvider>();
+              final deloadWeeks =
+                  context.select<CoachProvider, List<DeloadWindow>?>(
+                    (coach) => coach.deloadWeeks(),
+                  ) ??
+                  const [];
               final workoutDays = progressProvider.workoutDates.toSet();
-              final deloadWeeks = coach.deloadWeeks() ?? const [];
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

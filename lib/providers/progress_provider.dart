@@ -318,57 +318,37 @@ class ProgressProvider extends ChangeNotifier {
     }
   }
 
-  // Load workout dates for the streak / frequency heatmap
-  Future<void> loadWorkoutDates({DateTime? start, DateTime? end}) async {
-    try {
-      _workoutDates = await _workoutRepository.getWorkoutDates(start: start, end: end);
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading workout dates: $e');
-    }
-  }
-
   /// Completed workouts since Monday of the current week, for the goal ring.
-  Future<void> loadThisWeekWorkoutCount() async {
-    try {
-      final weekStart = startOfWeek(DateTime.now());
-      _workoutsThisWeek = await _workoutRepository.countCompletedWorkouts(
-        start: weekStart,
-        end: addDays(weekStart, 7),
-      );
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error counting this week\'s workouts: $e');
-    }
+  Future<int> _readThisWeekWorkoutCount() {
+    final weekStart = startOfWeek(DateTime.now());
+    return _workoutRepository.countCompletedWorkouts(
+      start: weekStart,
+      end: addDays(weekStart, 7),
+    );
   }
 
   /// Recent personal records plus the most recent workout-count milestone,
   /// newest first.
-  Future<void> loadAchievements({int limit = 3}) async {
-    try {
-      final records =
-          await _workoutRepository.getRecentPersonalRecords(limit: limit);
-      final achievements = <Achievement>[
-        for (final row in records)
-          Achievement(
-            kind: AchievementKind.personalRecord,
-            title: (row['exerciseName'] as String?) ?? AppLocale.l10n.commonDeletedExercise,
-            date: DateTime.parse(row['timestamp'] as String),
-            weightKg: (row['weight'] as num?)?.toDouble(),
-            loadType: LoadType.fromStored(row['loadType']),
-            reps: (row['reps'] as num?)?.toInt(),
-          ),
-      ];
+  Future<List<Achievement>> _readAchievements({int limit = 3}) async {
+    final records =
+        await _workoutRepository.getRecentPersonalRecords(limit: limit);
+    final achievements = <Achievement>[
+      for (final row in records)
+        Achievement(
+          kind: AchievementKind.personalRecord,
+          title: (row['exerciseName'] as String?) ?? AppLocale.l10n.commonDeletedExercise,
+          date: DateTime.parse(row['timestamp'] as String),
+          weightKg: (row['weight'] as num?)?.toDouble(),
+          loadType: LoadType.fromStored(row['loadType']),
+          reps: (row['reps'] as num?)?.toInt(),
+        ),
+    ];
 
-      final milestone = await _loadLatestMilestone();
-      if (milestone != null) achievements.add(milestone);
+    final milestone = await _loadLatestMilestone();
+    if (milestone != null) achievements.add(milestone);
 
-      achievements.sort((a, b) => b.date.compareTo(a.date));
-      _achievements = achievements.take(limit).toList();
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading achievements: $e');
-    }
+    achievements.sort((a, b) => b.date.compareTo(a.date));
+    return achievements.take(limit).toList();
   }
 
   /// The highest round workout total the user has passed, dated to the
@@ -614,12 +594,68 @@ class ProgressProvider extends ChangeNotifier {
   /// Everything the heatmap card shows: the day grid, this week's progress
   /// toward the goal, and the achievements feed. Always a fixed trailing
   /// window, deliberately independent of the Progress tabs' date filter.
-  Future<void> loadHeatmapData() async {
-    await Future.wait([
-      loadWorkoutDates(start: addDays(DateTime.now(), -365)),
-      loadThisWeekWorkoutCount(),
-      loadAchievements(),
-    ]);
+  Future<void> loadHeatmapData() => _loadHeatmap(null);
+
+  /// [loadHeatmapData] for a widget that has just come up: nothing to do when
+  /// neither the finished workouts ([history]) nor the exercises ([library],
+  /// for their names) nor the day changed since the last time.
+  Future<void> ensureHeatmapData({
+    required int history,
+    required Object library,
+  }) async {
+    final of = (epochDay(DateTime.now()), history, library);
+    if (of != _heatmapOf) await _loadHeatmap(of);
+  }
+
+  /// What was loaded last was loaded for these ([ensureHeatmapData]).
+  void heatmapIsOf({required int history, required Object library}) {
+    if (_heatmapWhole) {
+      _heatmapOf = (epochDay(DateTime.now()), history, library);
+    }
+  }
+
+  (int, int, Object)? _heatmapOf;
+
+  /// Whether the last load found everything it looked for.
+  bool _heatmapWhole = false;
+  int _heatmapLoad = 0;
+  Future<void>? _heatmapLoading;
+
+  Future<void> _loadHeatmap((int, int, Object)? of) =>
+      _heatmapLoading = _readHeatmap(of, ++_heatmapLoad);
+
+  Future<void> _readHeatmap((int, int, Object)? of, int load) async {
+    _heatmapOf = null;
+    var whole = true;
+    Future<T?> read<T>(String what, Future<T> Function() from) async {
+      try {
+        return await from();
+      } catch (e) {
+        debugPrint('Error loading $what: $e');
+        whole = false;
+        return null;
+      }
+    }
+
+    final (dates, thisWeek, achievements) = await (
+      read(
+        'the workout dates',
+        () => _workoutRepository.getWorkoutDates(
+          start: addDays(DateTime.now(), -365),
+        ),
+      ),
+      read("this week's workouts", _readThisWeekWorkoutCount),
+      read('the achievements', _readAchievements),
+    ).wait;
+    // Whoever waits for this one wants the figures of now.
+    if (load != _heatmapLoad) return _heatmapLoading;
+    // Together: one by one they built the card three times.
+    _workoutDates = dates ?? _workoutDates;
+    _workoutsThisWeek = thisWeek ?? _workoutsThisWeek;
+    _achievements = achievements ?? _achievements;
+    _heatmapWhole = whole;
+    if (whole) _heatmapOf = of;
+    notifyListeners();
   }
 
   /// [savedDateRange] is the [ProgressDateRange] name the user last chose, or

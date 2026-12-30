@@ -256,8 +256,13 @@ class DashboardTab extends StatelessWidget {
   }
 
   Widget _workoutBlock(BuildContext context) {
-    return Consumer<WorkoutProvider>(
-      builder: (context, workoutProvider, child) {
+    return Builder(
+      builder: (context) {
+        // All it shows of the running workout: not its sets.
+        context.select<WorkoutProvider, Object>(
+          (w) => (w.activeWorkout, w.backfillStart, w.workoutStartTime),
+        );
+        final workoutProvider = context.read<WorkoutProvider>();
         if (workoutProvider.hasActiveWorkout) {
           return Card(
             color: Theme.of(context).colorScheme.primaryContainer,
@@ -456,8 +461,12 @@ class DashboardTab extends StatelessWidget {
   }
 
   Widget _recentBlock(BuildContext context) {
-    return Consumer<WorkoutProvider>(
-      builder: (context, workoutProvider, child) {
+    return Builder(
+      builder: (context) {
+        // Finished workouts only: this stays mounted under the workout screen
+        // and needn't be built with every set. The names listen for the rest.
+        context.select<WorkoutProvider, int>((w) => w.historyVersion);
+        final workoutProvider = context.read<WorkoutProvider>();
         final recentWorkouts = workoutProvider.workoutHistory
             .where((workout) => workout.isCompleted)
             .take(3)

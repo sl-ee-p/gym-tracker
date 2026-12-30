@@ -14,6 +14,7 @@ import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/home_screen.dart';
 import 'package:gym_app/screens/progress_screen.dart';
 import 'package:gym_app/screens/workout_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
@@ -127,6 +128,77 @@ void main() {
     await settle(tester);
     return workouts.getCurrentWorkoutExercises();
   }
+
+  testWidgets('Home, under the workout, is not built with every set', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final past = await db.insert('workout_sessions', {
+        'date': DateTime.now()
+            .subtract(const Duration(days: 2))
+            .toIso8601String(),
+        'name': 'Before',
+        'isCompleted': 1,
+      });
+      await db.insert('exercise_sets', {
+        'workoutSessionId': past,
+        'exerciseId': 1,
+        'setNumber': 1,
+        'weight': 60,
+        'reps': 8,
+        'timestamp': DateTime.now()
+            .subtract(const Duration(days: 2))
+            .toIso8601String(),
+      });
+    });
+    final ids = await open(tester, const HomeScreen());
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(find.text('Before'), findsOneWidget);
+    await tester.tap(find.text(en.commonContinueWorkout));
+    await settle(tester);
+    expect(find.byType(WorkoutScreen), findsOneWidget);
+    final built = <String>[];
+    widgets.debugOnRebuildDirtyWidget = (element, _) {
+      element.visitAncestorElements((ancestor) {
+        if (ancestor.widget is! DashboardTab) return true;
+        built.add('${element.widget.runtimeType}');
+        return false;
+      });
+    };
+    try {
+      await tester.runAsync(
+        () => workouts.addSet(exerciseId: ids.first, weight: 65, reps: 8),
+      );
+      await settle(tester);
+    } finally {
+      widgets.debugOnRebuildDirtyWidget = null;
+    }
+    expect(built, isEmpty);
+
+    // What it shows still gets there: another name, a finished workout.
+    await tester.runAsync(
+      () => workouts.updateWorkout(
+        workouts.activeWorkout!.copyWith(name: 'Legs'),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('Legs', skipOffstage: false), findsWidgets);
+    await tester.runAsync(workouts.completeWorkout);
+    await tester.runAsync(progress.loadHeatmapData);
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byType(DashboardTab, skipOffstage: false),
+        matching: find.text('Legs', skipOffstage: false),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(en.commonStartWorkout, skipOffstage: false),
+      findsWidgets,
+    );
+  });
 
   /// The names of the exercises whose card was built during [action].
   Future<List<String>> cardsBuilt(Future<void> Function() action) async {
