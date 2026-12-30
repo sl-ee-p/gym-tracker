@@ -11,6 +11,7 @@ Every Play build, traced to the commit it was built from (roadmap P1-M6).
 | 1.26.0+62 | 2026-12-25 | `0b8557c4233a40829b00e3bb4cd4a034f78293e1` | `3d58cf9b22d69d69433fae912fe88b3d8fa26c2c9c85eb2322596470d480734e` | `5223c26e3d2f2c577173b652aa48d12a89c3d5ccd287665e4b0d0583914b533c` | built, not verified; HCPP on, glitches on Vulkan phones: use 1.26.4 |
 | 1.26.3+65 | 2026-12-27 | `f02d05abb23630f42b6642ae43e79fe00a949882` | `23bf5027021208cd58a5f1818f900a286f4c97bb30e729b377fb1efa429f5578` | `5223c26e3d2f2c577173b652aa48d12a89c3d5ccd287665e4b0d0583914b533c` | built, not verified; HCPP on, glitches on Vulkan phones: use 1.26.4 |
 | 1.38.0+79 | 2026-12-30 | `3f5bf52029ac403c0e8903fb5c59d50e99e49757` | `24855d434ba19df7fe99176ade6b0eb39d96b3f7e15ae8734f94c71fb5d89c67` | `6ba4ad8495cfd5e5b309cdfe38855a052903860cd0225bddc5a3d1c10cd77e21` | in production on Play since 30 Dec 2026, on the owner's word; the update checked on their phone and on an emulator, the full `device-checks.md` not run, so no tag |
+| 1.39.0+80 | 2026-12-30 | `a2caa85f865751f4a6f7970f2cd80a9dc7807891` | `73951692ee1a0e5aa89cde3aafb01117b5a22429c84373505746684982a83fa9` | `dccb7f5299a0b3155805646be874ece330dcba2aa35fd4916497dc33fe794d92` | built, not verified |
 
 ## Before provenance
 
