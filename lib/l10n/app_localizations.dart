@@ -3834,18 +3834,6 @@ abstract class AppLocalizations {
   /// **'Instructions/Notes'**
   String get exerciseFormNotes;
 
-  /// Field.
-  ///
-  /// In en, this message translates to:
-  /// **'Muscle Groups (comma separated)'**
-  String get exerciseFormMuscles;
-
-  /// Field hint. Muscle groups are stored in English, so the example stays English.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g., chest, triceps, shoulders'**
-  String get exerciseFormMusclesHint;
-
   /// Section.
   ///
   /// In en, this message translates to:

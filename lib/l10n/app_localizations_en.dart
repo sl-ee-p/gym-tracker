@@ -2757,12 +2757,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exerciseFormNotes => 'Instructions/Notes';
 
   @override
-  String get exerciseFormMuscles => 'Muscle Groups (comma separated)';
-
-  @override
-  String get exerciseFormMusclesHint => 'e.g., chest, triceps, shoulders';
-
-  @override
   String get exerciseFormType => 'Exercise Type';
 
   @override

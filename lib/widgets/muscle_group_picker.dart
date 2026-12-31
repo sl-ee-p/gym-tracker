@@ -128,6 +128,29 @@ List<String> parseAndAddCustomMuscles(
   return next;
 }
 
+/// The position in [selected] of the muscle its sets count whole for, as
+/// [setCountsOf] picks it: the first the figure knows. With only words of the
+/// lifter's own, the first of them; -1 when there is none.
+int mainMuscleIndex(List<String> selected) {
+  final known = selected.indexWhere((g) => bodyRegionsOf([g]).isNotEmpty);
+  return known >= 0 ? known : selected.indexWhere((g) => g.trim().isNotEmpty);
+}
+
+/// The position in [selected] of the entry a tap on [region] takes out: the
+/// muscle itself, or else a wider group that lights it ("Back" for the lats).
+/// -1 when the region is unlit.
+int entryLighting(BodyRegion region, List<String> selected) {
+  final canonical = canonicalMuscleForRegion(region);
+  final own = canonical == null
+      ? -1
+      : selected.indexWhere(
+          (entry) => _canonicalKey(entry) == _canonicalKey(canonical),
+        );
+  return own >= 0
+      ? own
+      : selected.lastIndexWhere((g) => bodyRegionsOf([g]).contains(region));
+}
+
 /// Selected muscle entries that do not map onto any 3D [BodyRegion], trimmed
 /// and de-duplicated in selection order.
 List<String> unmapped3dMuscleGroups(List<String> selected) {
@@ -197,25 +220,19 @@ class _MuscleGroupPickerState extends State<MuscleGroupPicker> {
   }
 
   void _removeAt(int index) {
+    final wasMain = index == mainMuscleIndex(widget.selected);
     final next = removeMuscleAt(widget.selected, index);
     widget.onChanged(next);
-    if (index == 0 && next.isNotEmpty) {
+    if (wasMain && next.isNotEmpty) {
       _turnFor(next);
     }
   }
 
   void _toggleRegion(BodyRegion region) {
+    final lit = entryLighting(region, widget.selected);
+    if (lit >= 0) return _removeAt(lit);
     final canonical = canonicalMuscleForRegion(region);
-    if (canonical == null) return;
-    final key = _canonicalKey(canonical);
-    final existingIndex = widget.selected.indexWhere(
-      (entry) => _canonicalKey(entry) == key,
-    );
-    if (existingIndex >= 0) {
-      _removeAt(existingIndex);
-    } else {
-      _addMuscle(canonical);
-    }
+    if (canonical != null) _addMuscle(canonical);
   }
 
   Future<void> _addCustomMuscle() async {
@@ -250,15 +267,13 @@ class _MuscleGroupPickerState extends State<MuscleGroupPicker> {
       for (var i = 0; i < widget.selected.length; i++)
         if (widget.selected[i].trim().isNotEmpty) (i, widget.selected[i]),
     ];
+    final main = mainMuscleIndex(widget.selected);
     final unmapped = unmapped3dMuscleGroups(widget.selected);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.exerciseMuscleGroups,
-          style: theme.textTheme.titleMedium,
-        ),
+        Text(l10n.exerciseMuscleGroups, style: theme.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.xs),
         Text(
           l10n.exerciseFormMusclesOrder,
@@ -270,18 +285,18 @@ class _MuscleGroupPickerState extends State<MuscleGroupPicker> {
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
             children: [
-              for (var pos = 0; pos < visibleSelected.length; pos++)
+              for (final (index, stored) in visibleSelected)
                 _buildSelectedChip(
                   context,
-                  index: visibleSelected[pos].$1,
-                  stored: visibleSelected[pos].$2,
-                  isMain: pos == 0,
+                  index: index,
+                  stored: stored,
+                  isMain: index == main,
+                  canBeMain: _canBeMain(stored),
                 ),
             ],
           ),
-          if (visibleSelected.length >= 2) ...[
+          if (visibleSelected.any((e) => e.$1 != main && _canBeMain(e.$2))) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               l10n.exerciseFormMuscleTapToMakeMain,
@@ -291,26 +306,6 @@ class _MuscleGroupPickerState extends State<MuscleGroupPicker> {
             ),
           ],
         ],
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            for (final canonical in knownMuscleGroups)
-              if (!selectedKeys.contains(_canonicalKey(canonical)))
-                ActionChip(
-                  key: ValueKey('offer-muscle-$canonical'),
-                  label: Text(muscleGroupLabel(l10n, canonical)),
-                  onPressed: () => _addMuscle(canonical),
-                ),
-            ActionChip(
-              key: const ValueKey('muscle-other-chip'),
-              avatar: const Icon(Icons.add, size: 18),
-              label: Text(l10n.exerciseFormMuscleOther),
-              onPressed: _addCustomMuscle,
-            ),
-          ],
-        ),
         const SizedBox(height: AppSpacing.md),
         Card(
           clipBehavior: Clip.antiAlias,
@@ -367,15 +362,41 @@ class _MuscleGroupPickerState extends State<MuscleGroupPicker> {
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            for (final canonical in knownMuscleGroups)
+              if (!selectedKeys.contains(_canonicalKey(canonical)))
+                ActionChip(
+                  key: ValueKey('offer-muscle-$canonical'),
+                  label: Text(muscleGroupLabel(l10n, canonical)),
+                  onPressed: () => _addMuscle(canonical),
+                ),
+            ActionChip(
+              key: const ValueKey('muscle-other-chip'),
+              avatar: const Icon(Icons.add, size: 18),
+              label: Text(l10n.exerciseFormMuscleOther),
+              onPressed: _addCustomMuscle,
+            ),
+          ],
+        ),
       ],
     );
   }
+
+  /// A word the figure doesn't know can't take the place of one it does: no
+  /// set would count for it.
+  bool _canBeMain(String stored) =>
+      bodyRegionsOf([stored]).isNotEmpty ||
+      bodyRegionsOf(widget.selected).isEmpty;
 
   Widget _buildSelectedChip(
     BuildContext context, {
     required int index,
     required String stored,
     required bool isMain,
+    required bool canBeMain,
   }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -440,8 +461,8 @@ class _MuscleGroupPickerState extends State<MuscleGroupPicker> {
       key: ValueKey('selected-muscle-$index'),
       selected: true,
       selectedColor: scheme.primaryContainer,
-      tooltip: l10n.exerciseFormMuscleMakeMain(label),
-      onPressed: () => _makeMain(index),
+      tooltip: canBeMain ? l10n.exerciseFormMuscleMakeMain(label) : null,
+      onPressed: canBeMain ? () => _makeMain(index) : null,
       onDeleted: () => _removeAt(index),
       deleteIconColor: scheme.onPrimaryContainer,
       deleteButtonTooltipMessage: l10n.exerciseFormMuscleRemove(label),

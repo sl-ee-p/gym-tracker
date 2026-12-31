@@ -2777,12 +2777,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get exerciseFormNotes => 'Istruzioni/Note';
 
   @override
-  String get exerciseFormMuscles => 'Gruppi muscolari (separati da virgole)';
-
-  @override
-  String get exerciseFormMusclesHint => 'es. chest, triceps, shoulders';
-
-  @override
   String get exerciseFormType => 'Tipo di esercizio';
 
   @override

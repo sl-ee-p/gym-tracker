@@ -15,6 +15,7 @@ import 'package:gym_app/screens/exercise_form_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/utils/body_regions.dart';
 import 'package:gym_app/widgets/body/body_assets.dart';
 import 'package:gym_app/widgets/body/body_scene.dart';
 import 'package:gym_app/widgets/muscle_group_picker.dart';
@@ -72,6 +73,30 @@ void main() {
         ['chest', 'TRICEPS', 'Wingspan'],
       );
       expect(promoteMuscleToMain(['Chest'], 0), ['Chest']);
+    });
+
+    test('the main muscle is the one its sets count whole for', () {
+      for (final groups in [
+        ['Chest', 'Triceps'],
+        ['Wingspan', 'Triceps', 'Chest'],
+        ['', 'Lats'],
+      ]) {
+        final main = mainMuscleIndex(groups);
+        final region = bodyRegionsOf([groups[main]]).first;
+        expect(setCountsOf(groups, 2)[region]!.direct, 2, reason: '$groups');
+      }
+      expect(mainMuscleIndex(['Wingspan', 'Triceps']), 1);
+      // Nothing to count: the first word stands.
+      expect(mainMuscleIndex(['', 'Wingspan', 'Serratus']), 1);
+      expect(mainMuscleIndex(const []), -1);
+    });
+
+    test('a lit region is taken out by what lights it, the muscle first', () {
+      expect(entryLighting(BodyRegion.lats, ['Chest', 'Back']), 1);
+      expect(entryLighting(BodyRegion.lats, ['Lats', 'Back']), 0);
+      expect(entryLighting(BodyRegion.shins, ['Full Body']), 0);
+      expect(entryLighting(BodyRegion.quads, ['quads']), 0);
+      expect(entryLighting(BodyRegion.chest, ['Back']), -1);
     });
 
     test('parseAndAddCustomMuscles handles custom text, commas, and l10n names', () {
@@ -274,6 +299,74 @@ void main() {
         () => db.query('exercises', where: 'id = ?', whereArgs: [id]),
       ))!.single;
       expect(row['muscleGroups'], 'Triceps,Chest,Shoulders');
+    });
+
+    testWidgets('a word of the lifter\'s own is never marked Main over a muscle', (
+      tester,
+    ) async {
+      await pumpForm(
+        tester,
+        exercise: Exercise(
+          id: 999,
+          name: 'Dips',
+          categoryId: categoryId,
+          muscleGroups: ['Wingspan', 'Triceps', 'Serratus', 'Chest'],
+        ),
+      );
+      Finder chip(int index) => find.byKey(ValueKey('selected-muscle-$index'));
+      Finder mainOf(int index) => find.descendant(
+        of: chip(index),
+        matching: find.text(en.exerciseFormMuscleMain),
+      );
+      expect(mainOf(1), findsOneWidget);
+      expect(find.text(en.exerciseFormMuscleMain), findsOneWidget);
+
+      // Tapping the word does nothing; tapping a muscle makes it the main one.
+      await tester.ensureVisible(chip(2));
+      await tester.tap(chip(2));
+      await tester.pumpAndSettle();
+      expect(mainOf(1), findsOneWidget);
+      await tester.tap(chip(3));
+      await tester.pumpAndSettle();
+      expect(mainOf(0), findsOneWidget);
+      final scene = tester.widget<BodyScene>(find.byType(BodyScene));
+      expect(scene.heat[BodyRegion.chest.index], 1.0);
+      expect(scene.heat[BodyRegion.triceps.index], 0.5);
+    });
+
+    testWidgets('a tap on a lit muscle of the figure turns it off', (
+      tester,
+    ) async {
+      await pumpForm(
+        tester,
+        exercise: Exercise(
+          id: 999,
+          name: 'Row',
+          categoryId: categoryId,
+          muscleGroups: ['Back', 'Biceps'],
+        ),
+      );
+      BodyScene scene() => tester.widget<BodyScene>(find.byType(BodyScene));
+      expect(scene().heat[BodyRegion.lats.index], 1.0);
+
+      scene().onTapRegion!(BodyRegion.lats);
+      await tester.pumpAndSettle();
+      expect(scene().heat[BodyRegion.lats.index], 0.0);
+      expect(scene().heat[BodyRegion.biceps.index], 1.0);
+
+      scene().onTapRegion!(BodyRegion.lats);
+      await tester.pumpAndSettle();
+      expect(scene().heat[BodyRegion.lats.index], 0.5);
+    });
+
+    testWidgets('the figure and every offered muscle fit on one screen', (
+      tester,
+    ) async {
+      await pumpForm(tester, locale: const Locale('it'));
+      final page = tester.getRect(find.byType(SingleChildScrollView));
+      final figure = tester.getRect(find.byType(BodyScene));
+      final last = tester.getRect(find.byKey(const ValueKey('muscle-other-chip')));
+      expect(last.bottom - figure.top, lessThan(page.height));
     });
 
     testWidgets('removing Main promotes the next selected muscle', (

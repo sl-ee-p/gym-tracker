@@ -3701,14 +3701,6 @@
   "@exerciseFormNotes": {
     "description": "Field."
   },
-  "exerciseFormMuscles": "Muscle Groups (comma separated)",
-  "@exerciseFormMuscles": {
-    "description": "Field."
-  },
-  "exerciseFormMusclesHint": "e.g., chest, triceps, shoulders",
-  "@exerciseFormMusclesHint": {
-    "description": "Field hint. Muscle groups are stored in English, so the example stays English."
-  },
   "exerciseFormType": "Exercise Type",
   "@exerciseFormType": {
     "description": "Section."

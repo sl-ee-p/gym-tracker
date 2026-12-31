@@ -622,8 +622,6 @@
   "exerciseFormCategory": "Categoria *",
   "exerciseFormCategoryRequired": "Scegli una categoria",
   "exerciseFormNotes": "Istruzioni/Note",
-  "exerciseFormMuscles": "Gruppi muscolari (separati da virgole)",
-  "exerciseFormMusclesHint": "es. chest, triceps, shoulders",
   "exerciseFormType": "Tipo di esercizio",
   "exerciseFormWeightBased": "Con peso",
   "exerciseFormWeightBasedBody": "Registra il peso sollevato",
