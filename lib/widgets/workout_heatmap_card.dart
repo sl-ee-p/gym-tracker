@@ -222,11 +222,15 @@ class AchievementRow extends StatelessWidget {
     super.key,
     required this.achievement,
     required this.weightUnit,
+    this.maxLines = 1,
     this.onTap,
   });
 
   final Achievement achievement;
   final String weightUnit;
+
+  /// Two where there is room: a long name would push the weight out.
+  final int maxLines;
 
   /// Makes the row a button, as high as a finger needs.
   final VoidCallback? onTap;
@@ -259,7 +263,7 @@ class AchievementRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text.rich(
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
               TextSpan(
                 style: theme.textTheme.bodySmall,

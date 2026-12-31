@@ -195,6 +195,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
         final row = AchievementRow(
           achievement: each,
           weightUnit: unit,
+          maxLines: 2,
           onTap: id == null ? null : () => _open(id),
         );
         return Column(

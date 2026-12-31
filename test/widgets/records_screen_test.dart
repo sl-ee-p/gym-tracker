@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
@@ -197,6 +198,22 @@ void main() {
     // 120 records; 10, 25, 50 and 100 workouts; 100 sets; 10,000,
     // 50,000 and 100,000 of the 119,400 kg.
     expect(seen, hasLength(120 + 4 + 1 + 3));
+  });
+
+  testWidgets('a long name leaves the weight and the reps in sight', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db.update('exercises', {
+        'name': 'Pectoral Machine with Bent Elbows, Single Arm',
+      }, where: 'id = 1');
+      await log(1);
+    });
+    await open(tester, 'it');
+    final line = tester.renderObject<RenderParagraph>(
+      find.textContaining('40 kg × 10', findRichText: true).last,
+    );
+    expect(line.didExceedMaxLines, isFalse);
   });
 
   testWidgets('totals in pounds are round in pounds', (tester) async {

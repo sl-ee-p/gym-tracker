@@ -42,6 +42,7 @@ class PersonalRecordsCard extends StatelessWidget {
                       reps: record.reps,
                     ),
                     weightUnit: weightUnit,
+                    maxLines: 2,
                     onTap: switch (record.exerciseId) {
                       null => null,
                       final id => () => onOpenExercise(id),
