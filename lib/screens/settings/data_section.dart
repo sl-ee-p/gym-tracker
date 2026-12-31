@@ -204,24 +204,58 @@ class _DataSectionState extends State<DataSection> {
     );
   }
 
-  /// Whether the report also tells about the body and the habits; null when
-  /// it isn't wanted after all. Off to start with: a report is easily shown
-  /// to someone.
-  Future<bool?> _askAboutBody() {
+  /// How far back the report goes, and whether it also tells about the body
+  /// and the habits; null when it isn't wanted after all. Off to start with: a
+  /// report is easily shown to someone.
+  Future<({ReportPeriod period, bool withBody})?> _askAboutReport() async {
     final l10n = AppLocalizations.of(context);
+    final counts = await PdfReportService.countWorkouts();
+    if (!mounted) return null;
     var withBody = false;
-    return showDialog<bool>(
+    var period = ReportPeriod.days90;
+    return showDialog<({ReportPeriod period, bool withBody})>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: Text(l10n.exportPdf),
-          content: CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(l10n.pdfWithBody),
-            subtitle: Text(l10n.pdfWithBodyHint),
-            value: withBody,
-            onChanged: (on) => setState(() => withBody = on!),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.pdfPeriodTitle,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              RadioGroup<ReportPeriod>(
+                groupValue: period,
+                onChanged: (picked) => setState(() => period = picked!),
+                child: Column(
+                  children: [
+                    for (final each in ReportPeriod.values)
+                      RadioListTile<ReportPeriod>(
+                        contentPadding: EdgeInsets.zero,
+                        value: each,
+                        title: Text(switch (each) {
+                          ReportPeriod.year => l10n.pdfPeriodYear,
+                          ReportPeriod.all => l10n.pdfPeriodAll,
+                          _ => l10n.pdfPeriodDays(each.days!),
+                        }),
+                        subtitle: Text(l10n.pdfPeriodCount(counts[each]!)),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(l10n.pdfWithBody),
+                subtitle: Text(l10n.pdfWithBodyHint),
+                value: withBody,
+                onChanged: (on) => setState(() => withBody = on!),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -229,7 +263,9 @@ class _DataSectionState extends State<DataSection> {
               child: Text(l10n.commonCancel),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(withBody),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pop((period: period, withBody: withBody)),
               child: Text(l10n.settingsExport),
             ),
           ],
@@ -241,11 +277,11 @@ class _DataSectionState extends State<DataSection> {
   Future<void> _exportData(_ExportFormat format) async {
     if (_isDataActionInProgress) return;
     final user = context.read<UserProvider>();
-    var withBody = false;
+    var report = (period: ReportPeriod.all, withBody: false);
     if (format == _ExportFormat.pdf) {
-      final answer = await _askAboutBody();
+      final answer = await _askAboutReport();
       if (answer == null || !mounted) return;
-      withBody = answer;
+      report = answer;
     }
 
     setState(() {
@@ -269,7 +305,8 @@ class _DataSectionState extends State<DataSection> {
       if (format == _ExportFormat.pdf) {
         final bytes = await PdfReportService.buildWorkoutHistoryReport(
           weightUnit: user.weightUnit,
-          body: withBody ? user.body : null,
+          period: report.period,
+          body: report.withBody ? user.body : null,
         );
         exportLocationDescription = await ExportService.exportBytesToDownloads(
           fileName: fileName,

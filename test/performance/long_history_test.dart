@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/body/adaptive_energy.dart';
 import 'package:gym_app/metrics/key_lifts.dart';
+import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/backup_service.dart';
@@ -21,6 +22,7 @@ import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/services/database_consistency.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
+import 'package:gym_app/services/pdf_report_service.dart';
 import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/utils/app_date.dart';
 import 'package:gym_app/utils/round_totals.dart';
@@ -305,6 +307,18 @@ void main() {
     );
     expect(reports.where((r) => r.history.isNotEmpty).length, greaterThan(5));
   });
+
+  test('the PDF of everything', () async {
+    final pdf = await within(
+      'PDF, five years',
+      const Duration(seconds: 60),
+      () => PdfReportService.buildWorkoutHistoryReport(
+        weightUnit: 'kg',
+        body: const BodySettings(),
+      ),
+    );
+    debugPrint('PDF size: ${pdf.length ~/ 1024} KB');
+  }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('everything in a zip, and back', () async {
     final folder = Directory.systemTemp.createTempSync('long_zip');

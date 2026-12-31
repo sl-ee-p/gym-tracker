@@ -7294,4 +7294,50 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get exportShareFailed =>
       'Impossibile condividere il file. È ancora in Download.';
+
+  @override
+  String get pdfPeriodTitle => 'Quali allenamenti';
+
+  @override
+  String pdfPeriodDays(int days) {
+    return 'Ultimi $days giorni';
+  }
+
+  @override
+  String get pdfPeriodYear => 'Ultimo anno';
+
+  @override
+  String get pdfPeriodAll => 'Tutto';
+
+  @override
+  String pdfPeriodCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti',
+      one: '1 allenamento',
+      zero: 'nessun allenamento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pdfCovers(String from, String to) {
+    return 'Dal $from al $to';
+  }
+
+  @override
+  String get pdfNoneInPeriod =>
+      'Nessun allenamento concluso in questo periodo.';
+
+  @override
+  String pdfHabitDays(int done, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    return '$done di $_temp0';
+  }
 }

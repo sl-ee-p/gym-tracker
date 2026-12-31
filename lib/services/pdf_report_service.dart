@@ -8,6 +8,7 @@ import '../models/body_settings.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_session.dart';
+import '../utils/app_date.dart';
 import '../utils/weight_format.dart';
 import 'body_report.dart';
 import 'exercise_repository.dart';
@@ -21,6 +22,8 @@ import 'workout_template_repository.dart';
 /// What the report is made of, for the isolate that lays it out.
 typedef _ReportData = ({
   Locale locale,
+  DateTime? from,
+  DateTime to,
   List<WorkoutSession> completed,
   Map<int, List<ExerciseSet>> setsByWorkout,
   Map<int, Exercise> exercisesById,
@@ -28,6 +31,25 @@ typedef _ReportData = ({
   String weightUnit,
   List<ReportLine>? body,
 });
+
+/// How far back a report goes.
+enum ReportPeriod {
+  days30(30),
+  days90(90),
+  year(365),
+  all(null);
+
+  const ReportPeriod(this.days);
+
+  /// Today included; null is everything.
+  final int? days;
+
+  /// The first day of it.
+  DateTime? from(DateTime now) => switch (days) {
+        null => null,
+        final days => addDays(startOfDay(now), 1 - days),
+      };
+}
 
 /// Builds the printable workout-history report.
 ///
@@ -41,17 +63,30 @@ class PdfReportService {
   static final _workoutRepository = WorkoutRepository();
   static final _exerciseRepository = ExerciseRepository();
 
-  /// Generates the report for the most recent [limit] completed workouts.
-  /// With [body], also what the weight, the girths and the average day did
-  /// from the first of them to today.
+  /// How many completed workouts each period has.
+  static Future<Map<ReportPeriod, int>> countWorkouts() async {
+    final now = DateTime.now();
+    return {
+      for (final period in ReportPeriod.values)
+        period:
+            (await _workoutRepository.countWorkoutsByMonth(
+              HistoryQuery(from: period.from(now)),
+            )).values.fold(0, (a, b) => a + b),
+    };
+  }
+
+  /// Generates the report for the completed workouts of [period]. With
+  /// [body], also what the weight, the girths and the average day did in it,
+  /// or from the first workout on when it is everything.
   static Future<Uint8List> buildWorkoutHistoryReport({
     required String weightUnit,
-    int limit = 100,
+    ReportPeriod period = ReportPeriod.all,
     BodySettings? body,
   }) async {
-    // Only completed workouts count towards the limit.
+    final today = DateTime.now();
+    final from = period.from(today);
     final completed = await _workoutRepository
-        .searchWorkouts(const HistoryQuery(), limit: limit);
+        .searchWorkouts(HistoryQuery(from: from), limit: -1);
     final exercises = await _exerciseRepository.getAllExercises();
     final namer = workoutNamerFor(
       templates: await WorkoutTemplateRepository().getAllTemplates(),
@@ -63,8 +98,8 @@ class PdfReportService {
         if (exercise.id != null) exercise.id!: exercise,
     };
 
-    // One batched query rather than one per workout: this report can cover a
-    // hundred sessions, and the N+1 pattern the history screen uses is already
+    // One batched query rather than one per workout: this report can cover
+    // years of sessions, and the N+1 pattern the history screen uses is already
     // a known performance concern.
     final workoutIds = [
       for (final workout in completed)
@@ -76,21 +111,23 @@ class PdfReportService {
       setsByWorkout.putIfAbsent(set.workoutSessionId, () => []).add(set);
     }
 
-    final today = DateTime.now();
     final bodyLines = body == null
         ? null
         : await BodyReport.build(
             // Newest first; without a workout, the last twelve weeks.
-            from: completed.lastOrNull?.date ??
+            from: from ??
+                completed.lastOrNull?.date ??
                 today.subtract(const Duration(days: 84)),
             to: today,
             weightUnit: weightUnit,
             settings: body,
           );
 
-    // Laying out and compressing a hundred workouts would freeze the screen.
+    // Laying out and compressing them would freeze the screen.
     return compute(_layOut, (
       locale: AppLocale.current,
+      from: from ?? completed.lastOrNull?.date,
+      to: today,
       completed: completed,
       setsByWorkout: setsByWorkout,
       exercisesById: exercisesById,
@@ -104,6 +141,8 @@ class PdfReportService {
     AppLocale.setInIsolate(data.locale);
     final (
       locale: _,
+      :from,
+      :to,
       :completed,
       :setsByWorkout,
       :exercisesById,
@@ -136,7 +175,7 @@ class PdfReportService {
           ),
         ),
         build: (context) => [
-          _title(completed),
+          _title(completed, from, to),
           pw.SizedBox(height: 16),
           _summaryTable(completed, setsByWorkout, exercisesById, weightUnit),
           if (body != null) ...[
@@ -145,7 +184,10 @@ class PdfReportService {
           ],
           pw.SizedBox(height: 24),
           if (completed.isEmpty)
-            pw.Text(_ascii(AppLocale.l10n.pdfNoWorkouts),
+            pw.Text(
+                _ascii(from == null
+                    ? AppLocale.l10n.pdfNoWorkouts
+                    : AppLocale.l10n.pdfNoneInPeriod),
                 style: const pw.TextStyle(fontSize: 11))
           else
             for (final workout in completed)
@@ -163,7 +205,11 @@ class PdfReportService {
     return document.save();
   }
 
-  static pw.Widget _title(List<WorkoutSession> workouts) {
+  static pw.Widget _title(
+    List<WorkoutSession> workouts,
+    DateTime? from,
+    DateTime to,
+  ) {
     final generated = DateTime.now();
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -171,6 +217,12 @@ class PdfReportService {
         pw.Text(_ascii(AppLocale.l10n.pdfTitle),
             style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
+        if (from != null)
+          pw.Text(
+            _ascii(AppLocale.l10n.pdfCovers(_date(from), _date(to))),
+            style: const pw.TextStyle(fontSize: 12),
+          ),
+        pw.SizedBox(height: 2),
         pw.Text(
           _ascii(AppLocale.l10n.pdfGenerated(_date(generated), workouts.length)),
           style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),

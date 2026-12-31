@@ -9,8 +9,10 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/models/body_settings.dart';
+import 'package:gym_app/models/daily_habits.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/pdf_report_service.dart';
+import 'package:gym_app/utils/app_date.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -199,5 +201,153 @@ void main() {
     expect(words, contains('51 kg'));
     expect(words, contains('100 kg'));
     expect(words, contains('All fifty sets completed.'));
+  });
+
+  group('by period', () {
+    late Directory folder;
+    late Database db;
+    final today = startOfDay(DateTime.now());
+
+    setUp(() async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      folder = Directory.systemTemp.createTempSync('gym_app_pdf_period');
+      db = await DatabaseHelper().openDatabaseAt(p.join(folder.path, 'a.db'));
+      DatabaseHelper.setDatabaseForTesting(db);
+    });
+
+    tearDown(() async {
+      AppLocale.reset();
+      DatabaseHelper.setDatabaseForTesting(null);
+      await db.close();
+      folder.deleteSync(recursive: true);
+    });
+
+    String say(DateTime day) =>
+        '${'${day.day}'.padLeft(2, '0')}/'
+        '${'${day.month}'.padLeft(2, '0')}/${day.year}';
+
+    Future<void> workout(int daysAgo, {int hour = 18, bool done = true}) =>
+        db.insert('workout_sessions', {
+          'date': addDays(today, -daysAgo)
+              .add(Duration(hours: hour))
+              .toIso8601String(),
+          'name': 'Day-$daysAgo',
+          'isCompleted': done ? 1 : 0,
+        });
+
+    Future<String> report(ReportPeriod period, {BodySettings? body}) async =>
+        _words(
+          _pages(
+            await PdfReportService.buildWorkoutHistoryReport(
+              weightUnit: 'kg',
+              period: period,
+              body: body,
+            ),
+          ),
+        );
+
+    test('its first day whole, the day before not at all', () async {
+      await workout(29, hour: 0);
+      await workout(30, hour: 23);
+      await workout(0, hour: 0);
+      await workout(1, done: false);
+      expect(await PdfReportService.countWorkouts(), {
+        ReportPeriod.days30: 2,
+        ReportPeriod.days90: 3,
+        ReportPeriod.year: 3,
+        ReportPeriod.all: 3,
+      });
+      final month = await report(ReportPeriod.days30);
+      expect(month, contains('Day-29'));
+      expect(month, contains('Day-0'));
+      expect(month, isNot(contains('Day-30')));
+      expect(month, isNot(contains('Day-1 ')));
+      expect(
+        month,
+        contains('From ${say(addDays(today, -29))} to ${say(today)}'),
+      );
+      expect(month, contains('2 workouts'));
+      final all = await report(ReportPeriod.all);
+      expect(all, contains('From ${say(addDays(today, -30))}'));
+      expect(all, contains('3 workouts'));
+    });
+
+    test('nothing in it, and nothing at all', () async {
+      expect(await report(ReportPeriod.all), contains('No completed workouts yet'));
+      await workout(60);
+      final month = await report(ReportPeriod.days30);
+      expect(month, contains('No completed workouts in this period'));
+      expect(month, isNot(contains('Day-60')));
+    });
+
+    test('more than a hundred workouts are all there', () async {
+      for (var i = 0; i < 130; i++) {
+        await workout(i);
+      }
+      final all = await report(ReportPeriod.all);
+      expect(all, contains('130 workouts'));
+      for (final i in [0, 99, 100, 129]) {
+        expect(all, contains('Day-$i '), reason: '$i');
+      }
+    });
+
+    test('the habits of one’s own, counted as on their page', () async {
+      Future<int> habit(
+        String name, {
+        String? key,
+        String kind = 'check',
+        double target = 1,
+        String? archivedAt,
+      }) => db.insert('habit_definitions', {
+        'name': name,
+        'key': key,
+        'kind': kind,
+        'target': target,
+        'archivedAt': archivedAt,
+      });
+      Future<void> log(int habit, int daysAgo, [double value = 1]) =>
+          db.insert('habit_logs', {
+            'day': DailyHabits.keyOf(addDays(today, -daysAgo)),
+            'habitId': habit,
+            'value': value,
+          });
+      final read = await habit('Reading');
+      final walk = await habit('Walking', kind: 'count', target: 20);
+      final old = await habit('Smoking', archivedAt: '2026-01-01');
+      final never = await habit('Juggling');
+      await habit('', key: 'weighIn');
+      expect(never, isPositive);
+      // From before the period on: all of it counts, but for today.
+      for (final day in [40, 10, 9, 8]) {
+        await log(read, day);
+      }
+      // Its first day is in the period; half of the target isn't done.
+      await log(walk, 4, 20);
+      await log(walk, 3, 10);
+      await log(walk, 0, 25);
+      await log(old, 3);
+      for (final day in [2, 5]) {
+        await db.insert('weight_entries', {
+          'weight': 80.0,
+          'date': addDays(today, -day).toIso8601String(),
+        });
+      }
+      final words = await report(
+        ReportPeriod.days30,
+        body: const BodySettings(),
+      );
+      expect(words, contains('Reading 3 of 29 days'));
+      expect(words, contains('Walking 2 of 5 days'));
+      expect(words, contains('2 of 5 days'));
+      expect(words, isNot(contains('Smoking')));
+      expect(words, isNot(contains('Juggling')));
+      AppLocale.update(const Locale('it'));
+      final l10n = AppLocale.l10n;
+      expect(
+        await report(ReportPeriod.days30, body: const BodySettings()),
+        contains('${l10n.habitWeighIn} 2 di 5 giorni'),
+      );
+    });
   });
 }

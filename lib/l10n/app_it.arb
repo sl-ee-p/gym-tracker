@@ -1743,5 +1743,13 @@
   "exportZip": "Tutto (.zip)",
   "exportZipBody": "il backup completo e tutti i fogli di calcolo, in un file da cui puoi anche ripristinare",
   "exportShare": "Condividi",
-  "exportShareFailed": "Impossibile condividere il file. È ancora in Download."
+  "exportShareFailed": "Impossibile condividere il file. È ancora in Download.",
+  "pdfPeriodTitle": "Quali allenamenti",
+  "pdfPeriodDays": "Ultimi {days} giorni",
+  "pdfPeriodYear": "Ultimo anno",
+  "pdfPeriodAll": "Tutto",
+  "pdfPeriodCount": "{count, plural, =0{nessun allenamento} =1{1 allenamento} other{{count} allenamenti}}",
+  "pdfCovers": "Dal {from} al {to}",
+  "pdfNoneInPeriod": "Nessun allenamento concluso in questo periodo.",
+  "pdfHabitDays": "{done} di {days, plural, =1{1 giorno} other{{days} giorni}}"
 }

@@ -10583,6 +10583,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not share the file. It is still in Downloads.'**
   String get exportShareFailed;
+
+  /// Heading of the choice of period before the PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Which workouts'**
+  String get pdfPeriodTitle;
+
+  /// A period for the PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days'**
+  String pdfPeriodDays(int days);
+
+  /// A period for the PDF: the last 365 days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get pdfPeriodYear;
+
+  /// A period for the PDF: the whole history.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get pdfPeriodAll;
+
+  /// Under a period for the PDF: how many workouts it has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no workouts} =1{1 workout} other{{count} workouts}}'**
+  String pdfPeriodCount(int count);
+
+  /// Under the title of the report: the days it covers.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}'**
+  String pdfCovers(String from, String to);
+
+  /// The report of a period without a workout.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed workouts in this period.'**
+  String get pdfNoneInPeriod;
+
+  /// How often a habit was done in the report.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {days, plural, =1{1 day} other{{days} days}}'**
+  String pdfHabitDays(int done, int days);
 }
 
 class _AppLocalizationsDelegate

@@ -9677,5 +9677,63 @@
   "exportShareFailed": "Could not share the file. It is still in Downloads.",
   "@exportShareFailed": {
     "description": "Snackbar when Android could not open the share sheet."
+  },
+  "pdfPeriodTitle": "Which workouts",
+  "@pdfPeriodTitle": {
+    "description": "Heading of the choice of period before the PDF."
+  },
+  "pdfPeriodDays": "Last {days} days",
+  "@pdfPeriodDays": {
+    "description": "A period for the PDF.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfPeriodYear": "Last year",
+  "@pdfPeriodYear": {
+    "description": "A period for the PDF: the last 365 days."
+  },
+  "pdfPeriodAll": "Everything",
+  "@pdfPeriodAll": {
+    "description": "A period for the PDF: the whole history."
+  },
+  "pdfPeriodCount": "{count, plural, =0{no workouts} =1{1 workout} other{{count} workouts}}",
+  "@pdfPeriodCount": {
+    "description": "Under a period for the PDF: how many workouts it has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfCovers": "From {from} to {to}",
+  "@pdfCovers": {
+    "description": "Under the title of the report: the days it covers.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfNoneInPeriod": "No completed workouts in this period.",
+  "@pdfNoneInPeriod": {
+    "description": "The report of a period without a workout."
+  },
+  "pdfHabitDays": "{done} of {days, plural, =1{1 day} other{{days} days}}",
+  "@pdfHabitDays": {
+    "description": "How often a habit was done in the report.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

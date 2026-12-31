@@ -1,9 +1,12 @@
+import '../body/habit_math.dart';
 import '../body/weight_trend.dart';
 import '../food/macros.dart';
 import '../l10n/app_locale.dart';
 import '../models/body_measurement.dart';
 import '../models/body_settings.dart';
 import '../models/daily_habits.dart';
+import '../models/habit_definition.dart';
+import '../screens/body/body_labels.dart' show HabitL10n;
 import '../utils/app_date.dart';
 import '../utils/daily_weight.dart';
 import '../utils/length_format.dart';
@@ -67,6 +70,53 @@ class BodyReport {
               .entries)
         if (isIn(epochDay(DateTime.parse(day)))) value,
     ];
+
+    final weighedDays = {
+      for (final entry in await WeightRepository().getWeightEntriesByDateRange(
+        null,
+        null,
+      ))
+        epochDay(entry.date),
+    };
+    final (definitions, firstDays, logs) = await (
+      HabitRepository().getDefinitions(),
+      HabitRepository().getFirstDays(),
+      HabitRepository().getLogsSince(DailyHabits.keyOf(from)),
+    ).wait;
+    final done = {
+      for (final log in logs)
+        (epochDay(DateTime.parse(log.day)), log.habitId): log.value,
+    };
+
+    /// How often [habit] was done, as the Habits page counts: from its first
+    /// day on, and today only once it is.
+    ReportLine? daysOf(HabitDefinition habit) {
+      final since = habit.isAutomatic
+          ? weighedDays.fold<int?>(
+              null,
+              (a, b) => a == null || b < a ? b : a,
+            )
+          : switch (firstDays[habit.id]) {
+              final day? => epochDay(DateTime.parse(day)),
+              null => null,
+            };
+      final count = recentDays(
+        (day) => habit.isAutomatic
+            ? weighedDays.contains(day)
+            // Odd steps don't add up to the last digit.
+            : (done[(day, habit.id!)] ?? 0) / habit.target >= .995,
+        today: last,
+        // Not a day before the report's own first.
+        since: since == null || since > first ? since : first,
+        days: last - first + 1,
+      );
+      return count.days == 0
+          ? null
+          : (
+              label: habit.label(l10n),
+              value: l10n.pdfHabitDays(count.done, count.days),
+            );
+    }
 
     /// Of the days it was logged on; null when there are none.
     double? average(Iterable<double> values) {
@@ -132,6 +182,8 @@ class BodyReport {
               '${formatDecimal(tenth(glasses * BodySettings.defaultGlassMl / 1000))} l',
           }),
         ),
+      for (final habit in definitions)
+        if (habit.core == null && !habit.isArchived) ?daysOf(habit),
       if (eaten != null && !isMinor) ...[
         if (!settings.hideCalories)
           (
