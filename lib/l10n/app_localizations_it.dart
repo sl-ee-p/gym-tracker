@@ -1484,8 +1484,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get workoutBackupFailedTitle => 'Backup non riuscito';
 
   @override
-  String get workoutBackupShrank =>
-      'Questo backup ha molti meno allenamenti del precedente, quindi tutti i backup precedenti sono stati conservati. Vedi Impostazioni → Backup.';
+  String workoutBackupShrank(String what) {
+    return 'Questo backup contiene molto meno del precedente: $what. Tutti i backup precedenti sono stati conservati. Vedi Impostazioni → Backup.';
+  }
 
   @override
   String workoutBackfillHeader(String date, String time) {
@@ -7188,4 +7189,95 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get analyticsWeeksCovered =>
       'Per settimana, al massimo le ultime 12 del periodo scelto.';
+
+  @override
+  String get contentWorkouts => 'allenamenti';
+
+  @override
+  String get contentFood => 'cibi registrati';
+
+  @override
+  String get contentHabitDays => 'giorni con abitudini';
+
+  @override
+  String get contentWeighIns => 'pesate';
+
+  @override
+  String get contentMeasurements => 'misure';
+
+  @override
+  String get healthCleanButton => 'Fai pulizia';
+
+  @override
+  String get healthCleanTitle => 'Fare pulizia?';
+
+  @override
+  String get healthCleanGoes => 'Che cosa sparisce:';
+
+  @override
+  String healthCleanTemplates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'gli esercizi mancanti di $count modelli',
+      one: 'l’esercizio mancante di 1 modello',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthCleanSets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count serie senza il loro esercizio ne ricevono uno archiviato, così le rivedi.',
+      one: '1 serie senza il suo esercizio ne riceve uno archiviato, così la rivedi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get healthCleanSafe =>
+      'Nessun allenamento, serie o pesata viene eliminato. Puoi annullare per 7 giorni in Impostazioni → Backup.';
+
+  @override
+  String get healthCleanDone =>
+      'Pulizia fatta. Per annullare: Impostazioni → Backup.';
+
+  @override
+  String healthCleanFailed(String error) {
+    return 'La pulizia non è riuscita e nulla è cambiato: $error';
+  }
+
+  @override
+  String healthWhereFuture(String dates) {
+    return 'Allenamenti del $dates. Aprili in Progressi → Storico e correggi la data.';
+  }
+
+  @override
+  String healthWhereDuplicate(String dates) {
+    return 'Allenamenti del $dates. Non si perde nulla; se una serie c’è due volte, eliminane una in Progressi → Storico.';
+  }
+
+  @override
+  String get healthWhereActive =>
+      'Termina o annulla quello aperto, poi riavvia l’app per il successivo.';
+
+  @override
+  String get healthWhereNoWorkout =>
+      'Restano come sono. Un backup di prima può avere ancora il loro allenamento.';
+
+  @override
+  String get healthWhereIntegrity =>
+      'Ripristina una copia da Impostazioni → Backup.';
+
+  @override
+  String get backupsUndoRepair => 'Annulla la pulizia dei dati';
+
+  @override
+  String get backupsGone => 'Il file non c’è più';
+
+  @override
+  String get backupsForget => 'Togli dall’elenco';
 }

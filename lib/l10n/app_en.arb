@@ -1988,9 +1988,14 @@
   "@workoutBackupFailedTitle": {
     "description": "Dialog title."
   },
-  "workoutBackupShrank": "This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.",
+  "workoutBackupShrank": "This backup holds far less than the last one: {what}. Every older backup was kept. See Settings → Backups.",
   "@workoutBackupShrank": {
-    "description": "Snackbar when the new auto-backup shrank by more than half"
+    "description": "Snackbar when the new auto-backup shrank by more than half",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
   },
   "workoutBackfillHeader": "Logging {date}, {time}",
   "@workoutBackfillHeader": {
@@ -9547,5 +9552,114 @@
   "analyticsWeeksCovered": "By week, the latest 12 at most in the selected range.",
   "@analyticsWeeksCovered": {
     "description": "First sentence under the muscle volume chart: what it covers."
+  },
+  "contentWorkouts": "workouts",
+  "@contentWorkouts": {
+    "description": "In a list of what a backup holds much less of. Lower case."
+  },
+  "contentFood": "food entries",
+  "@contentFood": {
+    "description": "In a list of what a backup holds much less of. Lower case."
+  },
+  "contentHabitDays": "days with habits",
+  "@contentHabitDays": {
+    "description": "In a list of what a backup holds much less of. Lower case."
+  },
+  "contentWeighIns": "weigh-ins",
+  "@contentWeighIns": {
+    "description": "In a list of what a backup holds much less of. Lower case."
+  },
+  "contentMeasurements": "measurements",
+  "@contentMeasurements": {
+    "description": "In a list of what a backup holds much less of. Lower case."
+  },
+  "healthCleanButton": "Clean up",
+  "@healthCleanButton": {
+    "description": "Button that removes the leftovers the data check found."
+  },
+  "healthCleanTitle": "Clean up the leftovers?",
+  "@healthCleanTitle": {
+    "description": "Title of the dialog before the clean-up."
+  },
+  "healthCleanGoes": "What goes:",
+  "@healthCleanGoes": {
+    "description": "Before the list of leftovers that are removed."
+  },
+  "healthCleanTemplates": "{count, plural, =1{the missing exercise of 1 template} other{the missing exercises of {count} templates}}",
+  "@healthCleanTemplates": {
+    "description": "In the list of what the clean-up removes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCleanSets": "{count, plural, =1{1 set without its exercise gets an archived one, so you can see it again.} other{{count} sets without their exercise get an archived one, so you can see them again.}}",
+  "@healthCleanSets": {
+    "description": "In the clean-up dialog: sets are kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCleanSafe": "No workout, set or weigh-in is deleted. You can undo this for 7 days in Settings → Backups.",
+  "@healthCleanSafe": {
+    "description": "Last lines of the clean-up dialog."
+  },
+  "healthCleanDone": "Cleaned up. Undo is in Settings → Backups.",
+  "@healthCleanDone": {
+    "description": "Snackbar after the clean-up."
+  },
+  "healthCleanFailed": "The clean-up failed, and nothing was changed: {error}",
+  "@healthCleanFailed": {
+    "description": "Snackbar when the clean-up failed.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "healthWhereFuture": "Workouts of {dates}. Open them in Progress → History and correct the date.",
+  "@healthWhereFuture": {
+    "description": "Where to go for sets dated in the future.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "healthWhereDuplicate": "Workouts of {dates}. Nothing is lost; if a set is there twice, delete one in Progress → History.",
+  "@healthWhereDuplicate": {
+    "description": "Where to go for doubled set numbers.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "healthWhereActive": "Finish or cancel the one that is open, then start the app again for the next.",
+  "@healthWhereActive": {
+    "description": "Where to go with several workouts in progress."
+  },
+  "healthWhereNoWorkout": "They stay as they are. A backup from before may still have their workout.",
+  "@healthWhereNoWorkout": {
+    "description": "About sets whose workout is gone."
+  },
+  "healthWhereIntegrity": "Restore a copy from Settings → Backups.",
+  "@healthWhereIntegrity": {
+    "description": "What to do about a damaged database file."
+  },
+  "backupsUndoRepair": "Undo the clean-up",
+  "@backupsUndoRepair": {
+    "description": "Title of the Undo card after a clean-up."
+  },
+  "backupsGone": "The file is gone",
+  "@backupsGone": {
+    "description": "Under a dated copy whose file was deleted outside the app."
+  },
+  "backupsForget": "Remove from the list",
+  "@backupsForget": {
+    "description": "Button for a dated copy whose file is gone."
   }
 }

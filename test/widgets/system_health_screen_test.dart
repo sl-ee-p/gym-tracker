@@ -10,7 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/app_version.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
+import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/screens/settings/system_health_screen.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/database_helper.dart';
@@ -138,13 +141,22 @@ void main() {
     final user = UserProvider();
     await tester.runAsync(user.initialize);
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: user,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: user),
+          ChangeNotifierProvider(create: (_) => ExerciseProvider()),
+          ChangeNotifierProvider(create: (_) => WorkoutProvider()),
+          ChangeNotifierProvider(create: (_) => ProgressProvider()),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(),
           locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) {
+            AppLocale.update(Localizations.localeOf(context));
+            return child!;
+          },
           home: const SystemHealthScreen(),
         ),
       ),
@@ -270,6 +282,67 @@ void main() {
     expect(text, contains('data check: setWithoutWorkout 3'));
     expect(text, isNot(contains('987654')));
   });
+
+  for (final l10n in [en, it]) {
+    testWidgets('the clean-up says what goes, does it, and leaves the rest, in '
+        '${l10n.localeName}', (tester) async {
+      await tester.runAsync(() async {
+        await db.insert('habit_logs', {
+          'day': '2026-12-01',
+          'habitId': 999,
+          'value': 1,
+        });
+        await db.insert('workout_templates', {
+          'name': 'Broken',
+          'exerciseIds': '1,9999',
+          'createdDate': '2026-12-01',
+        });
+        await db.insert('exercise_sets', {
+          'workoutSessionId': 1,
+          'exerciseId': 8888,
+          'setNumber': 1,
+          'weight': 40.0,
+          'reps': 8,
+          'timestamp': '2099-01-01T10:00:00.000',
+        });
+      });
+      await pumpScreen(tester, Locale(l10n.localeName));
+      expect(find.text(l10n.healthCleanButton), findsNothing);
+      await tester.tap(find.text(l10n.healthCheckButton));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final date = l10n.localeName == 'it' ? '01/12/2026' : '1/12/2026';
+      expect(find.text(l10n.healthWhereFuture(date)), findsOneWidget);
+
+      final clean = find.text(l10n.healthCleanButton);
+      await tester.tap(clean);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      for (final said in [
+        '• ${l10n.healthFindHabitLog(1)}',
+        '• ${l10n.healthCleanTemplates(1)}',
+        l10n.healthCleanSets(1),
+        l10n.healthCleanSafe,
+      ]) {
+        expect(find.textContaining(said), findsOneWidget, reason: said);
+      }
+      // Not without a yes.
+      await tester.tap(find.widgetWithText(TextButton, l10n.commonCancel));
+      await settle(tester);
+      expect(await tester.runAsync(() => db.query('habit_logs')), hasLength(1));
+
+      await tester.tap(clean);
+      await settle(tester);
+      await tester.tap(clean.last);
+      await settle(tester);
+      await settle(tester);
+      expect(find.text(l10n.healthCleanDone), findsOneWidget);
+      expect(clean, findsNothing);
+      expect(await tester.runAsync(() => db.query('habit_logs')), isEmpty);
+      expect(find.text(l10n.healthWhereFuture(date)), findsOneWidget);
+      expect(find.textContaining(l10n.backupsUndoRepair), findsOneWidget);
+    });
+  }
 
   testWidgets('a dated copy deleted by hand is counted as gone', (
     tester,

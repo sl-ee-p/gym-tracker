@@ -34,6 +34,7 @@ String undoTitle(AppLocalizations l10n, UndoableChange change) =>
       DbSnapshots.clearReason => l10n.backupsUndoClear,
       DbSnapshots.mergeReason => l10n.backupsUndoMerge,
       DbSnapshots.coachResetReason => l10n.backupsUndoCoachReset,
+      DbSnapshots.repairReason => l10n.backupsUndoRepair,
       _ => l10n.backupsUndoRestore,
     };
 

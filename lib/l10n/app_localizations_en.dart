@@ -1474,8 +1474,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workoutBackupFailedTitle => 'Backup failed';
 
   @override
-  String get workoutBackupShrank =>
-      'This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.';
+  String workoutBackupShrank(String what) {
+    return 'This backup holds far less than the last one: $what. Every older backup was kept. See Settings → Backups.';
+  }
 
   @override
   String workoutBackfillHeader(String date, String time) {
@@ -7151,4 +7152,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get analyticsWeeksCovered =>
       'By week, the latest 12 at most in the selected range.';
+
+  @override
+  String get contentWorkouts => 'workouts';
+
+  @override
+  String get contentFood => 'food entries';
+
+  @override
+  String get contentHabitDays => 'days with habits';
+
+  @override
+  String get contentWeighIns => 'weigh-ins';
+
+  @override
+  String get contentMeasurements => 'measurements';
+
+  @override
+  String get healthCleanButton => 'Clean up';
+
+  @override
+  String get healthCleanTitle => 'Clean up the leftovers?';
+
+  @override
+  String get healthCleanGoes => 'What goes:';
+
+  @override
+  String healthCleanTemplates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'the missing exercises of $count templates',
+      one: 'the missing exercise of 1 template',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String healthCleanSets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count sets without their exercise get an archived one, so you can see them again.',
+      one: '1 set without its exercise gets an archived one, so you can see it again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get healthCleanSafe =>
+      'No workout, set or weigh-in is deleted. You can undo this for 7 days in Settings → Backups.';
+
+  @override
+  String get healthCleanDone => 'Cleaned up. Undo is in Settings → Backups.';
+
+  @override
+  String healthCleanFailed(String error) {
+    return 'The clean-up failed, and nothing was changed: $error';
+  }
+
+  @override
+  String healthWhereFuture(String dates) {
+    return 'Workouts of $dates. Open them in Progress → History and correct the date.';
+  }
+
+  @override
+  String healthWhereDuplicate(String dates) {
+    return 'Workouts of $dates. Nothing is lost; if a set is there twice, delete one in Progress → History.';
+  }
+
+  @override
+  String get healthWhereActive =>
+      'Finish or cancel the one that is open, then start the app again for the next.';
+
+  @override
+  String get healthWhereNoWorkout =>
+      'They stay as they are. A backup from before may still have their workout.';
+
+  @override
+  String get healthWhereIntegrity => 'Restore a copy from Settings → Backups.';
+
+  @override
+  String get backupsUndoRepair => 'Undo the clean-up';
+
+  @override
+  String get backupsGone => 'The file is gone';
+
+  @override
+  String get backupsForget => 'Remove from the list';
 }

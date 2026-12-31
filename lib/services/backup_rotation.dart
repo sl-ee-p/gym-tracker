@@ -2,6 +2,20 @@
 /// and storage so they can be tested as plain functions.
 library;
 
+/// What a backup holds, counted to notice when much of it is suddenly gone.
+/// [least] is how many there have to be before that says anything.
+enum BackupContent {
+  workouts(10),
+  food(50),
+  habitDays(14),
+  weighIns(10),
+  measurements(10);
+
+  const BackupContent(this.least);
+
+  final int least;
+}
+
 /// One dated copy in `Download/PlateLog/auto/`, as remembered in the index
 /// (MediaStore has no listing call, so the app keeps its own list).
 class AutoBackupEntry {
@@ -11,6 +25,9 @@ class AutoBackupEntry {
     required this.workouts,
     required this.sets,
     required this.weightEntries,
+    this.foodEntries,
+    this.habitDays,
+    this.measurements,
   });
 
   final String fileName;
@@ -19,12 +36,29 @@ class AutoBackupEntry {
   final int sets;
   final int weightEntries;
 
+  /// Not known, rather than none, in an entry from before 1.43.0.
+  final int? foodEntries;
+  final int? habitDays;
+  final int? measurements;
+
+  /// What is known of what it holds.
+  Map<BackupContent, int> get contents => {
+    BackupContent.workouts: workouts,
+    BackupContent.food: ?foodEntries,
+    BackupContent.habitDays: ?habitDays,
+    BackupContent.weighIns: weightEntries,
+    BackupContent.measurements: ?measurements,
+  };
+
   Map<String, Object> toJson() => {
     'fileName': fileName,
     'writtenAt': writtenAt.toIso8601String(),
     'workouts': workouts,
     'sets': sets,
     'weightEntries': weightEntries,
+    'foodEntries': ?foodEntries,
+    'habitDays': ?habitDays,
+    'measurements': ?measurements,
   };
 
   /// Null for an entry that can't be read, so one bad record never hides
@@ -34,13 +68,17 @@ class AutoBackupEntry {
     final fileName = json['fileName'];
     final writtenAt = DateTime.tryParse('${json['writtenAt']}');
     if (fileName is! String || writtenAt == null) return null;
-    int count(String key) => json[key] is int ? json[key] as int : 0;
+    int? known(String key) => json[key] is int ? json[key] as int : null;
+    int count(String key) => known(key) ?? 0;
     return AutoBackupEntry(
       fileName: fileName,
       writtenAt: writtenAt,
       workouts: count('workouts'),
       sets: count('sets'),
       weightEntries: count('weightEntries'),
+      foodEntries: known('foodEntries'),
+      habitDays: known('habitDays'),
+      measurements: known('measurements'),
     );
   }
 }
@@ -97,12 +135,16 @@ String datedBackupFileName(DateTime when, {bool withTime = false}) {
   return 'platelog_$date$time.json';
 }
 
-/// A new backup looks like data was lost rather than logged: under half the
-/// workouts of the previous copy, when that one had at least [minPrevious].
-/// Then nothing is pruned and today's earlier copy is kept, so the good
-/// copies survive until the lifter has seen the warning.
-bool isSuspiciousShrink({
-  required int previousWorkouts,
-  required int newWorkouts,
-  int minPrevious = 10,
-}) => previousWorkouts >= minPrevious && newWorkouts * 2 < previousWorkouts;
+/// What of [previous] looks lost rather than logged in [next]: under half as
+/// many, when there were at least [BackupContent.least]. Then nothing is pruned
+/// and today's earlier copy is kept, so the good copies survive until the
+/// lifter has seen the warning.
+Set<BackupContent> shrunkContents(
+  Map<BackupContent, int> previous,
+  Map<BackupContent, int> next,
+) => {
+  for (final MapEntry(key: content, value: before) in previous.entries)
+    if (next[content] case final now?
+        when before >= content.least && now * 2 < before)
+      content,
+};

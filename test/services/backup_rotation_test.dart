@@ -100,15 +100,56 @@ void main() {
     });
   });
 
-  group('isSuspiciousShrink', () {
-    test('under half of at least 10 workouts', () {
-      expect(isSuspiciousShrink(previousWorkouts: 86, newWorkouts: 42), isTrue);
+  group('shrunkContents', () {
+    test('under half, each with its own least number', () {
+      for (final content in BackupContent.values) {
+        Set<BackupContent> from(int before, int now) =>
+            shrunkContents({content: before}, {content: now});
+        final least = content.least;
+        expect(from(100, 49), {content});
+        expect(from(100, 50), isEmpty);
+        expect(from(least, (least - 1) ~/ 2), {content});
+        expect(from(least - 1, 0), isEmpty);
+      }
+    });
+
+    test('names what shrank, and only that', () {
       expect(
-        isSuspiciousShrink(previousWorkouts: 86, newWorkouts: 43),
-        isFalse,
+        shrunkContents(
+          {
+            BackupContent.workouts: 86,
+            BackupContent.food: 800,
+            BackupContent.weighIns: 60,
+          },
+          {
+            BackupContent.workouts: 86,
+            BackupContent.food: 0,
+            BackupContent.weighIns: 20,
+          },
+        ),
+        {BackupContent.food, BackupContent.weighIns},
       );
-      expect(isSuspiciousShrink(previousWorkouts: 9, newWorkouts: 0), isFalse);
-      expect(isSuspiciousShrink(previousWorkouts: 10, newWorkouts: 4), isTrue);
+    });
+
+    test('an entry from before 1.43.0: unknown, not zero', () {
+      final old = AutoBackupEntry.fromJson({
+        'fileName': 'a.json',
+        'writtenAt': '2026-12-01T18:00:00.000',
+        'workouts': 20,
+        'sets': 200,
+        'weightEntries': 30,
+      })!;
+      expect(old.contents.keys, {BackupContent.workouts, BackupContent.weighIns});
+      final next = {for (final each in BackupContent.values) each: 0};
+      expect(shrunkContents(old.contents, next), {
+        BackupContent.workouts,
+        BackupContent.weighIns,
+      });
+      expect(shrunkContents(next, old.contents), isEmpty);
+      final again = AutoBackupEntry.fromJson(
+        jsonDecode(jsonEncode(old.toJson())),
+      )!;
+      expect(again.foodEntries, isNull);
     });
   });
 
@@ -224,7 +265,7 @@ void main() {
       final before = store.names;
       await db.delete('workout_sessions');
       final outcome = await BackupService.run();
-      expect(outcome.shrank, isTrue);
+      expect(outcome.shrunk, {BackupContent.workouts});
       expect(store.names, {...before, 'platelog_2026-12-09_1900.json'});
       final good = jsonDecode(
         utf8.decode(
@@ -235,7 +276,49 @@ void main() {
 
       // The next run compares with the shrunk copy, so pruning resumes.
       clock = clock.add(const Duration(days: 1));
-      expect((await BackupService.run()).shrank, isFalse);
+      expect((await BackupService.run()).shrunk, isEmpty);
+    });
+
+    test('food lost with every workout there is noticed too', () async {
+      await addWorkouts(12);
+      for (var i = 0; i < 60; i++) {
+        await db.insert('food_entries', {
+          'day': '2026-12-01',
+          'name': 'Oats',
+          'kcal': 300,
+          'protein': 10,
+          'carbs': 50,
+          'fat': 5,
+        });
+      }
+      for (var i = 1; i <= 20; i++) {
+        final day = '2026-11-${'$i'.padLeft(2, '0')}';
+        // Two tables, one day.
+        await db.insert('daily_habits', {'day': day, 'water': 1});
+        await db.insert('habit_logs', {'day': day, 'habitId': 1, 'value': 1});
+      }
+      await BackupService.run();
+      final entry = (await BackupService.datedBackups()).single;
+      expect((entry.foodEntries, entry.habitDays), (60, 20));
+      clock = clock.add(const Duration(days: 1));
+      await db.delete('food_entries');
+      expect((await BackupService.run()).shrunk, {BackupContent.food});
+      expect(store.names, hasLength(2));
+    });
+
+    test('a copy deleted by hand comes off the list, another does not', () async {
+      await addWorkouts(1);
+      await BackupService.run();
+      clock = clock.add(const Duration(days: 1));
+      await BackupService.run();
+      final entries = await BackupService.datedBackups();
+      await store.delete('platelog_2026-12-01.json');
+      expect(await BackupService.goneOf(entries), {'platelog_2026-12-01.json'});
+      for (final name in ['platelog_2026-12-01.json', 'platelog_2026-12-02.json']) {
+        await BackupService.forgetGone(name);
+      }
+      final left = await BackupService.datedBackups();
+      expect(left.single.fileName, 'platelog_2026-12-02.json');
     });
   });
 }

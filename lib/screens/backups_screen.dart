@@ -27,6 +27,9 @@ class BackupsScreen extends StatefulWidget {
 
 class _BackupsScreenState extends State<BackupsScreen> {
   List<AutoBackupEntry>? _dated;
+
+  /// The dated copies whose file was deleted outside the app.
+  Set<String> _gone = const {};
   UndoableChange? _undo;
   BackupVerification? _verification;
   BackupVerification? _trial;
@@ -51,6 +54,23 @@ class _BackupsScreenState extends State<BackupsScreen> {
         _trial = trial;
       });
     }
+    // On its own: storage can take long to answer, or never do.
+    final gone = await BackupService.goneOf(dated);
+    if (mounted && gone != null && identical(_dated, dated)) {
+      setState(() => _gone = gone);
+    }
+  }
+
+  Future<void> _forget(AutoBackupEntry entry) async {
+    setState(() => _busy = true);
+    try {
+      await BackupService.forgetGone(entry.fileName);
+      await _load();
+    } catch (e) {
+      debugPrint('Could not take ${entry.fileName} off the list: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _backUpNow() async {
@@ -68,8 +88,8 @@ class _BackupsScreenState extends State<BackupsScreen> {
         content: Text(
           failure != null
               ? l10n.backupsFailed(backupFailureText(l10n, failure))
-              : outcome.shrank
-                  ? l10n.workoutBackupShrank
+              : outcome.shrunk.isNotEmpty
+                  ? backupShrankText(l10n, outcome.shrunk)
                   : l10n.backupsSaved,
         ),
       ),
@@ -285,16 +305,23 @@ class _BackupsScreenState extends State<BackupsScreen> {
                   leading: const Icon(Icons.description_outlined),
                   title: Text(formatBackupTime(context, entry.writtenAt)),
                   subtitle: Text(
-                    l10n.settingsBackupSummary(
-                      entry.workouts,
-                      entry.sets,
-                      entry.weightEntries,
-                    ),
+                    _gone.contains(entry.fileName)
+                        ? l10n.backupsGone
+                        : l10n.settingsBackupSummary(
+                            entry.workouts,
+                            entry.sets,
+                            entry.weightEntries,
+                          ),
                   ),
-                  trailing: TextButton(
-                    onPressed: _busy ? null : () => _restore(entry),
-                    child: Text(l10n.settingsRestoreButton),
-                  ),
+                  trailing: _gone.contains(entry.fileName)
+                      ? TextButton(
+                          onPressed: _busy ? null : () => _forget(entry),
+                          child: Text(l10n.backupsForget),
+                        )
+                      : TextButton(
+                          onPressed: _busy ? null : () => _restore(entry),
+                          child: Text(l10n.settingsRestoreButton),
+                        ),
                 ),
               ),
           ],

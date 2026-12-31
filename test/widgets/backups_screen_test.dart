@@ -173,10 +173,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a copy deleted in the Files app says so', (tester) async {
+  testWidgets('a copy that is gone says so, and comes off the list', (
+    tester,
+  ) async {
     await tester.runAsync(BackupService.run);
     store.dir.listSync().single.deleteSync();
     await pumpScreen(tester);
+    final gone = find.text(it.backupsGone);
+    await settle(tester, () => gone.evaluate().isNotEmpty);
+    expect(gone, findsOneWidget);
+    expect(find.text(it.settingsRestoreButton), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(it.backupsForget));
+    final empty = find.text(it.backupsDatedEmpty);
+    await settle(tester, () => empty.evaluate().isNotEmpty);
+    expect(empty, findsOneWidget);
+    expect(await tester.runAsync(BackupService.datedBackups), isEmpty);
+  });
+
+  testWidgets('a copy deleted in the Files app meanwhile says so', (
+    tester,
+  ) async {
+    await tester.runAsync(BackupService.run);
+    await pumpScreen(tester);
+    store.dir.listSync().single.deleteSync();
 
     await tester.tap(find.text(it.settingsRestoreButton));
     await settle(

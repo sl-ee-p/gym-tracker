@@ -66,6 +66,8 @@ class BackupSummary {
     required this.sets,
     required this.weightEntries,
     required this.measurements,
+    required this.foodEntries,
+    required this.habitDays,
   });
 
   final DateTime? exportedAt;
@@ -74,6 +76,10 @@ class BackupSummary {
   final int sets;
   final int weightEntries;
   final int measurements;
+  final int foodEntries;
+
+  /// Days with any habit logged.
+  final int habitDays;
 }
 
 class DatabaseHelper {
@@ -1404,6 +1410,13 @@ class DatabaseHelper {
       sets: count('exercise_sets'),
       weightEntries: count('weight_entries'),
       measurements: count('body_measurements'),
+      foodEntries: count('food_entries'),
+      habitDays: {
+        for (final table in const ['daily_habits', 'habit_logs'])
+          if (tables[table] case final List<Object?> rows)
+            for (final row in rows)
+              if (row is Map) row['day'],
+      }.length,
     );
   }
 

@@ -1,3 +1,4 @@
+import '../services/backup_rotation.dart';
 import '../services/backup_inspector.dart';
 import '../services/backup_verification.dart';
 import '../services/database_helper.dart';
@@ -102,3 +103,19 @@ String trialErrorText(AppLocalizations l, Object error) => switch (error) {
       StorageFull() || FormatException() => dataErrorText(l, error),
       _ => l.backupTrialFailed('$error'),
     };
+
+/// That a backup holds much less than the one before, and of what.
+String backupShrankText(AppLocalizations l10n, Set<BackupContent> shrunk) =>
+    l10n.workoutBackupShrank(
+      [
+        for (final content in BackupContent.values)
+          if (shrunk.contains(content))
+            switch (content) {
+              BackupContent.workouts => l10n.contentWorkouts,
+              BackupContent.food => l10n.contentFood,
+              BackupContent.habitDays => l10n.contentHabitDays,
+              BackupContent.weighIns => l10n.contentWeighIns,
+              BackupContent.measurements => l10n.contentMeasurements,
+            },
+      ].join(', '),
+    );

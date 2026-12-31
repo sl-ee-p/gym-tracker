@@ -22,6 +22,7 @@ import 'device_storage.dart';
 import 'exercise_repository.dart';
 import 'export_service.dart';
 import 'key_lifts_store.dart';
+import 'leftover_repair.dart';
 import 'workout_repository.dart';
 
 /// A backup file that can be restored: its contents, as read and as they
@@ -47,7 +48,7 @@ class BackupOutcome {
     required this.succeeded,
     this.location,
     this.failure,
-    this.shrank = false,
+    this.shrunk = const {},
   });
 
   /// Every file was written, read back and found restorable.
@@ -58,10 +59,10 @@ class BackupOutcome {
 
   final BackupFailure? failure;
 
-  /// The new backup holds under half the workouts of the previous one
-  /// ([isSuspiciousShrink]): every older dated copy was kept, and the
-  /// lifter should be told once.
-  final bool shrank;
+  /// What the new backup holds under half as much of as the previous one
+  /// ([shrunkContents]): every older dated copy was kept, and the lifter
+  /// should be told once.
+  final Set<BackupContent> shrunk;
 }
 
 /// A folder backups are written to. The app's own implementation is
@@ -279,19 +280,36 @@ class BackupService {
   /// How many of [entries] are still in the folder, or null when storage
   /// doesn't say.
   static Future<int?> countPresent(List<AutoBackupEntry> entries) async {
-    var present = 0;
+    final gone = await goneOf(entries);
+    return gone == null ? null : entries.length - gone.length;
+  }
+
+  /// The file names of [entries] that are no longer in the folder, or null
+  /// when storage doesn't say.
+  static Future<Set<String>?> goneOf(List<AutoBackupEntry> entries) async {
+    final gone = <String>{};
     try {
       for (final entry in entries) {
-        if (await store.exists(entry.fileName).timeout(storageTimeout)) {
-          present++;
+        if (!await store.exists(entry.fileName).timeout(storageTimeout)) {
+          gone.add(entry.fileName);
         }
       }
     } catch (e) {
       debugPrint('Could not look for the dated copies: $e');
       return null;
     }
-    return present;
+    return gone;
   }
+
+  /// Takes the dated copy [fileName] off the list. Only one that really is
+  /// gone: a file left behind would never be pruned.
+  static Future<void> forgetGone(String fileName) => _inTurn(() async {
+        if (await store.exists(fileName).timeout(storageTimeout)) return;
+        await _saveIndex([
+          for (final entry in await datedBackups())
+            if (entry.fileName != fileName) entry,
+        ]);
+      });
 
   /// The last backup's check, or null before the first one.
   static Future<BackupVerification?> lastVerification() =>
@@ -488,7 +506,7 @@ class BackupService {
       if (failure != null) throw failure;
       await _recordVerification(summary, fileName: dated.fileName);
       return BackupOutcome(
-          succeeded: true, location: location, shrank: dated.shrank);
+          succeeded: true, location: location, shrunk: dated.shrunk);
     } catch (e) {
       debugPrint('Auto-backup after workout completion failed: $e');
       final failure = _asFailure(e);
@@ -519,21 +537,30 @@ class BackupService {
   }
 
   /// Writes today's dated copy and prunes the old ones; returns its name and
-  /// whether the data shrank suspiciously, in which case today's earlier copy
+  /// what of the data shrank suspiciously, if any: then today's earlier copy
   /// (if any) is kept under its own name and nothing is pruned. A copy that
   /// doesn't pass its check isn't put on record, and prunes nothing either;
   /// one a restore would refuse doesn't replace today's earlier copy.
-  static Future<({String fileName, bool shrank})> _writeDatedCopy(
+  static Future<({String fileName, Set<BackupContent> shrunk})>
+      _writeDatedCopy(
     _PreparedExport export,
   ) async {
     final summary = export.summary;
     final when = now();
     final entries = await datedBackups();
-    final shrank = entries.isNotEmpty &&
-        isSuspiciousShrink(
-          previousWorkouts: entries.first.workouts,
-          newWorkouts: summary.workouts,
+    AutoBackupEntry entryAs(String fileName) => AutoBackupEntry(
+          fileName: fileName,
+          writtenAt: when,
+          workouts: summary.workouts,
+          sets: summary.sets,
+          weightEntries: summary.weightEntries,
+          foodEntries: summary.foodEntries,
+          habitDays: summary.habitDays,
+          measurements: summary.measurements,
         );
+    final shrunk = entries.isEmpty
+        ? const <BackupContent>{}
+        : shrunkContents(entries.first.contents, entryAs('').contents);
     // The name it got earlier today, which can be "… (1).json" ([_ownName]).
     final today = p.basenameWithoutExtension(datedBackupFileName(when));
     var fileName = entries
@@ -542,7 +569,7 @@ class BackupService {
                 name == '$today.json' || name.startsWith('$today ('))
             .firstOrNull ??
         '$today.json';
-    if ((shrank || export.errors.isNotEmpty) &&
+    if ((shrunk.isNotEmpty || export.errors.isNotEmpty) &&
         entries.any((e) => e.fileName == fileName)) {
       fileName = datedBackupFileName(when, withTime: true);
     }
@@ -561,14 +588,8 @@ class BackupService {
     }
     entries
       ..removeWhere((e) => e.fileName == fileName || e.fileName == saved)
-      ..add(AutoBackupEntry(
-        fileName: saved,
-        writtenAt: when,
-        workouts: summary.workouts,
-        sets: summary.sets,
-        weightEntries: summary.weightEntries,
-      ));
-    if (!shrank) {
+      ..add(entryAs(saved));
+    if (shrunk.isEmpty) {
       for (final name in retention.toPrune(entries)) {
         // A file that can't be deleted stays on record, to be tried again.
         try {
@@ -581,7 +602,7 @@ class BackupService {
       }
     }
     await _saveIndex(entries);
-    return (fileName: saved, shrank: shrank);
+    return (fileName: saved, shrunk: shrunk);
   }
 
   /// Decodes a picked backup file and checks it can be restored
@@ -826,6 +847,11 @@ class BackupService {
       (await _change(ChangeOperation.coachReset,
           arguments: {'exercise': exerciseId}))! as int;
 
+  /// Removes what points at nothing ([LeftoverRepair]) and returns what went.
+  /// Undoable like [restoreUndoable].
+  static Future<LeftoverCounts> repairUndoable() async =>
+      (await _change(ChangeOperation.repair))! as LeftoverCounts;
+
   /// Puts back the data from before [change]. What is there now is copied
   /// aside first too (kept with the newest snapshots, for a developer to
   /// recover; the app has no way back to it).
@@ -970,6 +996,7 @@ class BackupService {
             .recalculatePersonalRecords(arguments['target'] as int);
       case ChangeOperation.clear:
       case ChangeOperation.coachReset:
+      case ChangeOperation.repair:
       case ChangeOperation.undo:
         break;
     }
@@ -984,6 +1011,7 @@ class BackupService {
         await applyPrefs(const {});
       case ChangeOperation.merge:
       case ChangeOperation.coachReset:
+      case ChangeOperation.repair:
         break;
     }
     await _updatePinnedKeyLifts(change);
@@ -1033,6 +1061,11 @@ class BackupService {
       case ChangeOperation.coachReset:
         return WorkoutRepository()
             .deleteCoachFeedback(exerciseId: arguments['exercise'] as int?);
+      case ChangeOperation.repair:
+        return LeftoverRepair.run(
+          await DatabaseHelper().database,
+          now: change.at,
+        );
     }
   }
 
@@ -1151,6 +1184,7 @@ class BackupService {
           await _unmergeOutline(arguments['merge'] as Map<String, dynamic>);
         }
       case ChangeOperation.coachReset:
+      case ChangeOperation.repair:
         break;
     }
   }
@@ -1207,6 +1241,7 @@ class BackupService {
         }
       case ChangeOperation.clear:
       case ChangeOperation.coachReset:
+      case ChangeOperation.repair:
         break;
     }
   }

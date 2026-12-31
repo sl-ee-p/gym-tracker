@@ -9,7 +9,7 @@ import 'db_snapshots.dart';
 
 /// The changes that replace or delete data wholesale. The names double as
 /// the snapshot reasons ([DbSnapshots.restoreReason] and so on).
-enum ChangeOperation { restore, clear, undo, merge, coachReset }
+enum ChangeOperation { restore, clear, undo, merge, coachReset, repair }
 
 /// Where a change can be cut off; a test can stop it after each.
 enum ChangeStage {

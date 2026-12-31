@@ -27,7 +27,8 @@ class UndoableChange {
   final DateTime at;
 
   /// [DbSnapshots.restoreReason], [DbSnapshots.clearReason],
-  /// [DbSnapshots.mergeReason] or [DbSnapshots.coachResetReason].
+  /// [DbSnapshots.mergeReason], [DbSnapshots.coachResetReason] or
+  /// [DbSnapshots.repairReason].
   final String reason;
 
   /// The highest workout id right after the change, so Undo can say how
@@ -58,6 +59,7 @@ class DbSnapshots {
   static const undoReason = 'undo';
   static const mergeReason = 'merge';
   static const coachResetReason = 'coachReset';
+  static const repairReason = 'repair';
 
   /// How long "Undo" stays on offer after a change.
   static const undoWindow = Duration(days: 7);

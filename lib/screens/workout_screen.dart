@@ -781,9 +781,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (!mounted) return;
 
     if (outcome.succeeded) {
-      if (outcome.shrank) {
+      if (outcome.shrunk.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(AppLocalizations.of(context).workoutBackupShrank),
+          content: Text(
+              backupShrankText(AppLocalizations.of(context), outcome.shrunk)),
           duration: const Duration(seconds: 10),
         ));
       }

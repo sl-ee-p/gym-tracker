@@ -1,4 +1,4 @@
-// Roadmap P2-M8: a restore, clear, merge, coach reset or Undo that is cut
+// Roadmap P2-M8: a restore, clear, merge, coach reset, repair or Undo that is cut
 // off at any stage. A kill is finished by the next launch, a failure is taken
 // back whole. Real SQLite; a "relaunch" reopens the file as main.dart does.
 
@@ -141,6 +141,51 @@ void main() {
     return backup;
   }
 
+  /// Rows that point at nothing, of every kind, and a few that only look odd.
+  Future<void> damage() async {
+    final db = await helper.database;
+    for (final (workout, exercise) in [(1, 9999), (9999, _source)]) {
+      await db.insert('workout_exercise_groups', {
+        'workoutSessionId': workout,
+        'exerciseId': exercise,
+        'groupId': _source,
+        'groupOrder': 1,
+      });
+      await db.insert('coach_feedback', {
+        'workoutSessionId': workout,
+        'exerciseId': exercise,
+        'date': DateTime(2026, 12, 5).toIso8601String(),
+        'action': 'hold',
+        'weightKg': 50.0,
+        'repsMin': 6,
+        'repsMax': 8,
+        'rating': 1,
+      });
+    }
+    await db.insert('habit_logs', {
+      'day': '2026-12-01',
+      'habitId': 9999,
+      'value': 1,
+    });
+    await db.insert('workout_templates', {
+      'name': 'Broken',
+      'exerciseIds': '$_source,9999,$_target',
+      'exerciseGroupIds': ',9999,',
+      'setCounts': '3,4,5',
+      'createdDate': '2026-12-01T00:00:00.000',
+    });
+    await db.insert('exercise_sets', {
+      'workoutSessionId': 2,
+      'exerciseId': 7777,
+      'setNumber': 1,
+      'weight': 40.0,
+      'reps': 8,
+      'timestamp': '2026-12-02T18:30:00.000',
+    });
+  }
+
+  final prepare = {'repair': damage};
+
   final operations = <String, Future<void> Function()>{
     'restore': () async => BackupService.restoreUndoable(
       otherBackup(await BackupService.exportAll()),
@@ -159,6 +204,13 @@ void main() {
     'coach reset': BackupService.resetCoachUndoable,
     'coach reset of one exercise': () =>
         BackupService.resetCoachUndoable(exerciseId: _source),
+    'repair': BackupService.repairUndoable,
+    'undo of a repair': () async {
+      BackupService.changeFaultForTesting = null;
+      await damage();
+      await BackupService.repairUndoable();
+      clock = clock.add(const Duration(hours: 1));
+    },
     'undo of a restore': () async {
       BackupService.changeFaultForTesting = null;
       await BackupService.restoreUndoable(
@@ -182,6 +234,7 @@ void main() {
     Matcher? throws,
   }) async {
     final isUndo = name.startsWith('undo');
+    await prepare[name]?.call();
     if (isUndo) await operations[name]!();
     final before = await state();
     BackupService.changeFaultForTesting = fault;

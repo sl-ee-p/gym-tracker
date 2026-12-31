@@ -1898,8 +1898,8 @@ abstract class AppLocalizations {
   /// Snackbar when the new auto-backup shrank by more than half
   ///
   /// In en, this message translates to:
-  /// **'This backup has far fewer workouts than the last one, so every older backup was kept. See Settings → Backups.'**
-  String get workoutBackupShrank;
+  /// **'This backup holds far less than the last one: {what}. Every older backup was kept. See Settings → Backups.'**
+  String workoutBackupShrank(String what);
 
   /// Workout screen header for a workout logged after the fact
   ///
@@ -10433,6 +10433,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By week, the latest 12 at most in the selected range.'**
   String get analyticsWeeksCovered;
+
+  /// In a list of what a backup holds much less of. Lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'workouts'**
+  String get contentWorkouts;
+
+  /// In a list of what a backup holds much less of. Lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'food entries'**
+  String get contentFood;
+
+  /// In a list of what a backup holds much less of. Lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'days with habits'**
+  String get contentHabitDays;
+
+  /// In a list of what a backup holds much less of. Lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'weigh-ins'**
+  String get contentWeighIns;
+
+  /// In a list of what a backup holds much less of. Lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'measurements'**
+  String get contentMeasurements;
+
+  /// Button that removes the leftovers the data check found.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up'**
+  String get healthCleanButton;
+
+  /// Title of the dialog before the clean-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up the leftovers?'**
+  String get healthCleanTitle;
+
+  /// Before the list of leftovers that are removed.
+  ///
+  /// In en, this message translates to:
+  /// **'What goes:'**
+  String get healthCleanGoes;
+
+  /// In the list of what the clean-up removes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{the missing exercise of 1 template} other{the missing exercises of {count} templates}}'**
+  String healthCleanTemplates(int count);
+
+  /// In the clean-up dialog: sets are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 set without its exercise gets an archived one, so you can see it again.} other{{count} sets without their exercise get an archived one, so you can see them again.}}'**
+  String healthCleanSets(int count);
+
+  /// Last lines of the clean-up dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'No workout, set or weigh-in is deleted. You can undo this for 7 days in Settings → Backups.'**
+  String get healthCleanSafe;
+
+  /// Snackbar after the clean-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaned up. Undo is in Settings → Backups.'**
+  String get healthCleanDone;
+
+  /// Snackbar when the clean-up failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The clean-up failed, and nothing was changed: {error}'**
+  String healthCleanFailed(String error);
+
+  /// Where to go for sets dated in the future.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts of {dates}. Open them in Progress → History and correct the date.'**
+  String healthWhereFuture(String dates);
+
+  /// Where to go for doubled set numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts of {dates}. Nothing is lost; if a set is there twice, delete one in Progress → History.'**
+  String healthWhereDuplicate(String dates);
+
+  /// Where to go with several workouts in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or cancel the one that is open, then start the app again for the next.'**
+  String get healthWhereActive;
+
+  /// About sets whose workout is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'They stay as they are. A backup from before may still have their workout.'**
+  String get healthWhereNoWorkout;
+
+  /// What to do about a damaged database file.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a copy from Settings → Backups.'**
+  String get healthWhereIntegrity;
+
+  /// Title of the Undo card after a clean-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the clean-up'**
+  String get backupsUndoRepair;
+
+  /// Under a dated copy whose file was deleted outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is gone'**
+  String get backupsGone;
+
+  /// Button for a dated copy whose file is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the list'**
+  String get backupsForget;
 }
 
 class _AppLocalizationsDelegate

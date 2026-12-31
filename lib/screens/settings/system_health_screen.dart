@@ -8,10 +8,12 @@ import 'package:provider/provider.dart';
 import '../../app_version.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/backup_errors.dart';
+import '../../l10n/l10n_format.dart';
 import '../../providers/user_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/database_consistency.dart';
 import '../../services/database_helper.dart';
+import '../../services/leftover_repair.dart';
 import '../../services/system_health.dart';
 import '../../widgets/coach/coach_goal_picker.dart';
 import '../../widgets/system_nav_bar_spacer.dart';
@@ -40,6 +42,11 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
   ConsistencyReport? _report;
   Object? _checkError;
   bool _checking = false;
+
+  /// What a clean-up would take away, and the workouts of the findings that
+  /// have to be looked at by hand.
+  LeftoverCounts _leftovers = const LeftoverCounts();
+  Map<ConsistencyCheck, List<DateTime>> _days = const {};
   bool _includeCounts = false;
 
   @override
@@ -75,21 +82,111 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
   Future<void> _check() async {
     setState(() => _checking = true);
     ConsistencyReport? report;
+    var leftovers = const LeftoverCounts();
+    final days = <ConsistencyCheck, List<DateTime>>{};
     Object? error;
     try {
-      report = await DatabaseConsistency.check(
-        await DatabaseHelper().database,
-        fullIntegrityCheck: true,
-      );
+      final db = await DatabaseHelper().database;
+      report = await DatabaseConsistency.check(db, fullIntegrityCheck: true);
+      // Nothing is written into a damaged file, not even to take it back.
+      if (!report.isClean && report[ConsistencyCheck.integrity] == null) {
+        leftovers = await LeftoverRepair.preview(db);
+      }
+      for (final check in const [
+        ConsistencyCheck.futureSet,
+        ConsistencyCheck.duplicateSetNumber,
+      ]) {
+        if (report[check] case final finding?) {
+          days[check] = await DatabaseConsistency.workoutDaysOf(db, finding);
+        }
+      }
     } catch (e) {
+      report = null;
       error = e;
     }
     if (!mounted) return;
     setState(() {
+      _leftovers = leftovers;
+      _days = days;
       _report = report;
       _checkError = error;
       _checking = false;
     });
+  }
+
+  /// The lines of the clean-up dialog.
+  List<String> _goes(AppLocalizations l10n, LeftoverCounts counts) => [
+    if (counts.groups > 0) l10n.healthFindGroup(counts.groups),
+    if (counts.ratings > 0) l10n.healthFindFeedback(counts.ratings),
+    if (counts.checkIns > 0) l10n.healthFindReadiness(counts.checkIns),
+    if (counts.habitLogs > 0) l10n.healthFindHabitLog(counts.habitLogs),
+    if (counts.mealItems > 0) l10n.healthFindMealItem(counts.mealItems),
+    if (counts.templates > 0) l10n.healthCleanTemplates(counts.templates),
+  ];
+
+  Future<void> _cleanUp() async {
+    if (_checking) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final reload = providerReloader(context);
+    final goes = _goes(l10n, _leftovers);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.healthCleanTitle),
+        scrollable: true,
+        content: Text(
+          [
+            if (goes.isNotEmpty)
+              [l10n.healthCleanGoes, for (final each in goes) '• $each']
+                  .join('\n'),
+            if (_leftovers.sets > 0) l10n.healthCleanSets(_leftovers.sets),
+            l10n.healthCleanSafe,
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.healthCleanButton),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _checking = true);
+    String said;
+    try {
+      await BackupService.repairUndoable();
+      await reload();
+      said = l10n.healthCleanDone;
+    } catch (e) {
+      debugPrint('The clean-up failed: $e');
+      said = l10n.healthCleanFailed(dataErrorText(l10n, e));
+    }
+    messenger.showSnackBar(SnackBar(content: Text(said)));
+    if (!mounted) return;
+    await _check();
+    await _load();
+  }
+
+  /// Where to go with what no clean-up may touch; null when it may.
+  String? _where(AppLocalizations l10n, ConsistencyCheck check) {
+    final dates = [
+      for (final day in _days[check] ?? const <DateTime>[])
+        L10nFormat.date(day),
+    ].join(', ');
+    return switch (check) {
+      ConsistencyCheck.futureSet => l10n.healthWhereFuture(dates),
+      ConsistencyCheck.duplicateSetNumber => l10n.healthWhereDuplicate(dates),
+      ConsistencyCheck.multipleActiveWorkouts => l10n.healthWhereActive,
+      ConsistencyCheck.setWithoutWorkout => l10n.healthWhereNoWorkout,
+      ConsistencyCheck.integrity => l10n.healthWhereIntegrity,
+      _ => null,
+    };
   }
 
   Future<void> _copy(String text) async {
@@ -152,10 +249,24 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
             report.isClean ? l10n.healthCheckClean : l10n.healthCheckFound,
             [
               for (final finding in report.findings)
-                if (!finding.check.informational) _findingText(l10n, finding),
+                if (!finding.check.informational)
+                  if (_where(l10n, finding.check) == null)
+                    _findingText(l10n, finding),
             ].join('\n'),
             problem: !report.isClean,
           ),
+          if (!_leftovers.isEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonalIcon(
+                onPressed: _checking ? null : _cleanUp,
+                icon: const Icon(Icons.cleaning_services_outlined),
+                label: Text(l10n.healthCleanButton),
+              ),
+            ),
+          for (final finding in report.findings)
+            if (_where(l10n, finding.check) case final where?)
+              _HealthRow(_findingText(l10n, finding), where),
           for (final finding in report.findings)
             if (finding.check.informational)
               _HealthRow(_findingText(l10n, finding), ''),

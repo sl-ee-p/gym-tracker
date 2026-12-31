@@ -419,29 +419,35 @@ class ExerciseRepository {
   /// database; left out, it is the app's own.
   Future<int> repairOrphanedSets({DateTime? now, Database? on}) async {
     final db = on ?? await _dbHelper.database;
-    return db.transaction((txn) async {
-      final orphans = await txn.rawQuery(
-        'SELECT DISTINCT exerciseId FROM exercise_sets '
-        'WHERE exerciseId IS NOT NULL AND NOT EXISTS '
-        '(SELECT 1 FROM exercises e WHERE e.id = exercise_sets.exerciseId) '
-        'ORDER BY exerciseId',
-      );
-      if (orphans.isEmpty) return 0;
-      final category = (await txn.rawQuery(
-        'SELECT MIN(id) AS id FROM exercise_categories',
-      )).first['id'] as int? ?? 1;
-      final archivedAt = (now ?? DateTime.now()).toIso8601String();
-      for (final row in orphans) {
-        final id = row['exerciseId'] as int;
-        await txn.insert('exercises', {
-          'id': id,
-          'name': 'Deleted exercise #$id',
-          'categoryId': category,
-          'archivedAt': archivedAt,
-        });
-      }
-      return orphans.length;
-    });
+    return db.transaction((txn) => addMissingExercises(txn, now: now));
+  }
+
+  /// [repairOrphanedSets] inside a transaction of the caller's.
+  static Future<int> addMissingExercises(
+    DatabaseExecutor txn, {
+    DateTime? now,
+  }) async {
+    final orphans = await txn.rawQuery(
+      'SELECT DISTINCT exerciseId FROM exercise_sets '
+      'WHERE exerciseId IS NOT NULL AND NOT EXISTS '
+      '(SELECT 1 FROM exercises e WHERE e.id = exercise_sets.exerciseId) '
+      'ORDER BY exerciseId',
+    );
+    if (orphans.isEmpty) return 0;
+    final category = (await txn.rawQuery(
+      'SELECT MIN(id) AS id FROM exercise_categories',
+    )).first['id'] as int? ?? 1;
+    final archivedAt = (now ?? DateTime.now()).toIso8601String();
+    for (final row in orphans) {
+      final id = row['exerciseId'] as int;
+      await txn.insert('exercises', {
+        'id': id,
+        'name': 'Deleted exercise #$id',
+        'categoryId': category,
+        'archivedAt': archivedAt,
+      });
+    }
+    return orphans.length;
   }
 
   Future<int> setFavorite(int exerciseId, bool isFavorite) async {

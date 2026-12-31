@@ -226,4 +226,20 @@ class DatabaseConsistency {
 
     return ConsistencyReport(findings);
   }
+
+  /// The days of the workouts the sets of [finding] belong to, oldest first:
+  /// where to go and look. Of its samples only.
+  static Future<List<DateTime>> workoutDaysOf(
+    DatabaseExecutor db,
+    ConsistencyFinding finding,
+  ) async {
+    final marks = List.filled(finding.samples.length, '?').join(', ');
+    final rows = await db.rawQuery(
+      'SELECT DISTINCT substr(ws.date, 1, 10) AS day FROM exercise_sets es '
+      'INNER JOIN workout_sessions ws ON ws.id = es.workoutSessionId '
+      'WHERE es.id IN ($marks) ORDER BY day',
+      finding.samples,
+    );
+    return [for (final row in rows) DateTime.parse(row['day']! as String)];
+  }
 }
