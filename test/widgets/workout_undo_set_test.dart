@@ -405,8 +405,11 @@ void main() {
   }
 
   Future<void> messageGone(WidgetTester tester) async {
-    await tester.pump(const Duration(seconds: 5));
-    await settle(tester);
+    // Its 4 seconds start once it is all in, which can be late.
+    for (var i = 0; i < 10 && find.byType(SnackBar).evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+    }
     expect(find.byType(SnackBar), findsNothing);
   }
 
