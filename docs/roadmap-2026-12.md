@@ -1170,7 +1170,7 @@ Never do these:
 | P4-M8 | Training calendar | Not now | n/a | not recommended |
 | Plan 9 | Body screen: 3D figure, habits, shape, photos, plan | asked for by the owner | L | merged, 1.27.0+67 (schema v18); the owner's phone (Vulkan) to do (`plans/09-body.md`) |
 | Plan 12 | Third audit: bugs and performance (W1–W3) | asked for by the owner | L | done, 1.39.0+80, merged and in production; W4 (features) and W5 (coach rules, schema) became plan 13 (`plans/12-audit-2026-12-30.md`) |
-| Plan 13 | Features F1 to F22, in six releases | asked for by the owner | XL | release A on `main` and on Play's beta since 31 Dec 2026, 1.40.0+84; releases B and C on `main` since the same day, 1.42.0+87, not on Play; release D finished on `p13/release-d`, 1.43.0+88, waiting for the owner's word (`plans/13-features-2026-12-31.md`, section 13) |
+| Plan 13 | Features F1 to F22, in six releases | asked for by the owner | XL | releases A to D on `main` and on Play's beta since 31 Dec 2026, 1.43.0+88 (`plans/13-features-2026-12-31.md`, section 13) |
 
 **Not worth doing, and why:**
 - Rebuilding restore as build-aside-and-swap: after P1-M4, P2-M7 and P2-M8 it gives the same guarantee.

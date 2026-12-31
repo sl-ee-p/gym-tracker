@@ -211,7 +211,7 @@ On the spare Redmi, 31 Dec 2026, on a separate copy with a damaged history, IT (
 - System health → Check on a damaged database, Clean up, then Undo in Backups: every table has as many rows as before. *(leftover_repair; done in IT, up to the dialog in EN)*
 - A dated copy deleted outside the app: "The file is gone", Remove from the list. Not with `rm` over adb as root: Android's own index doesn't notice. *(backups_screen; done in IT)*
 - Export → Everything (.zip), then restore from it over other data. *(zip_export; done in IT)*
-- Share to a mail and a files app. *(file_share; pending: on the spare only Bluetooth takes a zip, and it did open)*
+- Share to a mail and a files app. *(file_share; pending: the sheet opens and lists Gmail and Drive on the a11 emulator, 1.43.0+88, nothing sent)*
 - The PDF by period, with body and habits. Five years (1,300 workouts, 2.1 MB) in under 10 s on a profile build. *(pdf_report_service; done: 7.5 s, a year 1.6 s, 90 days 0.7 s)*
 
 ## L10n and themes
