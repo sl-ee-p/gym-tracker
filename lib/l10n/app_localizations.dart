@@ -10080,6 +10080,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use auto'**
   String get analyticsKeyLiftsUseAuto;
+
+  /// Exercise overflow menu item in an active workout to replace this exercise with another.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap for…'**
+  String get setsSwapFor;
+
+  /// Subtitle on the disabled Swap menu item once the exercise already has logged sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Only before logging sets'**
+  String get setsSwapHasSets;
+
+  /// Title of the exercise picker sheet when swapping an exercise in an active workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap {exercise}'**
+  String workoutSwapTitle(String exercise);
+
+  /// SnackBar message shown after swapping an exercise in an active workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped {from} for {to}'**
+  String workoutSwapped(String from, String to);
+
+  /// Caption above the exercise list in the swap picker when candidates are ranked by muscle similarity.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar muscles first'**
+  String get pickerSimilarFirst;
 }
 
 class _AppLocalizationsDelegate

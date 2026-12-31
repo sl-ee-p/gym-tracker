@@ -9179,5 +9179,38 @@
   "analyticsKeyLiftsUseAuto": "Use auto",
   "@analyticsKeyLiftsUseAuto": {
     "description": "Button inside the Key Lifts picker sheet to clear pins and revert to the coach's main lifts."
+  },
+  "setsSwapFor": "Swap for…",
+  "@setsSwapFor": {
+    "description": "Exercise overflow menu item in an active workout to replace this exercise with another."
+  },
+  "setsSwapHasSets": "Only before logging sets",
+  "@setsSwapHasSets": {
+    "description": "Subtitle on the disabled Swap menu item once the exercise already has logged sets."
+  },
+  "workoutSwapTitle": "Swap {exercise}",
+  "@workoutSwapTitle": {
+    "description": "Title of the exercise picker sheet when swapping an exercise in an active workout.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutSwapped": "Swapped {from} for {to}",
+  "@workoutSwapped": {
+    "description": "SnackBar message shown after swapping an exercise in an active workout.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pickerSimilarFirst": "Similar muscles first",
+  "@pickerSimilarFirst": {
+    "description": "Caption above the exercise list in the swap picker when candidates are ranked by muscle similarity."
   }
 }

@@ -6881,4 +6881,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsKeyLiftsUseAuto => 'Use auto';
+
+  @override
+  String get setsSwapFor => 'Swap for…';
+
+  @override
+  String get setsSwapHasSets => 'Only before logging sets';
+
+  @override
+  String workoutSwapTitle(String exercise) {
+    return 'Swap $exercise';
+  }
+
+  @override
+  String workoutSwapped(String from, String to) {
+    return 'Swapped $from for $to';
+  }
+
+  @override
+  String get pickerSimilarFirst => 'Similar muscles first';
 }

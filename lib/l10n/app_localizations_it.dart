@@ -6918,4 +6918,23 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get analyticsKeyLiftsUseAuto => 'Usa automatici';
+
+  @override
+  String get setsSwapFor => 'Sostituisci con…';
+
+  @override
+  String get setsSwapHasSets => 'Solo prima di registrare serie';
+
+  @override
+  String workoutSwapTitle(String exercise) {
+    return 'Sostituisci $exercise';
+  }
+
+  @override
+  String workoutSwapped(String from, String to) {
+    return 'Sostituito $from con $to';
+  }
+
+  @override
+  String get pickerSimilarFirst => 'Prima i muscoli simili';
 }

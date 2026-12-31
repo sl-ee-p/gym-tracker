@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/workout_session.dart';
@@ -10,6 +10,25 @@ import '../services/workout_repository.dart';
 import '../services/exercise_repository.dart';
 import '../services/workout_template_repository.dart';
 import '../utils/template_from_workout.dart';
+
+/// Snapshot returned by [WorkoutProvider.swapExercise] so Undo can restore
+/// the replaced exercise, its superset position/anchor, selection, and
+/// template-origin mapping (plan 13, A1).
+class SwappedExercise {
+  const SwappedExercise({
+    required this.workoutId,
+    required this.oldExerciseId,
+    required this.newExerciseId,
+    required this.previousSwappedFrom,
+    required this.previousSelectedExerciseId,
+  });
+
+  final int workoutId;
+  final int oldExerciseId;
+  final int newExerciseId;
+  final int? previousSwappedFrom;
+  final int? previousSelectedExerciseId;
+}
 
 class WorkoutProvider extends ChangeNotifier {
   WorkoutProvider({ActiveOutlineStore? outlineStore})
@@ -34,6 +53,10 @@ class WorkoutProvider extends ChangeNotifier {
   /// exerciseId -> groupOrder: this exercise's 0-based position within its
   /// group. Only meaningful for exercises present in [_exerciseGroupIds].
   final Map<int, int> _exerciseGroupOrders = {};
+
+  /// currentExerciseId -> original template exerciseId replaced via
+  /// [swapExercise] (plan 13, A1). Persisted inside [ActiveOutline].
+  final Map<int, int> _swappedFrom = {};
 
   // Which exercise the set-input form targets. Lives here rather than in
   // WorkoutScreen's State so it survives the AnimatedSwitcher unmounting the
@@ -86,6 +109,7 @@ class WorkoutProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get hasActiveWorkout => _activeWorkout != null;
   int? get selectedExerciseId => _selectedExerciseId;
+  Map<int, int> get swappedFrom => Map<int, int>.unmodifiable(_swappedFrom);
   
   Duration? get currentWorkoutDuration {
     if (_workoutStartTime == null) return null;
@@ -134,15 +158,18 @@ class WorkoutProvider extends ChangeNotifier {
   void forgetInMemoryActive() {
     _activeWorkout = null;
     _currentWorkoutExercises = [];
+    _swappedFrom.clear();
   }
 
   Future<void> loadActiveWorkout() async {
     try {
       final running = _activeWorkout;
       final runningExercises = _currentWorkoutExercises;
+      final runningSwappedFrom = Map<int, int>.of(_swappedFrom);
       _activeWorkout = await _repository.getActiveWorkout();
       _exerciseGroupIds.clear();
       _exerciseGroupOrders.clear();
+      _swappedFrom.clear();
 
       _backfillStart = null;
       // The database may be another one now, with another set by that id.
@@ -174,6 +201,11 @@ class WorkoutProvider extends ChangeNotifier {
               running.id == _activeWorkout!.id &&
               running.date == _activeWorkout!.date) {
             await _keepExercises(runningExercises, await activeLibrary());
+            final keptSet = _currentWorkoutExercises.toSet();
+            _swappedFrom.addEntries(
+              runningSwappedFrom.entries
+                  .where((e) => keptSet.contains(e.key) && e.key != e.value),
+            );
           } else {
             // Rebuild exercise list from sets, in the order each exercise was
             // first added to this workout — not getSetsByWorkout's storage order.
@@ -232,7 +264,8 @@ class WorkoutProvider extends ChangeNotifier {
         }
 
         if (hasFittingOutline &&
-            !listEquals(_currentWorkoutExercises, storedOutline.exerciseIds)) {
+            (!listEquals(_currentWorkoutExercises, storedOutline.exerciseIds) ||
+                !mapEquals(_swappedFrom, storedOutline.swappedFrom))) {
           await _saveOutline();
         }
       } else {
@@ -240,6 +273,7 @@ class WorkoutProvider extends ChangeNotifier {
         // of it may linger for code that doesn't check hasActiveWorkout.
         _currentSets = [];
         _currentWorkoutExercises = [];
+        _swappedFrom.clear();
         _workoutStartTime = null;
         _selectedExerciseId = null;
         if (storedOutline != null) {
@@ -292,6 +326,13 @@ class WorkoutProvider extends ChangeNotifier {
     }
 
     _currentWorkoutExercises = restored;
+    final restoredSet = restored.toSet();
+    _swappedFrom
+      ..clear()
+      ..addEntries(
+        outline.swappedFrom.entries
+            .where((e) => restoredSet.contains(e.key) && e.key != e.value),
+      );
   }
 
   /// The same workout is still running: its list holds, with the exercises
@@ -429,6 +470,7 @@ class WorkoutProvider extends ChangeNotifier {
       workoutId: id,
       workoutDate: workout.date,
       exerciseIds: List<int>.of(_currentWorkoutExercises),
+      swappedFrom: Map<int, int>.of(_swappedFrom),
     ));
   }
 
@@ -487,6 +529,7 @@ class WorkoutProvider extends ChangeNotifier {
       _currentWorkoutExercises = [];
       _exerciseGroupIds.clear();
       _exerciseGroupOrders.clear();
+      _swappedFrom.clear();
       _selectedExerciseId = null;
 
       notifyListeners();
@@ -632,6 +675,7 @@ class WorkoutProvider extends ChangeNotifier {
     _currentWorkoutExercises = [];
     _exerciseGroupIds.clear();
     _exerciseGroupOrders.clear();
+    _swappedFrom.clear();
     _selectedExerciseId = null;
     await _outlineStore.clear();
     if (!wasBackfill) return;
@@ -1027,10 +1071,128 @@ class WorkoutProvider extends ChangeNotifier {
       await ungroupExercise(exerciseId);
     }
     _currentWorkoutExercises.remove(exerciseId);
+    _swappedFrom.remove(exerciseId);
     if (_selectedExerciseId == exerciseId) _selectedExerciseId = null;
     if (removed) {
       notifyListeners();
       await _saveOutline();
+    }
+  }
+
+  /// Replaces [oldId] with [newId] at the same outline index and the same
+  /// place in its superset (re-anchoring the group in SQLite when [oldId] was
+  /// the anchor), moves selection to [newId], records the original template
+  /// exercise in [_swappedFrom], and persists the outline — all in one
+  /// [_batch] (plan 13, A1).
+  ///
+  /// Refused (returns `null`) when there is no active workout, [oldId] has
+  /// logged sets, [oldId] is absent, [newId] is already in the workout, or
+  /// the ids are identical. Does not modify any template.
+  Future<SwappedExercise?> swapExercise(int oldId, int newId) =>
+      _batch(() => _swapExercise(oldId, newId));
+
+  Future<SwappedExercise?> _swapExercise(int oldId, int newId) async {
+    final workoutId = _activeWorkout?.id;
+    if (workoutId == null || oldId == newId) return null;
+    final index = _currentWorkoutExercises.indexOf(oldId);
+    if (index == -1 || _currentWorkoutExercises.contains(newId)) return null;
+    if (_currentSets.any((set) => set.exerciseId == oldId)) return null;
+
+    final previousSwappedFrom = _swappedFrom[oldId];
+    final previousSelected = _selectedExerciseId;
+
+    await _replaceInGroup(
+      workoutId: workoutId,
+      fromId: oldId,
+      toId: newId,
+    );
+
+    _currentWorkoutExercises[index] = newId;
+    final origin = _swappedFrom.remove(oldId) ?? oldId;
+    if (origin != newId) {
+      _swappedFrom[newId] = origin;
+    }
+    _selectedExerciseId = newId;
+
+    notifyListeners();
+    await _saveOutline();
+    return SwappedExercise(
+      workoutId: workoutId,
+      oldExerciseId: oldId,
+      newExerciseId: newId,
+      previousSwappedFrom: previousSwappedFrom,
+      previousSelectedExerciseId: previousSelected,
+    );
+  }
+
+  /// Reverses a [swap] returned by [swapExercise] in one [_batch], restoring
+  /// the replaced exercise, its superset membership/anchor, selection,
+  /// [_swappedFrom], and stored outline. Returns `false` if the active
+  /// workout changed, sets have since been logged on the replacement, or the
+  /// outline no longer matches.
+  Future<bool> undoSwapExercise(SwappedExercise swap) =>
+      _batch(() => _undoSwapExercise(swap));
+
+  Future<bool> _undoSwapExercise(SwappedExercise swap) async {
+    final workoutId = _activeWorkout?.id;
+    if (workoutId == null || workoutId != swap.workoutId) return false;
+    final index = _currentWorkoutExercises.indexOf(swap.newExerciseId);
+    if (index == -1 || _currentWorkoutExercises.contains(swap.oldExerciseId)) {
+      return false;
+    }
+    if (_currentSets.any((set) => set.exerciseId == swap.newExerciseId)) {
+      return false;
+    }
+
+    await _replaceInGroup(
+      workoutId: workoutId,
+      fromId: swap.newExerciseId,
+      toId: swap.oldExerciseId,
+    );
+
+    _currentWorkoutExercises[index] = swap.oldExerciseId;
+    _swappedFrom.remove(swap.newExerciseId);
+    if (swap.previousSwappedFrom != null) {
+      _swappedFrom[swap.oldExerciseId] = swap.previousSwappedFrom!;
+    }
+    final priorSelection = swap.previousSelectedExerciseId;
+    _selectedExerciseId = priorSelection == null ||
+            _currentWorkoutExercises.contains(priorSelection)
+        ? priorSelection
+        : swap.oldExerciseId;
+
+    notifyListeners();
+    await _saveOutline();
+    return true;
+  }
+
+  Future<void> _replaceInGroup({
+    required int workoutId,
+    required int fromId,
+    required int toId,
+  }) async {
+    final oldGroupId = _exerciseGroupIds[fromId];
+    if (oldGroupId == null) return;
+    final members = _membersOfGroup(oldGroupId);
+    final updatedMembers = [
+      for (final id in members) id == fromId ? toId : id,
+    ];
+    final newGroupId =
+        fromId == oldGroupId ? updatedMembers.first : oldGroupId;
+
+    await _repository.replaceWorkoutExerciseGroupMember(
+      workoutSessionId: workoutId,
+      oldExerciseId: fromId,
+      newExerciseId: toId,
+      newGroupId: newGroupId,
+      orderedMembers: updatedMembers,
+    );
+
+    _exerciseGroupIds.remove(fromId);
+    _exerciseGroupOrders.remove(fromId);
+    for (var i = 0; i < updatedMembers.length; i++) {
+      _exerciseGroupIds[updatedMembers[i]] = newGroupId;
+      _exerciseGroupOrders[updatedMembers[i]] = i;
     }
   }
 
@@ -1293,12 +1455,15 @@ class WorkoutProvider extends ChangeNotifier {
 
   /// The working sets the active workout's template plans for
   /// [exerciseId] (plan 4 T3), or null: no template, a deleted one, an
-  /// exercise added on the day, or no count set.
+  /// exercise added on the day, or no count set. For an exercise swapped in
+  /// via [swapExercise], uses the original template exercise via
+  /// [_swappedFrom] (plan 13, A1).
   int? plannedSetsFor(int exerciseId) {
     final templateId = _activeWorkout?.templateId;
     if (templateId == null) return null;
+    final sourceId = _swappedFrom[exerciseId] ?? exerciseId;
     for (final template in _templates) {
-      if (template.id == templateId) return template.setCountFor(exerciseId);
+      if (template.id == templateId) return template.setCountFor(sourceId);
     }
     return null;
   }

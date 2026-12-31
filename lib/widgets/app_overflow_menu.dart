@@ -9,6 +9,7 @@ class AppMenuItem {
     required this.label,
     required this.icon,
     required this.onSelected,
+    this.subtitle,
     this.isDestructive = false,
     this.enabled = true,
     this.isSelected = false,
@@ -17,6 +18,10 @@ class AppMenuItem {
   final String label;
   final IconData icon;
   final VoidCallback onSelected;
+
+  /// Optional second line below [label], e.g. explaining why a disabled item
+  /// is currently unavailable.
+  final String? subtitle;
 
   /// Tints the row with the error color — for delete/cancel actions.
   final bool isDestructive;
@@ -87,12 +92,36 @@ class AppOverflowMenu extends StatelessWidget {
             trailingIcon: item.isSelected
                 ? Icon(Icons.check, size: 18, color: colorScheme.primary)
                 : null,
-            child: Text(
-              item.label,
-              style: item.isDestructive
-                  ? TextStyle(color: colorScheme.error)
-                  : null,
-            ),
+            child: item.subtitle == null
+                ? Text(
+                    item.label,
+                    style: item.isDestructive
+                        ? TextStyle(color: colorScheme.error)
+                        : null,
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          item.label,
+                          style: item.isDestructive
+                              ? TextStyle(color: colorScheme.error)
+                              : null,
+                        ),
+                        Text(
+                          item.subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: item.enabled
+                                ? colorScheme.onSurfaceVariant
+                                : colorScheme.onSurface.withValues(alpha: 0.38),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
       ],
       builder: (context, controller, _) {

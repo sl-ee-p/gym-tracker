@@ -80,6 +80,10 @@ class ExerciseSetsCard extends StatelessWidget {
   /// logged by weight and reps, the only ones a ramp makes sense for.
   final VoidCallback? onGenerateWarmups;
 
+  /// "Swap for…" in the overflow menu (plan 13, A1). Active when [sets] is
+  /// empty; shown disabled with an explanation once sets have been logged.
+  final VoidCallback? onSwapExercise;
+
   /// The working sets the workout's template plans for this exercise (plan
   /// 4 T3). When set, the count chip reads "2 of 3 sets".
   final int? plannedSets;
@@ -113,6 +117,7 @@ class ExerciseSetsCard extends StatelessWidget {
     this.onGroupWith,
     this.onUngroup,
     this.onGenerateWarmups,
+    this.onSwapExercise,
     this.plannedSets,
   });
 
@@ -138,7 +143,10 @@ class ExerciseSetsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
+            // Header: when a card belongs to a superset it sits inside the
+            // narrower SupersetCard and carries two status pills, so those
+            // pills sit in a Wrap below the title rather than crushing the
+            // name or overflowing at 360 dp / 1.3x text scale.
             Row(
               children: [
                 Expanded(
@@ -163,46 +171,12 @@ class ExerciseSetsCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (groupSize != null) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      AppLocalizations.of(context).setsSupersetPosition(groupPosition ?? 1, groupSize!),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                if (sets.isNotEmpty || plannedSets != null) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      plannedSets != null
-                          ? AppLocalizations.of(context).setsPlannedProgress(
-                              sets.where((set) => !set.isWarmup).length,
-                              plannedSets!,
-                            )
-                          : AppLocalizations.of(context).workoutSetCount(sets.length),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
+                if (groupSize == null && (sets.isNotEmpty || plannedSets != null)) ...[
+                  _buildSetCountChip(context),
                 ],
                 if (isActiveWorkout) ...[
-                  if (sets.isNotEmpty || plannedSets != null) const SizedBox(width: 4),
+                  if (groupSize == null && (sets.isNotEmpty || plannedSets != null))
+                    const SizedBox(width: 4),
                   AppOverflowMenu(
                     tooltip: AppLocalizations.of(context).setsExerciseOptions,
                     items: [
@@ -218,6 +192,16 @@ class ExerciseSetsCard extends StatelessWidget {
                           label: AppLocalizations.of(context).setsAddWarmups,
                           icon: Icons.whatshot_outlined,
                           onSelected: onGenerateWarmups!,
+                        ),
+                      if (onSwapExercise != null)
+                        AppMenuItem(
+                          label: AppLocalizations.of(context).setsSwapFor,
+                          subtitle: sets.isEmpty
+                              ? null
+                              : AppLocalizations.of(context).setsSwapHasSets,
+                          icon: Icons.swap_horiz,
+                          enabled: sets.isEmpty,
+                          onSelected: onSwapExercise!,
                         ),
                       if (onGroupWith != null)
                         AppMenuItem(
@@ -248,6 +232,31 @@ class ExerciseSetsCard extends StatelessWidget {
                 ],
               ],
             ),
+            if (groupSize != null) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      AppLocalizations.of(context).setsSupersetPosition(groupPosition ?? 1, groupSize!),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (sets.isNotEmpty || plannedSets != null)
+                    _buildSetCountChip(context),
+                ],
+              ),
+            ],
 
             if (sets.isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -311,6 +320,28 @@ class ExerciseSetsCard extends StatelessWidget {
             ),
           ],
         ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSetCountChip(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        plannedSets != null
+            ? AppLocalizations.of(context).setsPlannedProgress(
+                sets.where((set) => !set.isWarmup).length,
+                plannedSets!,
+              )
+            : AppLocalizations.of(context).workoutSetCount(sets.length),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

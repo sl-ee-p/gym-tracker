@@ -19,30 +19,61 @@ class ActiveOutline {
     required this.workoutId,
     required this.workoutDate,
     required this.exerciseIds,
+    this.swappedFrom = const {},
   });
 
   final int workoutId;
   final DateTime workoutDate;
   final List<int> exerciseIds;
 
+  /// Maps a swapped-in exercise id currently in the workout to the original
+  /// template exercise id it replaced (plan 13, A1), so planned set counts
+  /// survive restarts and chained swaps.
+  final Map<int, int> swappedFrom;
+
   /// Whether this outline belongs to [workout].
   bool fits(WorkoutSession workout) =>
       workout.id == workoutId && workout.date == workoutDate;
 
   /// Returns a copy with [sourceId] replaced by [targetId] in place, or
-  /// dropped when [targetId] is already listed. Returns `this` unchanged when
-  /// [sourceId] is absent.
+  /// dropped when [targetId] is already listed, and rewrites both keys and
+  /// values in [swappedFrom]. Returns `this` unchanged when [sourceId] does
+  /// not appear anywhere in this outline.
   ActiveOutline replaceExercise(int sourceId, int targetId) {
-    if (sourceId == targetId || !exerciseIds.contains(sourceId)) return this;
+    if (sourceId == targetId) return this;
+    final hasSourceInList = exerciseIds.contains(sourceId);
+    final hasSourceInSwaps =
+        swappedFrom.containsKey(sourceId) ||
+        swappedFrom.containsValue(sourceId);
+    if (!hasSourceInList && !hasSourceInSwaps) return this;
+
     final hasTarget = exerciseIds.contains(targetId);
-    final updated = <int>[
-      for (final id in exerciseIds)
-        if (id == sourceId) ...[if (!hasTarget) targetId] else id,
-    ];
+    final updatedIds = hasSourceInList
+        ? List<int>.unmodifiable([
+            for (final id in exerciseIds)
+              if (id == sourceId) ...[if (!hasTarget) targetId] else id,
+          ])
+        : exerciseIds;
+
+    final updatedSwaps = <int, int>{};
+    for (final MapEntry(key: currentId, value: origId) in swappedFrom.entries) {
+      final nextOrig = origId == sourceId ? targetId : origId;
+      if (currentId == sourceId) {
+        if (!hasTarget &&
+            !swappedFrom.containsKey(targetId) &&
+            targetId != nextOrig) {
+          updatedSwaps[targetId] = nextOrig;
+        }
+      } else if (currentId != nextOrig) {
+        updatedSwaps[currentId] = nextOrig;
+      }
+    }
+
     return ActiveOutline(
       workoutId: workoutId,
       workoutDate: workoutDate,
-      exerciseIds: List<int>.unmodifiable(updated),
+      exerciseIds: updatedIds,
+      swappedFrom: Map<int, int>.unmodifiable(updatedSwaps),
     );
   }
 
@@ -50,6 +81,11 @@ class ActiveOutline {
     'workoutId': workoutId,
     'workoutDate': workoutDate.toIso8601String(),
     'exerciseIds': exerciseIds,
+    if (swappedFrom.isNotEmpty)
+      'swappedFrom': {
+        for (final key in swappedFrom.keys.toList()..sort())
+          '$key': swappedFrom[key]!,
+      },
   };
 
   /// Parses an outline from decoded JSON, returning `null` if any required
@@ -71,12 +107,47 @@ class ActiveOutline {
       if (item is! int) return null;
       if (seen.add(item)) exerciseIds.add(item);
     }
+
+    final swappedFrom = <int, int>{};
+    final rawSwapped = json['swappedFrom'];
+    if (rawSwapped != null) {
+      if (rawSwapped is! Map) return null;
+      for (final entry in rawSwapped.entries) {
+        final rawKey = entry.key;
+        final rawVal = entry.value;
+        if (rawKey is! String || rawVal is! int) return null;
+        final key = int.tryParse(rawKey);
+        if (key == null) return null;
+        if (key != rawVal) swappedFrom[key] = rawVal;
+      }
+    }
+
     return ActiveOutline(
       workoutId: workoutId,
       workoutDate: workoutDate,
       exerciseIds: List<int>.unmodifiable(exerciseIds),
+      swappedFrom: Map<int, int>.unmodifiable(swappedFrom),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ActiveOutline &&
+          workoutId == other.workoutId &&
+          workoutDate == other.workoutDate &&
+          listEquals(exerciseIds, other.exerciseIds) &&
+          mapEquals(swappedFrom, other.swappedFrom);
+
+  @override
+  int get hashCode => Object.hash(
+    workoutId,
+    workoutDate,
+    Object.hashAll(exerciseIds),
+    Object.hashAllUnordered(
+      swappedFrom.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+  );
 }
 
 /// Persists the running workout's [ActiveOutline] in SharedPreferences

@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../body/muscle_regions.dart';
 import '../screens/exercise_form_screen.dart';
 import '../dialogs/unarchive_offer_dialog.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
 import '../utils/exercise_search.dart';
+import '../utils/exercise_similarity.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
 import 'app_sheet.dart';
@@ -20,6 +22,7 @@ Future<Exercise?> showExercisePickerSheet(
   String? title,
   Set<int> excludeExerciseIds = const {},
   bool allowCreateNew = false,
+  Exercise? similarTo,
 }) {
   return showAppSheet<Exercise>(
     context: context,
@@ -27,6 +30,7 @@ Future<Exercise?> showExercisePickerSheet(
       title: title,
       excludeExerciseIds: excludeExerciseIds,
       allowCreateNew: allowCreateNew,
+      similarTo: similarTo,
     ),
   );
 }
@@ -96,6 +100,11 @@ class ExercisePickerSheet extends StatefulWidget {
   /// In [multiSelect] mode, ids checked before the user touches anything.
   final Set<int> preselectedIds;
 
+  /// When set and the search query is empty, candidates are ranked by shared
+  /// muscles with [similarTo] (plan 13, A1), excluding [similarTo] itself.
+  /// Typing any search query falls back to standard search order.
+  final Exercise? similarTo;
+
   const ExercisePickerSheet({
     super.key,
     this.title,
@@ -105,6 +114,7 @@ class ExercisePickerSheet extends StatefulWidget {
     this.minSelection = 2,
     this.restrictToIds,
     this.preselectedIds = const {},
+    this.similarTo,
   });
 
   @override
@@ -124,6 +134,10 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
   ({List<Exercise> available, List<Exercise> results})? _found;
   (List<Exercise>, String, String)? _foundFor;
 
+  bool _isExcluded(int? id) =>
+      id != null &&
+      (widget.excludeExerciseIds.contains(id) || widget.similarTo?.id == id);
+
   ({List<Exercise> available, List<Exercise> results}) _search(
       List<Exercise> exercises, AppLocalizations l10n) {
     final key = (exercises, _searchQuery, l10n.localeName);
@@ -133,17 +147,21 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
     final available = exercises
         .where((exercise) =>
             exercise.id != null &&
-            !widget.excludeExerciseIds.contains(exercise.id) &&
+            !_isExcluded(exercise.id) &&
             (restrictToIds == null || restrictToIds.contains(exercise.id)))
         .toList();
     _foundFor = key;
+    final useSimilarity =
+        _searchQuery.trim().isEmpty && widget.similarTo != null;
     return _found = (
       available: available,
-      results: ExerciseProvider.sortFavoritesFirst(ExerciseSearch.search(
-        _searchQuery,
-        available,
-        storedNames: storedNamesMatching(l10n, _searchQuery),
-      )),
+      results: useSimilarity
+          ? ExerciseSimilarity.rank(widget.similarTo!, available)
+          : ExerciseProvider.sortFavoritesFirst(ExerciseSearch.search(
+              _searchQuery,
+              available,
+              storedNames: storedNamesMatching(l10n, _searchQuery),
+            )),
     );
   }
 
@@ -151,7 +169,8 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
   void didUpdateWidget(ExercisePickerSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.excludeExerciseIds, oldWidget.excludeExerciseIds) ||
-        !identical(widget.restrictToIds, oldWidget.restrictToIds)) {
+        !identical(widget.restrictToIds, oldWidget.restrictToIds) ||
+        widget.similarTo != oldWidget.similarTo) {
       _found = null;
     }
   }
@@ -212,15 +231,14 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
       // Never pick an archived exercise: offer it back first (audit I5).
       if (await offerUnarchive(context, existing) && mounted) {
         final back = context.read<ExerciseProvider>().findByName(requestedName);
-        if (back != null && !widget.excludeExerciseIds.contains(back.id)) {
+        if (back != null && !_isExcluded(back.id)) {
           _resolveCreatedOrFound(back);
         }
       }
       return;
     }
     if (existing != null) {
-      if (existing.id != null &&
-          !widget.excludeExerciseIds.contains(existing.id)) {
+      if (existing.id != null && !_isExcluded(existing.id)) {
         _resolveCreatedOrFound(existing);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -270,7 +288,7 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                   Text(widget.title ?? (widget.multiSelect ? AppLocalizations.of(context).pickerSelectExercises : AppLocalizations.of(context).pickerSelectExercise), style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   TextField(
-                    autofocus: true,
+                    autofocus: widget.similarTo == null,
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context).pickerSearch,
                       prefixIcon: const Icon(Icons.search),
@@ -297,6 +315,19 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
                         label: Text(canCreateNamed
                             ? AppLocalizations.of(context).pickerCreateNamed(_searchQuery.trim())
                             : AppLocalizations.of(context).pickerCreateNew),
+                      ),
+                    ),
+                  ],
+                  if (widget.similarTo != null &&
+                      _searchQuery.trim().isEmpty &&
+                      results.isNotEmpty &&
+                      bodyRegionsOf(widget.similarTo!.muscleGroups)
+                          .isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      AppLocalizations.of(context).pickerSimilarFirst,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],

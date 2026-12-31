@@ -643,6 +643,40 @@ class WorkoutRepository {
     });
   }
 
+  /// Replaces [oldExerciseId] with [newExerciseId] in its superset/circuit
+  /// group for [workoutSessionId] in one transaction, preserving member order
+  /// and updating every member's `groupId` to [newGroupId] when the anchor
+  /// changed (plan 13, A1).
+  Future<void> replaceWorkoutExerciseGroupMember({
+    required int workoutSessionId,
+    required int oldExerciseId,
+    required int newExerciseId,
+    required int newGroupId,
+    required List<int> orderedMembers,
+  }) async {
+    await _dbHelper.transaction<void>((txn) async {
+      await txn.delete(
+        'workout_exercise_groups',
+        where: 'workoutSessionId = ? AND exerciseId = ?',
+        whereArgs: [workoutSessionId, oldExerciseId],
+      );
+      for (var i = 0; i < orderedMembers.length; i++) {
+        final memberId = orderedMembers[i];
+        await txn.delete(
+          'workout_exercise_groups',
+          where: 'workoutSessionId = ? AND exerciseId = ?',
+          whereArgs: [workoutSessionId, memberId],
+        );
+        await txn.insert('workout_exercise_groups', {
+          'workoutSessionId': workoutSessionId,
+          'exerciseId': memberId,
+          'groupId': newGroupId,
+          'groupOrder': i,
+        });
+      }
+    });
+  }
+
   /// Saves how the coach's suggestion felt for [exerciseId] in
   /// [workoutSessionId], replacing an earlier answer for the same pair.
   Future<void> upsertCoachFeedback({

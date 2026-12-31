@@ -1660,5 +1660,10 @@
   "analyticsKeyLiftsChoose": "Scegli esercizi chiave",
   "analyticsKeyLiftsChooseSubtitle": "Fissa fino a {max} esercizi, oppure lascia vuoto per usare i principali del coach.",
   "analyticsKeyLiftsSelectedCount": "{count} di {max}",
-  "analyticsKeyLiftsUseAuto": "Usa automatici"
+  "analyticsKeyLiftsUseAuto": "Usa automatici",
+  "setsSwapFor": "Sostituisci con…",
+  "setsSwapHasSets": "Solo prima di registrare serie",
+  "workoutSwapTitle": "Sostituisci {exercise}",
+  "workoutSwapped": "Sostituito {from} con {to}",
+  "pickerSimilarFirst": "Prima i muscoli simili"
 }

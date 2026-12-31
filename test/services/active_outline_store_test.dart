@@ -93,20 +93,111 @@ void main() {
       expect(await store.read(), isNull, reason: raw);
     }
 
-    // Forward-compatible with future fields (such as A1's swappedFrom) and
-    // deduplicates repeated ids in first-seen order.
+    // Valid swappedFrom round-trips and deduplicates repeated ids in
+    // first-seen order; unknown keys are still ignored.
     SharedPreferences.setMockInitialValues({
       ActiveOutlineStore.prefsKey: jsonEncode({
         'workoutId': 7,
         'workoutDate': date.toIso8601String(),
         'exerciseIds': [30, 10, 30, 20, 10],
         'swappedFrom': {'20': 15},
+        'futureField': true,
       }),
     });
     final parsed = (await store.read())!;
     expect(parsed.workoutId, 7);
     expect(parsed.workoutDate, date);
     expect(parsed.exerciseIds, [30, 10, 20]);
+    expect(parsed.swappedFrom, {20: 15});
+
+    // Malformed swappedFrom is rejected as damaged JSON.
+    for (final badSwapped in [
+      '"bad"',
+      '[1,2]',
+      '{"notAnInt":15}',
+      '{"20":"15"}',
+      '{"20":null}',
+    ]) {
+      SharedPreferences.setMockInitialValues({
+        ActiveOutlineStore.prefsKey:
+            '{"workoutId":7,"workoutDate":"${date.toIso8601String()}",'
+            '"exerciseIds":[20],"swappedFrom":$badSwapped}',
+      });
+      expect(await store.read(), isNull, reason: badSwapped);
+    }
+  });
+
+  test('swappedFrom round-trips through JSON, equality, and replaceExercise',
+      () async {
+    final store = ActiveOutlineStore();
+    final a = ActiveOutline(
+      workoutId: 7,
+      workoutDate: date,
+      exerciseIds: const [30, 10, 20],
+      swappedFrom: const {30: 5, 20: 15},
+    );
+    final b = ActiveOutline(
+      workoutId: 7,
+      workoutDate: date,
+      exerciseIds: const [30, 10, 20],
+      swappedFrom: const {20: 15, 30: 5},
+    );
+    final c = ActiveOutline(
+      workoutId: 7,
+      workoutDate: date,
+      exerciseIds: const [30, 10, 20],
+      swappedFrom: const {20: 16, 30: 5},
+    );
+
+    expect(a, equals(b));
+    expect(a.hashCode, equals(b.hashCode));
+    expect(a, isNot(equals(c)));
+    // Deterministic JSON key ordering so _unmergeOutline JSON equality holds.
+    expect(jsonEncode(a.toJson()), jsonEncode(b.toJson()));
+
+    // Empty swappedFrom is omitted from JSON and backward-compatible with A0.
+    final plain = ActiveOutline(
+      workoutId: 7,
+      workoutDate: date,
+      exerciseIds: const [1, 2],
+    );
+    expect(plain.toJson().containsKey('swappedFrom'), isFalse);
+    expect(ActiveOutline.fromJson(plain.toJson()), plain);
+
+    await store.write(a);
+    expect(await store.read(), a);
+
+    // replaceExercise hits a swappedFrom KEY (swapped-in 20 merged into 40).
+    final keyMerged = a.replaceExercise(20, 40);
+    expect(keyMerged.exerciseIds, [30, 10, 40]);
+    expect(keyMerged.swappedFrom, {30: 5, 40: 15});
+
+    // replaceExercise hits a swappedFrom VALUE (original template exercise 15
+    // merged into 50, even though 15 is not in exerciseIds).
+    final valMerged = a.replaceExercise(15, 50);
+    expect(valMerged.exerciseIds, [30, 10, 20]);
+    expect(valMerged.swappedFrom, {30: 5, 20: 50});
+
+    // Merging original template exercise 15 into the swapped-in 20 drops the
+    // identity mapping.
+    final valToSelf = a.replaceExercise(15, 20);
+    expect(valToSelf.exerciseIds, [30, 10, 20]);
+    expect(valToSelf.swappedFrom, {30: 5});
+
+    // Merging swapped-in 20 back into its original template exercise 15 drops
+    // the identity mapping and puts 15 back in exerciseIds.
+    final keyToOrig = a.replaceExercise(20, 15);
+    expect(keyToOrig.exerciseIds, [30, 10, 15]);
+    expect(keyToOrig.swappedFrom, {30: 5});
+
+    // Merging swapped-in 20 into target 10 that is already in exerciseIds
+    // drops 20 from both exerciseIds and swappedFrom without overwriting 10.
+    final keyToExisting = a.replaceExercise(20, 10);
+    expect(keyToExisting.exerciseIds, [30, 10]);
+    expect(keyToExisting.swappedFrom, {30: 5});
+
+    // Unrelated merge returns this unchanged.
+    expect(identical(a.replaceExercise(99, 100), a), isTrue);
   });
 
   test('replaceExercise swaps in place or drops duplicates', () async {

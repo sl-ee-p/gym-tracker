@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_body_atlas/flutter_body_atlas.dart';
 
+import '../body/muscle_regions.dart';
 import '../models/exercise.dart';
+
+export '../body/muscle_regions.dart' show normalizeMuscleGroup;
 
 /// Maps this app's free-text `muscleGroups` strings onto the muscles
 /// flutter_body_atlas can actually draw.
@@ -311,19 +314,6 @@ final Map<String, Set<Muscle>> _byGroupKey = <String, Set<Muscle>>{
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
-
-/// The comparison key for a muscle-group string.
-///
-/// Mirrors [Exercise.normalizeName] (trim + lower-case) and additionally
-/// collapses runs of internal whitespace, so `'Rear   Delts'` and
-/// `'rear delts'` are the same key.
-///
-/// The trim is load-bearing rather than defensive: [Exercise.fromMap] splits
-/// the stored column on `,` without trimming, so a row written by an older
-/// build — or any import that used `', '` as its separator — yields values
-/// with a leading space.
-String normalizeMuscleGroup(String raw) =>
-    raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
 /// The muscles to highlight for one muscle-group string.
 ///

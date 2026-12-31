@@ -692,6 +692,90 @@ void main() {
       await reload();
       expect(provider.getCurrentWorkoutExercises(), [a]);
     });
+
+    test('merge and Undo of merge update and restore swappedFrom keys and '
+        'values cleanly', () async {
+      final [a, b, ...] = ids;
+      final category =
+          (await db.query('exercise_categories', limit: 1)).single['id'] as int;
+      final repo = ExerciseRepository();
+      final alt = await repo.insertExercise(
+        Exercise(name: 'Alt Press', categoryId: category),
+      );
+      final templateId = await WorkoutTemplateRepository().insertTemplate(
+        WorkoutTemplate(
+          name: 'Push Plan',
+          exerciseIds: [source, a],
+          setCounts: [4, 3],
+          createdDate: DateTime(2026, 12, 1),
+        ),
+      );
+
+      await provider.cancelWorkout();
+      await provider.loadTemplates();
+      await provider.startWorkoutFromTemplate(templateId);
+
+      // 1. Merge hits swappedFrom VALUE: template had `source` (4 sets),
+      // swapped out for `alt` -> swappedFrom = {alt: source}. Merging
+      // `source -> target` updates both the template and swappedFrom to
+      // {alt: target}, and Undo restores {alt: source}.
+      await provider.swapExercise(source, alt);
+      expect(provider.swappedFrom, {alt: source});
+      expect(provider.plannedSetsFor(alt), 4);
+
+      await BackupService.mergeUndoable(source, target);
+      await reload();
+      expect(provider.getCurrentWorkoutExercises(), [alt, a]);
+      expect(provider.swappedFrom, {alt: target});
+      expect(provider.plannedSetsFor(alt), 4);
+
+      await undo();
+      expect(provider.getCurrentWorkoutExercises(), [alt, a]);
+      expect(provider.swappedFrom, {alt: source});
+      expect(provider.plannedSetsFor(alt), 4);
+
+      // 2. Merge hits swappedFrom VALUE collapsing to identity: merge
+      // `source -> alt` clears swappedFrom, template now has `alt` directly,
+      // and Undo restores {alt: source}.
+      await BackupService.mergeUndoable(source, alt);
+      await reload();
+      expect(provider.getCurrentWorkoutExercises(), [alt, a]);
+      expect(provider.swappedFrom, isEmpty);
+      expect(provider.plannedSetsFor(alt), 4);
+
+      await undo();
+      expect(provider.getCurrentWorkoutExercises(), [alt, a]);
+      expect(provider.swappedFrom, {alt: source});
+      expect(provider.plannedSetsFor(alt), 4);
+
+      // 3. Merge hits swappedFrom KEY: swap `a -> source` (swappedFrom has
+      // {alt: source, source: a} -- use fresh workout so source is key only).
+      await provider.cancelWorkout();
+      final template2Id = await WorkoutTemplateRepository().insertTemplate(
+        WorkoutTemplate(
+          name: 'Pull Plan',
+          exerciseIds: [b, a],
+          setCounts: [5, 3],
+          createdDate: DateTime(2026, 12, 1),
+        ),
+      );
+      await provider.loadTemplates();
+      await provider.startWorkoutFromTemplate(template2Id);
+      await provider.swapExercise(b, source);
+      expect(provider.swappedFrom, {source: b});
+      expect(provider.plannedSetsFor(source), 5);
+
+      await BackupService.mergeUndoable(source, target);
+      await reload();
+      expect(provider.getCurrentWorkoutExercises(), [target, a]);
+      expect(provider.swappedFrom, {target: b});
+      expect(provider.plannedSetsFor(target), 5);
+
+      await undo();
+      expect(provider.getCurrentWorkoutExercises(), [source, a]);
+      expect(provider.swappedFrom, {source: b});
+      expect(provider.plannedSetsFor(source), 5);
+    });
   });
 
   group('clearing the outline', () {

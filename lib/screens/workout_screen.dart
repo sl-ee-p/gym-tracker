@@ -921,6 +921,72 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     await workoutProvider.groupExercises(combinedGroup);
   }
 
+  /// "Swap for…" from an exercise card's menu (plan 13, A1): opens the picker
+  /// ranked by shared muscles, replaces the exercise in place (keeping its
+  /// superset slot and template set count), and offers Undo in a SnackBar.
+  Future<void> _swapExercise(Exercise oldExercise) async {
+    final oldId = oldExercise.id;
+    if (oldId == null) return;
+    final workoutProvider = context.read<WorkoutProvider>();
+    if (workoutProvider.getSetsForExercise(oldId).isNotEmpty) return;
+
+    final currentExerciseIds =
+        workoutProvider.getCurrentWorkoutExercises().toSet();
+    final replacement = await showExercisePickerSheet(
+      context,
+      title: AppLocalizations.of(context).workoutSwapTitle(oldExercise.name),
+      excludeExerciseIds: currentExerciseIds,
+      allowCreateNew: true,
+      similarTo: oldExercise,
+    );
+    if (replacement == null || replacement.id == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final SwappedExercise? swap;
+    try {
+      swap = await workoutProvider.swapExercise(oldId, replacement.id!);
+    } catch (e) {
+      debugPrint('Error swapping exercise: $e');
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+        );
+      }
+      return;
+    }
+    if (swap == null || !mounted) return;
+
+    var undone = false;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.workoutSwapped(oldExercise.name, replacement.name),
+          ),
+          duration: const Duration(seconds: 6),
+          // With an action, Flutter otherwise keeps it up until dismissed.
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.backupsUndo,
+            onPressed: () async {
+              if (undone) return;
+              undone = true;
+              try {
+                await workoutProvider.undoSwapExercise(swap!);
+              } catch (e) {
+                debugPrint('Error undoing exercise swap: $e');
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+                );
+              }
+            },
+          ),
+        ),
+      );
+  }
+
   /// The set of [exerciseId] that can be undone, if the last one is its.
   static int? _undoableIn(WorkoutProvider workout, int exerciseId) {
     final set = workout.undoableSet;
@@ -1013,6 +1079,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               onGenerateWarmups: exercise.loadType == LoadType.external
                   ? () => _addWarmups(exercise)
                   : null,
+              onSwapExercise: () => _swapExercise(exercise),
               onUngroup: groupSize != null
                   ? () => workoutProvider.ungroupExercise(exerciseId)
                   : null,
