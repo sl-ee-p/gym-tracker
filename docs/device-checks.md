@@ -175,7 +175,12 @@ On the spare Redmi (OpenGL), 31 Dec 2026, on a separate copy with a real history
 - Swap an exercise that has no sets: similar muscles first, Undo brings the old one back, the template's set count stays. Once it has a set, the menu says why not. **IT** *(workout_screen, exercise_picker_sheet; done, IT; the running workout in EN, dark)*
 - Reorder in a template: the last lift dragged to the top while the page scrolls, then saved; the set counts and the superset follow. **IT** *(template_editor_screen; done, IT, checked in the database; EN pending)*
 - Reorder in a workout: inside a superset, and the superset as a whole; then `am kill`: the same order, the swap and the superset. **IT** *(reorder_exercises_sheet; done, IT light and EN dark)*
-- `am kill` in a workout logged after the fact; a key lift with the "big jump" line; TalkBack; pounds. *(pending)*
+- A set of last time tapped: weight and reps in the fields, nothing logged. "Last time: 95 kg" before the first set. *(last_session_line, set_input_form; done, IT light and EN dark, in kg and lbs)*
+- Round a superset with "Next", from the message and from the form: the form it opens is in sight each time, in one movement. After the last exercise the message offers the rest. *(workout_screen, set_input_form; done, IT light and EN dark)*
+- Warm-ups with one unticked: only the others are logged. **IT** *(warmup_sheet; done, IT)*
+- 1000 kg typed for 100: "Is that right?", then "Correct it": the fields as they were, nothing logged. **IT** *(odd_set_dialog; done, IT)*
+- Log a set, change tab, "Start rest" in the message: the rest runs and the message says so. **IT** *(workout_screen; done, IT)*
+- `am kill` in a workout logged after the fact; a key lift with the "big jump" line; TalkBack. *(pending)*
 
 ## L10n and themes
 

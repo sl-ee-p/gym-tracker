@@ -1,26 +1,21 @@
-# Handoff: PlateLog 1.40.0+83: plan 13, release A under way (2026-12-31)
+# Handoff: PlateLog 1.40.0+84: plan 13, release A finished (2026-12-31)
 
 ## Current state
-- **Branch** `p13/release-a`, pushed, on top of `feature/ask-exact-alarms`. Not merged into `main`, not released: only on the owner's word. Play is at 1.39.0+80.
-- **Done:** A0 to A3, A5, A6. New in 1.40.0+83: A1 (swap an exercise that has no sets yet) and A2 (reorder exercises, in the template and in a workout). Built by Gemini, checked and corrected by Claude Code, who took over on 31 Dec when Gemini's quota ran out.
-- **Fixed in A2:** a row dropped inside a superset waited for the database and jumped back; a long template didn't scroll while dragging; the dragged row sat on a square sheet.
-- **Checks:** analyze clean, 2066 tests, the coach guard byte-identical, each new rule taken out to see its test fail, a pass on the spare Redmi on a separate copy, since removed (`docs/device-checks.md`, "Plan 13, release A"). No schema change, no coach change.
-- **Held for later releases, all from before A1, all pushed:**
-  - `p13/b1-coach-learned` (release B): built and tested by Gemini, not reviewed by Claude Code.
-  - `p13/b2-deload-weeks` (release B, on top of B1): coach engine version 6. Started by Gemini, finished by Claude Code: 2066 tests, the ten real-data reports differ from version 5 in the version line only, every changed line of the made-up ones explained in `COACH.md` § 18.
-  - `p13/c1-edit-meal` (release C): built and tested by Gemini, its page read by Claude Code.
-  - None of them seen on a phone. Expect conflicts at the end of the two ARB files when they meet release A.
+- **Branch** `p13/release-a`, pushed. **All of release A is in it** (A0 to A7, and the exact-alarm question). Not merged into `main`, not released: only on the owner's word. Play is at 1.39.0+80.
+- **New in 1.40.0+84:** A4 (last time's sets as chips, "Next" in a superset, a tick on each warm-up) and A7 (a question before an odd set, targets that stay worked out, the rest from any tab).
+- **Checks:** analyze clean, the full suite (2,099 tests), the coach guard byte-identical, 34 rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light) and EN (dark), kg and lbs, on a separate copy, since removed. No schema change, no coach change.
+- **Held for later releases, pushed:** `p13/b1-coach-learned`, `p13/b2-deload-weeks` (release B), `p13/c1-edit-meal` (release C). None seen on a phone.
 
 ## Gemini
-- **Its swarm may wake up when its quota is back (31 Dec, 16:20 UTC).** Its clones in `~/.gemini/antigravity-cli/scratch/p13-*` are behind: A1 and A2 are on `p13/release-a`, B2 is finished on `p13/b2-deload-weeks`. Read this file and `docs/plans/13-review-2026-12-31.md` first, start again from the pushed branches, and commit nothing from the old clones.
+- **Its swarm may wake up when its quota is back (31 Dec, 16:20 UTC).** Its clones in `~/.gemini/antigravity-cli/scratch/p13-*` are behind. Read this file and `docs/plans/13-review-2026-12-31.md` first, start again from the pushed branches, and commit nothing from the old clones.
 
 ## Next
-1. A4 (faster logging, medium), then A7. The review has a note for each. The spare Redmi needs charging first (7% on 31 Dec).
-2. Release A, with the exact-alarm question below, on the owner's word.
+1. Release A on the owner's word: `main`, then `tool/build_release.sh`, the update test, beta.
+2. Release B on `p13/release-b`: B1 and B2 brought in, then B3 (pounds, light days, and a lift whose weight has just gone up counts its deload: the owner left that one to Claude Code), then the B4 experiment.
 
 ## Not verified
 - On a phone: the template editor in English, a swap in a workout logged after the fact, `am kill` in one, Undo of a coach reset, a key lift with the "big jump" line, A3 in English, A5 in Italian. All have tests.
-- TalkBack, pounds, the owner's phone (Vulkan), a release build.
+- TalkBack, the owner's phone (Vulkan), a release build.
 
 ---
 

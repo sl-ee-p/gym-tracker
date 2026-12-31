@@ -2075,6 +2075,30 @@ abstract class AppLocalizations {
   /// **'Next: {exercise}'**
   String setNextExercise(String exercise);
 
+  /// Title of the question before saving a set whose weight or reps are far over anything logged of the exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Is that right?'**
+  String get oddSetTitle;
+
+  /// Under the weight or the reps just typed, in the question whether they are right.
+  ///
+  /// In en, this message translates to:
+  /// **'The most on this exercise so far: {most}'**
+  String oddSetMost(String most);
+
+  /// Button that goes back to the fields, nothing saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct it'**
+  String get oddSetCorrect;
+
+  /// Message after starting the rest from another screen, where no timer shows. The time is like 1:30.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest started: {time}'**
+  String setRestStarted(String time);
+
   /// Size of a step of the reps buttons, shown as ±1 rep.
   ///
   /// In en, this message translates to:

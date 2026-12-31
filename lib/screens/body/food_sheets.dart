@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -1064,8 +1065,19 @@ class _TargetsSheetState extends State<_TargetsSheet> {
   late final _protein = _number(widget.state.proteinTarget);
   late final _fat = _number(widget.state.macroTargets?.fat);
 
+  /// As the sheet opened. Saved like that, worked-out targets stay worked out:
+  /// only a number the lifter changed makes them their own.
+  late final List<String> _opened;
+  List<String> get _typed => [_kcal.text, _protein.text, _fat.text];
+
   static TextEditingController _number(int? value) =>
       TextEditingController(text: value == null ? '' : '$value');
+
+  @override
+  void initState() {
+    super.initState();
+    _opened = _typed;
+  }
 
   @override
   void dispose() {
@@ -1139,7 +1151,11 @@ class _TargetsSheetState extends State<_TargetsSheet> {
 
     void save() {
       if (!_form.currentState!.validate()) return;
-      Navigator.of(context).pop((own: _read(protein, fat, quiet: quiet)));
+      Navigator.of(context).pop(
+        listEquals(_typed, _opened)
+            ? null
+            : (own: _read(protein, fat, quiet: quiet)),
+      );
     }
 
     Widget input(

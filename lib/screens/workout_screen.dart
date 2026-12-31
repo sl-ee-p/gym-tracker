@@ -17,6 +17,7 @@ import '../services/backup_service.dart';
 import '../services/coach_service.dart';
 import '../services/home_widget_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/rest_duration_format.dart';
 import 'templates_screen.dart';
 
 import '../widgets/coach/coach_suggestion_row.dart';
@@ -505,6 +506,35 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     // because the SnackBar action fires from a different subtree.
     FocusManager.instance.primaryFocus?.unfocus();
     _restTimerOpen.value = true;
+  }
+
+  /// "Start rest" in the message after a set. The message outlives this
+  /// screen: from another tab there is no picker to open, so the rest starts
+  /// as long as the last one, and says so. Everything it needs is read now.
+  VoidCallback _restAfterSet() {
+    final workoutProvider = context.read<WorkoutProvider>();
+    final restTimer = context.read<RestTimerController>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    return () {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        _openRestTimer();
+        return;
+      }
+      if (!workoutProvider.hasActiveWorkout ||
+          restTimer.isRunning ||
+          restTimer.isPaused) {
+        return;
+      }
+      restTimer.start(restTimer.lastUsedDuration, remember: false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.setRestStarted(formatRestDuration(restTimer.totalDuration)),
+          ),
+        ),
+      );
+    };
   }
 
   Future<void> _editSet(Exercise exercise, ExerciseSet set) async {
@@ -1154,7 +1184,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   },
                   // No rest offers for a past workout.
                   onRestTimerRequested:
-                      workoutProvider.isBackfill ? null : _openRestTimer,
+                      workoutProvider.isBackfill ? null : _restAfterSet(),
                   isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
                   next: next == null
                       ? null

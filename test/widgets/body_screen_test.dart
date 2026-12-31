@@ -1377,12 +1377,14 @@ void main() {
         await tester.tap(find.byTooltip(l10n.macroTargets));
         await settle(tester);
         expect(kcal, findsNothing);
-        await type(tester, {0: '140'});
+        // Not the 140 g that is there: saved as it is, it stays worked out.
+        expect(find.widgetWithText(TextFormField, '140'), findsOneWidget);
+        await type(tester, {0: '145'});
         await tapText(tester, l10n.commonSave);
         final user = tester
             .element(find.byType(MacrosScreen))
             .read<UserProvider>();
-        await waitFor(tester, () => user.body.macroTargets?.protein == 140);
+        await waitFor(tester, () => user.body.macroTargets?.protein == 145);
         await settle(tester);
 
         await tapText(tester, l10n.macroAdd);
@@ -1614,6 +1616,36 @@ void main() {
         find.textContaining(l10n.macroCycleRest('').split('.').first),
         findsOneWidget,
       );
+    });
+
+    // Plan 13, A7.
+    testWidgets('Save with nothing changed leaves the targets worked out', (
+      tester,
+    ) async {
+      final l10n = await open(tester, 'en');
+      final suggested = stateOf(tester).macroTargets!;
+      await tester.tap(find.byType(MacroTile));
+      await settle(tester);
+      for (final typed in [
+        <int, String>{},
+        // Changed and put back.
+        {0: '2222', 1: '${suggested.protein}'},
+      ]) {
+        await tester.tap(find.byTooltip(l10n.macroTargets));
+        await settle(tester);
+        await type(tester, typed);
+        if (typed.isNotEmpty) await type(tester, {0: '${suggested.kcal}'});
+        await tapText(tester, l10n.commonSave);
+        await settle(tester);
+        expect(find.text(l10n.macroTargetsHint), findsNothing);
+        expect(
+          find.text(l10n.macroTargetsOwn, skipOffstage: false),
+          findsNothing,
+        );
+      }
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await settle(tester);
+      expect(stateOf(tester).settings.macroTargets, isNull);
     });
 
     testWidgets('own targets are used everywhere, and given back', (

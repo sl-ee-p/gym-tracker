@@ -2122,6 +2122,32 @@
       }
     }
   },
+  "oddSetTitle": "Is that right?",
+  "@oddSetTitle": {
+    "description": "Title of the question before saving a set whose weight or reps are far over anything logged of the exercise."
+  },
+  "oddSetMost": "The most on this exercise so far: {most}",
+  "@oddSetMost": {
+    "description": "Under the weight or the reps just typed, in the question whether they are right.",
+    "placeholders": {
+      "most": {
+        "type": "String"
+      }
+    }
+  },
+  "oddSetCorrect": "Correct it",
+  "@oddSetCorrect": {
+    "description": "Button that goes back to the fields, nothing saved."
+  },
+  "setRestStarted": "Rest started: {time}",
+  "@setRestStarted": {
+    "description": "Message after starting the rest from another screen, where no timer shows. The time is like 1:30.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "setStepOneRep": "1 rep",
   "@setStepOneRep": {
     "description": "Size of a step of the reps buttons, shown as ±1 rep."

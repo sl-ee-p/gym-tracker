@@ -3,7 +3,7 @@
 const String appVersion = '1.40.0';
 
 /// The build number in pubspec.yaml (after the `+`), Play's versionCode.
-const int appBuildNumber = 83;
+const int appBuildNumber = 84;
 
 /// The commit this build came from, passed by `tool/build_release.sh` as
 /// `--dart-define=GIT_SHA=<sha>`. Empty in any other build.

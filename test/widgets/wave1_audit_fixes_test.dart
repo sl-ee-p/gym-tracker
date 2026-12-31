@@ -7,6 +7,7 @@
 // - TalkBack SemanticsAction.tap is exposed on controls wrapped in
 //   Semantics(excludeSemantics: true) (B8)
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show SemanticsAction;
 
@@ -244,6 +245,97 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
   });
+
+  // Plan 13, A7: it did nothing.
+  for (final covered in [false, true]) {
+    testWidgets('the rest in the message starts from '
+        '${covered ? 'a page above the workout' : 'another tab'}, and says so', (
+      tester,
+    ) async {
+      final user = UserProvider();
+      final exercises = ExerciseProvider();
+      final workouts = WorkoutProvider();
+      final rest = RestTimerController(
+        alerts: _SilentAlerts(),
+        scheduler: _NoopScheduler(),
+      );
+      addTearDown(rest.dispose);
+      final coach = CoachProvider();
+      addTearDown(coach.dispose);
+      await tester.runAsync(() async {
+        await user.initialize();
+        await exercises.initialize();
+        await workouts.initialize();
+        await workouts.startWorkout();
+        await workouts.addExerciseToWorkout(exercises.activeExercises[0].id!);
+      });
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: user),
+            ChangeNotifierProvider.value(value: exercises),
+            ChangeNotifierProvider.value(value: workouts),
+            ChangeNotifierProvider.value(value: rest),
+            ChangeNotifierProvider.value(value: coach),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WorkoutScreen(),
+                    ),
+                  ),
+                  child: const Text('Go'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), '60');
+      await tester.enterText(fields.at(1), '8');
+      final add = find.widgetWithText(FilledButton, en.setAdd);
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      final start = find.text(en.setStartRest);
+      await settle(tester, () => start.evaluate().isNotEmpty);
+
+      final navigator = Navigator.of(
+        tester.element(find.byType(WorkoutScreen)),
+      );
+      if (covered) {
+        unawaited(
+          navigator.push(
+            MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+          ),
+        );
+      } else {
+        navigator.pop();
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(start);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(rest.isRunning, isTrue);
+      expect(rest.totalDuration, rest.lastUsedDuration);
+      expect(find.text(en.setRestStarted('01:30')), findsOneWidget);
+      rest.stop();
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+    });
+  }
 
   testWidgets('B6: deleting a zero-set exercise reloads templates and active '
       'workout', (tester) async {

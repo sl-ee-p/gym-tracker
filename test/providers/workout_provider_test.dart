@@ -59,6 +59,25 @@ void main() {
     expect(reloaded.getCurrentWorkoutExercises(), [30, 10, 20]);
   });
 
+  // Plan 13, A7.
+  test('the most ever logged of a lift: no warm-ups, today included, not the '
+      'set asked about', () async {
+    final provider = WorkoutProvider();
+    expect(await provider.mostLoggedOf(1), (weight: null, reps: null));
+    await provider.startWorkout(workoutName: 'Before');
+    await provider.addSet(exerciseId: 1, weight: 90, reps: 12);
+    await provider.addSet(exerciseId: 2, weight: 200, reps: 30);
+    await provider.completeWorkout();
+    await provider.startWorkout(workoutName: 'Today');
+    await provider.addSet(exerciseId: 1, weight: 300, reps: 40, isWarmup: true);
+    final last = await provider.addSet(exerciseId: 1, weight: 100, reps: 5);
+    expect(await provider.mostLoggedOf(1), (weight: 100.0, reps: 12));
+    expect(
+      await provider.mostLoggedOf(1, except: last.id),
+      (weight: 90.0, reps: 12),
+    );
+  });
+
   group('personal records', () {
     test('addSet flags more reps at the same weight as a new best', () async {
       final provider = WorkoutProvider();

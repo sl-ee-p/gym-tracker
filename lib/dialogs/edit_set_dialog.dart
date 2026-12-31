@@ -10,6 +10,7 @@ import '../utils/weight_format.dart';
 import '../widgets/rpe_picker_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/enum_labels.dart';
+import 'odd_set_dialog.dart';
 
 /// Edits a logged set. Resolves to the edited copy, or null on cancel.
 ///
@@ -265,7 +266,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
     );
   }
 
-  void _save(String unit) {
+  Future<void> _save(String unit) async {
     if (!_formKey.currentState!.validate()) return;
     final exercise = widget.exercise;
 
@@ -301,6 +302,16 @@ class _EditSetDialogState extends State<_EditSetDialog> {
       // Re-resolved by WorkoutProvider.updateSet.
       isPersonalRecord: widget.set.isPersonalRecord,
     );
-    Navigator.of(context).pop(edited);
+    // Only what was changed: a set logged as it is needn't answer for itself.
+    if (!await confirmOddSet(
+      context,
+      exercise: exercise,
+      weightKg: edited.weight == widget.set.weight ? null : edited.weight,
+      reps: edited.reps == widget.set.reps ? null : edited.reps,
+      except: widget.set.id,
+    )) {
+      return;
+    }
+    if (mounted) Navigator.of(context).pop(edited);
   }
 }

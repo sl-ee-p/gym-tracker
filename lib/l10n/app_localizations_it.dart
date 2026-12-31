@@ -1560,6 +1560,22 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get oddSetTitle => 'È giusto?';
+
+  @override
+  String oddSetMost(String most) {
+    return 'Il massimo finora in questo esercizio: $most';
+  }
+
+  @override
+  String get oddSetCorrect => 'Correggi';
+
+  @override
+  String setRestStarted(String time) {
+    return 'Recupero avviato: $time';
+  }
+
+  @override
   String get setStepOneRep => '1 rip.';
 
   @override

@@ -1455,6 +1455,14 @@ class WorkoutProvider extends ChangeNotifier {
   Future<List<PastSession>> lastSessions(int exerciseId) =>
       _repository.getLastSessions(exerciseId, before: backfillStart);
 
+  /// The most weight and the most reps ever logged of [exerciseId] in a
+  /// working set, without the set [except].
+  Future<({double? weight, int? reps})> mostLoggedOf(
+    int exerciseId, {
+    int? except,
+  }) =>
+      _repository.getMostLogged(exerciseId, except: except);
+
   /// The sets of a workout in the loaded history (empty if not loaded).
   List<ExerciseSet> cachedSetsFor(int workoutId) =>
       _workoutSets[workoutId] ?? const [];

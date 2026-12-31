@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport, ScrollDirec
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../coach/load_grid.dart' show LoadGrid;
+import '../dialogs/odd_set_dialog.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
 import '../providers/user_provider.dart';
@@ -836,6 +837,16 @@ class _SetInputFormState extends State<SetInputForm>
         ? typedPartials
         : null;
     final rpe = userProvider.rpeEnabled ? _rpe : null;
+
+    if (!await confirmOddSet(
+      context,
+      exercise: widget.exercise,
+      weightKg: weight,
+      reps: reps,
+    )) {
+      return;
+    }
+    if (!mounted) return;
 
     try {
       await widget.onSetAdded(

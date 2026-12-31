@@ -1433,6 +1433,23 @@ class WorkoutRepository {
     return results.first;
   }
 
+  /// The most weight and the most reps of [exerciseId] in any working set, the
+  /// running workout's included; without the set [except].
+  Future<({double? weight, int? reps})> getMostLogged(
+    int exerciseId, {
+    int? except,
+  }) async {
+    final row = (await _dbHelper.rawQuery('''
+      SELECT MAX(weight) AS weight, MAX(reps) AS reps
+      FROM exercise_sets
+      WHERE exerciseId = ? AND isWarmup = 0 AND id IS NOT ?
+    ''', [exerciseId, except])).single;
+    return (
+      weight: (row['weight'] as num?)?.toDouble(),
+      reps: row['reps'] as int?,
+    );
+  }
+
   /// Whether a new [weight] × [reps] set of [exerciseId] would be a personal
   /// record against everything already logged — see [findRepRecords]. Call
   /// it *before* inserting the set, so the set can't match itself.
