@@ -1,6 +1,6 @@
 # Coach backtest: workout context
 
-Engine version: 5.
+Engine version: 6.
 
 Backup: `synthetic_varied.json`. Tuning 2025-11-24 to 2026-05-06, holdout 2026-05-07 to 2026-06-30.
 
@@ -24,6 +24,7 @@ Earlier sets are the working sets before the lift started that share a muscle gr
 | Single-arm Row | 27 | 1, 2, 3 | 0.0–6.0 | 26 | 9 | -1.5% |
 | Overhead Press | 26 | 1, 2, 3 | 0.0–3.0 | 25 | 4 | -1.2% |
 | Face Pulls | 26 | 1, 2, 3 | 0.0–0.0 | 25 | 0 | -1.3% |
+| Barbell Curl | 26 | 6 | 0.0–0.0 | 25 | 0 | -1.3% |
 | Squat | 25 | 1, 2, 3 | 0.0–6.0 | 24 | 16 | -1.4% |
 | Romanian Deadlift | 25 | 4 | 4.5–4.5 | 24 | 0 | -1.3% |
 | Leg Press | 25 | 1, 2, 3 | 0.0–6.0 | 24 | 6 | -1.4% |
@@ -38,14 +39,14 @@ The top set's e1RM against the lift's recent level, by how many more (or fewer) 
 |---|---|---|
 | 4.5+ fewer | 4 | 7.6% |
 | 1.5–4.5 fewer | 58 | 4.5% |
-| about the same | 332 | 0.5% |
+| about the same | 357 | 0.5% |
 | 1.5–4.5 more | 50 | -3.2% |
 | 4.5+ more | 8 | -6.0% |
 
 | History up to | Change per set | Std errors | Different | Shifts |
 |---|---|---|---|---|
-| the holdout | -1.3% | 15.9 | 93 | yes |
-| the end | -1.3% | 17.1 | 120 | yes |
+| the holdout | -1.3% | 16.0 | 93 | yes |
+| the end | -1.3% | 17.3 | 120 | yes |
 
 ## Targets
 
@@ -55,28 +56,28 @@ The top set's e1RM against the lift's recent level, by how many more (or fewer) 
 
 | Shift | Sessions | Lighter | Heavier | Weight exact | Reps in target ±1 | Fits | Too hard | Too light |
 |---|---|---|---|---|---|---|---|---|
-| off | 301 | 0 | 0 | 53% | 75% | 76% | 17% | 7% |
-| **on** | 301 | 40 | 10 | 47% | 81% | 77% | 15% | 8% |
+| off | 317 | 0 | 0 | 55% | 76% | 76% | 18% | 6% |
+| **on** | 317 | 40 | 10 | 49% | 81% | 77% | 16% | 8% |
 | - moved lighter, before | 40 | 0 | 0 | 60% | 50% | 65% | 35% | 0% |
 | - moved lighter, after | 40 | 40 | 0 | 25% | 100% | 68% | 18% | 15% |
 | - moved heavier, before | 10 | 0 | 0 | 50% | 80% | 80% | 0% | 20% |
 | - moved heavier, after | 10 | 0 | 10 | 0% | - | 90% | 10% | 0% |
-| lighter at 0.75 step | 301 | 30 | 10 | 48% | 80% | 77% | 16% | 7% |
+| lighter at 0.75 step | 317 | 30 | 10 | 50% | 80% | 77% | 16% | 7% |
 | - moved lighter, before | 30 | 0 | 0 | 60% | 44% | 60% | 40% | 0% |
 | - moved lighter, after | 30 | 30 | 0 | 27% | 100% | 67% | 23% | 10% |
 | - moved heavier, before | 10 | 0 | 0 | 50% | 80% | 80% | 0% | 20% |
 | - moved heavier, after | 10 | 0 | 10 | 0% | - | 90% | 10% | 0% |
-| lighter at 1 step | 301 | 20 | 10 | 50% | 79% | 77% | 17% | 7% |
+| lighter at 1 step | 317 | 20 | 10 | 52% | 79% | 76% | 17% | 6% |
 | - moved lighter, before | 20 | 0 | 0 | 50% | 30% | 55% | 45% | 0% |
 | - moved lighter, after | 20 | 20 | 0 | 35% | 100% | 55% | 35% | 10% |
 | - moved heavier, before | 10 | 0 | 0 | 50% | 80% | 80% | 0% | 20% |
 | - moved heavier, after | 10 | 0 | 10 | 0% | - | 90% | 10% | 0% |
-| heavier at 0.5 step | 301 | 40 | 31 | 41% | 81% | 75% | 18% | 7% |
+| heavier at 0.5 step | 317 | 40 | 31 | 43% | 82% | 75% | 18% | 7% |
 | - moved lighter, before | 40 | 0 | 0 | 60% | 50% | 65% | 35% | 0% |
 | - moved lighter, after | 40 | 40 | 0 | 25% | 100% | 68% | 18% | 15% |
 | - moved heavier, before | 31 | 0 | 0 | 71% | 77% | 81% | 6% | 13% |
 | - moved heavier, after | 31 | 0 | 31 | 0% | - | 65% | 35% | 0% |
-| heavier at 0.75 step | 301 | 40 | 20 | 44% | 82% | 77% | 16% | 7% |
+| heavier at 0.75 step | 317 | 40 | 20 | 46% | 82% | 76% | 17% | 7% |
 | - moved lighter, before | 40 | 0 | 0 | 60% | 50% | 65% | 35% | 0% |
 | - moved lighter, after | 40 | 40 | 0 | 25% | 100% | 68% | 18% | 15% |
 | - moved heavier, before | 20 | 0 | 0 | 65% | 69% | 75% | 5% | 20% |
@@ -86,28 +87,28 @@ The top set's e1RM against the lift's recent level, by how many more (or fewer) 
 
 | Shift | Sessions | Lighter | Heavier | Weight exact | Reps in target ±1 | Fits | Too hard | Too light |
 |---|---|---|---|---|---|---|---|---|
-| off | 126 | 0 | 0 | 56% | 75% | 72% | 19% | 9% |
-| **on** | 126 | 16 | 3 | 50% | 78% | 73% | 17% | 10% |
+| off | 133 | 0 | 0 | 58% | 75% | 72% | 20% | 8% |
+| **on** | 133 | 16 | 3 | 52% | 78% | 73% | 17% | 10% |
 | - moved lighter, before | 16 | 0 | 0 | 50% | 63% | 63% | 38% | 0% |
 | - moved lighter, after | 16 | 16 | 0 | 19% | 67% | 63% | 19% | 19% |
 | - moved heavier, before | 3 | 0 | 0 | 100% | 33% | 33% | 0% | 67% |
 | - moved heavier, after | 3 | 0 | 3 | 0% | - | 67% | 0% | 33% |
-| lighter at 0.75 step | 126 | 7 | 3 | 53% | 79% | 75% | 17% | 8% |
+| lighter at 0.75 step | 133 | 7 | 3 | 55% | 79% | 74% | 18% | 8% |
 | - moved lighter, before | 7 | 0 | 0 | 43% | 0% | 29% | 71% | 0% |
 | - moved lighter, after | 7 | 7 | 0 | 29% | 50% | 57% | 43% | 0% |
 | - moved heavier, before | 3 | 0 | 0 | 100% | 33% | 33% | 0% | 67% |
 | - moved heavier, after | 3 | 0 | 3 | 0% | - | 67% | 0% | 33% |
-| lighter at 1 step | 126 | 4 | 3 | 53% | 79% | 74% | 18% | 8% |
+| lighter at 1 step | 133 | 4 | 3 | 55% | 79% | 74% | 19% | 8% |
 | - moved lighter, before | 4 | 0 | 0 | 50% | 0% | 25% | 75% | 0% |
 | - moved lighter, after | 4 | 4 | 0 | 25% | 100% | 50% | 50% | 0% |
 | - moved heavier, before | 3 | 0 | 0 | 100% | 33% | 33% | 0% | 67% |
 | - moved heavier, after | 3 | 0 | 3 | 0% | - | 67% | 0% | 33% |
-| heavier at 0.5 step | 126 | 16 | 11 | 47% | 80% | 73% | 17% | 10% |
+| heavier at 0.5 step | 133 | 16 | 11 | 49% | 80% | 73% | 18% | 9% |
 | - moved lighter, before | 16 | 0 | 0 | 50% | 63% | 63% | 38% | 0% |
 | - moved lighter, after | 16 | 16 | 0 | 19% | 67% | 63% | 19% | 19% |
 | - moved heavier, before | 11 | 0 | 0 | 73% | 50% | 64% | 9% | 27% |
 | - moved heavier, after | 11 | 0 | 11 | 9% | 100% | 73% | 18% | 9% |
-| heavier at 0.75 step | 126 | 16 | 5 | 50% | 78% | 72% | 17% | 10% |
+| heavier at 0.75 step | 133 | 16 | 5 | 52% | 78% | 72% | 18% | 10% |
 | - moved lighter, before | 16 | 0 | 0 | 50% | 63% | 63% | 38% | 0% |
 | - moved lighter, after | 16 | 16 | 0 | 19% | 67% | 63% | 19% | 19% |
 | - moved heavier, before | 5 | 0 | 0 | 80% | 50% | 60% | 0% | 40% |

@@ -991,6 +991,18 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String coachReasonDeloadWeekReps(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'mancano $days giorni',
+      one: 'manca 1 giorno',
+      zero: 'ultimo giorno',
+    );
+    return 'Settimana di scarico, $_temp0: stesso peso, meno ripetizioni, circa un terzo di serie in meno, 2–3 ripetizioni di margine.';
+  }
+
+  @override
   String coachReasonDeloadWeekDone(String weight) {
     return 'Settimana di scarico finita. Si torna a $weight.';
   }

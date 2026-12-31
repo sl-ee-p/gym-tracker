@@ -103,6 +103,33 @@ void main() {
       );
     });
 
+    test('has lifts that can\'t get lighter in the planned week', () {
+      Iterable<Map> inWeek(String name) {
+        final id = rows('exercises').firstWhere((e) => e['name'] == name)['id'];
+        final week = {
+          for (final w in rows('workout_sessions'))
+            if ('${w['date']}'.compareTo('2026-06-03') >= 0 &&
+                '${w['date']}'.compareTo('2026-06-10') < 0)
+              w['id'],
+        };
+        return sets.where(
+          (s) => s['exerciseId'] == id && week.contains(s['workoutSessionId']),
+        );
+      }
+
+      // Engine version 6: easy without a belt, easy with an empty bar, and
+      // one that trains through the week.
+      expect(inWeek('Pull-ups').map((s) => (s['weight'], s['reps'])), [
+        (0.0, 5),
+        (0.0, 5),
+      ]);
+      expect(inWeek('Barbell Curl').map((s) => (s['weight'], s['reps'])), [
+        (20, 8),
+        (20, 8),
+      ]);
+      expect(inWeek('Push-ups').first['reps'], 10);
+    });
+
     test('has the same lift first and after same-muscle work', () {
       final groups = {
         for (final e in rows('exercises'))
