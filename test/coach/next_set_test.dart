@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/load_grid.dart';
 import 'package:gym_app/coach/next_set.dart';
 import 'package:gym_app/coach/progression_engine.dart';
 import 'package:gym_app/utils/plate_calculator.dart';
@@ -926,6 +927,9 @@ class _Scenario {
   /// last set.
   bool loadable(double w, double w0) {
     if ((w - w0).abs() < 0.01) return true;
+    // These lifters log in kilograms: shown in pounds, a target is a weight
+    // that pounds can load, not a converted one.
+    if (unit == 'lbs') return LoadGrid.isQuarterPound(w);
     if (equipment.plateLoaded) {
       final achieved = PlateCalculator.calculate(
         targetWeight: w + 0.001,

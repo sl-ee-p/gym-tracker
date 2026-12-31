@@ -5,6 +5,9 @@
 //    week nothing changes.
 // 2. A lift with one or two sessions repeats its last weight for fewer reps
 //    in a deload week, instead of being asked for one more.
+// 3. Any lift that does what the coach asked for in the week has had its
+//    deload, also one whose weight had just gone up (B3).
+// What pounds changed is in pounds_test.dart.
 
 import 'dart:math';
 
@@ -578,9 +581,102 @@ void main() {
     expect(at(35, more).action, isNot(CoachAction.resume));
   });
 
+  group('B3 · a weight that has just gone up', () {
+    const stack = CoachEquipment.stack();
+    final week = DeloadWindow(_d(27), _d(34));
+    CoachReport at(int day, List<CoachExposure> h) => _engine.analyze(
+      h,
+      now: _d(day),
+      unit: 'kg',
+      equipment: stack,
+      deloadWeeks: [week],
+    );
+    List<CoachExposure> logged(List<(double, int)> tops) => [
+      for (final (i, (w, r)) in tops.indexed) _ex(5 * i, [(w, r), (w, r)]),
+    ];
+
+    test('has its deload at what the coach asked for, though it is close to '
+        'the usual weight', () {
+      final history = logged([(45, 10), (45, 10), (45, 10), (47.5, 9)]);
+      final asked = at(28, history).suggestion!;
+      expect(
+        (asked.action, asked.weight, asked.repsMin),
+        (CoachAction.deload, 42.5, 8),
+      );
+      final done = [
+        ...history,
+        _ex(28, [(42.5, 8), (42.5, 7)]),
+      ];
+      final after = at(35, done);
+      expect(after.suggestion!.action, CoachAction.resume);
+      expect(after.suggestion!.weight, 47.5);
+      // And in the week the next one is light too.
+      expect(at(31, done).status, CoachStatus.deloading);
+    });
+
+    test('more reps than asked, in any set, is training', () {
+      final history = logged([(45, 10), (45, 10), (45, 10), (47.5, 9)]);
+      for (final reps in [
+        [9, 8],
+        [8, 12, 16],
+      ]) {
+        final after = at(35, [
+          ...history,
+          _ex(28, [for (final r in reps) (42.5, r)]),
+        ]);
+        expect(
+          after.suggestion!.action,
+          isNot(CoachAction.resume),
+          reason: '$reps',
+        );
+      }
+    });
+
+    test('a light day just before the week is left aside, as in the plan', () {
+      final history = logged([
+        (45, 10),
+        (45, 10),
+        (45, 10),
+        (47.5, 9),
+        (35, 9),
+      ]);
+      final asked = at(28, history).suggestion!;
+      expect((asked.action, asked.weight), (CoachAction.deload, 42.5));
+      final after = at(35, [
+        ...history,
+        _ex(28, [(42.5, 8), (42.5, 8)]),
+      ]);
+      expect(after.suggestion!.action, CoachAction.resume);
+    });
+
+    test('less than asked off the weight is no deload either', () {
+      final history = logged([(45, 10), (45, 10), (45, 10), (47.5, 9)]);
+      final after = at(35, [
+        ...history,
+        _ex(28, [(45, 8), (45, 8)]),
+      ]);
+      expect(after.suggestion!.action, isNot(CoachAction.resume));
+    });
+
+    test('is measured from the weight the plan builds on, not from an older '
+        'heavier one', () {
+      // Three at 40 are the new normal: the week asks for 35, and 40 for five
+      // is a bad day at the usual weight.
+      final history = logged([(50, 8), (50, 8), (40, 8), (40, 8), (40, 8)]);
+      final asked = at(28, history).suggestion!;
+      expect((asked.action, asked.weight), (CoachAction.deload, 35));
+      final after = at(35, [
+        ...history,
+        _ex(28, [(40, 5), (40, 5)]),
+      ]);
+      expect(after.suggestion!.action, isNot(CoachAction.resume));
+    });
+  });
+
   test('property: whoever does what the week asks has had a deload', () {
     final rnd = Random(7);
-    for (var n = 0; n < 1500; n++) {
+    var heavier = 0;
+    for (var n = 0; n < 3000; n++) {
       final bar = n.isEven;
       final floor = bar ? 20.0 : 80.0;
       final equipment = bar
@@ -593,9 +689,14 @@ void main() {
       final base = 5 + rnd.nextInt(9);
       final history = <CoachExposure>[];
       var day = 0;
+      var working = floor + 2.5 * rnd.nextInt(12);
+      final atFloor = rnd.nextBool();
       for (var i = 0; i < 2 + n % 12; i++) {
         day += 2 + rnd.nextInt(6);
-        final w = floor + (rnd.nextInt(3) == 0 ? 2.5 : 0);
+        if (rnd.nextInt(3) == 0) {
+          working = max(floor, working + 2.5 * (rnd.nextInt(3) - 1));
+        }
+        final w = atFloor ? floor + (rnd.nextInt(3) == 0 ? 2.5 : 0) : working;
         final r = max(1, base + rnd.nextInt(5) - 2) * sides;
         history.add(_ex(day, [(w, r), (w, r)]));
       }
@@ -613,7 +714,10 @@ void main() {
       final asked = at(day + 3, history);
       expect(asked.action, CoachAction.deload, reason: '#$n');
       // Two sessions can be above the floor, with no usual weight to judge by.
-      if (asked.weight > floor) continue;
+      if (asked.weight > floor) {
+        if (history.length < 3) continue;
+        heavier++;
+      }
       final set = (asked.weight, asked.repsMin);
       final after = at(day + 9, [
         ...history,
@@ -621,6 +725,7 @@ void main() {
       ]);
       expect(after.action, CoachAction.resume, reason: '#$n');
     }
+    expect(heavier, greaterThan(500));
   });
 
   test('without deload weeks every answer is version 5\'s own', () {

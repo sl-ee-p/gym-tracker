@@ -426,6 +426,7 @@ class CoachReport {
     this.feedbackCount = 0,
     this.loadType = LoadType.external,
     this.basisWorkoutId,
+    this.setAside = const {},
   });
 
   final CoachStatus status;
@@ -471,6 +472,10 @@ class CoachReport {
   /// one before a light session or a deload.
   final int? basisWorkoutId;
 
+  /// The dates of the sessions the rules left aside as light on purpose:
+  /// deloads, and a light one on its own. For [ConfidenceModel].
+  final Set<DateTime> setAside;
+
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
 
   /// This report with [suggestion] in place of its own (the readiness and
@@ -493,6 +498,7 @@ class CoachReport {
     feedbackCount: feedbackCount,
     loadType: loadType,
     basisWorkoutId: basisWorkoutId,
+    setAside: setAside,
   );
 }
 

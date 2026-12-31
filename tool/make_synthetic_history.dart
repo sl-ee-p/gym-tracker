@@ -2,30 +2,38 @@
 //
 //   dart run tool/make_synthetic_history.dart <out.json> [workouts] [seed] [end]
 //   dart run tool/make_synthetic_history.dart --varied <out.json>
+//   dart run tool/make_synthetic_history.dart --pounds <out.json>
 //
 // With no counts it writes test/fixtures/synthetic_history.json, the input
 // of CI's coach guard. 600 workouts make a three-year history; [end] (an ISO
 // date) moves the last workout, e.g. to yesterday for screenshots. --varied
 // writes the coach guard's second input, test/fixtures/synthetic_varied.json
-// (tool/synthetic_varied.dart). The file restores in the app like any backup.
+// (tool/synthetic_varied.dart); --pounds the same lifter going over from
+// kilograms to pounds (tool/synthetic_pounds.dart), which CI makes afresh and
+// the repository doesn't hold. The file restores in the app like any backup.
 import 'dart:convert';
 import 'dart:io';
 
 import 'synthetic_history.dart';
+import 'synthetic_pounds.dart';
 import 'synthetic_varied.dart';
 
 void main(List<String> args) {
-  final varied = args.isNotEmpty && args.first == '--varied';
-  if (args.isEmpty || (varied && args.length != 2)) {
+  final made = switch (args.firstOrNull) {
+    '--varied' => variedSyntheticBackup,
+    '--pounds' => syntheticPoundsBackup,
+    _ => null,
+  };
+  if (args.isEmpty || (made != null && args.length != 2)) {
     stderr.writeln(
       'usage: dart run tool/make_synthetic_history.dart <out.json> [workouts] [seed] [end]\n'
-      '       dart run tool/make_synthetic_history.dart --varied <out.json>',
+      '       dart run tool/make_synthetic_history.dart --varied|--pounds <out.json>',
     );
     exit(64);
   }
-  final path = varied ? args[1] : args[0];
-  final backup = varied
-      ? variedSyntheticBackup()
+  final path = made != null ? args[1] : args[0];
+  final backup = made != null
+      ? made()
       : syntheticBackup(
           workouts: args.length > 1 ? int.parse(args[1]) : 150,
           seed: args.length > 2 ? int.parse(args[2]) : 7,

@@ -126,7 +126,11 @@ class ConfidenceModel {
       for (final r in report.suggestion?.reasons ?? const <CoachReason>[])
         if (r.code == CoachReasonCode.welcomeBack)
           ConfidenceReason(ConfidenceReasonCode.welcomeBack, days: r.days),
-      if (loggingChanged(topSets))
+      // A light day is light on purpose, not another way of logging.
+      if (loggingChanged([
+        for (final s in topSets)
+          if (!report.setAside.contains(s.date)) s,
+      ]))
         const ConfidenceReason(ConfidenceReasonCode.loggingChanged),
     ];
     if (low.isNotEmpty) return Confidence(ConfidenceLevel.low, low);

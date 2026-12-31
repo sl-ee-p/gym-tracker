@@ -313,7 +313,10 @@ void main() {
       ];
       expect(_model.loggingChanged(sets), isTrue);
       expect(_model.loggingChanged(sets, after: 2), isFalse);
-      expect(_model.loggingChanged([...sets, _set(1, 20, 8)], after: 2), isTrue);
+      expect(
+        _model.loggingChanged([...sets, _set(1, 20, 8)], after: 2),
+        isTrue,
+      );
     });
 
     test('is forgotten after 8 sessions', () {
@@ -325,6 +328,62 @@ void main() {
         changed([(40, 8), (40, 8), for (var i = 0; i < 7; i++) (20, 8)]),
         isFalse,
       );
+    });
+  });
+
+  // Plan 13, B3.
+  group('a light day is not another way of logging', () {
+    const engine = ProgressionEngine();
+    Confidence of(List<double> kg, {List<DeloadWindow> weeks = const []}) {
+      final history = [
+        for (final (i, w) in kg.indexed)
+          CoachExposure(
+            date: _ago(7 * (kg.length - i)),
+            sets: [
+              CoachSet(weightKg: w, reps: 8),
+              CoachSet(weightKg: w, reps: 8),
+            ],
+          ),
+      ];
+      return _model.of(
+        engine.analyze(
+          history,
+          now: _now,
+          unit: 'kg',
+          equipment: const CoachEquipment.stack(),
+          deloadWeeks: weeks,
+        ),
+        topSets: engine.topSets(history),
+        now: _now,
+      );
+    }
+
+    test('one on its own is left out, two in a row are not', () {
+      expect(
+        of([50, 50, 50, 50]).reasons.single.code,
+        ConfidenceReasonCode.fewSessions,
+      );
+      final one = of([50, 50, 50, 30]);
+      expect(one.level, ConfidenceLevel.moderate);
+      // It is still one of the sessions.
+      expect(one.reasons.single.sessions, 4);
+      _expect(of([50, 50, 50, 30, 30]), ConfidenceLevel.low, [
+        ConfidenceReasonCode.loggingChanged,
+      ]);
+    });
+
+    test('nor is a deload week, however many days of it', () {
+      final week = DeloadWindow(_ago(20), _ago(6));
+      expect(
+        of([50, 50, 50, 30, 30], weeks: [week]).level,
+        ConfidenceLevel.moderate,
+      );
+    });
+
+    test('a jump up still is one', () {
+      _expect(of([20, 20, 20, 40]), ConfidenceLevel.low, [
+        ConfidenceReasonCode.loggingChanged,
+      ]);
     });
   });
 

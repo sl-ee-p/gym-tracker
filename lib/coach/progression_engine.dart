@@ -320,6 +320,9 @@ class ProgressionEngine {
     final range = _forGoal(_learnRange(sessions, bothSides: repsBothSides));
     final last = sessions.last;
     final grid = _grid(sessions, unit, equipment);
+    // A logged weight as a target to load. [toUnit] is what the lifter did,
+    // and what a reason quotes.
+    double toLoad(double kg) => _toLoad(kg, grid);
 
     // From the lifter's own range: a goal must not change how sets score.
     final showsOneRepMax = (range.usualHi ?? range.hi) <= 12 * sides;
@@ -354,7 +357,6 @@ class ProgressionEngine {
       sessions,
       deloadWeeks,
       grid: grid,
-      toUnit: toUnit,
       repsBothSides: repsBothSides,
     );
     final activeWeek = _windowOf(deloadWeeks, now);
@@ -437,14 +439,15 @@ class ProgressionEngine {
 
     // After the lift's own deload: a step under where it was, or that same
     // weight when nothing lighter can be loaded.
-    CoachSuggestion resumeUnder(double pre) {
+    CoachSuggestion resumeUnder(double kg) {
+      final pre = toLoad(kg);
       final under = grid.down(pre, pre - grid.step);
       reasons.add(
         CoachReason(
           under < pre - 0.001
               ? CoachReasonCode.deloadDone
               : CoachReasonCode.deloadWeekDone,
-          weight: pre,
+          weight: toUnit(kg),
         ),
       );
       return make(CoachAction.resume, under, range.lo, range.hi);
@@ -462,7 +465,6 @@ class ProgressionEngine {
       status = CoachStatus.baseline;
       if (activeWeek != null) {
         final own = _beforeWeek(sessions, activeWeek);
-        final w = toUnit(own.top.weightKg);
         final easy = _easyReps(
           sessions,
           activeWeek,
@@ -472,10 +474,15 @@ class ProgressionEngine {
           CoachReason(
             CoachReasonCode.deloadWeek,
             days: _daysLeft(now, activeWeek.end),
-            weight: w,
+            weight: toUnit(own.top.weightKg),
           ),
         );
-        suggestion = make(CoachAction.deload, w, easy, easy);
+        suggestion = make(
+          CoachAction.deload,
+          toLoad(own.top.weightKg),
+          easy,
+          easy,
+        );
       } else {
         reasons.add(
           CoachReason(
@@ -484,10 +491,9 @@ class ProgressionEngine {
             target: c.baselineExposures,
           ),
         );
-        final w = toUnit(last.top.weightKg);
         suggestion = make(
           CoachAction.baseline,
-          w,
+          toLoad(last.top.weightKg),
           oneMore(last.top.reps),
           oneMore(last.top.reps),
         );
@@ -508,7 +514,7 @@ class ProgressionEngine {
         );
         suggestion = make(
           CoachAction.deload,
-          toUnit(last.top.weightKg),
+          toLoad(last.top.weightKg),
           range.lo,
           range.lo,
         );
@@ -517,12 +523,17 @@ class ProgressionEngine {
         // A stalled lift restarts a step lower, like after its own deload;
         // the others pick up where they were.
         if (last.plannedAfterFlag) {
-          suggestion = resumeUnder(preU);
+          suggestion = resumeUnder(pre);
         } else {
           reasons.add(
             CoachReason(CoachReasonCode.deloadWeekDone, weight: preU),
           );
-          suggestion = make(CoachAction.resume, preU, range.lo, range.hi);
+          suggestion = make(
+            CoachAction.resume,
+            toLoad(pre),
+            range.lo,
+            range.hi,
+          );
         }
       }
     } else if (basis != null &&
@@ -531,7 +542,7 @@ class ProgressionEngine {
       // Not trained at all in the deload week: rest is a deload too, and
       // asking a stalled lift for another right after it makes no sense.
       status = CoachStatus.holding;
-      suggestion = resumeUnder(toUnit(basis.top.weightKg));
+      suggestion = resumeUnder(basis.top.weightKg);
     } else if (last.deload) {
       // Mid-deload or just finished one.
       var done = 0;
@@ -549,13 +560,13 @@ class ProgressionEngine {
         );
         suggestion = make(
           CoachAction.deload,
-          toUnit(last.top.weightKg),
+          toLoad(last.top.weightKg),
           range.lo,
           range.lo,
         );
       } else {
         status = CoachStatus.holding;
-        suggestion = resumeUnder(toUnit(_preDeloadWeight(sessions)));
+        suggestion = resumeUnder(_preDeloadWeight(sessions));
       }
     } else {
       // Normal double progression from the last non-light session.
@@ -576,11 +587,12 @@ class ProgressionEngine {
           ),
         );
       }
-      final w = toUnit(base.top.weightKg);
+      final done = toUnit(base.top.weightKg);
+      final w = toLoad(base.top.weightKg);
       final r = base.top.reps;
       var hi = range.hi;
       final lo = range.lo;
-      if (w > 0 && grid.step / w > c.bigStepFraction) {
+      if (done > 0 && grid.step / done > c.bigStepFraction) {
         hi += c.bigStepExtraReps * sides;
         reasons.add(
           CoachReason(
@@ -609,7 +621,7 @@ class ProgressionEngine {
         reasons.add(
           CoachReason(
             CoachReasonCode.hitTopOfRange,
-            weight: w,
+            weight: done,
             reps: r,
             target: hi,
           ),
@@ -646,7 +658,7 @@ class ProgressionEngine {
         }
         final missedBefore =
             prev != null &&
-            (toUnit(prev.top.weightKg) - w).abs() < 0.01 &&
+            (toUnit(prev.top.weightKg) - done).abs() < 0.01 &&
             prev.top.reps < lo;
         final under = grid.down(w, w - grid.step);
         // Easing off: one miss is enough to step back, if anything lighter
@@ -686,7 +698,7 @@ class ProgressionEngine {
           ..add(
             CoachReason(
               CoachReasonCode.lastRating,
-              weight: w,
+              weight: done,
               reps: r,
               direction: 1,
             ),
@@ -699,7 +711,7 @@ class ProgressionEngine {
           ..add(
             CoachReason(
               CoachReasonCode.lastRating,
-              weight: w,
+              weight: done,
               reps: r,
               direction: -1,
             ),
@@ -757,7 +769,7 @@ class ProgressionEngine {
             CoachReason(
               CoachReasonCode.deloadWeek,
               days: _daysLeft(now, activeWeek.end),
-              weight: w,
+              weight: done,
               percent: lighterBy(w, dw),
             ),
           );
@@ -783,12 +795,7 @@ class ProgressionEngine {
             percent: lighterBy(from, dw),
           ),
         );
-      suggestion = make(
-        CoachAction.deload,
-        dw,
-        range.lo,
-        range.lo,
-      );
+      suggestion = make(CoachAction.deload, dw, range.lo, range.lo);
       status = CoachStatus.deloading;
     }
 
@@ -842,6 +849,14 @@ class ProgressionEngine {
       calibration: calibration.value,
       feedbackCount: calibration.counted,
       basisWorkoutId: basis?.workoutSessionId,
+      setAside: {
+        for (final (i, s) in sessions.indexed)
+          if (s.deload ||
+              s.light &&
+                  !(i > 0 && sessions[i - 1].light) &&
+                  !(i + 1 < sessions.length && sessions[i + 1].light))
+            s.date,
+      },
     );
   }
 
@@ -1074,16 +1089,40 @@ class ProgressionEngine {
   ) {
     double toUnit(double kg) =>
         _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg);
-    return LoadGrid.learn(
-      usedWeights: [
-        for (final s in sessions)
-          if (calendarDaysBetween(s.date, sessions.last.date) <=
-              config.ladderWindowDays)
-            for (final set in s.working) toUnit(set.weightKg),
-      ],
+    final used = [
+      for (final s in sessions)
+        if (calendarDaysBetween(s.date, sessions.last.date) <=
+            config.ladderWindowDays)
+          for (final set in s.working) set.weightKg,
+    ];
+    final grid = LoadGrid.learn(
+      usedWeights: used.map(toUnit),
       unit: unit,
       equipment: equipment,
     );
+    if (!_steersPounds(grid)) return grid;
+    return grid.inPounds(
+      pounds: used.where(LoadGrid.loggedInPounds).map(toUnit),
+      converted: used.where((kg) => !LoadGrid.loggedInPounds(kg)).map(toUnit),
+    );
+  }
+
+  /// Whether a target of [grid] has to be a weight that pounds can load. Not
+  /// for body weight plus or minus something, where only the something is
+  /// loaded: [BodyLoad] sees to that.
+  static bool _steersPounds(LoadGrid grid) =>
+      grid.unit == 'lbs' &&
+      grid.equipment.minWeightKg == 0 &&
+      grid.equipment.maxWeightKg == null;
+
+  /// [kg], a logged weight, as a target in the unit of [grid]. The same number
+  /// in kilograms; in pounds, one that was logged in kilograms becomes a
+  /// weight that can be loaded ("230.46 lb" can't).
+  static double _toLoad(double kg, LoadGrid grid) {
+    final weight = _round2(grid.unit == 'lbs' ? kg * coachLbsPerKg : kg);
+    return !_steersPounds(grid) || LoadGrid.loggedInPounds(kg)
+        ? weight
+        : grid.nearest(weight);
   }
 
   /// The rating given to [session]'s workout, if any. Deloads are never
@@ -1251,10 +1290,40 @@ class ProgressionEngine {
       return _forGoal(_learnRange(sessions, bothSides: repsBothSides)).lo;
     }
     final reps = _beforeWeek(sessions, week).top.reps;
-    return _bottomOf(
-          math.max(1, repsPerSide(reps, bothSides: repsBothSides)),
-        ) *
+    return _bottomOf(math.max(1, repsPerSide(reps, bothSides: repsBothSides))) *
         (repsBothSides ? 2 : 1);
+  }
+
+  /// Whether session [i], in [week], was no more than a deload there asks for:
+  /// [CoachConfig.deloadFraction] under the weight the plan built on, or the
+  /// lightest there is, for the reps of [_easyReps]. More, in any set, is
+  /// training.
+  bool _asAsked(
+    List<_Session> sessions,
+    int i,
+    DeloadWindow week, {
+    required LoadGrid grid,
+    required bool repsBothSides,
+  }) {
+    // As [analyze] builds on them: a one-off light session is left aside, two
+    // in a row are the new normal.
+    final last = sessions[i - 1];
+    final from = last.deload
+        ? _lastNonLight(sessions, i)
+        : last.light && i > 1 && !sessions[i - 2].light
+        ? sessions[i - 2]
+        : last;
+    if (from == null) return false;
+    final weight = _toLoad(from.top.weightKg, grid);
+    final s = sessions[i];
+    return _toLoad(s.top.weightKg, grid) <=
+            grid.down(weight, weight * (1 - config.deloadFraction)) + 0.001 &&
+        s.working.map((set) => set.reps).reduce(math.max) <=
+            _easyReps(
+              sessions.sublist(0, i),
+              week,
+              repsBothSides: repsBothSides,
+            );
   }
 
   /// The last of [sessions] before [week]. When the lift is new this week,
@@ -1272,7 +1341,6 @@ class ProgressionEngine {
     List<_Session> sessions,
     List<DeloadWindow> deloadWeeks, {
     required LoadGrid grid,
-    required double Function(double kg) toUnit,
     required bool repsBothSides,
   }) {
     final c = config;
@@ -1322,18 +1390,18 @@ class ProgressionEngine {
       final top = s.top.weightKg;
       if (usual != null &&
           (top <= c.lightSessionRatio * usual ||
-              // Nothing lighter to load (body weight, an empty bar): in a
-              // deload week it's the reps that say it was an easy session.
-              // Up to what the coach asked for that day; more is training.
+              // In a deload week also what the coach asked for that day. The
+              // usual weight is behind a lift that has just gone up, and
+              // there may be nothing lighter to load (body weight, an empty
+              // bar): then it's the reps that say it was easy.
               week != null &&
-                  top <= usual + 0.001 &&
-                  grid.nothingUnder(toUnit(top)) &&
-                  s.top.reps <=
-                      _easyReps(
-                        sessions.sublist(0, i),
-                        week,
-                        repsBothSides: repsBothSides,
-                      ))) {
+                  _asAsked(
+                    sessions,
+                    i,
+                    week,
+                    grid: grid,
+                    repsBothSides: repsBothSides,
+                  ))) {
         s.light = true;
         final prev = i > 0 ? sessions[i - 1] : null;
         // Inside a deload week every light session is a deload, due or

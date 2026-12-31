@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'coach_models.dart';
+import 'load_grid.dart';
 import 'progression_engine.dart' show CoachConfig;
 import 'today_plan.dart' show calendarDaysBetween;
 
@@ -159,6 +160,18 @@ class BodyLoad {
   double _loggedUnit(double engineWeight) =>
       math.max(0, _loggedUnitRaw(engineWeight));
 
+  /// [_loggedUnit] for a target. In pounds, one worked out from kilograms
+  /// becomes the nearest number of [step]s: "22.05 lb" hangs on no belt.
+  double _target(double engineWeight, double step) {
+    final weight = _loggedUnit(engineWeight);
+    if (unit != 'lbs') return weight;
+    // Adding and taking off the body weight can cost a hundredth.
+    if (LoadGrid.isQuarterPound(weight)) {
+      return (weight * 4).roundToDouble() / 4;
+    }
+    return LoadGrid.nearestSteps(weight, step);
+  }
+
   CoachSet setToEngine(CoachSet s) =>
       CoachSet(weightKg: engineKg(s.weightKg), reps: s.reps, rpe: s.rpe);
 
@@ -227,12 +240,15 @@ class BodyLoad {
               report.suggestion!,
               top,
               sides: report.range.bothSides ? 2 : 1,
+              step: report.step,
             ),
       deload: d == null
           ? null
           : DeloadAdvice(
-              weight: _loggedUnit(d.weight),
-              weightKg: loggedKg(d.weightKg),
+              weight: _target(d.weight, report.step),
+              weightKg: unit == 'lbs'
+                  ? _target(d.weight, report.step) / coachLbsPerKg
+                  : loggedKg(d.weightKg),
               reps: d.reps,
               sessions: d.sessions,
               trigger: _reasonToLogged(d.trigger),
@@ -247,6 +263,7 @@ class BodyLoad {
       feedbackCount: report.feedbackCount,
       loadType: type,
       basisWorkoutId: report.basisWorkoutId,
+      setAside: report.setAside,
     );
   }
 
@@ -254,10 +271,11 @@ class BodyLoad {
     CoachSuggestion s,
     CoachSet? top, {
     required int sides,
+    required double step,
   }) {
     final reasons = [for (final r in s.reasons) _reasonToLogged(r)];
     var action = s.action;
-    var weight = _loggedUnit(s.weight);
+    var weight = _target(s.weight, step);
     var repsMin = s.repsMin;
     var repsMax = s.repsMax;
     final raw = _loggedUnitRaw(s.weight);
@@ -312,7 +330,7 @@ class BodyLoad {
         if (reps < cap) {
           final next = (reps ~/ sides + 1) * sides;
           action = CoachAction.addReps;
-          weight = _loggedUnit(_engineUnitOf(top));
+          weight = _target(_engineUnitOf(top), step);
           repsMin = next;
           repsMax = next;
           reasons
@@ -365,13 +383,29 @@ class BodyLoad {
       s,
       report.lastTopSet,
       sides: report.range.bothSides ? 2 : 1,
+      step: report.step,
     );
-    if (shown.action == s.action) return report;
     final weight = _round2(
       _assisted
           ? _bodyWeightUnit - shown.weight
           : _bodyWeightUnit + shown.weight,
     );
+    if (shown.action == s.action) {
+      // The same plan, on a weight that pounds can load.
+      return unit != 'lbs' || weight == s.weight
+          ? report
+          : report.withSuggestion(
+              CoachSuggestion(
+                action: s.action,
+                weight: weight,
+                weightKg: weight / coachLbsPerKg,
+                repsMin: s.repsMin,
+                repsMax: s.repsMax,
+                secondSetReps: s.secondSetReps,
+                reasons: s.reasons,
+              ),
+            );
+    }
     return report.withSuggestion(
       CoachSuggestion(
         action: shown.action,
@@ -393,9 +427,12 @@ class BodyLoad {
   }
 
   /// [advice] (from [ProgressionEngine.nextSet] on effective load) as the
-  /// lifter logs it.
-  NextSetAdvice adviceToLogged(NextSetAdvice advice) {
-    final weight = _loggedUnit(advice.weight);
+  /// lifter logs it, on the plan's [step].
+  NextSetAdvice adviceToLogged(NextSetAdvice advice, {double? step}) {
+    // Held, it is what hangs there already.
+    final weight = advice.action == NextSetAction.hold
+        ? _loggedUnit(advice.weight)
+        : _target(advice.weight, step ?? LoadGrid.defaultStep(unit));
     return NextSetAdvice(
       setNumber: advice.setNumber,
       action: advice.action,

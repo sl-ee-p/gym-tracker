@@ -61,6 +61,8 @@ jobs:
       #   dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_history.json test/fixtures/synthetic_outcomes.md
       #   dart run tool/coach_backtest.dart --outcomes test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_outcomes.md
       #   dart run tool/coach_backtest.dart --context test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_context.md
+      #   dart run tool/make_synthetic_history.dart --pounds /tmp/synthetic_pounds.json
+      #   dart run tool/coach_backtest.dart --pounds /tmp/synthetic_pounds.json test/fixtures/synthetic_pounds.md
       - name: Fixtures are repeatable
         run: |
           dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
@@ -95,6 +97,13 @@ jobs:
         run: |
           dart run tool/coach_backtest.dart --context test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_context.md
           git diff --exit-code test/fixtures/synthetic_varied_context.md
+      # A lifter who goes over from kilograms to pounds. Its history isn't kept:
+      # it is the varied one, converted.
+      - name: Pounds report unchanged
+        run: |
+          dart run tool/make_synthetic_history.dart --pounds /tmp/synthetic_pounds.json
+          dart run tool/coach_backtest.dart --pounds /tmp/synthetic_pounds.json test/fixtures/synthetic_pounds.md
+          git diff --exit-code test/fixtures/synthetic_pounds.md
 
   android-build:
     name: Android debug build

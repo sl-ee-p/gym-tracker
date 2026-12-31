@@ -108,11 +108,11 @@ Computed in:
   - *Behind this week:* the muscles under 5 sets in 7 days, most behind first; shins, adductors and traps never count.
   - *An open workout:* its sets count as today's when it began today or in the last 12 hours; otherwise each set counts on the day it was done, so one forgotten for days leaves today empty.
   - *Active weeks:* seven-day spans back from today with a completed workout, over the whole history, like the other streaks also when no set was logged.
-- **Coach:** spec in `COACH.md` / `COACH_V2.md`. Effective load from `BodyLoad`; body weight from `bodyWeightAt` at the plan date with the **profile body weight as fallback** (`coach_service.dart`), one value per plan; targets converted to lb for display without rounding to a loadable weight (D9).
+- **Coach:** spec in `COACH.md` / `COACH_V2.md`. Effective load from `BodyLoad`; body weight from `bodyWeightAt` at the plan date with the **profile body weight as fallback** (`coach_service.dart`), one value per plan; targets in lb are weights that can be loaded (D9, `COACH.md` § 5).
 
 ## 6. Divergences (input to P2-M3)
 
-After P2-M3 (1.13.0+46) none is open in this module: each is fixed or marked deliberate with its reason; D9 belongs to the coach's display.
+After P2-M3 (1.13.0+46) none is open in this module: each is fixed or marked deliberate with its reason.
 
 | # | What differs | Where | Note |
 |---|---|---|---|
@@ -124,7 +124,7 @@ After P2-M3 (1.13.0+46) none is open in this module: each is fixed or marked del
 | D6 | Both-sides reps are per side only in the coach; e1RM, rep-range bands and records use the total, so 16 (8 a side) estimates a far higher 1RM and is put in "endurance". | `estimateOneRepMax` callers, `repRangeBreakdown` vs `_forGoal` | **Fixed in P2-M3** (e1RM and bands; volume and records keep the total, see § 0.5). |
 | D7 | Muscle-group volume and balance give the full set to every tagged group, so group totals exceed the workout total. | `muscleGroupVolume`, `muscleGroupBalance` | **Deliberate:** each group did the work; the card is per group, not a share of the workout. |
 | D8 | Body weight for a date: Progress has no fallback (no entry = no effective load, no e1RM); the coach falls back to the profile body weight. | `_bodyLoadDay` vs `coach_service.dart` | **Fixed in P2-M3** (Progress falls back to the profile). One value per plan (coach) vs per date (Progress) stays: the coach plans one session. |
-| D9 | lb display of coach targets isn't rounded to a loadable step (P1-M7 Low). | coach target formatting via `formatWeight` | **Open, coach display:** belongs with the coach's lb rounding (P1-M7 Low), not this module. |
+| D9 | lb display of coach targets isn't rounded to a loadable step (P1-M7 Low). | coach target formatting via `formatWeight` | **Fixed in plan 13, B3** (engine version 6): a target worked out from kilograms is the nearest weight that pounds can load. |
 | D10 | Record list and rep-max table read completed workouts only; the live record flag sees unfinished ones. | `personalRecordHistory`, `getRepMaxSets` vs `isRepPersonalRecord` | **Deliberate, checked in P2-M3:** `deleteWorkout` (cancel, discard) and the restore/shift paths call `recalculatePersonalRecords`. |
 | D11 | Range ends: `periodSummary` is half-open `[start, end)`; `categoryVolume`, `workoutTotals`, `repRangeBreakdown` and balance use `ws.date <= end`. | `analytics_service.dart` | **Deliberate:** `periodSummary` buckets adjacent weeks, so it must be half-open; the range filters are the user's inclusive picker range. |
 | D12 | The volume rule was written in SQL twice (`_volumeWeight` and inline in the workouts CSV) and in Dart twice (`_rowVolumeWeight`, `volumeFor`). | `analytics_service.dart`, `database_helper.dart`, `exercise_set.dart` | **Closed in P2-M2:** one `volumeWeightSql`, one Dart rule, a seeded parity test. |

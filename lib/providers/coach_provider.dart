@@ -588,7 +588,7 @@ class CoachProvider extends ChangeNotifier {
     );
     return advice == null || bodyLoad == null
         ? advice
-        : bodyLoad.adviceToLogged(advice);
+        : bodyLoad.adviceToLogged(advice, step: plan.step);
   }
 
   /// The completed workouts of the last [todayWindowDays] days, or null

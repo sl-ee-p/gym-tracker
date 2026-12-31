@@ -18,6 +18,7 @@ class LoadGrid {
     required this.equipment,
     required this.minWeight,
     required this.maxWeight,
+    this.poundsOnly = false,
   });
 
   /// [usedWeights] are the display-unit weights of recent working sets.
@@ -63,6 +64,10 @@ class LoadGrid {
   /// no assistance left. Infinite without one.
   final double maxWeight;
 
+  /// Made by [inPounds]: steps count from a weight that pounds can load, also
+  /// when what was lifted is a converted one ("11.02 lb").
+  final bool poundsOnly;
+
   static const List<double> _kgSteps = [1, 1.25, 2, 2.5, 5];
   static const List<double> _lbsSteps = [2.5, 5, 10];
 
@@ -73,6 +78,16 @@ class LoadGrid {
   static const List<double> _coarseLbsSteps = [15, 20];
 
   static double defaultStep(String unit) => unit == 'lbs' ? 5 : 2.5;
+
+  /// Whether a stored weight was logged in pounds: it comes to a quarter of a
+  /// pound, and not to a round number of kilograms (22 kg are 48.5 lb).
+  static bool loggedInPounds(double kg) =>
+      isQuarterPound(kg * coachLbsPerKg) &&
+      (kg * 100 - (kg * 100).roundToDouble()).abs() > 1e-6;
+
+  /// Up to the rounding of a weight shown with two decimals.
+  static bool isQuarterPound(double lbs) =>
+      (lbs * 4 - (lbs * 4).roundToDouble()).abs() < 0.06;
 
   /// Most common gap between adjacent distinct weights (ties go to the
   /// smaller gap), snapped to a standard increment. Needs three distinct
@@ -106,15 +121,72 @@ class LoadGrid {
   LoadGrid including(Iterable<double> weights) => LoadGrid._(
     unit: unit,
     step: step,
-    ladder: {...ladder, ...weights.map(_round2)}.toList()..sort(),
+    ladder: {...ladder, ...weights.map(_round2).map(_start)}.toList()..sort(),
     equipment: equipment,
     minWeight: minWeight,
     maxWeight: maxWeight,
+    poundsOnly: poundsOnly,
   );
+
+  /// This grid for targets that have to be loaded in pounds. The ladder is
+  /// [pounds], what was logged in them, and for each of [converted], logged in
+  /// kilograms, the weight [nearest] to it. The step comes from one of the
+  /// two, as between 55 and 55.12 lb there is none.
+  LoadGrid inPounds({
+    required Iterable<double> pounds,
+    required Iterable<double> converted,
+  }) {
+    LoadGrid of(Iterable<double> weights, double step) => LoadGrid._(
+      unit: unit,
+      step: step,
+      ladder: weights.map(_round2).toSet().toList()..sort(),
+      equipment: equipment,
+      minWeight: minWeight,
+      maxWeight: maxWeight,
+      poundsOnly: true,
+    );
+    final logged = of(pounds, step), before = of(converted, step);
+    if (before.ladder.isEmpty) return logged;
+    final by = equipment.plateLoaded
+        ? step
+        : learnStep((logged.ladder.length < 3 ? before : logged).ladder, unit);
+    final own = of(logged.ladder, by);
+    return of([...own.ladder, ...before.ladder.map(own.nearest)], by);
+  }
+
+  /// What pounds can load nearest to [weight], converted from kilograms: a
+  /// weight used before, or a whole number of steps. Never more than half a
+  /// step away.
+  double nearest(double weight) {
+    if (equipment.plateLoaded) {
+      final under = _plateFloor(weight + 0.001);
+      final over = _plateFloor(under + step + 0.001);
+      return over - weight < weight - under ? over : under;
+    }
+    double? best;
+    for (final w in ladder) {
+      final off = (w - weight).abs();
+      if (off <= step / 2 && (best == null || off < (best - weight).abs())) {
+        best = w;
+      }
+    }
+    return best ?? nearestSteps(weight, step);
+  }
+
+  /// The whole number of [step]s nearest to [pounds]. Something light that
+  /// would become nothing goes by the smallest plate; [pounds] itself when it
+  /// is lighter than that too.
+  static double nearestSteps(double pounds, double step) {
+    for (final s in [step, _lbsSteps.first]) {
+      final steps = (pounds / s).round();
+      if (steps > 0) return _round2(steps * s);
+    }
+    return pounds;
+  }
 
   /// [steps] increments above [from], up to [maxWeight].
   double up(double from, {int steps = 1}) {
-    final to = _up(from, steps);
+    final to = _up(_start(from), steps);
     return to > maxWeight ? math.max(from, maxWeight) : to;
   }
 
@@ -140,6 +212,8 @@ class LoadGrid {
   /// nothing that light can be loaded ([minWeight], an empty bar): then the
   /// lightest weight there is, and never more than [from].
   double down(double from, double target) {
+    final start = _start(from);
+    if (start != from) return down(start, target + start - from);
     if (equipment.plateLoaded) {
       final v = _plateFloor(target + 0.001);
       return v > from ? from : v;
@@ -155,10 +229,8 @@ class LoadGrid {
     return v <= minWeight ? _lightest(from) : v;
   }
 
-  /// Whether nothing under [weight] can be loaded: body weight, an empty bar,
-  /// the lightest dumbbell there is.
-  bool nothingUnder(double weight) =>
-      down(weight, weight - step) >= weight - 0.001;
+  double _start(double from) =>
+      poundsOnly && !isQuarterPound(from) ? nearest(from) : from;
 
   /// [minWeight], or without one the lightest weight used; [from] when that
   /// isn't lighter.
