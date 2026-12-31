@@ -2309,6 +2309,121 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get backupLockTitle => 'Backup cifrati';
+
+  @override
+  String get backupLockOff =>
+      'Proteggi i file di backup con una passphrase. Senza, li può leggere ogni app che ha accesso ai Download.';
+
+  @override
+  String get backupLockOn =>
+      'Attivi. Per aprire un nuovo backup su un altro telefono serve la tua passphrase.';
+
+  @override
+  String get backupLockMissing =>
+      'La chiave non è su questo telefono, come dopo un cambio di telefono. Nessun backup viene scritto finché non imposti di nuovo una passphrase o disattivi la cifratura.';
+
+  @override
+  String get backupLockTurnOn => 'Attiva';
+
+  @override
+  String get backupLockTurnOff => 'Disattiva';
+
+  @override
+  String get backupLockChange => 'Cambia passphrase';
+
+  @override
+  String get backupLockNewBody =>
+      'La passphrase ti servirà per ripristinare su un altro telefono, o dopo aver reinstallato l’app. Nessuno può recuperarla: scrivila in un posto sicuro. Qualche parola è facile da ricordare e difficile da indovinare.\n\nProtegge i file di backup, non i dati dentro l’app. I file CSV, zip e PDF che esporti restano leggibili.';
+
+  @override
+  String get backupLockChangeBody =>
+      'Per i backup fatti finora serve ancora la passphrase vecchia.';
+
+  @override
+  String get backupLockOffConfirm =>
+      'I nuovi backup saranno di nuovo leggibili dalle altre app. Quelli cifrati restano, e serve ancora la passphrase.';
+
+  @override
+  String get backupLockDone =>
+      'I backup sono cifrati. Il primo è scritto e controllato.';
+
+  @override
+  String get backupPlainTitle => 'Eliminare le copie leggibili?';
+
+  @override
+  String backupPlainBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count file di prima si possono ancora leggere senza la passphrase.',
+      one: '1 file di prima si può ancora leggere senza la passphrase.',
+    );
+    return '$_temp0 Il backup cifrato è appena stato scritto e controllato.\n\nI file che hai esportato tu e le copie fatte prima di un ripristino restano in Download/PlateLog: se non li vuoi, eliminali con l’app File.';
+  }
+
+  @override
+  String get backupPlainKeep => 'Tienile';
+
+  @override
+  String backupPlainLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file non si sono potuti eliminare.',
+      one: '1 file non si è potuto eliminare.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphraseField => 'Passphrase';
+
+  @override
+  String get passphraseAgain => 'Ripetila';
+
+  @override
+  String get passphraseShow => 'Mostra';
+
+  @override
+  String get passphraseHide => 'Nascondi';
+
+  @override
+  String passphraseShort(int count) {
+    return 'Almeno $count caratteri.';
+  }
+
+  @override
+  String get passphraseDiffers => 'Le due non sono uguali.';
+
+  @override
+  String get passphraseWorking =>
+      'Ci vuole qualche secondo, apposta: rallenta chi prova a indovinare.';
+
+  @override
+  String get passphraseEncrypt => 'Cifra';
+
+  @override
+  String get passphraseOpen => 'Apri';
+
+  @override
+  String get passphraseAskTitle => 'Questo file è cifrato';
+
+  @override
+  String get passphraseAskBody =>
+      'Scrivi la passphrase con cui è stato creato.';
+
+  @override
+  String get passphraseWrong =>
+      'Così non si apre. Se la passphrase è giusta, il file è danneggiato.';
+
+  @override
+  String passphraseFailed(String error) {
+    return 'Non ha funzionato: $error';
+  }
+
+  @override
   String get backupsDatedTitle => 'Copie giornaliere';
 
   @override
@@ -2397,7 +2512,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsRestoreBody =>
-      'Sostituisce tutti i dati con un\'esportazione \"Tutto\", JSON o .zip';
+      'Sostituisce tutti i dati con un\'esportazione \"Tutto\", JSON, .zip o cifrata';
 
   @override
   String get settingsRestoreButton => 'Ripristina';
@@ -4628,6 +4743,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get analyticsBodyweightBySets =>
       'Qui gli esercizi a corpo libero e assistiti contano per serie, non per peso.';
+
+  @override
+  String get backupErrorSealedNewer =>
+      'Questo file cifrato è stato creato da una versione più recente di PlateLog. Aggiorna prima l’app.';
+
+  @override
+  String get backupErrorSealedDamaged => 'Il file cifrato è danneggiato.';
+
+  @override
+  String get backupErrorPhotos =>
+      'Questo è un archivio di foto del corpo, non un backup.';
+
+  @override
+  String get backupFailureKeyMissing =>
+      'I backup sono cifrati, ma la chiave non è su questo telefono. Imposta di nuovo la passphrase in Impostazioni → Backup.';
 
   @override
   String get backupErrorNotJson => 'Il file non è un JSON valido.';
@@ -7290,6 +7420,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get backupsForget => 'Togli dall’elenco';
+
+  @override
+  String get exportSealed => 'Tutto (cifrato)';
+
+  @override
+  String get exportSealedBody =>
+      'tutte le tabelle, protette dalla tua passphrase';
 
   @override
   String get exportZip => 'Tutto (.zip)';

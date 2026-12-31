@@ -1,17 +1,19 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../dialogs/passphrase_dialogs.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/backup_errors.dart';
 import '../providers/user_provider.dart';
+import '../services/backup_encryption.dart';
 import '../services/backup_rotation.dart';
 import '../services/backup_service.dart';
 import '../services/backup_verification.dart';
 import '../services/database_helper.dart';
 import '../services/db_snapshots.dart';
+import '../widgets/app_overflow_menu.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import 'settings/restore_flow.dart';
 import '../widgets/loading_indicator.dart';
@@ -33,6 +35,7 @@ class _BackupsScreenState extends State<BackupsScreen> {
   UndoableChange? _undo;
   BackupVerification? _verification;
   BackupVerification? _trial;
+  BackupLock? _lock;
   bool _busy = false;
 
   @override
@@ -46,12 +49,14 @@ class _BackupsScreenState extends State<BackupsScreen> {
     final undo = await DbSnapshots.pendingUndo();
     final verification = await BackupService.lastVerification();
     final trial = await BackupService.lastTrial();
+    final lock = await BackupEncryption.state();
     if (mounted) {
       setState(() {
         _dated = dated;
         _undo = undo;
         _verification = verification;
         _trial = trial;
+        _lock = lock;
       });
     }
     // On its own: storage can take long to answer, or never do.
@@ -96,6 +101,109 @@ class _BackupsScreenState extends State<BackupsScreen> {
     );
   }
 
+  /// Encrypts the backups from now on, writes the first one, and offers to
+  /// delete what anyone can still read.
+  Future<void> _encrypt() async {
+    final l10n = AppLocalizations.of(context);
+    final user = context.read<UserProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final isChange = _lock == BackupLock.on;
+    setState(() => _busy = true);
+    try {
+      final done = await showNewPassphraseDialog(
+        context,
+        title: isChange ? l10n.backupLockChange : l10n.backupLockTitle,
+        explanation: [
+          l10n.backupLockNewBody,
+          if (isChange) l10n.backupLockChangeBody,
+        ].join('\n\n'),
+        onChosen: BackupEncryption.turnOn,
+      );
+      if (!done) return;
+      final outcome = await BackupService.run();
+      if (outcome.succeeded) await user.recordBackupAt(DateTime.now());
+      await _load();
+      if (outcome.failure case final failure?) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.backupsFailed(backupFailureText(l10n, failure)),
+            ),
+          ),
+        );
+        return;
+      }
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupLockDone)));
+      // One that shrank may be missing something the older ones have.
+      if (outcome.shrunk.isEmpty) await _offerToDeletePlain();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _offerToDeletePlain() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final int count;
+    try {
+      count = await BackupService.countPlainCopies();
+    } catch (e) {
+      debugPrint('Could not look for the readable copies: $e');
+      return;
+    }
+    if (count == 0 || !mounted) return;
+    final delete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.backupPlainTitle),
+        content: Text(l10n.backupPlainBody(count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.backupPlainKeep),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (delete != true) return;
+    final left = await BackupService.deletePlainCopies();
+    if (left > 0) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.backupPlainLeft(left))),
+      );
+    }
+    await _load();
+  }
+
+  Future<void> _stopEncrypting() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.backupLockTitle),
+        content: Text(l10n.backupLockOffConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.backupLockTurnOff),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await BackupEncryption.turnOff();
+    await _load();
+  }
+
   /// The copy's contents, or null once a dialog (titled [errorTitle]) has
   /// said why they can't be restored.
   Future<ReadableBackup?> _read(
@@ -107,9 +215,15 @@ class _BackupsScreenState extends State<BackupsScreen> {
     try {
       final contents = await BackupService.readDated(entry.fileName);
       if (contents != null) {
-        return await compute(BackupService.readBackupBytes, contents);
+        return await BackupService.readBackupFile(
+          contents,
+          ask: (opens) async =>
+              mounted && await showPassphraseDialog(context, opens),
+        );
       }
       error = l10n.backupsMissing;
+    } on PassphraseNotGiven {
+      return null;
     } on BackupValidationError catch (e) {
       error = backupErrorText(l10n, e);
     } catch (e) {
@@ -271,6 +385,15 @@ class _BackupsScreenState extends State<BackupsScreen> {
               ),
             ),
           ],
+          if (_lock case final lock?) ...[
+            const SizedBox(height: 16),
+            _LockCard(
+              lock: lock,
+              enabled: !_busy,
+              onEncrypt: _encrypt,
+              onStop: _stopEncrypting,
+            ),
+          ],
           const SizedBox(height: 16),
           Text(l10n.backupsDatedTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
@@ -302,7 +425,11 @@ class _BackupsScreenState extends State<BackupsScreen> {
             for (final entry in dated)
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.description_outlined),
+                  leading: Icon(
+                    entry.fileName.endsWith(BackupService.sealedExtension)
+                        ? Icons.lock_outline
+                        : Icons.description_outlined,
+                  ),
                   title: Text(formatBackupTime(context, entry.writtenAt)),
                   subtitle: Text(
                     _gone.contains(entry.fileName)
@@ -326,6 +453,66 @@ class _BackupsScreenState extends State<BackupsScreen> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Whether the backups are encrypted, and the way to change it.
+class _LockCard extends StatelessWidget {
+  const _LockCard({
+    required this.lock,
+    required this.enabled,
+    required this.onEncrypt,
+    required this.onStop,
+  });
+
+  final BackupLock lock;
+  final bool enabled;
+  final VoidCallback onEncrypt;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final error = lock == BackupLock.keyMissing
+        ? Theme.of(context).colorScheme.error
+        : null;
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          lock == BackupLock.off ? Icons.lock_open_outlined : Icons.lock_outline,
+          color: error,
+        ),
+        title: Text(l10n.backupLockTitle),
+        subtitle: Text(
+          switch (lock) {
+            BackupLock.off => l10n.backupLockOff,
+            BackupLock.on => l10n.backupLockOn,
+            BackupLock.keyMissing => l10n.backupLockMissing,
+          },
+          style: error == null ? null : TextStyle(color: error),
+        ),
+        trailing: lock == BackupLock.off
+            ? TextButton(
+                onPressed: enabled ? onEncrypt : null,
+                child: Text(l10n.backupLockTurnOn),
+              )
+            : AppOverflowMenu(
+                enabled: enabled,
+                items: [
+                  AppMenuItem(
+                    label: l10n.backupLockChange,
+                    icon: Icons.password,
+                    onSelected: onEncrypt,
+                  ),
+                  AppMenuItem(
+                    label: l10n.backupLockTurnOff,
+                    icon: Icons.lock_open_outlined,
+                    onSelected: onStop,
+                  ),
+                ],
+              ),
       ),
     );
   }

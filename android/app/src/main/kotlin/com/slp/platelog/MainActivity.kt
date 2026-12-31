@@ -13,6 +13,7 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 
 class MainActivity: FlutterActivity() {
     /** The last link nobody has asked for yet: lib/services/app_links.dart. */
@@ -71,6 +72,30 @@ class MainActivity: FlutterActivity() {
                     result.success(share(Uri.parse(uri), mimeType))
                 }
             }
+        // The key of encrypted backups: lib/services/backup_encryption.dart. The
+        // Keystore can take its time, so not on the screen's thread.
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(
+            messenger,
+            "com.slp.platelog/vault",
+            StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue(),
+        ).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "wrap" -> result.success(KeyVault.wrap(requireNotNull(call.arguments())))
+                    "unwrap" -> result.success(KeyVault.unwrap(requireNotNull(call.arguments())))
+                    "forget" -> {
+                        KeyVault.forget()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                // No key here, another phone's, or a Keystore out of order.
+                result.error("vault", e.javaClass.simpleName, null)
+            }
+        }
         // Links from shortcuts and widgets: lib/services/app_links.dart.
         links = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.slp.platelog/links")
             .apply {

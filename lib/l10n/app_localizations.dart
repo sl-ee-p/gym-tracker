@@ -3167,6 +3167,174 @@ abstract class AppLocalizations {
   /// **'Backup not verified: {time}'**
   String backupsNotVerified(String time);
 
+  /// Settings, Backups: card about encrypting the backup files.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backups'**
+  String get backupLockTitle;
+
+  /// The card while backups are not encrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the backup files with a passphrase. Without it, any app that can read your Downloads can read them.'**
+  String get backupLockOff;
+
+  /// The card while backups are encrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Every new backup needs your passphrase to be opened on another phone.'**
+  String get backupLockOn;
+
+  /// The card when encryption is on but the key is not on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'The key isn’t on this phone, as after moving to a new one. No backup is written until you set a passphrase again, or turn this off.'**
+  String get backupLockMissing;
+
+  /// Button: encrypt the backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get backupLockTurnOn;
+
+  /// Button: stop encrypting the backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get backupLockTurnOff;
+
+  /// Button: choose another passphrase for new backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Change passphrase'**
+  String get backupLockChange;
+
+  /// In the dialog that asks for a new passphrase for the backups.
+  ///
+  /// In en, this message translates to:
+  /// **'You need the passphrase to restore on another phone, or after installing the app again. Nobody can recover it: write it down somewhere safe. A few words are easy to remember and hard to guess.\n\nIt protects the backup files, not the data inside the app. The CSV, zip and PDF files you export stay readable.'**
+  String get backupLockNewBody;
+
+  /// Added to the dialog when the passphrase is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backups made so far still need the old passphrase.'**
+  String get backupLockChangeBody;
+
+  /// Asks before encryption is turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'New backups will be readable by other apps again. The encrypted ones stay, and still need the passphrase.'**
+  String get backupLockOffConfirm;
+
+  /// Message after encryption was turned on.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups are encrypted. The first one is written and checked.'**
+  String get backupLockDone;
+
+  /// Dialog after encryption was turned on: earlier backups can still be read by anyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the readable copies?'**
+  String get backupPlainTitle;
+
+  /// In that dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 earlier file can still be read without the passphrase.} other{{count} earlier files can still be read without the passphrase.}} The encrypted backup has just been written and checked.\n\nFiles you exported yourself, and the copies made before a restore, stay in Download/PlateLog: delete them in the Files app if you don’t want them.'**
+  String backupPlainBody(int count);
+
+  /// Button: leave the readable copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them'**
+  String get backupPlainKeep;
+
+  /// Message when some readable copies could not be deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file couldn’t be deleted.} other{{count} files couldn’t be deleted.}}'**
+  String backupPlainLeft(int count);
+
+  /// Label of the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase'**
+  String get passphraseField;
+
+  /// Label of the second field, to type it again.
+  ///
+  /// In en, this message translates to:
+  /// **'Once more'**
+  String get passphraseAgain;
+
+  /// Tooltip: show what is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get passphraseShow;
+
+  /// Tooltip: hide what is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get passphraseHide;
+
+  /// Error under the field.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {count} characters.'**
+  String passphraseShort(int count);
+
+  /// Error under the second field.
+  ///
+  /// In en, this message translates to:
+  /// **'The two aren’t the same.'**
+  String get passphraseDiffers;
+
+  /// While the key is made from the passphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes a few seconds, on purpose: it slows down anyone who tries to guess.'**
+  String get passphraseWorking;
+
+  /// Button that sets a new passphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt'**
+  String get passphraseEncrypt;
+
+  /// Button that opens an encrypted file.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get passphraseOpen;
+
+  /// Dialog that asks for the passphrase of a file.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is encrypted'**
+  String get passphraseAskTitle;
+
+  /// In that dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the passphrase it was made with.'**
+  String get passphraseAskBody;
+
+  /// Error: a wrong passphrase and a damaged file look the same.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn’t open it. If you are sure of the passphrase, the file is damaged.'**
+  String get passphraseWrong;
+
+  /// Error: something else went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn’t work: {error}'**
+  String passphraseFailed(String error);
+
   /// Backups screen section title
   ///
   /// In en, this message translates to:
@@ -3308,7 +3476,7 @@ abstract class AppLocalizations {
   /// Setting subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Replace all data with an \"Everything\" export, JSON or .zip'**
+  /// **'Replace all data with an \"Everything\" export, JSON, .zip or encrypted'**
   String get settingsRestoreBody;
 
   /// Button.
@@ -6707,6 +6875,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bodyweight and assisted lifts count by sets here, not by weight.'**
   String get analyticsBodyweightBySets;
+
+  /// Restore refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This encrypted file was made by a newer version of PlateLog. Update the app first.'**
+  String get backupErrorSealedNewer;
+
+  /// Restore refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The encrypted file is damaged.'**
+  String get backupErrorSealedDamaged;
+
+  /// Restore refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an archive of body photos, not a backup.'**
+  String get backupErrorPhotos;
+
+  /// Why no backup was written.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups are encrypted, but the key isn’t on this phone. Set the passphrase again in Settings → Backups.'**
+  String get backupFailureKeyMissing;
 
   /// Restore error.
   ///
@@ -10577,6 +10769,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove from the list'**
   String get backupsForget;
+
+  /// Export menu: the full backup, when backups are encrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything (encrypted)'**
+  String get exportSealed;
+
+  /// What was exported.
+  ///
+  /// In en, this message translates to:
+  /// **'every table, locked with your passphrase'**
+  String get exportSealedBody;
 
   /// Export menu entry: the full backup and every spreadsheet in one file.
   ///

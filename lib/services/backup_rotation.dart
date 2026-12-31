@@ -128,11 +128,15 @@ String isoWeekKey(DateTime date) {
 
 /// `platelog_2026-12-14.json`, or with [withTime] (`_1804`) for a second copy
 /// on the same day that must not replace the first.
-String datedBackupFileName(DateTime when, {bool withTime = false}) {
+String datedBackupFileName(
+  DateTime when, {
+  bool withTime = false,
+  String extension = '.json',
+}) {
   String two(int n) => n.toString().padLeft(2, '0');
   final date = '${when.year}-${two(when.month)}-${two(when.day)}';
   final time = withTime ? '_${two(when.hour)}${two(when.minute)}' : '';
-  return 'platelog_$date$time.json';
+  return 'platelog_$date$time$extension';
 }
 
 /// What of [previous] looks lost rather than logged in [next]: under half as

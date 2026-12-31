@@ -18,6 +18,9 @@ String backupErrorText(AppLocalizations l, FormatException e) {
       l.backupErrorNewer(e.found ?? 0, e.known ?? 0),
     BackupErrorCode.noTables => l.backupErrorNoTables,
     BackupErrorCode.damaged => _damagedText(l, e.issues),
+    BackupErrorCode.sealedNewer => l.backupErrorSealedNewer,
+    BackupErrorCode.sealedDamaged => l.backupErrorSealedDamaged,
+    BackupErrorCode.photos => l.backupErrorPhotos,
   };
 }
 
@@ -72,6 +75,7 @@ String backupFailureText(AppLocalizations l, BackupFailure failure) {
     BackupProblem.unreadable => l.backupFailureUnreadable(detail),
     BackupProblem.damaged => l.backupFailureDamaged,
     BackupProblem.notRestorable => l.backupFailureNotRestorable(detail),
+    BackupProblem.keyMissing => l.backupFailureKeyMissing,
   };
   return file == null ? reason : '$file: $reason';
 }

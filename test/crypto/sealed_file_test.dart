@@ -141,6 +141,11 @@ void main() {
     for (final length in [0, 1, piece - 1, piece, piece + 1, 2 * piece]) {
       final sealed = await seal(contents(length));
       expect(await openBytes(sealed, key), contents(length), reason: '$length');
+      // A last piece that is full has none after it, or another
+      // implementation would take the empty one for a file cut short.
+      final header = SealedHeader.read(sealed)!.bytes.length;
+      final pieces = length == 0 ? 1 : (length / piece).ceil();
+      expect(sealed.length, header + length + 16 * pieces, reason: '$length');
     }
   });
 

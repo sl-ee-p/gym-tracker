@@ -1,9 +1,11 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../dialogs/passphrase_dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/backup_errors.dart';
 import '../../providers/user_provider.dart';
+import '../../services/backup_encryption.dart';
 import '../../services/backup_service.dart';
 import '../../services/body_photo_store.dart';
 import '../../services/backup_verification.dart';
@@ -93,6 +95,20 @@ class DataSection extends StatefulWidget {
 class _DataSectionState extends State<DataSection> {
   bool _isDataActionInProgress = false;
 
+  /// The full export is an encrypted file then (`BackupEncryption`).
+  bool _isSealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _readLock();
+  }
+
+  Future<void> _readLock() async {
+    final isSealed = await BackupEncryption.state() != BackupLock.off;
+    if (mounted) setState(() => _isSealed = isSealed);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Data Management
@@ -134,9 +150,14 @@ class _DataSectionState extends State<DataSection> {
               title: Text(AppLocalizations.of(context).backupsTitle),
               subtitle: Text(AppLocalizations.of(context).settingsBackupsBody),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const BackupsScreen()),
-              ),
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BackupsScreen(),
+                  ),
+                );
+                await _readLock();
+              },
             ),
 
             ListTile(
@@ -149,9 +170,12 @@ class _DataSectionState extends State<DataSection> {
                 items: [
                   for (final format in _ExportFormat.values)
                     AppMenuItem(
-                      label: format.labelOf(AppLocalizations.of(context)),
+                      label: format == _ExportFormat.json && _isSealed
+                          ? AppLocalizations.of(context).exportSealed
+                          : format.labelOf(AppLocalizations.of(context)),
                       icon: switch (format) {
-                        _ExportFormat.json => Icons.data_object,
+                        _ExportFormat.json =>
+                          _isSealed ? Icons.lock_outline : Icons.data_object,
                         _ExportFormat.zip => Icons.folder_zip_outlined,
                         _ExportFormat.pdf => Icons.picture_as_pdf_outlined,
                         _ => Icons.table_chart_outlined,
@@ -342,12 +366,19 @@ class _DataSectionState extends State<DataSection> {
       }
 
       if (!mounted) return;
+      final isSealed =
+          exportLocationDescription.endsWith(BackupService.sealedExtension);
       final share = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(AppLocalizations.of(context).settingsExportDone),
           content: SelectableText(
-            AppLocalizations.of(context).settingsExportedTo(format.descriptionOf(AppLocalizations.of(context)), exportLocationDescription),
+            AppLocalizations.of(context).settingsExportedTo(
+              isSealed
+                  ? AppLocalizations.of(context).exportSealedBody
+                  : format.descriptionOf(AppLocalizations.of(context)),
+              exportLocationDescription,
+            ),
           ),
           actions: [
             if (FileShare.isAvailable)
@@ -367,7 +398,7 @@ class _DataSectionState extends State<DataSection> {
       final shared = await FileShare.share(
         // As it was saved: "… (1).json" when the name was taken.
         exportLocationDescription.split('/').last,
-        mimeType: format.mimeType,
+        mimeType: isSealed ? 'application/octet-stream' : format.mimeType,
       );
       if (shared || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -416,7 +447,13 @@ class _DataSectionState extends State<DataSection> {
         type: FileType.any,
       );
       if (file == null) return null;
-      return await BackupService.readBackupStream(file.readAsByteStream());
+      return await BackupService.readBackupStream(
+        file.readAsByteStream(),
+        ask: (opens) async =>
+            mounted && await showPassphraseDialog(context, opens),
+      );
+    } on PassphraseNotGiven {
+      return null;
     } on FormatException catch (e) {
       if (!mounted) return null;
       await _showRestoreError(

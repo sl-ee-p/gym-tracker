@@ -20,7 +20,11 @@ enum BackupProblem {
 
   /// The file is what was written, but a restore would refuse it: the data
   /// in the app is itself in a shape `BackupInspector` rejects.
-  notRestorable;
+  notRestorable,
+
+  /// Backups are encrypted, and the key isn't on this phone
+  /// (`BackupEncryption`): nothing was written.
+  keyMissing;
 
   /// The file is known to be useless, not just unproven.
   bool get fileIsLost => this == missing || this == damaged;

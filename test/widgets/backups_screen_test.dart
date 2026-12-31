@@ -12,6 +12,8 @@ import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/screens/backups_screen.dart';
 import 'package:gym_app/screens/settings/restore_flow.dart';
+import 'package:gym_app/crypto/sealed_file.dart';
+import 'package:gym_app/services/backup_encryption.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
@@ -26,6 +28,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/fake_key_vault.dart';
 import '../helpers/folder_backup_store.dart';
 
 void main() {
@@ -69,7 +72,8 @@ void main() {
     WidgetTester tester, {
     RestTimerController? restTimer,
   }) async {
-    tester.view.physicalSize = const Size(1080, 1920);
+    // Tall enough for the whole list: what is out of sight isn't built.
+    tester.view.physicalSize = const Size(1080, 3300);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final user = UserProvider();
@@ -403,6 +407,143 @@ void main() {
     expect(rows!.single['n'], 3);
     expect(await tester.runAsync(DbSnapshots.pendingUndo), isNull);
     expect(restTimer.phase, RestTimerPhase.idle);
+  });
+
+  group('encrypted backups', () {
+    late FakeKeyVault vault;
+
+    setUp(() {
+      BackupEncryption.vault = vault = FakeKeyVault();
+      BackupEncryption.rounds = 10;
+      BackupService.rootStore = FolderStore(
+        Directory(p.join(tempDir.path, 'root'))..createSync(),
+      );
+    });
+
+    tearDown(() {
+      BackupEncryption.vault = const AndroidKeyVault();
+      BackupEncryption.rounds = SealKey.defaultRounds;
+      BackupService.rootStore = const DownloadsBackupFileStore.root();
+    });
+
+    Future<void> tap(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> type(WidgetTester tester, List<String> texts) async {
+      for (final (i, text) in texts.indexed) {
+        await tester.enterText(find.byType(TextField).at(i), text);
+      }
+    }
+
+    testWidgets('turned on: asks twice, writes the first one, and clears away '
+        'the readable copy', (tester) async {
+      await tester.runAsync(BackupService.run);
+      expect(store.names.single, endsWith('.json'));
+      await pumpScreen(tester);
+      await tap(tester, find.text(it.backupLockTurnOn));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Nessuno può recuperarla'), findsOneWidget);
+
+      await type(tester, ['corta', 'corta']);
+      await tap(tester, find.text(it.passphraseEncrypt));
+      expect(
+        find.text(it.passphraseShort(BackupEncryption.minPassphrase)),
+        findsOneWidget,
+      );
+      await type(tester, ['panca piana 2026', 'panca piana 2025']);
+      await tap(tester, find.text(it.passphraseEncrypt));
+      expect(find.text(it.passphraseDiffers), findsOneWidget);
+      expect(await tester.runAsync(BackupEncryption.state), BackupLock.off);
+
+      await type(tester, ['panca piana 2026', 'panca piana 2026']);
+      await tester.tap(find.text(it.passphraseEncrypt));
+      await tester.pump();
+      // While it works there is no way out half-way.
+      expect(find.text(it.passphraseWorking), findsOneWidget);
+      final shown = find.text(it.backupPlainTitle);
+      for (var i = 0; i < 200 && shown.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text(it.backupPlainBody(1)), findsOneWidget);
+      await tester.tap(find.text(it.commonDelete));
+      await settle(tester, () => store.names.length == 1);
+      await settle(
+        tester,
+        () => find.byIcon(Icons.lock_outline).evaluate().length == 2,
+      );
+      expect(store.names.single, endsWith('.platelog'));
+      expect(find.text(it.backupLockOn), findsOneWidget);
+    });
+
+    testWidgets('from another phone: a wrong passphrase, then the right one', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await BackupEncryption.turnOn('panca piana 2026');
+        await BackupService.run();
+      });
+      vault.isAnotherPhone = true;
+      await pumpScreen(tester);
+      expect(find.text(it.backupLockMissing), findsOneWidget);
+
+      await tester.tap(find.text(it.settingsRestoreButton).last);
+      await settle(
+        tester,
+        () => find.text(it.passphraseAskTitle).evaluate().isNotEmpty,
+      );
+      await type(tester, ['panca']);
+      await tester.tap(find.text(it.passphraseOpen));
+      Future<void> until(Finder finder) async {
+        for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      await until(find.text(it.passphraseWrong));
+      expect(find.text(it.passphraseWrong), findsOneWidget);
+      // The next one is typed over it.
+      final field = tester.widget<EditableText>(find.byType(EditableText));
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(field.controller.selection.end, 'panca'.length);
+      expect(field.controller.selection.isCollapsed, isFalse);
+      await type(tester, ['panca piana 2026']);
+      await tester.tap(find.text(it.passphraseOpen));
+      // What the file holds, as with any other.
+      await until(find.text(it.settingsRestoreWarning));
+      expect(find.text(it.settingsRestoreWarning), findsOneWidget);
+      expect(find.text(it.passphraseAskTitle), findsNothing);
+      await tap(tester, find.text(it.commonCancel));
+
+      // Giving up says nothing more.
+      await tester.tap(find.text(it.settingsRestoreButton).last);
+      await until(find.text(it.passphraseAskTitle));
+      await tap(tester, find.text(it.commonCancel));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('turned off again', (tester) async {
+      await tester.runAsync(() => BackupEncryption.turnOn('panca piana 2026'));
+      await pumpScreen(tester);
+      await tap(tester, find.byIcon(Icons.more_vert));
+      await tap(tester, find.text(it.backupLockTurnOff));
+      expect(find.text(it.backupLockOffConfirm), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, it.backupLockTurnOff));
+      await settle(
+        tester,
+        () => find.text(it.backupLockOff).evaluate().isNotEmpty,
+      );
+      expect(find.text(it.backupLockOff), findsOneWidget);
+    });
   });
 }
 

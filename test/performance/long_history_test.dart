@@ -17,6 +17,7 @@ import 'package:gym_app/metrics/key_lifts.dart';
 import 'package:gym_app/models/body_settings.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
+import 'package:gym_app/services/backup_encryption.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/services/database_consistency.dart';
@@ -30,6 +31,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/fake_key_vault.dart';
 import '../helpers/folder_backup_store.dart';
 import '../../tool/synthetic_history.dart';
 
@@ -341,6 +343,36 @@ void main() {
     );
     expect(readable.summary.workouts, _workouts);
   });
+
+  test('an encrypted backup, and back with the passphrase', () async {
+    final folder = Directory.systemTemp.createTempSync('long_sealed');
+    BackupService.rootStore = FolderStore(folder);
+    BackupEncryption.vault = FakeKeyVault();
+    addTearDown(() {
+      BackupService.rootStore = const DownloadsBackupFileStore.root();
+      BackupEncryption.vault = const AndroidKeyVault();
+      SharedPreferences.setMockInitialValues({});
+      folder.deleteSync(recursive: true);
+    });
+    await within(
+      'The key, 600,000 rounds',
+      const Duration(seconds: 15),
+      () => BackupEncryption.turnOn('panca piana 2026'),
+    );
+    await within(
+      'Encrypted export',
+      const Duration(seconds: 8),
+      () => BackupService.exportToDownloads('all.json'),
+    );
+    final file = File(p.join(folder.path, 'all.platelog'));
+    debugPrint('Encrypted size: ${file.lengthSync() ~/ 1024} KB');
+    final readable = await within(
+      'Read the encrypted one',
+      const Duration(seconds: 6),
+      () => BackupService.readBackupStream(file.openRead()),
+    );
+    expect(readable.summary.workouts, _workouts);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('export, inspect, trial restore', () async {
     final json = await within(

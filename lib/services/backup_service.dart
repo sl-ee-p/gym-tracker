@@ -10,7 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../app_version.dart';
+import '../crypto/sealed_file.dart';
 import 'active_outline_store.dart';
+import 'backup_encryption.dart';
 import 'backup_inspector.dart';
 import 'backup_rotation.dart';
 import 'backup_verification.dart';
@@ -36,9 +38,24 @@ typedef ReadableBackup = ({
   List<BackupIssue> warnings,
 });
 
-/// An export ready to be written ([BackupService._export]).
+/// Asks for the passphrase of an encrypted file and tries it with `opens`,
+/// which takes a few seconds and says whether it was right, until it is.
+/// False when the lifter gives up.
+typedef AskPassphrase = Future<bool> Function(
+  Future<bool> Function(String passphrase) opens,
+);
+
+/// The passphrase of an encrypted file wasn't given.
+class PassphraseNotGiven implements Exception {
+  const PassphraseNotGiven();
+}
+
+/// An export ready to be written ([BackupService._export]): what goes into the
+/// file, which is [json] itself or, encrypted, something else.
 typedef _PreparedExport = ({
   Uint8List json,
+  Uint8List file,
+  bool isSealed,
   BackupSummary summary,
   List<BackupIssue> errors,
 });
@@ -133,6 +150,9 @@ class BackupService {
   static const jsonFileName = 'platelog_auto_backup.json';
   static const csvFileName = 'platelog_auto_backup.csv';
 
+  /// What an encrypted file ends in, instead of `.json` ([BackupEncryption]).
+  static const sealedExtension = '.platelog';
+
   /// SharedPreferences key of the dated copies written so far (a JSON list
   /// of [AutoBackupEntry]); MediaStore can't list a folder.
   static const indexKey = 'backup_auto_index';
@@ -202,26 +222,55 @@ class BackupService {
 
   @visibleForTesting
   static Future<String> exportAllAsJson() async =>
-      utf8.decode((await _export()).json);
+      utf8.decode((await _export(plain: true)).json);
 
   /// [exportAll] as it goes into a file, what it holds, and what a restore
   /// would refuse in it. All on another isolate, in one trip: a backup runs
   /// after every workout, and on a long history each of these held the screen
   /// up for several frames.
-  static Future<_PreparedExport> _export() async =>
-      compute(_prepared, await _tablesAndPrefs());
+  ///
+  /// Encrypted when the lifter wants the backups so, unless [plain].
+  static Future<_PreparedExport> _export({bool plain = false}) async {
+    final key = plain ? null : await BackupEncryption.key();
+    return compute(_prepared, (await _tablesAndPrefs(), key));
+  }
 
-  static _PreparedExport _prepared(Map<String, dynamic> data) {
+  static Future<_PreparedExport> _prepared(
+    (Map<String, dynamic>, SealKey?) from,
+  ) async {
+    final (data, key) = from;
     data['integrity'] = _integrityOf(data['tables'] as Map<String, dynamic>);
+    // Straight to bytes: as text, five years are 18 MB more in memory, and
+    // the app's own isolate would have to encode them for every file.
+    final json = JsonUtf8Encoder('  ').convert(data) as Uint8List;
     return (
-      // Straight to bytes: as text, five years are 18 MB more in memory, and
-      // the app's own isolate would have to encode them for every file.
-      json: JsonUtf8Encoder('  ').convert(data) as Uint8List,
+      json: json,
+      file: key == null ? json : await _seal(json, key),
+      isSealed: key != null,
       summary: DatabaseHelper.validateBackup(data),
       // Its checksum was taken a line above.
       errors: BackupInspector.inspect(data, checksum: false).errors,
     );
   }
+
+  /// [json] as an encrypted file. Zipped first: it is a tenth then, and
+  /// encrypting it a tenth of the work. Opened once more here, as nobody can
+  /// look into the file to see whether it is right.
+  static Future<Uint8List> _seal(Uint8List json, SealKey key) async {
+    final file = await sealBytes(
+      Uint8List.fromList(gzip.encode(json)),
+      kind: SealedKind.backup,
+      key: key,
+    );
+    if (!sameBytes(await _unseal(file, key), json)) {
+      throw StateError('The encrypted backup does not open as it was.');
+    }
+    return file;
+  }
+
+  /// The JSON in an encrypted [file]. Throws a [SealedFileException].
+  static Future<Uint8List> _unseal(Uint8List file, SealKey key) async =>
+      Uint8List.fromList(gzip.decode(await openBytes(file, key)));
 
   /// The [backedUpPrefs] that are set, by key.
   static Future<Map<String, Object>> currentPrefs() async {
@@ -481,6 +530,7 @@ class BackupService {
     BackupSummary? summary;
     try {
       final export = await _export();
+      final extension = export.isSealed ? sealedExtension : '.json';
       summary = export.summary;
       String? location;
       BackupFailure? failure;
@@ -489,15 +539,21 @@ class BackupService {
         try {
           location = await writeVerified(
             rootStore,
-            await _ownName(rootStore, jsonFileName),
-            export.json,
+            await _ownName(
+              rootStore,
+              p.setExtension(jsonFileName, extension),
+            ),
+            export.file,
           );
-          final csv = await DatabaseHelper().exportAllSetsAsCsv();
-          await _write(
-            rootStore,
-            await _ownName(rootStore, csvFileName),
-            utf8.encode(csv),
-          );
+          // The same sets for anyone to read would undo the encryption.
+          if (!export.isSealed) {
+            final csv = await DatabaseHelper().exportAllSetsAsCsv();
+            await _write(
+              rootStore,
+              await _ownName(rootStore, csvFileName),
+              utf8.encode(csv),
+            );
+          }
         } catch (e) {
           failure = _asFailure(e);
         }
@@ -517,7 +573,8 @@ class BackupService {
   }
 
   /// The manual JSON export: writes it to Downloads as [fileName], checks
-  /// it like [run] and returns where it is. Throws a [BackupFailure].
+  /// it like [run] and returns where it is. With encrypted backups it is one
+  /// too, and ends in [sealedExtension]. Throws a [BackupFailure].
   static Future<String> exportToDownloads(String fileName) =>
       _inTurn(() => _exportToDownloads(fileName));
 
@@ -526,7 +583,11 @@ class BackupService {
     try {
       final export = await _export();
       summary = export.summary;
-      final location = await writeVerified(rootStore, fileName, export.json);
+      final location = await writeVerified(
+        rootStore,
+        export.isSealed ? p.setExtension(fileName, sealedExtension) : fileName,
+        export.file,
+      );
       _checkRestorable(export, _nameIn(location));
       await _recordVerification(summary, fileName: _nameIn(location));
       return location;
@@ -542,7 +603,7 @@ class BackupService {
   static const zippedBackup = 'platelog_backup.json';
 
   /// "Everything (.zip)": the JSON export and every CSV as [fileName] in
-  /// Downloads. Checked like [exportToDownloads], and once more by opening the
+  /// Downloads. Never encrypted: it is for other programs to read. Checked like [exportToDownloads], and once more by opening the
   /// zip: its JSON must be the one that went in. Throws a [BackupFailure].
   static Future<String> exportZipToDownloads(String fileName) =>
       _inTurn(() => _exportZip(fileName));
@@ -550,7 +611,7 @@ class BackupService {
   static Future<String> _exportZip(String fileName) async {
     BackupSummary? summary;
     try {
-      final export = await _export();
+      final export = await _export(plain: true);
       summary = export.summary;
       final db = DatabaseHelper();
       final zip = await compute(_zipped, (
@@ -663,21 +724,27 @@ class BackupService {
         ? const <BackupContent>{}
         : shrunkContents(entries.first.contents, entryAs('').contents);
     // The name it got earlier today, which can be "… (1).json" ([_ownName]).
+    final extension = export.isSealed ? sealedExtension : '.json';
     final today = p.basenameWithoutExtension(datedBackupFileName(when));
     var fileName = entries
             .map((entry) => entry.fileName)
             .where((name) =>
-                name == '$today.json' || name.startsWith('$today ('))
+                name == '$today$extension' ||
+                name.startsWith('$today (') && name.endsWith(extension))
             .firstOrNull ??
-        '$today.json';
+        '$today$extension';
     if ((shrunk.isNotEmpty || export.errors.isNotEmpty) &&
         entries.any((e) => e.fileName == fileName)) {
-      fileName = datedBackupFileName(when, withTime: true);
+      fileName = datedBackupFileName(
+        when,
+        withTime: true,
+        extension: extension,
+      );
     }
     // On record under the name it got, so Restore and pruning find it.
     final String saved;
     try {
-      saved = _nameIn(await writeVerified(store, fileName, export.json));
+      saved = _nameIn(await writeVerified(store, fileName, export.file));
       _checkRestorable(export, saved);
     } on BackupFailure catch (e) {
       // It replaced today's earlier copy: that one is no longer there.
@@ -765,11 +832,134 @@ class BackupService {
   /// 40 MB.
   static const _maxBackupBytes = 200 << 20;
 
-  /// [readBackupBytes] for a picked file, which can be anything on the phone:
+  /// [readBackupBytes] off the screen's isolate, and for an encrypted file
+  /// too: with this phone's own key if it was made with that one, or else with
+  /// the passphrase [ask] brings. Throws [PassphraseNotGiven] without one.
+  static Future<ReadableBackup> readBackupFile(
+    Uint8List file, {
+    AskPassphrase? ask,
+  }) async {
+    if (SealedHeader.isStartOf(file) != true) {
+      return compute(readBackupBytes, file);
+    }
+    final SealedHeader header;
+    try {
+      header = SealedHeader.read(file) ??
+          (throw const SealedFileException(SealedProblem.damaged));
+    } on SealedFileException catch (e) {
+      throw e.problem == SealedProblem.newer
+          ? const BackupValidationError(BackupErrorCode.sealedNewer,
+              'The file is from a newer version of PlateLog.')
+          : _sealedDamaged;
+    }
+    if (header.kind != SealedKind.backup) {
+      throw const BackupValidationError(
+          BackupErrorCode.photos, 'The file is an archive of photos.');
+    }
+
+    SealKey? own;
+    try {
+      own = await BackupEncryption.key();
+    } on BackupFailure {
+      // Not on this phone: the passphrase will do.
+    }
+    if (own != null && own.opens(header)) {
+      try {
+        return await compute(_readSealed, (file, own));
+      } on SealedFileException {
+        throw _sealedDamaged;
+      }
+    }
+
+    ReadableBackup? read;
+    Object? refusal;
+    final given = await ask?.call((passphrase) async {
+      try {
+        read = await compute(_readWithPassphrase, (file, passphrase));
+      } on SealedFileException {
+        return false;
+      } on FormatException catch (e) {
+        // It was the right one: what is inside can't be restored.
+        refusal = e;
+      }
+      return true;
+    });
+    if (refusal != null) throw refusal!;
+    if (given != true || read == null) throw const PassphraseNotGiven();
+    return read!;
+  }
+
+  static const _sealedDamaged = BackupValidationError(
+      BackupErrorCode.sealedDamaged, 'The encrypted file is damaged.');
+
+  static Future<ReadableBackup> _readSealed((Uint8List, SealKey) from) async =>
+      readBackupBytes(await _unseal(from.$1, from.$2));
+
+  static Future<ReadableBackup> _readWithPassphrase(
+    (Uint8List, String) from,
+  ) async {
+    final (file, passphrase) = from;
+    final header = SealedHeader.read(file)!;
+    final key = await SealKey.derive(
+      passphrase,
+      salt: header.salt,
+      rounds: header.rounds,
+    );
+    return _readSealed((file, key));
+  }
+
+  /// The copies the app has written by itself that anyone can still read: what
+  /// is left to delete once backups are encrypted. Not the lifter's own
+  /// exports or the copies made before a restore, which have no list.
+  static Future<List<(BackupFileStore, String)>> _plainCopies() async => [
+        for (final name in [jsonFileName, csvFileName])
+          if (await _ownName(rootStore, name) case final own
+              when await rootStore.exists(own).timeout(storageTimeout))
+            (rootStore, own),
+        for (final entry in await datedBackups())
+          if (!entry.fileName.endsWith(sealedExtension) &&
+              await store.exists(entry.fileName).timeout(storageTimeout))
+            (store, entry.fileName),
+      ];
+
+  static Future<int> countPlainCopies() async => (await _plainCopies()).length;
+
+  /// Deletes [countPlainCopies]'s files and returns how many are still there.
+  /// None goes unless the last backup is an encrypted one that passed.
+  static Future<int> deletePlainCopies() => _inTurn(() async {
+        final copies = await _plainCopies();
+        final last = await lastVerification();
+        if (last == null ||
+            !last.ok ||
+            !(last.fileName ?? '').endsWith(sealedExtension)) {
+          return copies.length;
+        }
+        var left = 0;
+        final gone = <String>{};
+        for (final (folder, name) in copies) {
+          try {
+            if (await folder.delete(name).timeout(storageTimeout)) {
+              if (identical(folder, store)) gone.add(name);
+              continue;
+            }
+          } catch (e) {
+            debugPrint('Could not delete $name: $e');
+          }
+          left++;
+        }
+        await _saveIndex([
+          for (final entry in await datedBackups())
+            if (!gone.contains(entry.fileName)) entry,
+        ]);
+        return left;
+      });
+
+  /// [readBackupFile] for a picked file, which can be anything on the phone:
   /// a film is turned down at its first bytes instead of being loaded into
-  /// memory whole. Decoded on another isolate.
+  /// memory whole.
   static Future<ReadableBackup> readBackupStream(
     Stream<List<int>> stream, {
+    AskPassphrase? ask,
     @visibleForTesting int maxBytes = _maxBackupBytes,
   }) async {
     const notJson = BackupValidationError(
@@ -785,14 +975,14 @@ class BackupService {
             (b) => !const [0xef, 0xbb, 0xbf, 0x20, 0x09, 0x0a, 0x0d].contains(b));
         begun = first >= 0;
         if (begun && read[first] != 0x7b) { // {
-          final isZip = _isOurZip(read);
-          if (isZip == false) throw notJson;
-          begun = isZip != null;
+          final isOurs = [_isOurZip(read), SealedHeader.isStartOf(read)];
+          if (isOurs.every((is_) => is_ == false)) throw notJson;
+          begun = isOurs.contains(true);
         }
       }
       if (bytes.length > maxBytes) throw notJson;
     }
-    return compute(readBackupBytes, bytes.takeBytes());
+    return readBackupFile(bytes.takeBytes(), ask: ask);
   }
 
   /// Tries [backup] out in a database of its own (roadmap P2-M7): the same
@@ -894,10 +1084,12 @@ class BackupService {
         .replaceAll(':', '-')
         .split('.')
         .first;
+    final export = await _export();
+    final extension = export.isSealed ? sealedExtension : '.json';
     return writeVerified(
       rootStore,
-      'platelog_pre_restore_$timestamp.json',
-      (await _export()).json,
+      'platelog_pre_restore_$timestamp$extension',
+      export.file,
     );
   }
 

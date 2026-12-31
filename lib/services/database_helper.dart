@@ -55,6 +55,16 @@ enum BackupErrorCode {
   newerVersion,
   noTables,
   damaged,
+
+  /// An encrypted file from a newer version of the app.
+  sealedNewer,
+
+  /// An encrypted file whose start can't be read, or that this phone's own key
+  /// doesn't open any more.
+  sealedDamaged,
+
+  /// An encrypted archive of body photos.
+  photos,
 }
 
 /// What a backup file holds, for the restore confirmation.

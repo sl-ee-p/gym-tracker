@@ -3064,6 +3064,138 @@
       }
     }
   },
+  "backupLockTitle": "Encrypted backups",
+  "@backupLockTitle": {
+    "description": "Settings, Backups: card about encrypting the backup files."
+  },
+  "backupLockOff": "Lock the backup files with a passphrase. Without it, any app that can read your Downloads can read them.",
+  "@backupLockOff": {
+    "description": "The card while backups are not encrypted."
+  },
+  "backupLockOn": "On. Every new backup needs your passphrase to be opened on another phone.",
+  "@backupLockOn": {
+    "description": "The card while backups are encrypted."
+  },
+  "backupLockMissing": "The key isn’t on this phone, as after moving to a new one. No backup is written until you set a passphrase again, or turn this off.",
+  "@backupLockMissing": {
+    "description": "The card when encryption is on but the key is not on this phone."
+  },
+  "backupLockTurnOn": "Turn on",
+  "@backupLockTurnOn": {
+    "description": "Button: encrypt the backups."
+  },
+  "backupLockTurnOff": "Turn off",
+  "@backupLockTurnOff": {
+    "description": "Button: stop encrypting the backups."
+  },
+  "backupLockChange": "Change passphrase",
+  "@backupLockChange": {
+    "description": "Button: choose another passphrase for new backups."
+  },
+  "backupLockNewBody": "You need the passphrase to restore on another phone, or after installing the app again. Nobody can recover it: write it down somewhere safe. A few words are easy to remember and hard to guess.\n\nIt protects the backup files, not the data inside the app. The CSV, zip and PDF files you export stay readable.",
+  "@backupLockNewBody": {
+    "description": "In the dialog that asks for a new passphrase for the backups."
+  },
+  "backupLockChangeBody": "The backups made so far still need the old passphrase.",
+  "@backupLockChangeBody": {
+    "description": "Added to the dialog when the passphrase is changed."
+  },
+  "backupLockOffConfirm": "New backups will be readable by other apps again. The encrypted ones stay, and still need the passphrase.",
+  "@backupLockOffConfirm": {
+    "description": "Asks before encryption is turned off."
+  },
+  "backupLockDone": "Backups are encrypted. The first one is written and checked.",
+  "@backupLockDone": {
+    "description": "Message after encryption was turned on."
+  },
+  "backupPlainTitle": "Delete the readable copies?",
+  "@backupPlainTitle": {
+    "description": "Dialog after encryption was turned on: earlier backups can still be read by anyone."
+  },
+  "backupPlainBody": "{count, plural, =1{1 earlier file can still be read without the passphrase.} other{{count} earlier files can still be read without the passphrase.}} The encrypted backup has just been written and checked.\n\nFiles you exported yourself, and the copies made before a restore, stay in Download/PlateLog: delete them in the Files app if you don’t want them.",
+  "@backupPlainBody": {
+    "description": "In that dialog.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPlainKeep": "Keep them",
+  "@backupPlainKeep": {
+    "description": "Button: leave the readable copies."
+  },
+  "backupPlainLeft": "{count, plural, =1{1 file couldn’t be deleted.} other{{count} files couldn’t be deleted.}}",
+  "@backupPlainLeft": {
+    "description": "Message when some readable copies could not be deleted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passphraseField": "Passphrase",
+  "@passphraseField": {
+    "description": "Label of the field."
+  },
+  "passphraseAgain": "Once more",
+  "@passphraseAgain": {
+    "description": "Label of the second field, to type it again."
+  },
+  "passphraseShow": "Show",
+  "@passphraseShow": {
+    "description": "Tooltip: show what is typed."
+  },
+  "passphraseHide": "Hide",
+  "@passphraseHide": {
+    "description": "Tooltip: hide what is typed."
+  },
+  "passphraseShort": "At least {count} characters.",
+  "@passphraseShort": {
+    "description": "Error under the field.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passphraseDiffers": "The two aren’t the same.",
+  "@passphraseDiffers": {
+    "description": "Error under the second field."
+  },
+  "passphraseWorking": "This takes a few seconds, on purpose: it slows down anyone who tries to guess.",
+  "@passphraseWorking": {
+    "description": "While the key is made from the passphrase."
+  },
+  "passphraseEncrypt": "Encrypt",
+  "@passphraseEncrypt": {
+    "description": "Button that sets a new passphrase."
+  },
+  "passphraseOpen": "Open",
+  "@passphraseOpen": {
+    "description": "Button that opens an encrypted file."
+  },
+  "passphraseAskTitle": "This file is encrypted",
+  "@passphraseAskTitle": {
+    "description": "Dialog that asks for the passphrase of a file."
+  },
+  "passphraseAskBody": "Type the passphrase it was made with.",
+  "@passphraseAskBody": {
+    "description": "In that dialog."
+  },
+  "passphraseWrong": "That doesn’t open it. If you are sure of the passphrase, the file is damaged.",
+  "@passphraseWrong": {
+    "description": "Error: a wrong passphrase and a damaged file look the same."
+  },
+  "passphraseFailed": "That didn’t work: {error}",
+  "@passphraseFailed": {
+    "description": "Error: something else went wrong.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "backupsDatedTitle": "Daily copies",
   "@backupsDatedTitle": {
     "description": "Backups screen section title"
@@ -3171,7 +3303,7 @@
   "@settingsRestore": {
     "description": "Setting and dialog title."
   },
-  "settingsRestoreBody": "Replace all data with an \"Everything\" export, JSON or .zip",
+  "settingsRestoreBody": "Replace all data with an \"Everything\" export, JSON, .zip or encrypted",
   "@settingsRestoreBody": {
     "description": "Setting subtitle."
   },
@@ -6156,6 +6288,22 @@
   "analyticsBodyweightBySets": "Bodyweight and assisted lifts count by sets here, not by weight.",
   "@analyticsBodyweightBySets": {
     "description": "Note under the volume-by-muscle-group subtitle when the library has such lifts."
+  },
+  "backupErrorSealedNewer": "This encrypted file was made by a newer version of PlateLog. Update the app first.",
+  "@backupErrorSealedNewer": {
+    "description": "Restore refused."
+  },
+  "backupErrorSealedDamaged": "The encrypted file is damaged.",
+  "@backupErrorSealedDamaged": {
+    "description": "Restore refused."
+  },
+  "backupErrorPhotos": "This is an archive of body photos, not a backup.",
+  "@backupErrorPhotos": {
+    "description": "Restore refused."
+  },
+  "backupFailureKeyMissing": "Backups are encrypted, but the key isn’t on this phone. Set the passphrase again in Settings → Backups.",
+  "@backupFailureKeyMissing": {
+    "description": "Why no backup was written."
   },
   "backupErrorNotJson": "The file is not valid JSON.",
   "@backupErrorNotJson": {
@@ -9673,6 +9821,14 @@
   "backupsForget": "Remove from the list",
   "@backupsForget": {
     "description": "Button for a dated copy whose file is gone."
+  },
+  "exportSealed": "Everything (encrypted)",
+  "@exportSealed": {
+    "description": "Export menu: the full backup, when backups are encrypted."
+  },
+  "exportSealedBody": "every table, locked with your passphrase",
+  "@exportSealedBody": {
+    "description": "What was exported."
   },
   "exportZip": "Everything (.zip)",
   "@exportZip": {

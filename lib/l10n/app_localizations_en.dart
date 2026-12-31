@@ -2294,6 +2294,119 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get backupLockTitle => 'Encrypted backups';
+
+  @override
+  String get backupLockOff =>
+      'Lock the backup files with a passphrase. Without it, any app that can read your Downloads can read them.';
+
+  @override
+  String get backupLockOn =>
+      'On. Every new backup needs your passphrase to be opened on another phone.';
+
+  @override
+  String get backupLockMissing =>
+      'The key isn’t on this phone, as after moving to a new one. No backup is written until you set a passphrase again, or turn this off.';
+
+  @override
+  String get backupLockTurnOn => 'Turn on';
+
+  @override
+  String get backupLockTurnOff => 'Turn off';
+
+  @override
+  String get backupLockChange => 'Change passphrase';
+
+  @override
+  String get backupLockNewBody =>
+      'You need the passphrase to restore on another phone, or after installing the app again. Nobody can recover it: write it down somewhere safe. A few words are easy to remember and hard to guess.\n\nIt protects the backup files, not the data inside the app. The CSV, zip and PDF files you export stay readable.';
+
+  @override
+  String get backupLockChangeBody =>
+      'The backups made so far still need the old passphrase.';
+
+  @override
+  String get backupLockOffConfirm =>
+      'New backups will be readable by other apps again. The encrypted ones stay, and still need the passphrase.';
+
+  @override
+  String get backupLockDone =>
+      'Backups are encrypted. The first one is written and checked.';
+
+  @override
+  String get backupPlainTitle => 'Delete the readable copies?';
+
+  @override
+  String backupPlainBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count earlier files can still be read without the passphrase.',
+      one: '1 earlier file can still be read without the passphrase.',
+    );
+    return '$_temp0 The encrypted backup has just been written and checked.\n\nFiles you exported yourself, and the copies made before a restore, stay in Download/PlateLog: delete them in the Files app if you don’t want them.';
+  }
+
+  @override
+  String get backupPlainKeep => 'Keep them';
+
+  @override
+  String backupPlainLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files couldn’t be deleted.',
+      one: '1 file couldn’t be deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphraseField => 'Passphrase';
+
+  @override
+  String get passphraseAgain => 'Once more';
+
+  @override
+  String get passphraseShow => 'Show';
+
+  @override
+  String get passphraseHide => 'Hide';
+
+  @override
+  String passphraseShort(int count) {
+    return 'At least $count characters.';
+  }
+
+  @override
+  String get passphraseDiffers => 'The two aren’t the same.';
+
+  @override
+  String get passphraseWorking =>
+      'This takes a few seconds, on purpose: it slows down anyone who tries to guess.';
+
+  @override
+  String get passphraseEncrypt => 'Encrypt';
+
+  @override
+  String get passphraseOpen => 'Open';
+
+  @override
+  String get passphraseAskTitle => 'This file is encrypted';
+
+  @override
+  String get passphraseAskBody => 'Type the passphrase it was made with.';
+
+  @override
+  String get passphraseWrong =>
+      'That doesn’t open it. If you are sure of the passphrase, the file is damaged.';
+
+  @override
+  String passphraseFailed(String error) {
+    return 'That didn’t work: $error';
+  }
+
+  @override
   String get backupsDatedTitle => 'Daily copies';
 
   @override
@@ -2381,7 +2494,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRestoreBody =>
-      'Replace all data with an \"Everything\" export, JSON or .zip';
+      'Replace all data with an \"Everything\" export, JSON, .zip or encrypted';
 
   @override
   String get settingsRestoreButton => 'Restore';
@@ -4602,6 +4715,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get analyticsBodyweightBySets =>
       'Bodyweight and assisted lifts count by sets here, not by weight.';
+
+  @override
+  String get backupErrorSealedNewer =>
+      'This encrypted file was made by a newer version of PlateLog. Update the app first.';
+
+  @override
+  String get backupErrorSealedDamaged => 'The encrypted file is damaged.';
+
+  @override
+  String get backupErrorPhotos =>
+      'This is an archive of body photos, not a backup.';
+
+  @override
+  String get backupFailureKeyMissing =>
+      'Backups are encrypted, but the key isn’t on this phone. Set the passphrase again in Settings → Backups.';
 
   @override
   String get backupErrorNotJson => 'The file is not valid JSON.';
@@ -7251,6 +7379,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsForget => 'Remove from the list';
+
+  @override
+  String get exportSealed => 'Everything (encrypted)';
+
+  @override
+  String get exportSealedBody => 'every table, locked with your passphrase';
 
   @override
   String get exportZip => 'Everything (.zip)';
