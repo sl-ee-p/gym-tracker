@@ -1,17 +1,21 @@
-# Handoff: PlateLog 1.40.0+82: plan 13, release A under way (2026-12-31)
+# Handoff: PlateLog 1.40.0+83: plan 13, release A under way (2026-12-31)
 
 ## Current state
 - **Branch** `p13/release-a`, pushed, on top of `feature/ask-exact-alarms`. Not merged into `main`, not released: only on the owner's word. Play is at 1.39.0+80.
-- **Done:** A0 (the workout's list survives a restart), A3 (correct a past workout), A5 (muscles by tapping), A6 (key lifts). Built by Gemini, checked and corrected by Claude Code.
-- **Gemini: read [`docs/plans/13-review-2026-12-31.md`](docs/plans/13-review-2026-12-31.md) first.** Nothing from `/tmp/p13-*` goes in any more.
-- **Checks:** analyze clean, 2027 tests, the coach guard byte-identical, each new rule taken out to see its test fail, a pass on the spare Redmi on a separate copy, since removed (`docs/device-checks.md`, "Plan 13, release A"). No schema change, no coach change.
+- **Done:** A0 to A3, A5, A6. New in 1.40.0+83: A1 (swap an exercise that has no sets yet) and A2 (reorder exercises, in the template and in a workout). Built by Gemini, checked and corrected by Claude Code, who took over on 31 Dec when Gemini's quota ran out.
+- **Fixed in A2:** a row dropped inside a superset waited for the database and jumped back; a long template didn't scroll while dragging; the dragged row sat on a square sheet.
+- **Checks:** analyze clean, 2066 tests, the coach guard byte-identical, each new rule taken out to see its test fail, a pass on the spare Redmi on a separate copy, since removed (`docs/device-checks.md`, "Plan 13, release A"). No schema change, no coach change.
+- **Held for later releases, both from before A1:** `p13/b1-coach-learned` (release B) and `p13/c1-edit-meal` (release C). Built and tested by Gemini, not seen on a phone.
+
+## Gemini
+- **Its swarm may wake up when its quota is back (31 Dec, 16:20 UTC).** Its clones in `~/.gemini/antigravity-cli/scratch/p13-*` are behind: A1 and A2 are on `p13/release-a`, and B2 goes on in this folder. Read this file and `docs/plans/13-review-2026-12-31.md` first, start again from the pushed branches, and commit nothing from the old clones.
 
 ## Next
-1. A1 (swap an exercise, medium), then A2, A4, A7. The review has a note for each.
+1. A4 (faster logging, medium), then A7. The review has a note for each.
 2. Release A, with the exact-alarm question below, on the owner's word.
 
 ## Not verified
-- On a phone: a superset or a workout logged after the fact through `am kill`, Undo of a coach reset, a key lift with the "big jump" line, A3 in English, A5 in Italian. All have tests.
+- On a phone: the template editor in English, a swap in a workout logged after the fact, `am kill` in one, Undo of a coach reset, a key lift with the "big jump" line, A3 in English, A5 in Italian. All have tests.
 - TalkBack, pounds, the owner's phone (Vulkan), a release build.
 
 ---

@@ -172,7 +172,10 @@ On the spare Redmi (OpenGL), 31 Dec 2026, on a separate copy with a real history
 - A past workout: the superset drawn as one; delete a set, Undo: the tables are the same as before. Add a duration shorter than the sets: it warns and saves. **IT** *(workout_detail_screen; done in IT, checked in the database; EN pending)*
 - The exercise form: chips, the figure in sight, Main, a tap on a lit muscle turns it off. **IT** *(exercise_form_screen; done in EN, dark; IT pending)*
 - Key lifts: 3 and 6 months, 12 greyed out with its date, pin two, back to automatic, a tap opens the exercise. **IT** *(key_lifts_card; done, IT light and EN dark)*
-- `am kill` with a superset and in a workout logged after the fact; a key lift with the "big jump" line; TalkBack; pounds. *(pending)*
+- Swap an exercise that has no sets: similar muscles first, Undo brings the old one back, the template's set count stays. Once it has a set, the menu says why not. **IT** *(workout_screen, exercise_picker_sheet; done, IT; the running workout in EN, dark)*
+- Reorder in a template: the last lift dragged to the top while the page scrolls, then saved; the set counts and the superset follow. **IT** *(template_editor_screen; done, IT, checked in the database; EN pending)*
+- Reorder in a workout: inside a superset, and the superset as a whole; then `am kill`: the same order, the swap and the superset. **IT** *(reorder_exercises_sheet; done, IT light and EN dark)*
+- `am kill` in a workout logged after the fact; a key lift with the "big jump" line; TalkBack; pounds. *(pending)*
 
 ## L10n and themes
 
