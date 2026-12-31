@@ -6,6 +6,7 @@
 - **In it:** D1 (all records and round totals by month), D2 (a backup guard for each kind of data; a clean-up of what points at nothing, with Undo), D3 (everything in one zip, which restores too; Share after an export), D4 (the PDF by period, with the lifter's own habits). `docs/DATA_SAFETY.md` and `docs/CALCULATIONS.md` § 4 have the rules. No schema change, no coach change.
 - **New dependency by name:** `archive`; it was in the build already, through `image`.
 - **Checks:** analyze clean, the full suite (2,294 tests), the coach guard unchanged, the new rules taken out one by one to see a test fail (one exception below), a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) on a separate copy, since removed with its files. It found four small flaws, all fixed: records that lost their weight behind a long name, "75 kg" and "× 9" on two lines, the same problem listed twice in the data check, and "Backup del Oggi" in the restore dialog.
+- **CI was red twice** on workout-screen tests that waited a fixed time, on a runner with a slow disk. Shown here by slowing every disk sync (20 ms: 4 fail, 50 ms: 20 fail); they now wait for the database, and pass at both. About 25 other test files still wait a fixed time.
 - **Five years in one PDF** take 7.5 s on the spare Redmi (profile build).
 
 ## Next

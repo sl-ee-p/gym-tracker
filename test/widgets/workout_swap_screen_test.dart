@@ -75,11 +75,16 @@ void main() {
     AppLocale.reset();
   });
 
+  /// The answer comes after everything asked before it. A fixed time alone
+  /// was too short on a CI machine with a slow disk.
+  Future<void> databaseAnswers() async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await db.rawQuery('SELECT 1');
+  }
+
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
+      await tester.runAsync(databaseAnswers);
       await tester.pump(const Duration(milliseconds: 20));
     }
   }
@@ -92,9 +97,7 @@ void main() {
       final at = shown ? tester.getCenter(button) : null;
       if (at != null && at == before) break;
       before = at;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
-      );
+      await tester.runAsync(databaseAnswers);
       await tester.pump(const Duration(milliseconds: 20));
     }
     await tester.tap(button);
