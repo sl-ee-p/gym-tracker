@@ -1,7 +1,9 @@
-# Handoff: PlateLog 1.40.0+84: plan 13, release A finished (2026-12-31)
+# Handoff: PlateLog 1.40.0+84, on beta: plan 13, release A (2026-12-31)
 
 ## Current state
-- **Branch** `p13/release-a`, pushed. **All of release A is in it** (A0 to A7, and the exact-alarm question). Not merged into `main`, not released: only on the owner's word. Play is at 1.39.0+80.
+- **main** = release A (A0 to A7, and the exact-alarm question), merged by fast-forward on the owner's word, 31 Dec. Built from `4d2c8f0`: `~/platelog-release/1.40.0+84/`.
+- **On Play: beta (100%)** since 31 Dec, on the owner's word. Production is still 1.39.0+80: only on their word.
+- **Update tested** on the a11 emulator with the exact bundle, over 1.39.0 with an open workout: every table the same row by row, the question before 950 kg, last time's set by its chip, the rest timer through a kill, Finish, the backup, About. Scripts: `~/scratch/release-1.40.0/`.
 - **New in 1.40.0+84:** A4 (last time's sets as chips, "Next" in a superset, a tick on each warm-up) and A7 (a question before an odd set, targets that stay worked out, the rest from any tab).
 - **Checks:** analyze clean, the full suite (2,099 tests), the coach guard byte-identical, 34 rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light) and EN (dark), kg and lbs, on a separate copy, since removed. No schema change, no coach change.
 - **Held for later releases, pushed:** `p13/b1-coach-learned`, `p13/b2-deload-weeks` (release B), `p13/c1-edit-meal` (release C). None seen on a phone.
@@ -10,12 +12,12 @@
 - **Its swarm may wake up when its quota is back (31 Dec, 16:20 UTC).** Its clones in `~/.gemini/antigravity-cli/scratch/p13-*` are behind. Read this file and `docs/plans/13-review-2026-12-31.md` first, start again from the pushed branches, and commit nothing from the old clones.
 
 ## Next
-1. Release A on the owner's word: `main`, then `tool/build_release.sh`, the update test, beta.
+1. Production, when the owner has tried the beta and says so (`~/scratch/release-1.39.0/release_production.py` is the model).
 2. Release B on `p13/release-b`: B1 and B2 brought in, then B3 (pounds, light days, and a lift whose weight has just gone up counts its deload: the owner left that one to Claude Code), then the B4 experiment.
 
 ## Not verified
 - On a phone: the template editor in English, a swap in a workout logged after the fact, `am kill` in one, Undo of a coach reset, a key lift with the "big jump" line, A3 in English, A5 in Italian. All have tests.
-- TalkBack, the owner's phone (Vulkan), a release build.
+- TalkBack; the release build on a real phone, the owner's (Vulkan) included.
 
 ---
 
