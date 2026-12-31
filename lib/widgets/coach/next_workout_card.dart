@@ -12,8 +12,10 @@ import '../../screens/workout_screen.dart';
 import '../../services/coach_service.dart';
 import '../../utils/app_spacing.dart';
 import '../start_workout.dart';
+import 'coach_reset.dart';
 import 'coach_text.dart';
 import 'coach_today.dart';
+import 'coach_why_sheet.dart';
 
 /// The Today hub's first card: the template the coach picks for today
 /// ([TodayPlanner.pick]), each exercise's first-set target from the session
@@ -122,7 +124,11 @@ class _Pick extends StatelessWidget {
           Text(l10n.coachNextRested(pick.restDays!), style: muted),
         const SizedBox(height: AppSpacing.md),
         for (final id in listed)
-          _ExerciseTarget(exercise: library[id]!, report: reports[id]),
+          _ExerciseTarget(
+            exercise: library[id]!,
+            report: reports[id],
+            onTap: _whyHandler(context, coach, library[id]!, reports[id]),
+          ),
         if (ids.length > listed.length)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -167,6 +173,41 @@ class _Pick extends StatelessWidget {
     return reports;
   }
 
+  /// Opens the Why sheet for [exercise] at its planned place in the template.
+  /// Null while loading or when there is nothing to explain (no data or an
+  /// unsupported external lift).
+  VoidCallback? _whyHandler(
+    BuildContext context,
+    CoachProvider coach,
+    Exercise exercise,
+    CoachReport? report,
+  ) {
+    if (report == null) return null;
+    final hasTarget =
+        report.suggestion != null &&
+        report.status != CoachStatus.noData &&
+        report.status != CoachStatus.unsupported;
+    final needsBodyWeight =
+        report.status == CoachStatus.unsupported &&
+        report.loadType != LoadType.external &&
+        CoachService.supports(exercise);
+    if (!hasTarget && !needsBodyWeight) return null;
+    return () => showCoachWhySheet(
+      context,
+      report: report,
+      plateLoaded: isPlateLoaded(exercise, report),
+      confidence: hasTarget ? coach.confidenceFor(exercise) : null,
+      exerciseName: exercise.name,
+      onReset: hasTarget
+          ? () => confirmCoachReset(
+              context,
+              exerciseId: exercise.id,
+              exerciseName: exercise.name,
+            )
+          : null,
+    );
+  }
+
   /// The target moved because of the template's order.
   static bool _countsOnOrder(CoachReport? report) =>
       report?.suggestion?.reasons.any(CoachText.isContextShift) ?? false;
@@ -184,12 +225,19 @@ class _Pick extends StatelessWidget {
 /// One exercise of the pick with its first-set target, or a placeholder of
 /// the same height while its report loads.
 class _ExerciseTarget extends StatelessWidget {
-  const _ExerciseTarget({required this.exercise, required this.report});
+  const _ExerciseTarget({
+    required this.exercise,
+    required this.report,
+    this.onTap,
+  });
 
   final Exercise exercise;
 
   /// Null while it loads, or for a lift the coach doesn't steer.
   final CoachReport? report;
+
+  /// Opens the exercise's Why sheet at its place in the template.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -204,8 +252,8 @@ class _ExerciseTarget extends StatelessWidget {
         report!.status != CoachStatus.noData &&
         report.status != CoachStatus.unsupported;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
       child: Row(
         children: [
           Expanded(
@@ -239,7 +287,23 @@ class _ExerciseTarget extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
             ),
+          if (onTap != null) ...[
+            const SizedBox(width: AppSpacing.xs),
+            Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
+          ],
         ],
+      ),
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      onTapHint: l10n.coachWhy,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: row,
+        ),
       ),
     );
   }

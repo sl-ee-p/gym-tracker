@@ -671,6 +671,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 rating of this exercise} other{{count} ratings of this exercise}} so far. Weight goes up sooner for you.'**
   String coachLearnedPush(int count);
 
+  /// Why sheet: what earlier same-muscle sets have cost this lifter across past workouts; percent is formatted to a tenth (e.g. 0.9 or 0,9).
+  ///
+  /// In en, this message translates to:
+  /// **'Your sets after other work for the same muscles were {percent}% weaker per set, over {count, plural, =1{1 workout} other{{count} workouts}}.'**
+  String coachLearnedContext(String percent, int count);
+
+  /// Why sheet: average strength drop on low-readiness days across past check-ins; percent is formatted to a tenth (e.g. 2.6 or 2,6).
+  ///
+  /// In en, this message translates to:
+  /// **'On low days you lifted {percent}% less, {count, plural, =1{1 check-in} other{{count} check-ins}}.'**
+  String coachLearnedReadinessLess(String percent, int count);
+
+  /// Why sheet: average strength gain on low-readiness days across past check-ins; percent is formatted to a tenth.
+  ///
+  /// In en, this message translates to:
+  /// **'On low days you lifted {percent}% more, {count, plural, =1{1 check-in} other{{count} check-ins}}.'**
+  String coachLearnedReadinessMore(String percent, int count);
+
+  /// Why sheet: low-readiness days averaged essentially no change across past check-ins.
+  ///
+  /// In en, this message translates to:
+  /// **'On low days you lifted about the same, {count, plural, =1{1 check-in} other{{count} check-ins}}.'**
+  String coachLearnedReadinessSame(int count);
+
   /// Coach card: the suggestion was changed by the lifter's ratings.
   ///
   /// In en, this message translates to:

@@ -359,8 +359,10 @@ class CoachProvider extends ChangeNotifier {
   @visibleForTesting
   bool get contextLoaded => _contextHistory() != null;
 
-  @visibleForTesting
-  ContextCalibration? get contextCalibration => _contexts?.calibration;
+  /// What past workouts say about doing a lift after other work for the
+  /// same muscles; null until the first load. Reloads when workouts change,
+  /// like the reports.
+  ContextCalibration? get contextCalibration => _contextHistory()?.calibration;
 
   /// How much history stands behind [sessionReportFor] (docs/COACH.md § 17);
   /// null until that has loaded. The check-in doesn't change it.

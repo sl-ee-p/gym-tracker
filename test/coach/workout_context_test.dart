@@ -214,8 +214,60 @@ void main() {
     });
 
     test('nothing at all', () {
-      expect(model.calibrate(const []).shifts, isFalse);
+      final empty = model.calibrate(const []);
+      expect(empty.shifts, isFalse);
+      expect(empty.workouts, 0);
+      expect(empty.learnedChangePerSet, isNull);
       expect(model.effects([_session(0, 0, 100)]), isEmpty);
+    });
+
+    test('output-only stats: workout count and threshold boundary', () {
+      // 11 varied sessions (below minVaried = 12): no learned figure yet.
+      final below = model.calibrate(model.effects(alternating(12, 0.01)));
+      expect(below.varied, 11);
+      expect(below.workouts, 11);
+      expect(below.shifts, isFalse);
+      expect(below.learnedChangePerSet, isNull);
+
+      // 12 varied sessions (exact minVaried): learned figure appears.
+      final at = model.calibrate(model.effects(alternating(13, 0.01)));
+      expect(at.varied, 12);
+      expect(at.workouts, 12);
+      expect(at.shifts, isTrue);
+      expect(at.learnedChangePerSet, closeTo(-0.01, 0.001));
+
+      // Two lifts on the same workout dates count one workout per date.
+      final sharedDates = model.calibrate(
+        model.effects([
+          ...alternating(8, 0.01, lift: _bench),
+          ...alternating(8, 0.01, lift: _incline),
+        ]),
+      );
+      expect(sharedDates.varied, 14);
+      expect(sharedDates.workouts, 7);
+      expect(sharedDates.shifts, isTrue);
+      expect(sharedDates.learnedChangePerSet, closeTo(-0.01, 0.001));
+
+      // Positive slope (stronger later) never exposes a learned cost.
+      final positive = model.calibrate(model.effects(alternating(20, -0.01)));
+      expect(positive.shifts, isFalse);
+      expect(positive.learnedChangePerSet, isNull);
+
+      // Noisy data below minCertainty exposes no learned cost.
+      final rnd = Random(3);
+      final noisy = model.calibrate(
+        model.effects([
+          for (var i = 0; i < 30; i++)
+            _session(
+              7 * i,
+              i.isOdd ? 4 : 0,
+              100 * (0.92 + rnd.nextDouble() * 0.16),
+            ),
+        ]),
+      );
+      expect(noisy.varied, greaterThanOrEqualTo(12));
+      expect(noisy.shifts, isFalse);
+      expect(noisy.learnedChangePerSet, isNull);
     });
 
     test('both-sides reps count per side', () {

@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
 import '../../coach/confidence.dart';
+import '../../coach/readiness.dart';
+import '../../coach/workout_context.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
+import '../../providers/coach_provider.dart';
+import '../../screens/weight_tracking_screen.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import 'coach_goal_picker.dart';
@@ -23,6 +28,9 @@ Future<void> showCoachWhySheet(
   NextSetAdvice? live,
   int? restSeconds,
   VoidCallback? onReset,
+  String? exerciseName,
+  ContextCalibration? contextCalibration,
+  ReadinessCalibration? readinessCalibration,
 }) {
   return showAppSheet<void>(
     context: context,
@@ -33,6 +41,9 @@ Future<void> showCoachWhySheet(
       live: live,
       restSeconds: restSeconds,
       onReset: onReset,
+      exerciseName: exerciseName,
+      contextCalibration: contextCalibration,
+      readinessCalibration: readinessCalibration,
     ),
   );
 }
@@ -51,6 +62,9 @@ class CoachWhySheet extends StatelessWidget {
     this.live,
     this.restSeconds,
     this.onReset,
+    this.exerciseName,
+    this.contextCalibration,
+    this.readinessCalibration,
   });
 
   final CoachReport report;
@@ -65,6 +79,15 @@ class CoachWhySheet extends StatelessWidget {
   /// ratings. The sheet closes first.
   final VoidCallback? onReset;
 
+  /// Shown above the title when opened from a multi-lift card.
+  final String? exerciseName;
+
+  /// Learned workout-order calibration; read from [CoachProvider] when null.
+  final ContextCalibration? contextCalibration;
+
+  /// Learned low-day calibration; read from [CoachProvider] when null.
+  final ReadinessCalibration? readinessCalibration;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -72,11 +95,27 @@ class CoachWhySheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final text = CoachText.forReport(l10n, report);
     final s = report.suggestion;
+    final needsBodyWeight =
+        report.status == CoachStatus.unsupported &&
+        report.loadType != LoadType.external;
     final reasons = [
       ...?s?.reasons.where((r) => !CoachText.isFeedback(r)),
       if (report.deload != null) report.deload!.trigger,
     ];
     final feedbackReasons = [...?s?.reasons.where(CoachText.isFeedback)];
+    final coach = s == null ? null : Provider.of<CoachProvider?>(context);
+    final contextCal = s == null
+        ? null
+        : contextCalibration ?? coach?.contextCalibration;
+    final readinessCal = s == null
+        ? null
+        : readinessCalibration ?? coach?.readinessCalibration();
+    final contextLine = contextCal == null
+        ? null
+        : text.contextLearned(contextCal);
+    final readinessLine = readinessCal == null
+        ? null
+        : text.readinessLearned(readinessCal);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -89,6 +128,39 @@ class CoachWhySheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (exerciseName != null) ...[
+              Text(
+                exerciseName!,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            if (needsBodyWeight) ...[
+              Text(l10n.coachWhyTitle, style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                l10n.coachUnsupportedBodyWeight,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.tonalIcon(
+                onPressed: () {
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WeightTrackingScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.monitor_weight),
+                label: Text(l10n.progressLogWeight),
+              ),
+            ] else ...[
             if (live != null) ...[
               Text(l10n.coachWhySetTitle, style: theme.textTheme.titleLarge),
               const SizedBox(height: AppSpacing.sm),
@@ -150,6 +222,10 @@ class CoachWhySheet extends StatelessWidget {
               Text(l10n.coachLearnedTitle, style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               for (final r in feedbackReasons) _ReasonLine(r, text: text),
+              if (contextLine != null)
+                _Line(icon: Icons.format_list_numbered, text: contextLine),
+              if (readinessLine != null)
+                _Line(icon: Icons.bedtime_outlined, text: readinessLine),
               Text(
                 text.learned(report),
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -220,6 +296,7 @@ class CoachWhySheet extends StatelessWidget {
                   ? l10n.coachWeightStepPlates(text.amount(report.step))
                   : l10n.coachWeightStepLearned(text.amount(report.step)),
             ),
+            ],
           ],
         ),
       ),

@@ -159,6 +159,7 @@ class ContextCalibration {
     this.changePerSet = 0,
     this.certainty = 0,
     this.varied = 0,
+    this.workouts = 0,
     this.byLift = const {},
     this.shifts = false,
   });
@@ -173,12 +174,22 @@ class ContextCalibration {
   /// Sessions in a clearly different context from the ones before them.
   final int varied;
 
+  /// Completed workouts whose sessions were compared. Output only: no rule
+  /// reads it.
+  final int workouts;
+
   /// [changePerSet] for each lift, pulled toward the overall one while it
   /// has little to say. Never positive: earlier work doesn't make stronger.
   final Map<int, double> byLift;
 
   /// The history says enough for the context to move a target.
   final bool shifts;
+
+  /// Learned [changePerSet] when the lifter's own history carries it
+  /// ([shifts] and at least one compared workout), or null otherwise. Output
+  /// only: no rule reads it.
+  double? get learnedChangePerSet =>
+      shifts && workouts > 0 ? changePerSet : null;
 
   double changeFor(int exerciseId) =>
       byLift[exerciseId] ?? math.min(0, changePerSet);
@@ -252,10 +263,13 @@ class ContextModel {
   /// A line through [effects]: how much weaker per earlier same-muscle set,
   /// whatever the lifter gains from session to session.
   ContextCalibration calibrate(List<ContextEffect> effects) {
+    final workouts = {for (final e in effects) e.date}.length;
     final varied = effects
         .where((e) => e.sets.abs() >= config.variedSets)
         .length;
-    if (effects.length < 3) return ContextCalibration(varied: varied);
+    if (effects.length < 3) {
+      return ContextCalibration(varied: varied, workouts: workouts);
+    }
     final meanSets = _mean([for (final e in effects) e.sets]);
     final meanChange = _mean([for (final e in effects) e.change]);
     var sxx = 0.0, sxy = 0.0;
@@ -268,7 +282,9 @@ class ContextModel {
       final l = lifts[e.exerciseId] ?? (sxx: 0.0, sxy: 0.0);
       lifts[e.exerciseId] = (sxx: l.sxx + x * x, sxy: l.sxy + xy);
     }
-    if (sxx < 1e-9) return ContextCalibration(varied: varied);
+    if (sxx < 1e-9) {
+      return ContextCalibration(varied: varied, workouts: workouts);
+    }
     final slope = sxy / sxx;
     var residual = 0.0;
     for (final e in effects) {
@@ -281,6 +297,7 @@ class ContextModel {
       changePerSet: slope,
       certainty: slope == 0 ? 0 : certainty,
       varied: varied,
+      workouts: workouts,
       byLift: {
         for (final MapEntry(key: id, value: l) in lifts.entries)
           id: math.min(

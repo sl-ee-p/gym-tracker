@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
+import '../../coach/confidence.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/load_format.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
+import '../../screens/weight_tracking_screen.dart';
+import '../../services/coach_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
@@ -29,6 +32,7 @@ class CoachCard extends StatelessWidget {
     final coach = context.watch<CoachProvider>();
     if (!coach.enabled) return const SizedBox.shrink();
     final report = coach.reportFor(exercise);
+    final confidence = report == null ? null : coach.confidenceFor(exercise);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -37,7 +41,11 @@ class CoachCard extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: report == null
               ? const _LoadingBody()
-              : _CoachBody(report: report, exercise: exercise),
+              : _CoachBody(
+                  report: report,
+                  exercise: exercise,
+                  confidence: confidence,
+                ),
         ),
       ),
     );
@@ -45,14 +53,19 @@ class CoachCard extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({this.status});
+  const _Header({this.status, this.confidence});
 
   final CoachStatus? status;
+  final ConfidenceLevel? confidence;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final hasStatus =
+        status != null &&
+        status != CoachStatus.noData &&
+        status != CoachStatus.unsupported;
     return Row(
       children: [
         Icon(Icons.auto_graph, size: 20, color: theme.colorScheme.primary),
@@ -60,11 +73,50 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Text(l10n.coachTitle, style: theme.textTheme.titleMedium),
         ),
-        if (status != null &&
-            status != CoachStatus.noData &&
-            status != CoachStatus.unsupported)
-          CoachStatusChip(status: status!),
+        if (hasStatus && confidence != null) ...[
+          ConfidenceMark(
+            level: confidence!,
+            label: CoachText.of(context, 'kg').confidenceLevel(confidence!),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+        if (hasStatus) CoachStatusChip(status: status!),
       ],
+    );
+  }
+}
+
+/// How much history stands behind a suggestion: bars like a signal's, their
+/// meaning on a long press and to a screen reader. Shared by [CoachCard] and
+/// [LiftBoard].
+class ConfidenceMark extends StatelessWidget {
+  const ConfidenceMark({super.key, required this.level, required this.label});
+
+  final ConfidenceLevel level;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Stack(
+        children: [
+          // The bars that are missing, or Low would be a dot.
+          Icon(
+            Icons.signal_cellular_alt,
+            size: 16,
+            color: color.withValues(alpha: 0.3),
+          ),
+          Icon(
+            confidenceIcon(level),
+            size: 16,
+            color: color,
+            semanticLabel: label,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -148,10 +200,15 @@ class _LoadingBody extends StatelessWidget {
 }
 
 class _CoachBody extends StatelessWidget {
-  const _CoachBody({required this.report, required this.exercise});
+  const _CoachBody({
+    required this.report,
+    required this.exercise,
+    this.confidence,
+  });
 
   final CoachReport report;
   final Exercise exercise;
+  final Confidence? confidence;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +220,10 @@ class _CoachBody extends StatelessWidget {
     if (report.status == CoachStatus.unsupported ||
         report.status == CoachStatus.noData) {
       final unsupported = report.status == CoachStatus.unsupported;
+      final needsBodyWeight =
+          unsupported &&
+          report.loadType != LoadType.external &&
+          CoachService.supports(exercise);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -174,13 +235,25 @@ class _CoachBody extends StatelessWidget {
           Text(
             !unsupported
                 ? l10n.coachEmptyBody
-                : report.loadType == LoadType.external
-                ? l10n.coachUnsupported
-                : l10n.coachUnsupportedBodyWeight,
+                : needsBodyWeight
+                ? l10n.coachUnsupportedBodyWeight
+                : l10n.coachUnsupported,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
+          if (needsBodyWeight) ...[
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const WeightTrackingScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.monitor_weight),
+              label: Text(l10n.progressLogWeight),
+            ),
+          ],
         ],
       );
     }
@@ -191,7 +264,7 @@ class _CoachBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Header(status: report.status),
+        _Header(status: report.status, confidence: confidence?.level),
         const SizedBox(height: AppSpacing.lg),
         if (baseline)
           _BaselineProgress(count: report.exposures)
@@ -220,9 +293,7 @@ class _CoachBody extends StatelessWidget {
                 context,
                 report: report,
                 plateLoaded: isPlateLoaded(exercise, report),
-                confidence: context.read<CoachProvider>().confidenceFor(
-                  exercise,
-                ),
+                confidence: confidence,
                 onReset: () => confirmCoachReset(
                   context,
                   exerciseId: exercise.id,

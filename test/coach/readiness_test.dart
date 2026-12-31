@@ -230,6 +230,66 @@ void main() {
       final c = _model.calibrate([o(4, (1, 2, 2), null)]);
       expect(c.lowDays, 0);
       expect(c.belief, 1);
+      expect(c.meanChange, isNull);
+      expect(c.measuredLowDays, 0);
+    });
+
+    test('output-only average respects fullCount threshold and baseline', () {
+      // Below fullCount (2 measured low days): no meanChange yet.
+      final below = _model.calibrate([
+        o(0, (3, 2, 2), 0.01),
+        o(2, (2, 2, 2), 0.01),
+        o(4, (1, 2, 2), -0.02),
+        o(7, (2, 1, 2), -0.03),
+      ]);
+      expect(below.lowDays, 2);
+      expect(below.measuredLowDays, 2);
+      expect(below.meanChange, isNull);
+
+      // 3rd low day with ratings only still leaves only 2 measured days.
+      final ratingsOnly = _model.calibrate([
+        o(0, (3, 2, 2), 0.01),
+        o(2, (2, 2, 2), 0.01),
+        o(4, (1, 2, 2), -0.02),
+        o(7, (2, 1, 2), -0.03),
+        o(9, (2, 2, 1), null, [CoachRating.tooHard]),
+      ]);
+      expect(ratingsOnly.lowDays, 3);
+      expect(ratingsOnly.measuredLowDays, 2);
+      expect(ratingsOnly.meanChange, isNull);
+
+      // At fullCount (3 measured low days), baseline (+1%) is subtracted.
+      final at = _model.calibrate([
+        o(0, (3, 2, 2), 0.01),
+        o(2, (2, 2, 2), 0.01),
+        o(4, (1, 2, 2), -0.01), // -2% vs baseline
+        o(7, (2, 1, 2), -0.02), // -3% vs baseline
+        o(9, (2, 2, 1), -0.018), // -2.8% vs baseline
+      ]);
+      expect(at.lowDays, 3);
+      expect(at.measuredLowDays, 3);
+      expect(at.meanChange, closeTo(-0.026, 1e-9));
+
+      // Low days stronger than baseline give a positive meanChange.
+      final stronger = _model.calibrate([
+        o(0, (3, 2, 2), 0.01),
+        o(2, (2, 2, 2), 0.01),
+        o(4, (1, 2, 2), 0.02),
+        o(7, (2, 1, 2), 0.03),
+        o(9, (2, 2, 1), 0.025),
+      ]);
+      expect(stronger.measuredLowDays, 3);
+      expect(stronger.meanChange, closeTo(0.015, 1e-9));
+      expect(stronger.shifts, isFalse);
+
+      // Window cap: only the last 6 counted low days enter meanChange.
+      final capped = _model.calibrate([
+        o(0, (1, 2, 2), -0.10), // falls out of window
+        for (var i = 1; i <= 6; i++) o(3 * i, (1, 2, 2), -0.02),
+      ]);
+      expect(capped.lowDays, 6);
+      expect(capped.measuredLowDays, 6);
+      expect(capped.meanChange, closeTo(-0.02, 1e-9));
     });
   });
 
