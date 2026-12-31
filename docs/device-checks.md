@@ -186,11 +186,11 @@ On the spare Redmi (OpenGL), 31 Dec 2026, on a separate copy with a real history
 
 On the spare Redmi, 31 Dec 2026, on a separate copy with a real history, unless marked.
 
-- Coach tab, the next workout: a row opens its "Why?" with the lift's name, the confidence and what the coach learned from earlier sets. **IT** *(next_workout_card, coach_why_sheet; done in EN, dark; IT pending)*
+- Coach tab, the next workout: a row opens its "Why?" with the lift's name, the confidence and what the coach learned from earlier sets. **IT** *(next_workout_card, coach_why_sheet; done, EN dark and IT light)*
 - The same history in pounds: every target can be loaded. *(load_grid; done, EN)*
-- The confidence mark on the coach card of an exercise, with a long status in Italian; "Log weight" on a bodyweight lift without a body weight. **IT** *(coach_card; pending)*
-- A planned deload week on made-up data with pull-ups: same weight, fewer reps; after the week it goes on from where it was. **IT** *(progression_engine; pending)*
-- The next workout while it loads: the rows don't jump. *(next_workout_card; pending, has a test)*
+- The confidence mark on the coach card of an exercise in Italian (Scarico, In stallo, Stabile) and in the lift list next to "Scarico consigliato", the long one; "Log weight" on a bodyweight lift without a body weight: it opens the weight screen, and the plan is there on the way back. **IT** *(coach_card; done)*
+- A planned deload week on made-up data with pull-ups: same weight, fewer reps; after the week it goes on from where it was. **IT** *(progression_engine; done, and it found the push-ups asked for as many reps as last time)*
+- The next workout while it loads: the rows don't jump. *(next_workout_card; done, frame by frame)*
 
 ## L10n and themes
 

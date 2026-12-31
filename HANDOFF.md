@@ -1,19 +1,19 @@
-# Handoff: PlateLog 1.41.0+85: plan 13, release B (2026-12-31)
+# Handoff: PlateLog 1.41.1+86: plan 13, release B (2026-12-31)
 
 ## Current state
 - **Branch** `p13/release-b`, pushed, on top of `main` (1.40.0+84, below). Not merged or released: only on the owner's word.
 - **In it:** B1 (what the coach learned), B2 and B3 (coach engine 6: deload weeks for every lift, targets that pounds can load, light days). **B4 was tried and missed its mark:** nothing ships, the numbers are in `COACH.md` § 18.
-- **Checks:** analyze clean, 2,165 tests, the made-up reports as committed, the ten real-data reports the same as version 5 but for the version line, 22 rules taken out one by one to see a test fail. No schema change.
-- **Phone:** only the Coach tab in EN, dark, pounds. The spare Redmi ran flat (2%) before the rest.
+- **Checks:** analyze clean, 2,170 tests, the made-up reports as committed, the ten real-data reports the same as version 5 but for the version line, 31 rules taken out one by one to see a test fail. No schema change.
+- **Phone:** all of "Plan 13, release B" in `device-checks.md` done on the spare Redmi, on a separate copy, since removed. It found one flaw, fixed in 1.41.1: in a deload week a lift with nothing lighter to load was asked for "fewer reps" that could be as many as last time.
 - The branches `p13/b1-coach-learned` and `p13/b2-deload-weeks` are in this one: don't merge them again. `p13/c1-edit-meal` waits for release C.
 
 ## Next
-1. Charge the spare Redmi, then `device-checks.md`, "Plan 13, release B", and TalkBack once for release A.
-2. Release A, then B, on the owner's word.
+1. The owner tries the beta of release A (1.40.0). Then, on their word: A to production, B to `main` and beta.
+2. The next engine version: the reps at the lightest weight in a lift's own deload and after a break (`COACH.md` § 18, version 6, "The reason").
 3. Release C (`p13/release-c`, from here): C1 comes in from `p13/c1-edit-meal` (use `cardDragProxy` for the dragged row), then C2 to C6.
 
 ## Not verified
-- On a phone: everything marked pending under "Plan 13, release B". On real data: a deload week, a bodyweight lift, a change to pounds; the owner's history has none.
+- TalkBack: the spare Redmi has none installed. On real data: a deload week, a bodyweight lift, a change to pounds; the owner's history has none.
 
 ---
 

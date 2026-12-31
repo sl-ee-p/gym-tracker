@@ -437,6 +437,13 @@ class ProgressionEngine {
     double? lighterBy(double from, double to) =>
         to < from - 0.001 ? c.deloadFraction : null;
 
+    // The reps a deload week asks for: the bottom of the range, or fewer when
+    // nothing comes off the weight.
+    int weekReps(double from, double to, _Session? before) =>
+        before == null || to < from - 0.001
+        ? range.lo
+        : _easier(range.lo, before.top.reps, sides);
+
     // After the lift's own deload: a step under where it was, or that same
     // weight when nothing lighter can be loaded.
     CoachSuggestion resumeUnder(double kg) {
@@ -512,11 +519,16 @@ class ProgressionEngine {
             percent: lighterBy(preU, toUnit(last.top.weightKg)),
           ),
         );
+        final easy = weekReps(
+          pre,
+          last.top.weightKg,
+          _lastNonLight(sessions, sessions.length),
+        );
         suggestion = make(
           CoachAction.deload,
           toLoad(last.top.weightKg),
-          range.lo,
-          range.lo,
+          easy,
+          easy,
         );
       } else {
         status = CoachStatus.holding;
@@ -773,7 +785,8 @@ class ProgressionEngine {
               percent: lighterBy(w, dw),
             ),
           );
-        suggestion = make(CoachAction.deload, dw, range.lo, range.lo);
+        final easy = weekReps(w, dw, base);
+        suggestion = make(CoachAction.deload, dw, easy, easy);
         status = CoachStatus.deloading;
         deload = null;
       }
@@ -795,7 +808,8 @@ class ProgressionEngine {
             percent: lighterBy(from, dw),
           ),
         );
-      suggestion = make(CoachAction.deload, dw, range.lo, range.lo);
+      final easy = weekReps(from, dw, _lastNonLight(sessions, sessions.length));
+      suggestion = make(CoachAction.deload, dw, easy, easy);
       status = CoachStatus.deloading;
     }
 
@@ -1279,6 +1293,12 @@ class ProgressionEngine {
   static int _bottomOf(int hi) =>
       math.max(1, hi - math.max(2, (0.2 * hi).round()));
 
+  /// The reps of a deload with the same weight as before: [lo], and at least
+  /// two a side under the last set of [reps], or "2–3 in the tank" and "fewer
+  /// reps" wouldn't be true.
+  static int _easier(int lo, int reps, int sides) =>
+      math.max(sides, math.min(lo, reps - 2 * sides));
+
   /// The reps a deload in [week] asks for after [sessions]: the bottom of the
   /// range or, while there is none yet, of the lift's own reps.
   int _easyReps(
@@ -1295,9 +1315,9 @@ class ProgressionEngine {
   }
 
   /// Whether session [i], in [week], was no more than a deload there asks for:
-  /// [CoachConfig.deloadFraction] under the weight the plan built on, or the
-  /// lightest there is, for the reps of [_easyReps]. More, in any set, is
-  /// training.
+  /// [CoachConfig.deloadFraction] under the weight the plan built on, for the
+  /// reps of [_easyReps], or the lightest there is for those of [_easier].
+  /// More, in any set, is training.
   bool _asAsked(
     List<_Session> sessions,
     int i,
@@ -1315,15 +1335,18 @@ class ProgressionEngine {
         : last;
     if (from == null) return false;
     final weight = _toLoad(from.top.weightKg, grid);
+    final asked = grid.down(weight, weight * (1 - config.deloadFraction));
+    final easy = _easyReps(
+      sessions.sublist(0, i),
+      week,
+      repsBothSides: repsBothSides,
+    );
     final s = sessions[i];
-    return _toLoad(s.top.weightKg, grid) <=
-            grid.down(weight, weight * (1 - config.deloadFraction)) + 0.001 &&
+    return _toLoad(s.top.weightKg, grid) <= asked + 0.001 &&
         s.working.map((set) => set.reps).reduce(math.max) <=
-            _easyReps(
-              sessions.sublist(0, i),
-              week,
-              repsBothSides: repsBothSides,
-            );
+            (asked < weight - 0.001
+                ? easy
+                : _easier(easy, from.top.reps, repsBothSides ? 2 : 1));
   }
 
   /// The last of [sessions] before [week]. When the lift is new this week,

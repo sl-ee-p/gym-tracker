@@ -673,9 +673,77 @@ void main() {
     });
   });
 
+  group('the same weight for fewer reps means fewer than last time', () {
+    // Nothing lighter to load, and the last session at the bottom of the
+    // range: 9 again, with 2 in the tank, can't be done.
+    const equipment = CoachEquipment.stack(minWeightKg: 80);
+    final week = DeloadWindow(_d(29), _d(36));
+    List<CoachExposure> lift(int sides, int lastReps) => [
+      for (final (i, r) in [11, 10, 11, 10, lastReps].indexed)
+        _ex(7 * i, [(80, r * sides), (80, r * sides)]),
+    ];
+    CoachSuggestion at(
+      int day,
+      List<CoachExposure> h, {
+      int sides = 1,
+      List<DeloadWindow> more = const [],
+    }) => _engine
+        .analyze(
+          h,
+          now: _d(day),
+          unit: 'kg',
+          equipment: equipment,
+          deloadWeeks: [week, ...more],
+          repsBothSides: sides == 2,
+        )
+        .suggestion!;
+
+    test('two under the last top set, a side', () {
+      for (final sides in [1, 2]) {
+        final asked = at(30, lift(sides, 9), sides: sides);
+        expect((asked.action, asked.weight), (CoachAction.deload, 80));
+        expect((asked.repsMin, asked.repsMax), (7 * sides, 7 * sides));
+      }
+    });
+
+    test('the bottom of the range when that is low enough', () {
+      expect(at(30, lift(1, 11)).repsMin, 9);
+      expect(at(30, lift(1, 14)).repsMin, 9);
+    });
+
+    test('a second session in the week asks for the same', () {
+      final once = [
+        ...lift(1, 9),
+        _ex(30, [(80, 7), (80, 7)]),
+      ];
+      final again = at(32, once);
+      expect((again.action, again.repsMin), (CoachAction.deload, 7));
+      expect(at(37, once).action, CoachAction.resume);
+      // And so does a second week right after.
+      final next = at(37, once, more: [DeloadWindow(_d(36), _d(43))]);
+      expect((next.action, next.repsMin), (CoachAction.deload, 7));
+    });
+
+    test('as many reps as last time is training', () {
+      final same = [
+        ...lift(1, 9),
+        _ex(30, [(80, 9), (80, 8)]),
+      ];
+      expect(at(37, same).action, isNot(CoachAction.resume));
+    });
+
+    test('never under one rep', () {
+      final heavy = [
+        for (var i = 0; i < 5; i++) _ex(7 * i, [(80, 2), (80, 2)]),
+      ];
+      expect(at(30, heavy).repsMin, 1);
+    });
+  });
+
   test('property: whoever does what the week asks has had a deload', () {
     final rnd = Random(7);
     var heavier = 0;
+    var same = 0;
     for (var n = 0; n < 3000; n++) {
       final bar = n.isEven;
       final floor = bar ? 20.0 : 80.0;
@@ -713,6 +781,21 @@ void main() {
           .suggestion!;
       final asked = at(day + 3, history);
       expect(asked.action, CoachAction.deload, reason: '#$n');
+      // Without this reason the lift goes on with a deload of its own.
+      final why = asked.reasons
+          .where((r) => r.code == CoachReasonCode.deloadWeek)
+          .firstOrNull;
+      if (why != null && why.percent == null) {
+        final before = history
+            .lastWhere((e) => e.sets.first.weightKg >= why.weight!)
+            .sets
+            .first
+            .reps;
+        if (before > sides) {
+          expect(asked.repsMin, lessThan(before), reason: '#$n');
+          same++;
+        }
+      }
       // Two sessions can be above the floor, with no usual weight to judge by.
       if (asked.weight > floor) {
         if (history.length < 3) continue;
@@ -726,6 +809,7 @@ void main() {
       expect(after.action, CoachAction.resume, reason: '#$n');
     }
     expect(heavier, greaterThan(500));
+    expect(same, greaterThan(500));
   });
 
   test('without deload weeks every answer is version 5\'s own', () {
