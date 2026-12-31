@@ -680,28 +680,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.setsDeleteTitle),
-        content: Text(l10n.setsDeleteBody(set.setNumber)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    if (!await confirmSetDeletion(context, set) || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final workouts = context.read<WorkoutProvider>();

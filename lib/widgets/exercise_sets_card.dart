@@ -13,6 +13,33 @@ import '../l10n/load_format.dart';
 import '../l10n/app_locale.dart';
 import '../l10n/data_labels.dart';
 
+/// Asks before [set] is deleted.
+Future<bool> confirmSetDeletion(BuildContext context, ExerciseSet set) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.setsDeleteTitle),
+      content: Text(l10n.setsDeleteBody(set.setNumber)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
+          child: Text(l10n.commonDelete),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
 class ExerciseSetsCard extends StatelessWidget {
   final Exercise exercise;
 
@@ -518,32 +545,8 @@ class ExerciseSetsCard extends StatelessWidget {
 
   bool get _hasSetActions => onEditSet != null || onDeleteSet != null;
 
-  void _confirmDeleteSet(BuildContext context, ExerciseSet set) {
-    showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).setsDeleteTitle),
-        content: Text(AppLocalizations.of(context).setsDeleteBody(set.setNumber)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppLocalizations.of(context).commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            child: Text(AppLocalizations.of(context).commonDelete),
-          ),
-        ],
-      ),
-    ).then((confirmed) {
-      if (confirmed == true) {
-        onDeleteSet?.call(set);
-      }
-    });
+  Future<void> _confirmDeleteSet(BuildContext context, ExerciseSet set) async {
+    if (await confirmSetDeletion(context, set)) onDeleteSet?.call(set);
   }
 
   void _openStats(BuildContext context) {

@@ -322,6 +322,33 @@ void main() {
     expect((await recordFlags())[dipLater], 0);
   });
 
+  test('undo in a workout moved meanwhile puts the set at its new date', () async {
+    final start = DateTime(2026, 12, 1, 18);
+    final workout = await addWorkout(start);
+    final only = await addSet(
+      workout, bench, 1, 60, 8,
+      timestamp: start.add(const Duration(minutes: 5)),
+    );
+    await addSet(
+      workout, row, 1, 50, 8,
+      timestamp: start.add(const Duration(minutes: 9)),
+    );
+    await addFeedback(workout, bench, start.add(const Duration(minutes: 6)));
+
+    final deleted = await repo.deleteSetFromHistory(only);
+    final moved = DateTime(2026, 11, 20, 7);
+    await repo.moveWorkout(workout, moved);
+    await repo.restoreDeletedPastSet(deleted);
+
+    final set = (await db.query('exercise_sets',
+        where: 'id = ?', whereArgs: [only])).single;
+    expect(set['timestamp'],
+        moved.add(const Duration(minutes: 5)).toIso8601String());
+    final rating = (await db.query('coach_feedback')).single;
+    expect(rating['date'],
+        moved.add(const Duration(minutes: 6)).toIso8601String());
+  });
+
   test('transaction atomicity: failure mid-delete or mid-undo leaves all tables unchanged', () async {
     final day1 = DateTime(2026, 12, 1, 18);
     final day2 = DateTime(2026, 12, 3, 18);

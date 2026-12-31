@@ -69,11 +69,15 @@ class WorkoutRows {
 /// group rows (plan 13, A3).
 class DeletedPastSet {
   const DeletedPastSet({
+    required this.workoutDate,
     required this.setRow,
     required this.priorSetNumbers,
     required this.deletedFeedback,
     required this.priorGroupRows,
   });
+
+  /// When the workout was, as stored: it can be moved before Undo.
+  final String workoutDate;
 
   /// The deleted `exercise_sets` row, including its original `id`.
   final Map<String, Object?> setRow;
@@ -442,7 +446,14 @@ class WorkoutRepository {
         }
 
         await recalculatePersonalRecords(exerciseId, on: txn);
+        final workout = await txn.query(
+          'workout_sessions',
+          columns: ['date'],
+          where: 'id = ?',
+          whereArgs: [workoutId],
+        );
         return DeletedPastSet(
+          workoutDate: workout.single['date'] as String,
           setRow: setRow,
           priorSetNumbers: priorSetNumbers,
           deletedFeedback: deletedFeedback,
@@ -452,18 +463,30 @@ class WorkoutRepository {
 
   /// Restores a set deleted by [deleteSetFromHistory] in one transaction:
   /// original set id and set numbers, any deleted coach rating and modified
-  /// superset group rows, and recalculated personal records.
+  /// superset group rows, and recalculated personal records. In a workout
+  /// moved meanwhile they shift with it, as [moveWorkout] does.
   Future<void> restoreDeletedPastSet(DeletedPastSet deleted) async {
     await _dbHelper.transaction<void>((txn) async {
       final workout = await txn.query(
         'workout_sessions',
-        columns: ['id'],
+        columns: ['date'],
         where: 'id = ?',
         whereArgs: [deleted.workoutSessionId],
       );
       if (workout.isEmpty) {
         throw StateError('Workout ${deleted.workoutSessionId} not found');
       }
+      final offset = DateTime.parse(workout.single['date'] as String)
+          .difference(DateTime.parse(deleted.workoutDate));
+      Map<String, Object?> shifted(Map<String, Object?> row, String column) =>
+          offset == Duration.zero
+              ? row
+              : {
+                  ...row,
+                  column: DateTime.parse(row[column] as String)
+                      .add(offset)
+                      .toIso8601String(),
+                };
       for (final entry in deleted.priorSetNumbers.entries) {
         await txn.update(
           'exercise_sets',
@@ -472,9 +495,9 @@ class WorkoutRepository {
           whereArgs: [entry.key],
         );
       }
-      await txn.insert('exercise_sets', deleted.setRow);
+      await txn.insert('exercise_sets', shifted(deleted.setRow, 'timestamp'));
       for (final row in deleted.deletedFeedback) {
-        await txn.insert('coach_feedback', row);
+        await txn.insert('coach_feedback', shifted(row, 'date'));
       }
       if (deleted.priorGroupRows.isNotEmpty) {
         for (final row in deleted.priorGroupRows) {
