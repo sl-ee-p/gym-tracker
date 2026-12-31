@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../coach/coach_models.dart';
 import '../../coach/confidence.dart';
+import '../../coach/readiness.dart';
+import '../../coach/workout_context.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/weight_format.dart';
 
@@ -230,6 +232,31 @@ class CoachText {
       -1 => l10n.coachLearnedCareful(count),
       _ => l10n.coachLearnedStandard(count),
     };
+  }
+
+  /// What earlier same-muscle sets have cost this lifter across workouts, or
+  /// null when the history doesn't carry a figure yet.
+  String? contextLearned(ContextCalibration c) {
+    final change = c.learnedChangePerSet;
+    if (change == null) return null;
+    final tenths = (change.abs() * 1000).round();
+    if (tenths == 0) return null;
+    return l10n.coachLearnedContext(formatDecimal(tenths / 10), c.workouts);
+  }
+
+  /// What low readiness days have shown in this lifter's lifts, or null
+  /// without enough measured low days.
+  String? readinessLearned(ReadinessCalibration c) {
+    final change = c.meanChange;
+    if (change == null || c.measuredLowDays <= 0) return null;
+    final tenths = (change * 1000).round();
+    if (tenths == 0) {
+      return l10n.coachLearnedReadinessSame(c.measuredLowDays);
+    }
+    final pct = formatDecimal(tenths.abs() / 10);
+    return tenths < 0
+        ? l10n.coachLearnedReadinessLess(pct, c.measuredLowDays)
+        : l10n.coachLearnedReadinessMore(pct, c.measuredLowDays);
   }
 
   /// The most specific reason, for the one-line summary under a suggestion.

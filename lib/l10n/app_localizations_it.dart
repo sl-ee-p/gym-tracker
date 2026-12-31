@@ -495,6 +495,50 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String coachLearnedContext(String percent, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count allenamenti',
+      one: '1 allenamento',
+    );
+    return 'Le tue serie dopo altro lavoro per gli stessi muscoli sono state più deboli del $percent% a serie, su $_temp0.';
+  }
+
+  @override
+  String coachLearnedReadinessLess(String percent, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count check-in',
+      one: '1 check-in',
+    );
+    return 'Nelle giornate no hai sollevato il $percent% in meno, $_temp0.';
+  }
+
+  @override
+  String coachLearnedReadinessMore(String percent, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count check-in',
+      one: '1 check-in',
+    );
+    return 'Nelle giornate no hai sollevato il $percent% in più, $_temp0.';
+  }
+
+  @override
+  String coachLearnedReadinessSame(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count check-in',
+      one: '1 check-in',
+    );
+    return 'Nelle giornate no hai sollevato circa lo stesso, $_temp0.';
+  }
+
+  @override
   String get coachTunedToRatings => 'Adattato alle tue valutazioni';
 
   @override

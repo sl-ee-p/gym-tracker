@@ -135,13 +135,28 @@ class ReadinessSession {
 
 /// What the lifter's low days have shown so far.
 class ReadinessCalibration {
-  const ReadinessCalibration({required this.belief, required this.lowDays});
+  const ReadinessCalibration({
+    required this.belief,
+    required this.lowDays,
+    this.meanChange,
+    this.measuredLowDays = 0,
+  });
 
   /// −1 (low days go fine) … +1 (low days hurt).
   final double belief;
 
   /// Low days with an outcome that counted.
   final int lowDays;
+
+  /// Mean e1RM difference on the counted low days against the lifter's other
+  /// check-in days (−0.026 = 2.6% less), or null with fewer than
+  /// [ReadinessConfig.fullCount] measured low days. Output only: no rule
+  /// reads it.
+  final double? meanChange;
+
+  /// Counted low days that had lift performance data (the sample behind
+  /// [meanChange]). Output only: no rule reads it.
+  final int measuredLowDays;
 
   /// A low day starts one step lighter.
   bool get shifts => belief > 0;
@@ -219,7 +234,7 @@ class ReadinessModel {
     final baseline = others.length >= 2
         ? others.reduce((a, b) => a + b) / others.length
         : 0.0;
-    final evidence = <double>[];
+    final evidence = <({double value, double? delta})>[];
     for (final o in sorted) {
       if (!isLow(o.checkIn)) continue;
       if (o.performance == null && o.ratings.isEmpty) continue;
@@ -233,7 +248,10 @@ class ReadinessModel {
         // "Too easy" (+1) says the low day didn't hurt.
         e = (e - config.ratingWeight * mean).clamp(-1.0, 1.0);
       }
-      evidence.add(e);
+      evidence.add((
+        value: e,
+        delta: o.performance == null ? null : o.performance! - baseline,
+      ));
     }
     if (evidence.isEmpty) {
       return ReadinessCalibration(belief: config.prior, lowDays: 0);
@@ -241,15 +259,23 @@ class ReadinessModel {
     final recent = evidence.reversed.take(config.window).toList();
     var weight = 1.0, sum = 0.0, total = 0.0;
     for (final e in recent) {
-      sum += weight * e;
+      sum += weight * e.value;
       total += weight;
       weight *= config.recencyDecay;
     }
     final mean = sum / total;
     final confidence = math.min(1.0, recent.length / config.fullCount);
+    final deltas = [
+      for (final e in recent)
+        if (e.delta != null) e.delta!,
+    ];
     return ReadinessCalibration(
       belief: confidence * mean + (1 - confidence) * config.prior,
       lowDays: recent.length,
+      meanChange: deltas.length >= config.fullCount
+          ? deltas.reduce((a, b) => a + b) / deltas.length
+          : null,
+      measuredLowDays: deltas.length,
     );
   }
 }

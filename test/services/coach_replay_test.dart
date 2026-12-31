@@ -422,13 +422,14 @@ void main() {
       final weeks = replay.deloadWeeks(start, starting: true);
       expect(weeks.map(_week), coach.deloadWeeks()!.map(_week));
       String costs(ContextCalibration c) =>
-          '${c.changePerSet} ${c.certainty} ${c.varied} ${c.shifts} '
+          '${c.changePerSet} ${c.certainty} ${c.varied} ${c.workouts} ${c.shifts} '
           '${(c.byLift.entries.toList()..sort((a, b) => a.key - b.key))}';
       expect(
         costs(replay.contextCalibration(start)),
         costs(coach.contextCalibration!),
       );
-      String lowDays(ReadinessCalibration c) => '${c.belief} ${c.lowDays}';
+      String lowDays(ReadinessCalibration c) =>
+          '${c.belief} ${c.lowDays} ${c.meanChange} ${c.measuredLowDays}';
       expect(
         lowDays(replay.readinessCalibration(start)),
         lowDays(coach.readinessCalibration()!),

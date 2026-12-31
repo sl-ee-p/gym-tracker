@@ -173,7 +173,7 @@ class _LiftRow extends StatelessWidget {
                         // room next to a long status.
                         if (target != null && confidence != null) ...[
                           const SizedBox(width: AppSpacing.xs),
-                          _ConfidenceMark(
+                          ConfidenceMark(
                             level: confidence!,
                             label: text.confidenceLevel(confidence!),
                           ),
@@ -246,40 +246,6 @@ class _Trend extends StatelessWidget {
           style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
         ),
       ],
-    );
-  }
-}
-
-/// How much history stands behind the target: bars like a signal's, their
-/// meaning on a long press and to a screen reader.
-class _ConfidenceMark extends StatelessWidget {
-  const _ConfidenceMark({required this.level, required this.label});
-
-  final ConfidenceLevel level;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: Stack(
-        children: [
-          // The bars that are missing, or Low would be a dot.
-          Icon(
-            Icons.signal_cellular_alt,
-            size: 16,
-            color: color.withValues(alpha: 0.3),
-          ),
-          Icon(
-            confidenceIcon(level),
-            size: 16,
-            color: color,
-            semanticLabel: label,
-          ),
-        ],
-      ),
     );
   }
 }

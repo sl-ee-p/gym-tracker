@@ -703,6 +703,51 @@
       }
     }
   },
+  "coachLearnedContext": "Your sets after other work for the same muscles were {percent}% weaker per set, over {count, plural, =1{1 workout} other{{count} workouts}}.",
+  "@coachLearnedContext": {
+    "description": "Why sheet: what earlier same-muscle sets have cost this lifter across past workouts; percent is formatted to a tenth (e.g. 0.9 or 0,9).",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachLearnedReadinessLess": "On low days you lifted {percent}% less, {count, plural, =1{1 check-in} other{{count} check-ins}}.",
+  "@coachLearnedReadinessLess": {
+    "description": "Why sheet: average strength drop on low-readiness days across past check-ins; percent is formatted to a tenth (e.g. 2.6 or 2,6).",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachLearnedReadinessMore": "On low days you lifted {percent}% more, {count, plural, =1{1 check-in} other{{count} check-ins}}.",
+  "@coachLearnedReadinessMore": {
+    "description": "Why sheet: average strength gain on low-readiness days across past check-ins; percent is formatted to a tenth.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachLearnedReadinessSame": "On low days you lifted about the same, {count, plural, =1{1 check-in} other{{count} check-ins}}.",
+  "@coachLearnedReadinessSame": {
+    "description": "Why sheet: low-readiness days averaged essentially no change across past check-ins.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coachTunedToRatings": "Tuned to your ratings",
   "@coachTunedToRatings": {
     "description": "Coach card: the suggestion was changed by the lifter's ratings."

@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/confidence.dart';
+import 'package:gym_app/coach/readiness.dart';
+import 'package:gym_app/coach/workout_context.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/coach_provider.dart';
@@ -34,6 +36,21 @@ class _FakeService extends CoachService {
 
   @override
   Future<List<DeloadWindow>> detectedDeloadWeeks() async => const [];
+
+  @override
+  Future<ContextHistory> contextHistory({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => const ContextHistory(
+    muscleGroups: {},
+    past: {},
+    setCounts: {},
+    calibration: ContextCalibration(),
+  );
+
+  @override
+  Future<ReadinessCalibration> readinessCalibration({
+    List<DeloadWindow> deloadWeeks = const [],
+  }) async => const ReadinessCalibration(belief: 1, lowDays: 0);
 }
 
 final _exercise = Exercise(id: 1, name: 'Chest Press', categoryId: 1);
