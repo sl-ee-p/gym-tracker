@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../body/body_shape.dart';
+import '../../body/photo_align.dart';
 import '../../body/photo_measure.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
@@ -771,15 +772,18 @@ class _CompareCardState extends State<_CompareCard> {
   /// [photo] placed so that its head and feet are at 6% and 95% of the
   /// frame, and the line between them in its middle.
   static Widget _aligned(BodyPhoto photo, Size frame) {
-    final points = photo.points;
-    final height = frame.height * .89 / (points.feet.y - points.head.y);
-    final width = height * photo.aspect;
-    final middle = (points.head.x + points.feet.x) / 2;
+    final place = placePhoto(
+      photo.points,
+      aspect: photo.aspect,
+      head: frame.height * .06,
+      feet: frame.height * .95,
+      middle: frame.width / 2,
+    );
     return Positioned(
-      left: frame.width / 2 - middle * width,
-      top: frame.height * .06 - points.head.y * height,
-      width: width,
-      height: height,
+      left: place.left,
+      top: place.top,
+      width: place.width,
+      height: place.height,
       child: Image.file(photo.file, fit: BoxFit.fill, gaplessPlayback: true),
     );
   }

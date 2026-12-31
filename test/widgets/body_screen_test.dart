@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/body/body_math.dart';
 import 'package:gym_app/body/photo_measure.dart';
@@ -27,12 +28,15 @@ import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/body/balance_card.dart';
 import 'package:gym_app/screens/body/body_labels.dart';
 import 'package:gym_app/screens/body/body_screen.dart';
 import 'package:gym_app/screens/body/girths_card.dart';
 import 'package:gym_app/screens/body/habits_screen.dart';
 import 'package:gym_app/screens/body/macros_screen.dart';
 import 'package:gym_app/screens/body/muscle_sheet.dart';
+import 'package:gym_app/screens/body/panel_chart.dart';
+import 'package:gym_app/screens/body/photo_editor_screen.dart';
 import 'package:gym_app/screens/body/progress_panel.dart';
 import 'package:gym_app/screens/body/shape_edit.dart';
 import 'package:gym_app/screens/body/shape_panel.dart';
@@ -1717,5 +1721,288 @@ void main() {
       await reaches(tester, 180, on: sunday);
       expect(today(tester).kcal, 0);
     });
+  });
+
+  // Plan 13, release C.
+  for (final language in ['en', 'it']) {
+    testWidgets('the energy over time, with a gap where little was logged, in '
+        '$language', (tester) async {
+      final monday = startOfWeek(DateTime.now());
+      await tester.runAsync(() async {
+        for (var i = 170; i >= 1; i--) {
+          final day = addDays(monday, -i);
+          await db.insert('weight_entries', {
+            'weight': 80.0,
+            'date': day.add(const Duration(hours: 7)).toIso8601String(),
+          });
+          if (i > 60 && i <= 110) continue;
+          await db.insert('food_entries', {
+            'day': DailyHabits.keyOf(day),
+            'name': 'All of it',
+            'kcal': 2400,
+            'protein': 150,
+            'carbs': 200,
+            'fat': 80,
+          });
+        }
+      });
+      final l10n = await open(tester, language, page: const MacrosScreen());
+      final title = find.text(l10n.energyOverTime, skipOffstage: false);
+      await tester.ensureVisible(title);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final chart = tester.widget<PanelChart>(find.byType(PanelChart));
+      expect(chart.series.map((each) => each.name), [
+        l10n.energyLineUsed,
+        l10n.energyLineEaten,
+      ]);
+      final points = chart.series.first.points;
+      expect(points.last.day, epochDay(monday));
+      final drawn = tester
+          .widget<LineChart>(find.byType(LineChart))
+          .data
+          .lineBarsData
+          .first
+          .spots;
+      expect(drawn.where((spot) => spot.isNull()), hasLength(1));
+      expect(drawn, hasLength(points.length + 1));
+
+      final user = tester.element(title).read<UserProvider>();
+      await tester.runAsync(
+        () => user.updateBody((b) => b.copyWith(hideCalories: true)),
+      );
+      await settle(tester, rounds: 2);
+      expect(title, findsNothing);
+    });
+
+    testWidgets('the weight against the waist, and not under 18, in '
+        '$language', (tester) async {
+      await tester.runAsync(() async {
+        await db.delete('body_measurements');
+        final now = DateTime.now();
+        for (final (cm, days) in [(90.0, 70), (86.0, 1)]) {
+          for (final type in ['waist', 'chest']) {
+            await db.insert('body_measurements', {
+              'type': type,
+              'value': cm,
+              'date': now.subtract(Duration(days: days)).toIso8601String(),
+            });
+          }
+        }
+        for (var days = 71; days >= 1; days -= 5) {
+          await db.insert('weight_entries', {
+            'weight': 78.0,
+            'date': now.subtract(Duration(days: days)).toIso8601String(),
+          });
+        }
+      });
+      final l10n = await open(tester, language);
+      await openTab(tester, l10n.bodyTabProgress);
+      final line = find.text(
+        l10n.weightWaist(10, l10n.changeSteady('0 kg'), '−4 cm'),
+        skipOffstage: false,
+      );
+      final meaning = find.text(l10n.weightWaistRecomp, skipOffstage: false);
+      expect(line, findsOneWidget);
+      expect(meaning, findsOneWidget);
+      // About the waist only.
+      final chest = find.descendant(
+        of: find.byType(GirthsCard),
+        matching: find.text(l10n.measureChest),
+      );
+      await tester.ensureVisible(chest);
+      await settle(tester);
+      await tester.tap(chest);
+      await settle(tester);
+      expect(line, findsNothing);
+      final waist = find.descendant(
+        of: find.byType(GirthsCard),
+        matching: find.text(l10n.measureWaist),
+      );
+      await tester.tap(waist);
+      await settle(tester);
+      expect(line, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      final user = tester.element(waist).read<UserProvider>();
+      await tester.runAsync(
+        () => user.updateBody(
+          (b) => b.copyWith(birthYear: () => DateTime.now().year - 16),
+        ),
+      );
+      await settle(tester);
+      expect(line, findsNothing);
+      expect(meaning, findsNothing);
+    });
+
+    testWidgets('the meals with enough protein, kcal hidden or not, in '
+        '$language', (tester) async {
+      Future<void> eat(double protein, String? slot) => db.insert(
+        'food_entries',
+        {
+          'day': DailyHabits.keyOf(DateTime.now()),
+          'name': 'Food',
+          'kcal': 300,
+          'protein': protein,
+          'carbs': 0,
+          'fat': 0,
+          'mealSlot': slot,
+        },
+      );
+      await tester.runAsync(() async {
+        await eat(20, 'lunch');
+        await eat(15, 'lunch');
+        await eat(10, 'dinner');
+      });
+      final l10n = await open(tester, language, page: const MacrosScreen());
+      final one = find.text(l10n.proteinMeals(1, 30), skipOffstage: false);
+      expect(one, findsOneWidget);
+      final partial = find.text(
+        l10n.proteinMealsPartial,
+        skipOffstage: false,
+      );
+      expect(partial, findsNothing);
+      final element = tester.element(find.byType(MacrosScreen));
+      final user = element.read<UserProvider>();
+      final body = element.read<BodyProvider>();
+      await tester.runAsync(() async {
+        await user.updateBody((b) => b.copyWith(hideCalories: true));
+        await eat(80, null);
+        await body.refresh();
+      });
+      await settle(tester);
+      expect(one, findsOneWidget);
+      expect(partial, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Nothing about a day that falls short.
+      await tester.runAsync(() async {
+        await db.delete('food_entries');
+        await eat(10, 'lunch');
+        await body.refresh();
+      });
+      await settle(tester);
+      expect(find.textContaining('30 g', skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('sleep on training days and rest days, in $language', (
+      tester,
+    ) async {
+      // The workouts of the set-up: every third day, eight in all.
+      await tester.runAsync(() async {
+        final now = DateTime.now();
+        for (var days = 40; days >= 1; days--) {
+          final trained = days >= 3 && days <= 24 && days % 3 == 0;
+          await db.insert('daily_habits', {
+            'day': DailyHabits.keyOf(addDays(now, -days)),
+            'sleep': trained ? 7.6 : 7.1,
+          });
+        }
+      });
+      final l10n = await open(tester, language);
+      await openTab(tester, l10n.bodyTabProgress);
+      final title = find.text(l10n.habitTrainingTitle, skipOffstage: false);
+      await waitFor(tester, () => title.evaluate().isNotEmpty);
+      final separator = language == 'it' ? ',' : '.';
+      expect(
+        find.text(
+          l10n.habitTrainingSplit(
+            l10n.bodyHabitSleep,
+            '7${separator}6 h',
+            '7${separator}1 h',
+          ),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opposite muscles: a tap goes up to the one with fewer, in '
+        '$language', (tester) async {
+      final l10n = await open(tester, language);
+      await openTab(tester, l10n.bodyTabProgress);
+      final card = find.byType(BalanceCard, skipOffstage: false);
+      expect(card, findsOneWidget);
+      expect(find.text(l10n.balanceTitle, skipOffstage: false), findsOneWidget);
+      final quads = find.text(l10n.regionHamstrings, skipOffstage: false).last;
+      await tester.ensureVisible(quads);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expectButtonsArePressable(tester);
+      final list = tester.widget<ListView>(find.byType(ListView).first);
+      expect(list.controller!.offset, greaterThan(0));
+      await tester.tap(quads);
+      await settle(tester);
+      expect(list.controller!.offset, 0);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+  }
+
+  testWidgets('no sets in a month: no card of opposite muscles', (
+    tester,
+  ) async {
+    await tester.runAsync(() => db.delete('exercise_sets'));
+    final l10n = await open(tester, 'en');
+    await openTab(tester, l10n.bodyTabProgress);
+    expect(find.text(l10n.balanceTitle, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('the photo before: in the corner, over this one, away', (
+    tester,
+  ) async {
+    final photos = (await tester.runAsync(() => BodyPhotoStore().load()))!;
+    final fronts = photos.where((p) => p.view == PhotoView.front).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    Widget editor(BodyPhoto? previous) => PhotoEditorScreen(
+      photo: fronts.first,
+      previous: previous,
+      store: BodyPhotoStore(),
+      heightCm: 179,
+      lengthUnit: 'cm',
+    );
+    final l10n = await open(tester, 'it', page: editor(fronts.last));
+    final before = find.bySemanticsLabel(
+      RegExp('^${l10n.bodyPhotoPrevious}\n'),
+    );
+    Finder ghost() => find.byWidgetPredicate(
+      (w) => w is Image && w.opacity?.value == .3,
+    );
+    expect(ghost(), findsNothing);
+    expect(before, findsOneWidget);
+
+    await tester.tap(find.byTooltip(l10n.bodyPhotoGhostCorner));
+    await settle(tester);
+    expect(ghost(), findsOneWidget);
+    // The points of the two are the same here: one lies on the other.
+    final picture = find.byType(Image).first;
+    expect(
+      tester.getRect(ghost()).width,
+      closeTo(tester.getRect(picture).width, .01),
+    );
+    final top = tester.getRect(ghost()).top;
+
+    // Away while a point is held; then on the new head.
+    final head = find.bySemanticsLabel(l10n.bodyPointHead);
+    final drag = await tester.startGesture(tester.getCenter(head));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, 40));
+    await tester.pump();
+    expect(ghost(), findsNothing);
+    await drag.up();
+    await settle(tester);
+    expect(tester.getRect(ghost()).top, greaterThan(top + 10));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip(l10n.bodyPhotoGhostOver));
+    await settle(tester);
+    expect(ghost(), findsNothing);
+    expect(before, findsNothing);
+    await tester.tap(find.byTooltip(l10n.bodyPhotoGhostOff));
+    await settle(tester);
+    expect(before, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, 'it', page: editor(null));
+    expect(find.byTooltip(l10n.bodyPhotoGhostCorner), findsNothing);
+    expect(ghost(), findsNothing);
   });
 }

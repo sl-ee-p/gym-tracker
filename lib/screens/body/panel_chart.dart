@@ -14,6 +14,7 @@ class ChartSeries {
     required this.color,
     this.name,
     this.isFaint = false,
+    this.mostDays,
   });
 
   /// Oldest first.
@@ -25,6 +26,28 @@ class ChartSeries {
 
   /// The raw values behind a trend: small dots without a line.
   final bool isFaint;
+
+  /// Days between two points before the line breaks; null for never.
+  final int? mostDays;
+
+  bool _breaksAfter(int i) =>
+      mostDays != null && points[i + 1].day - points[i].day > mostDays!;
+
+  /// The points, with a hole where the line breaks.
+  List<FlSpot> get _spots => [
+    for (final (i, point) in points.indexed) ...[
+      FlSpot(point.day.toDouble(), point.value),
+      if (i < points.length - 1 && _breaksAfter(i)) FlSpot.nullSpot,
+    ],
+  ];
+
+  /// The days with a break on both sides: a line would not show them.
+  Set<double> get _alone => {
+    for (final (i, point) in points.indexed)
+      if ((i == 0 || _breaksAfter(i - 1)) &&
+          (i == points.length - 1 || _breaksAfter(i)))
+        point.day.toDouble(),
+  };
 }
 
 /// Values over days, with the first and the last day under them.
@@ -149,16 +172,15 @@ class PanelChart extends StatelessWidget {
                 lineBarsData: [
                   for (final each in series)
                     LineChartBarData(
-                      spots: [
-                        for (final point in each.points)
-                          FlSpot(point.day.toDouble(), point.value),
-                      ],
+                      spots: each._spots,
                       color: each.isFaint ? Colors.transparent : each.color,
                       barWidth: each.isFaint ? 0 : 3,
                       isStrokeCapRound: true,
                       dotData: FlDotData(
                         checkToShowDot: (spot, bar) =>
-                            each.isFaint || spot == bar.spots.last,
+                            each.isFaint ||
+                            spot == bar.spots.last ||
+                            each._alone.contains(spot.x),
                         getDotPainter: (_, _, _, _) => FlDotCirclePainter(
                           radius: each.isFaint ? 2 : 5,
                           color: each.color,

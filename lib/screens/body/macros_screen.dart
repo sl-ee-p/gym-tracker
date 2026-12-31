@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../food/macros.dart';
+import '../../food/protein_meals.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
 import '../../models/food.dart';
@@ -71,7 +72,12 @@ class _MacrosScreenState extends State<MacrosScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _DayCard(state: state, day: day, eaten: body.macrosOn(day)),
+                  _DayCard(
+                    state: state,
+                    day: day,
+                    eaten: body.macrosOn(day),
+                    entries: body.eatenOn(day),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   _EatenCard(state: state, body: body, day: day),
                   const SizedBox(height: AppSpacing.lg),
@@ -125,11 +131,17 @@ class MacroNote extends StatelessWidget {
 /// The day's energy in the ring, each macro beside it and the fibre under
 /// them; protein and fibre alone when the lifter doesn't want to see kcal.
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.state, required this.day, required this.eaten});
+  const _DayCard({
+    required this.state,
+    required this.day,
+    required this.eaten,
+    required this.entries,
+  });
 
   final BodyState state;
   final DateTime day;
   final Macros eaten;
+  final List<FoodEntry> entries;
 
   @override
   Widget build(BuildContext context) {
@@ -219,6 +231,7 @@ class _DayCard extends StatelessWidget {
           ),
         const SizedBox(height: AppSpacing.md),
         fiber,
+        ..._meals(context),
         if (other != null && other.kcal != targets!.kcal) ...[
           const SizedBox(height: AppSpacing.md),
           PanelNote(
@@ -229,6 +242,23 @@ class _DayCard extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// The meals with enough protein. A day without one gets no word about it.
+  List<Widget> _meals(BuildContext context) {
+    final grams = state.proteinPerMeal;
+    if (grams == null || state.isMinor) return const [];
+    final meals = ProteinMeals.of(entries, grams: grams);
+    if (meals.count == 0) return const [];
+    final l10n = AppLocalizations.of(context);
+    return [
+      const SizedBox(height: AppSpacing.md),
+      Text(
+        l10n.proteinMeals(meals.count, grams),
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      if (meals.isPartial) PanelNote(l10n.proteinMealsPartial),
+    ];
   }
 }
 

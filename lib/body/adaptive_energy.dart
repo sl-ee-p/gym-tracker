@@ -91,7 +91,30 @@ EnergyEstimate? estimateEnergy({
   required double prior,
   required double basal,
   required int monday,
+}) => energyHistory(
+  eaten: eaten,
+  trend: trend,
+  prior: prior,
+  basal: basal,
+  monday: monday,
+).now;
+
+/// The estimate of every Monday with enough logged, oldest first, and the one
+/// in use [now]: the last of them, until it is too old.
+typedef EnergyHistory = ({List<EnergyEstimate> weeks, EnergyEstimate? now});
+
+/// Weeks with an estimate before a curve of them says anything.
+const int neededWeeks = 3;
+
+/// [estimateEnergy] with the half a year it went through on the way.
+EnergyHistory energyHistory({
+  required Map<int, double> eaten,
+  required List<DayWeight> trend,
+  required double prior,
+  required double basal,
+  required int monday,
 }) {
+  final weeks = <EnergyEstimate>[];
   EnergyEstimate? last;
   var missing = 0;
   for (var week = energyWeeks - 1; week >= 0; week--) {
@@ -122,8 +145,9 @@ EnergyEstimate? estimateEnergy({
       weeklyKg: fresh.weeklyKg,
       until: fresh.until,
     );
+    weeks.add(last);
   }
-  return last;
+  return (weeks: weeks, now: last);
 }
 
 /// What there is of what an estimate needs, today included. [monday] is the

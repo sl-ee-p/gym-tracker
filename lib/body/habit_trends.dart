@@ -96,3 +96,43 @@ int energyAnswer(int energy) => energy <= 2
 /// The day's energy, 1 to 5, from the check-in's answer. [energyAnswer] gives
 /// the same answer back.
 int energyOfAnswer(int answer) => answer + 1;
+
+/// A habit on the days with a workout against the days without.
+class TrainingSplit {
+  const TrainingSplit({required this.training, required this.rest});
+
+  /// The averages of the logged days of each kind.
+  final double training;
+  final double rest;
+
+  /// Logged days of each kind before there is anything to say.
+  static const neededDays = 8;
+  static const weeks = 12;
+
+  /// Over the [weeks] before [today], which isn't over yet. A day without a
+  /// value was not logged.
+  static TrainingSplit? of(
+    double? Function(int day) valueOn, {
+    required bool Function(int day) trainedOn,
+    required int today,
+  }) {
+    var training = 0.0, rest = 0.0;
+    var trainingDays = 0, restDays = 0;
+    for (var day = today - 7 * weeks; day < today; day++) {
+      final value = valueOn(day);
+      if (value == null) continue;
+      if (trainedOn(day)) {
+        training += value;
+        trainingDays++;
+      } else {
+        rest += value;
+        restDays++;
+      }
+    }
+    if (trainingDays < neededDays || restDays < neededDays) return null;
+    return TrainingSplit(
+      training: training / trainingDays,
+      rest: rest / restDays,
+    );
+  }
+}

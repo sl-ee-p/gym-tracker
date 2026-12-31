@@ -13,6 +13,7 @@ import '../../body/training_plan.dart';
 import '../../body/weight_trend.dart';
 import '../../coach/today_plan.dart';
 import '../../food/macros.dart';
+import '../../food/protein_meals.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/workout_title.dart';
 import '../../models/body_measurement.dart';
@@ -287,9 +288,14 @@ class BodyState {
 
   /// What the lifter uses by their own logs, as of this Monday; null when
   /// they don't say, or aren't to be asked.
-  late final EnergyEstimate? energyEstimate = !_canEstimate
-      ? null
-      : _body.energyEstimate(
+  EnergyEstimate? get energyEstimate => _energy.now;
+
+  /// The estimates of the Mondays before, up to half a year.
+  List<EnergyEstimate> get energyWeeksSoFar => _energy.weeks;
+
+  late final EnergyHistory _energy = !_canEstimate
+      ? (weeks: const [], now: null)
+      : _body.energyOverTime(
           prior: energy!.maintenance.toDouble(),
           basal: energy!.basal.toDouble(),
           monday: epochDay(startOfWeek(now)),
@@ -392,6 +398,11 @@ class BodyState {
               heightCm: shape.heightCm,
               weightKg: shape.weightKg,
             ));
+
+  /// The protein that makes a meal count; null without a weight.
+  int? get proteinPerMeal => weightKg == null
+      ? null
+      : proteinAMeal(heightCm: shape.heightCm, weightKg: shape.weightKg);
 
   int get fiberTarget => macroTargets?.fiber ?? MacroTargets.leastFiber;
 

@@ -18,6 +18,7 @@ import '../../utils/length_format.dart';
 import '../../utils/weight_format.dart';
 import '../../widgets/body/body_state.dart';
 import 'body_labels.dart';
+import 'balance_card.dart';
 import 'girths_card.dart';
 import 'habit_trends_card.dart';
 import 'panel_chart.dart';
@@ -28,10 +29,18 @@ import 'weight_note.dart';
 /// Under the figure on Progress: the weight curve, the last five weeks, the
 /// sets per muscle and the measurements logged.
 class ProgressPanel extends StatelessWidget {
-  const ProgressPanel({super.key, required this.state, required this.onMuscle});
+  const ProgressPanel({
+    super.key,
+    required this.state,
+    required this.onMuscle,
+    required this.onShow,
+  });
 
   final BodyState state;
   final ValueChanged<BodyRegion> onMuscle;
+
+  /// Turns the figure to a muscle, without its sheet.
+  final ValueChanged<BodyRegion> onShow;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +115,7 @@ class ProgressPanel extends StatelessWidget {
         PatternsCard(state: state),
         const SizedBox(height: AppSpacing.lg),
         _MuscleBars(state: state, onMuscle: onMuscle),
+        BalanceCard(state: state, onShow: onShow),
         const SizedBox(height: AppSpacing.lg),
         _Measures(body: body, unit: unit),
       ],

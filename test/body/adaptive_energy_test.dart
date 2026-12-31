@@ -249,4 +249,72 @@ void main() {
     }
     expect(best, lessThan(5000));
   });
+
+  group('over time', () {
+    EnergyHistory history(_Life life) => energyHistory(
+      eaten: life.eaten,
+      trend: weightTrend(life.weighIns),
+      prior: _prior,
+      basal: _basal,
+      monday: _monday,
+    );
+
+    test('the last week is the estimate, on every life here', () {
+      for (var seed = 0; seed < 20; seed++) {
+        final life = _live(
+          uses: 2200 + 40.0 * seed,
+          eats: 2500,
+          days: 30 + 9 * seed,
+          weighEvery: 1 + seed % 7,
+          water: 1,
+          noise: .3,
+          seed: seed,
+          logsFood: (day) => (day + seed) % 5 != 0,
+        );
+        final over = history(life);
+        final estimate = _estimate(life);
+        expect(over.now?.maintenance, estimate?.maintenance, reason: '$seed');
+        if (estimate == null) continue;
+        expect(identical(over.weeks.last, over.now), isTrue);
+        expect(over.weeks.last.until, estimate.until);
+        // Oldest first, a week or more apart, and never a jump.
+        for (var i = 1; i < over.weeks.length; i++) {
+          final a = over.weeks[i - 1], b = over.weeks[i];
+          expect((b.until - a.until) % 7, 0);
+          expect(b.until, greaterThan(a.until));
+          if (b.until - a.until == 7) {
+            expect((b.maintenance - a.maintenance).abs(), lessThan(100.001));
+          }
+        }
+      }
+    });
+
+    test('weeks with too little logged are missing, not made up', () {
+      // Half a year with nothing eaten for six weeks in the middle.
+      final over = history(
+        _live(
+          uses: 2600,
+          eats: 2600,
+          days: 182,
+          logsFood: (day) => day < 70 || day >= 112,
+        ),
+      );
+      final apart = [
+        for (var i = 1; i < over.weeks.length; i++)
+          over.weeks[i].until - over.weeks[i - 1].until,
+      ];
+      expect(apart.where((days) => days > 7), hasLength(1));
+      expect(apart.every((days) => days >= 7), isTrue);
+      expect(over.weeks.length, greaterThan(neededWeeks));
+      expect(over.weeks.length, lessThan(energyWeeks));
+    });
+
+    test('an old curve stays when there is no estimate any more', () {
+      final over = history(
+        _live(uses: 2600, eats: 2600, days: 182, logsFood: (day) => day < 100),
+      );
+      expect(over.now, isNull);
+      expect(over.weeks, isNotEmpty);
+    });
+  });
 }

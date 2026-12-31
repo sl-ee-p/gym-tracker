@@ -42,9 +42,9 @@ class _HabitTrendsCardState extends State<HabitTrendsCard> {
   @override
   void initState() {
     super.initState();
-    // Load the extra 7-day lookback so the start of the 5-week sparklines has
-    // a full 7-day window.
-    final needed = addDays(widget.state.now, -7 * (_span.weeks + 1));
+    // The training days against the rest days look back further than the
+    // first span and its extra week.
+    final needed = addDays(widget.state.now, -7 * TrainingSplit.weeks);
     final body = context.read<BodyProvider>();
     if (!body.hasDiaryOf(needed)) {
       body.reachBack(needed);
@@ -119,6 +119,26 @@ class _HabitTrendsCardState extends State<HabitTrendsCard> {
       to: today,
     );
 
+    final splits = [
+      for (final habit in state.habitList)
+        // Water asks for more on training days by itself.
+        if (habit.core == Habit.sleep || habit.core == Habit.steps)
+          if (TrainingSplit.of(
+                (day) => switch (state.habitValue(habit, date(day))) {
+                  final value when value > 0 => value,
+                  _ => null,
+                },
+                trainedOn: (day) => state.trainedOn(date(day)),
+                today: today,
+              )
+              case final split?)
+            l10n.habitTrainingSplit(
+              habit.label(l10n),
+              format.full(habit, _short(split.training)),
+              format.full(habit, _short(split.rest)),
+            ),
+    ];
+
     return PanelCard(
       title: l10n.habitTrends,
       children: [
@@ -156,6 +176,16 @@ class _HabitTrendsCardState extends State<HabitTrendsCard> {
             const SizedBox(height: AppSpacing.sm),
             _SleepBanner(text: l10n.sleepWearing(nights.inARow)),
           ],
+        ],
+        if (splits.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(l10n.habitTrainingTitle, style: theme.textTheme.titleSmall),
+          for (final split in splits) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(split, style: theme.textTheme.bodyMedium),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          PanelNote(l10n.habitTrainingNote),
         ],
       ],
     );

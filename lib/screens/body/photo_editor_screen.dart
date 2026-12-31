@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../body/photo_align.dart';
 import '../../body/photo_measure.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
@@ -25,8 +26,8 @@ class PhotoEditorScreen extends StatefulWidget {
 
   final BodyPhoto photo;
 
-  /// The one before it of the same view, shown small to put the points in the
-  /// same places.
+  /// The one before it of the same view, shown small or see-through to put
+  /// the points in the same places.
   final BodyPhoto? previous;
   final BodyPhotoStore store;
 
@@ -38,13 +39,16 @@ class PhotoEditorScreen extends StatefulWidget {
   State<PhotoEditorScreen> createState() => _PhotoEditorScreenState();
 }
 
+/// Where the photo before is.
+enum _Before { corner, over, off }
+
 /// A point that can be dragged.
 typedef _Handle = ({PhotoLevel? level, bool first});
 
 class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
   late PhotoPoints _points = widget.photo.points;
   _Handle? _held;
-  late bool _showsPrevious = widget.previous != null;
+  _Before _before = _Before.corner;
 
   static const _head = (level: null, first: true);
   static const _feet = (level: null, first: false);
@@ -146,10 +150,20 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
         actions: [
           if (widget.previous != null)
             IconButton(
-              icon: const Icon(Icons.picture_in_picture_alt_outlined),
-              isSelected: _showsPrevious,
-              tooltip: l10n.bodyPhotoPrevious,
-              onPressed: () => setState(() => _showsPrevious = !_showsPrevious),
+              icon: Icon(switch (_before) {
+                _Before.corner => Icons.picture_in_picture_alt_outlined,
+                _Before.over => Icons.layers_outlined,
+                _Before.off => Icons.layers_clear_outlined,
+              }),
+              tooltip: switch (_before) {
+                _Before.corner => l10n.bodyPhotoGhostCorner,
+                _Before.over => l10n.bodyPhotoGhostOver,
+                _Before.off => l10n.bodyPhotoGhostOff,
+              },
+              onPressed: () => setState(
+                () => _before =
+                    _Before.values[(_before.index + 1) % _Before.values.length],
+              ),
             ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
@@ -245,6 +259,10 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.file(widget.photo.file, fit: BoxFit.fill),
           ),
+          // Away while a point is dragged, to see the edge it goes to.
+          if (widget.previous case final previous?
+              when _before == _Before.over && held == null)
+            _ghost(context, previous, size),
           CustomPaint(
             painter: _PointsPainter(points: _points, line: scheme.secondary),
           ),
@@ -279,7 +297,7 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
             ),
           // Out of the way of a finger, and never in its reach.
           if (widget.previous case final previous?
-              when _showsPrevious && held == null)
+              when _before == _Before.corner && held == null)
             Positioned(
               top: AppSpacing.sm,
               right: AppSpacing.sm,
@@ -314,6 +332,42 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
                 ),
               );
             }(),
+        ],
+      ),
+    );
+  }
+
+  /// [photo] see-through over this one, head on head and feet on feet.
+  Widget _ghost(BuildContext context, BodyPhoto photo, Size size) {
+    final place = placeOnto(
+      photo.points,
+      aspect: photo.aspect,
+      onto: _points,
+      width: size.width,
+      height: size.height,
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Stack(
+        children: [
+          Positioned(
+            left: place.left,
+            top: place.top,
+            width: place.width,
+            height: place.height,
+            child: Image.file(
+              photo.file,
+              fit: BoxFit.fill,
+              gaplessPlayback: true,
+              // The size of the frame, not of the photo: there are two of them
+              // in memory. The same while the points move, or each step would
+              // decode it again.
+              cacheWidth: (size.width * MediaQuery.devicePixelRatioOf(context))
+                  .ceil(),
+              opacity: const AlwaysStoppedAnimation(.3),
+              semanticLabel: AppLocalizations.of(context).bodyPhotoPrevious,
+            ),
+          ),
         ],
       ),
     );

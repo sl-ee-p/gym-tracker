@@ -247,11 +247,12 @@ void main() {
       );
     }
     await body.ensureLoaded();
-    EnergyEstimate ask({double prior = 2500}) => body.energyEstimate(
+    EnergyEstimate ask({double prior = 2500}) => body
+        .energyOverTime(
       prior: prior,
       basal: 1700,
       monday: epochDay(DateTime(2026, 12, 28)),
-    )!;
+    ).now!;
     final first = ask();
     expect(first.maintenance, closeTo(2400, 1));
     expect(identical(ask(), first), isTrue);

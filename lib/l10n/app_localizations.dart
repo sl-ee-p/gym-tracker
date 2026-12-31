@@ -10236,6 +10236,155 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get mealMoveDown;
+
+  /// Heading of the curve of weekly energy estimates in the energy card.
+  ///
+  /// In en, this message translates to:
+  /// **'Over time'**
+  String get energyOverTime;
+
+  /// Legend of the curve of energy used a day, by the logs. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'You use'**
+  String get energyLineUsed;
+
+  /// Legend of the curve of energy eaten a day. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'You eat'**
+  String get energyLineEaten;
+
+  /// Note under the curve of weekly energy estimates.
+  ///
+  /// In en, this message translates to:
+  /// **'A point is a Monday, worked out from the four weeks before it. A gap is a time with too little logged. The oldest points lean more on the formula.'**
+  String get energyOverTimeNote;
+
+  /// Change of the weight and of the waist between two measurements at least six weeks apart. weight and waist are a signed change, or changeSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'In {weeks} weeks: weight {weight}, waist {waist}'**
+  String weightWaist(int weeks, String weight, String waist);
+
+  /// A change too small to count, with its figure: "steady (−0.2 kg)".
+  ///
+  /// In en, this message translates to:
+  /// **'steady ({change})'**
+  String changeSteady(String change);
+
+  /// Said when the weight is steady and the waist is smaller. It describes, it doesn’t promise.
+  ///
+  /// In en, this message translates to:
+  /// **'A steady weight with a smaller waist usually means less fat and more muscle.'**
+  String get weightWaistRecomp;
+
+  /// Said when the weight is up and the waist is steady.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaining weight with a steady waist usually means that little of it is fat.'**
+  String get weightWaistGain;
+
+  /// Said when the weight and the waist are both down.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight and waist going down together usually means that most of it is fat.'**
+  String get weightWaistLoss;
+
+  /// How many of the day’s meals have enough protein, in the macro tracker.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal} other{{count} meals}} with {grams} g of protein or more'**
+  String proteinMeals(int count, int grams);
+
+  /// Note under proteinMeals when most of the day’s protein has no meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Food logged without a meal isn’t counted here.'**
+  String get proteinMealsPartial;
+
+  /// Heading of the habits on training days against rest days.
+  ///
+  /// In en, this message translates to:
+  /// **'Training days and rest days'**
+  String get habitTrainingTitle;
+
+  /// A habit’s average on days with a workout and on days without, with their units.
+  ///
+  /// In en, this message translates to:
+  /// **'{habit}: {training} on training days, {rest} on rest days'**
+  String habitTrainingSplit(String habit, String training, String rest);
+
+  /// Note under the habits on training and rest days.
+  ///
+  /// In en, this message translates to:
+  /// **'Averages of the days you logged in the last 12 weeks. It doesn’t say what causes what.'**
+  String get habitTrainingNote;
+
+  /// Title of the card with pairs of opposing muscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Opposite muscles, last 30 days'**
+  String get balanceTitle;
+
+  /// The back as a whole, beside the chest in a pair.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get balanceBack;
+
+  /// The front and side shoulders together, beside the rear ones in a pair.
+  ///
+  /// In en, this message translates to:
+  /// **'Front and side shoulders'**
+  String get balanceShoulders;
+
+  /// Screen reader: a pair of muscles and the sets of each.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} {firstSets}, {second} {secondSets}'**
+  String balanceSemantics(
+    String first,
+    String firstSets,
+    String second,
+    String secondSets,
+  );
+
+  /// Quiet note under a pair when one side has much fewer sets.
+  ///
+  /// In en, this message translates to:
+  /// **'{muscle}: less than half the sets of the other'**
+  String balanceLess(String muscle);
+
+  /// Screen reader hint: what a tap on a pair does.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the figure'**
+  String get balanceShow;
+
+  /// Note under the pairs of opposing muscles.
+  ///
+  /// In en, this message translates to:
+  /// **'A muscle an exercise only helps with gets half a set. There is no proven right ratio. Tap a pair to see the one with fewer sets.'**
+  String get balanceNote;
+
+  /// Tooltip of the button that changes how the previous photo is shown, first of three states.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo before: in the corner'**
+  String get bodyPhotoGhostCorner;
+
+  /// Tooltip, second of three states: see-through over the photo.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo before: over this one'**
+  String get bodyPhotoGhostOver;
+
+  /// Tooltip, third of three states.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo before: hidden'**
+  String get bodyPhotoGhostOff;
 }
 
 class _AppLocalizationsDelegate

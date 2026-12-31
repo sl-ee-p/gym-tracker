@@ -322,7 +322,7 @@ void main() {
     final estimate = await within(
       'Energy estimate',
       const Duration(milliseconds: 50),
-      () async => estimateEnergy(
+      () async => energyHistory(
         eaten: body.dailyKcal,
         trend: body.weightTrend,
         prior: 2500,

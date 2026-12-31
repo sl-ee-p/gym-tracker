@@ -121,4 +121,30 @@ void main() {
       expect(called / 800, lessThan(.09));
     });
   });
+
+  group('training days against rest days', () {
+    // Every other day a workout, from day 0 on.
+    TrainingSplit? of(double? Function(int day) valueOn, {int today = 100}) =>
+        TrainingSplit.of(valueOn, trainedOn: (day) => day.isEven, today: today);
+
+    test('the average of the logged days of each', () {
+      final split = of((day) => day % 3 == 0 ? null : (day.isEven ? 8 : 6))!;
+      expect((split.training, split.rest), (8, 6));
+    });
+
+    test('eight of each, or nothing', () {
+      expect(of((day) => day >= 84 ? 7 : null), isNotNull);
+      expect(of((day) => day >= 85 ? 7 : null), isNull);
+      expect(of((day) => day >= 84 && day != 85 ? 7 : null), isNull);
+    });
+
+    test('twelve weeks back, without today', () {
+      final asked = <int>[];
+      of((day) {
+        asked.add(day);
+        return null;
+      });
+      expect((asked.first, asked.last), (16, 99));
+    });
+  });
 }

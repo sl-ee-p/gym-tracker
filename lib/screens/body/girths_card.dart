@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../body/body_shape.dart';
+import '../../body/recomposition.dart';
 import '../../body/weight_trend.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
@@ -133,6 +134,15 @@ class _GirthsCardState extends State<GirthsCard> {
       _Girth.thighs => sidesOf(body, BodyGirth.thigh),
       _ => null,
     };
+    final both = _shown != _Girth.waist || state.isMinor
+        ? null
+        : WeightAndWaist.of(
+            waists: [
+              for (final point in raw.single)
+                if (from == null || point.day > from) point,
+            ],
+            trend: body.weightTrend,
+          );
     String value(double v) => '${formatTenth(v)} $unit';
     String date(int day) =>
         L10nFormat.monthDay(addDays(state.now, day - epochDay(state.now)));
@@ -175,6 +185,10 @@ class _GirthsCardState extends State<GirthsCard> {
           isSelected: (range) => range == _range,
           onTap: (range) => setState(() => _range = range),
         ),
+        if (both != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _WeightAndWaistNote(both, weightUnit: weightUnit, lengthUnit: unit),
+        ],
         if (sides != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -183,6 +197,54 @@ class _GirthsCardState extends State<GirthsCard> {
           ),
           PanelNote(l10n.bodySidesHint),
         ],
+      ],
+    );
+  }
+}
+
+/// "In 12 weeks: weight steady (−0.2 kg), waist −2.1 cm", and what that
+/// usually means when it means something.
+class _WeightAndWaistNote extends StatelessWidget {
+  const _WeightAndWaistNote(
+    this.both, {
+    required this.weightUnit,
+    required this.lengthUnit,
+  });
+
+  final WeightAndWaist both;
+  final String weightUnit;
+  final String lengthUnit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    String say(String change, {required bool isSteady}) =>
+        isSteady ? l10n.changeSteady(change) : change;
+    final waist = (cmToUnit(both.waistCm, lengthUnit) * 10).roundToDouble();
+    final meaning = switch (both.meaning) {
+      Recomposition.fatForMuscle => l10n.weightWaistRecomp,
+      Recomposition.gainWithoutWaist => l10n.weightWaistGain,
+      Recomposition.fatLoss => l10n.weightWaistLoss,
+      null => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.weightWaist(
+            both.weeks,
+            say(
+              formatChange(both.kg, weightUnit),
+              isSteady: both.isWeightSteady,
+            ),
+            say(
+              '${formatSigned(waist / 10)} $lengthUnit',
+              isSteady: both.isWaistSteady,
+            ),
+          ),
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        if (meaning != null) ...[const SizedBox(height: 2), PanelNote(meaning)],
       ],
     );
   }

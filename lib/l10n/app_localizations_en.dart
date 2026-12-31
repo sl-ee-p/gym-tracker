@@ -7020,4 +7020,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealMoveDown => 'Move down';
+
+  @override
+  String get energyOverTime => 'Over time';
+
+  @override
+  String get energyLineUsed => 'You use';
+
+  @override
+  String get energyLineEaten => 'You eat';
+
+  @override
+  String get energyOverTimeNote =>
+      'A point is a Monday, worked out from the four weeks before it. A gap is a time with too little logged. The oldest points lean more on the formula.';
+
+  @override
+  String weightWaist(int weeks, String weight, String waist) {
+    return 'In $weeks weeks: weight $weight, waist $waist';
+  }
+
+  @override
+  String changeSteady(String change) {
+    return 'steady ($change)';
+  }
+
+  @override
+  String get weightWaistRecomp =>
+      'A steady weight with a smaller waist usually means less fat and more muscle.';
+
+  @override
+  String get weightWaistGain =>
+      'Gaining weight with a steady waist usually means that little of it is fat.';
+
+  @override
+  String get weightWaistLoss =>
+      'Weight and waist going down together usually means that most of it is fat.';
+
+  @override
+  String proteinMeals(int count, int grams) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meals',
+      one: '1 meal',
+    );
+    return '$_temp0 with $grams g of protein or more';
+  }
+
+  @override
+  String get proteinMealsPartial =>
+      'Food logged without a meal isn’t counted here.';
+
+  @override
+  String get habitTrainingTitle => 'Training days and rest days';
+
+  @override
+  String habitTrainingSplit(String habit, String training, String rest) {
+    return '$habit: $training on training days, $rest on rest days';
+  }
+
+  @override
+  String get habitTrainingNote =>
+      'Averages of the days you logged in the last 12 weeks. It doesn’t say what causes what.';
+
+  @override
+  String get balanceTitle => 'Opposite muscles, last 30 days';
+
+  @override
+  String get balanceBack => 'Back';
+
+  @override
+  String get balanceShoulders => 'Front and side shoulders';
+
+  @override
+  String balanceSemantics(
+    String first,
+    String firstSets,
+    String second,
+    String secondSets,
+  ) {
+    return '$first $firstSets, $second $secondSets';
+  }
+
+  @override
+  String balanceLess(String muscle) {
+    return '$muscle: less than half the sets of the other';
+  }
+
+  @override
+  String get balanceShow => 'Show on the figure';
+
+  @override
+  String get balanceNote =>
+      'A muscle an exercise only helps with gets half a set. There is no proven right ratio. Tap a pair to see the one with fewer sets.';
+
+  @override
+  String get bodyPhotoGhostCorner => 'The photo before: in the corner';
+
+  @override
+  String get bodyPhotoGhostOver => 'The photo before: over this one';
+
+  @override
+  String get bodyPhotoGhostOff => 'The photo before: hidden';
 }

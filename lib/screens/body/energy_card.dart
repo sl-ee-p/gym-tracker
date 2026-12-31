@@ -12,6 +12,7 @@ import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../widgets/body/body_state.dart';
 import 'body_labels.dart';
+import 'panel_chart.dart';
 import 'panel_parts.dart';
 import 'weight_note.dart';
 
@@ -99,6 +100,10 @@ class EnergyCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           PanelNote(l10n.energyNote),
         ],
+        if (state.energyWeeksSoFar.length >= neededWeeks) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _OverTime(state: state),
+        ],
       ],
     );
   }
@@ -138,5 +143,63 @@ class EnergyCard extends StatelessWidget {
           ),
         ),
       );
+  }
+}
+
+/// Each Monday's estimate for up to half a year, with what was eaten.
+class _OverTime extends StatelessWidget {
+  const _OverTime({required this.state});
+
+  final BodyState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    String kcal(double value) =>
+        '${formatWhole(context, (value / 10).round() * 10)} kcal';
+    String date(int day) =>
+        L10nFormat.monthDay(addDays(state.now, day - epochDay(state.now)));
+    ChartSeries line(
+      String name,
+      Color color,
+      double Function(EnergyEstimate week) value,
+    ) => ChartSeries(
+      name: name,
+      color: color,
+      mostDays: 7,
+      points: [
+        for (final week in state.energyWeeksSoFar)
+          (day: week.until, value: value(week)),
+      ],
+    );
+    final series = [
+      line(l10n.energyLineUsed, scheme.primary, (week) => week.maintenance),
+      line(l10n.energyLineEaten, scheme.secondary, (week) => week.eaten),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.energyOverTime, style: theme.textTheme.titleSmall),
+        const SizedBox(height: AppSpacing.sm),
+        PanelChart(
+          series: series,
+          format: kcal,
+          semanticLabel: [
+            for (final each in series)
+              l10n.bodyChartSummary(
+                each.name!,
+                kcal(each.points.first.value),
+                date(each.points.first.day),
+                kcal(each.points.last.value),
+                date(each.points.last.day),
+              ),
+          ].join('. '),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        PanelNote(l10n.energyOverTimeNote),
+      ],
+    );
   }
 }

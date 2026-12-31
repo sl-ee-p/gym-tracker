@@ -108,6 +108,18 @@ class _BodyScreenState extends State<BodyScreen>
     }
   }
 
+  /// Up to the figure, turned to [region].
+  void _showMuscle(BodyRegion region) {
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+    _scene
+      ..show(region)
+      ..flash(region);
+  }
+
   Future<void> _openMuscle(BodyRegion region) async {
     _scene
       ..show(region)
@@ -212,7 +224,11 @@ class _BodyScreenState extends State<BodyScreen>
       onShaped: () => _tabs.animateTo(BodyTab.shape.index),
     ),
     BodyTab.plan => PlanPanel(state: state),
-    BodyTab.progress => ProgressPanel(state: state, onMuscle: _openMuscle),
+    BodyTab.progress => ProgressPanel(
+      state: state,
+      onMuscle: _openMuscle,
+      onShow: _showMuscle,
+    ),
   };
 
   Widget _stage(BuildContext context, BodyState state) {

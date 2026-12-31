@@ -1,3 +1,21 @@
+# Handoff: PlateLog 1.42.0+87: plan 13, release C (2026-12-31)
+
+## Current state
+- **Branch** `p13/release-c`, pushed, on top of `p13/release-b` (1.41.1+86, below). Not merged or released: only on the owner's word. Two unmerged releases are the plan's limit: nothing more on top until B is in `main`.
+- **In it:** C1 (edit a saved meal, Gemini's, reviewed), C2 (energy over time), C3 (weight against waist), C4 (meals with enough protein; sleep and steps on training and rest days), C5 (opposite muscles), C6 (the photo before, see-through). The reasons are in `docs/BODY.md` §§ 4 to 7 and 9. No schema change, no coach change.
+- **Not as the plan said:** the waist is steady under 2 cm, not 1.5 (the tape's own error, by the sources). Water is left out of training against rest days: its target asks for more on training days by itself.
+- **Checks:** analyze clean, the full suite (2,216 tests), the coach guard unchanged, 29 rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) on a separate copy, since removed. It found one flaw, fixed: the new line and the photo comparison gave two weights for the same dates.
+
+## Next
+1. The owner tries the beta of A (1.40.0) and says when it goes to production. Then B to `main` and beta, then C.
+2. Release D, once B is in `main`. E4 needs the owner's answer first (photos in an archive), and G2 their reading of its numbers.
+
+## Not verified
+- C1 in English and C6 in English on a phone; "steady" and the other two sentences of C3; a pair that is very uneven; under 18 and kcal hidden. All have tests. C6 on real photos: only drawings were used.
+- TalkBack; the owner's phone.
+
+---
+
 # Handoff: PlateLog 1.41.1+86: plan 13, release B (2026-12-31)
 
 ## Current state

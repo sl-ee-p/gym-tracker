@@ -192,6 +192,17 @@ On the spare Redmi, 31 Dec 2026, on a separate copy with a real history, unless 
 - A planned deload week on made-up data with pull-ups: same weight, fewer reps; after the week it goes on from where it was. **IT** *(progression_engine; done, and it found the push-ups asked for as many reps as last time)*
 - The next workout while it loads: the rows don't jump. *(next_workout_card; done, frame by frame)*
 
+## Plan 13, release C
+
+On the spare Redmi, 31 Dec 2026, on a separate copy with made-up food and habits, IT (light, kg) and EN (dark, lbs), unless marked.
+
+- Edit a saved meal: an amount, a food dragged by its handle, one added, Save, Undo. **IT** *(meal_edit_screen; done in IT)*
+- The energy over time, with a gap of weeks not logged. *(energy_card; done)*
+- The line about weight and waist gives the same weight as the comparison of two photos of those dates. *(girths_card; done, and it found that it didn't)*
+- The meals with enough protein; sleep and steps on training and rest days. *(macros_screen, habit_trends_card; done in IT)*
+- Opposite muscles: a tap goes up to the figure, turned to the one with fewer. *(balance_card; done)*
+- The photo before: in the corner, over this one with head and feet in place, away; it hides while a point is dragged and follows the head. *(photo_editor_screen; done with drawings; pending with real photos)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; the widget done on the spare Redmi, 30 Dec 2026; the rest pending, plan 1 / N7)*

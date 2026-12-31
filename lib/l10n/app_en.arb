@@ -9360,5 +9360,155 @@
   "mealMoveDown": "Move down",
   "@mealMoveDown": {
     "description": "Accessibility action to move a food one place lower in a saved meal."
+  },
+  "energyOverTime": "Over time",
+  "@energyOverTime": {
+    "description": "Heading of the curve of weekly energy estimates in the energy card."
+  },
+  "energyLineUsed": "You use",
+  "@energyLineUsed": {
+    "description": "Legend of the curve of energy used a day, by the logs. Short."
+  },
+  "energyLineEaten": "You eat",
+  "@energyLineEaten": {
+    "description": "Legend of the curve of energy eaten a day. Short."
+  },
+  "energyOverTimeNote": "A point is a Monday, worked out from the four weeks before it. A gap is a time with too little logged. The oldest points lean more on the formula.",
+  "@energyOverTimeNote": {
+    "description": "Note under the curve of weekly energy estimates."
+  },
+  "weightWaist": "In {weeks} weeks: weight {weight}, waist {waist}",
+  "@weightWaist": {
+    "description": "Change of the weight and of the waist between two measurements at least six weeks apart. weight and waist are a signed change, or changeSteady.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      },
+      "weight": {
+        "type": "String"
+      },
+      "waist": {
+        "type": "String"
+      }
+    }
+  },
+  "changeSteady": "steady ({change})",
+  "@changeSteady": {
+    "description": "A change too small to count, with its figure: \"steady (−0.2 kg)\".",
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "weightWaistRecomp": "A steady weight with a smaller waist usually means less fat and more muscle.",
+  "@weightWaistRecomp": {
+    "description": "Said when the weight is steady and the waist is smaller. It describes, it doesn’t promise."
+  },
+  "weightWaistGain": "Gaining weight with a steady waist usually means that little of it is fat.",
+  "@weightWaistGain": {
+    "description": "Said when the weight is up and the waist is steady."
+  },
+  "weightWaistLoss": "Weight and waist going down together usually means that most of it is fat.",
+  "@weightWaistLoss": {
+    "description": "Said when the weight and the waist are both down."
+  },
+  "proteinMeals": "{count, plural, =1{1 meal} other{{count} meals}} with {grams} g of protein or more",
+  "@proteinMeals": {
+    "description": "How many of the day’s meals have enough protein, in the macro tracker.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "proteinMealsPartial": "Food logged without a meal isn’t counted here.",
+  "@proteinMealsPartial": {
+    "description": "Note under proteinMeals when most of the day’s protein has no meal."
+  },
+  "habitTrainingTitle": "Training days and rest days",
+  "@habitTrainingTitle": {
+    "description": "Heading of the habits on training days against rest days."
+  },
+  "habitTrainingSplit": "{habit}: {training} on training days, {rest} on rest days",
+  "@habitTrainingSplit": {
+    "description": "A habit’s average on days with a workout and on days without, with their units.",
+    "placeholders": {
+      "habit": {
+        "type": "String"
+      },
+      "training": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "habitTrainingNote": "Averages of the days you logged in the last 12 weeks. It doesn’t say what causes what.",
+  "@habitTrainingNote": {
+    "description": "Note under the habits on training and rest days."
+  },
+  "balanceTitle": "Opposite muscles, last 30 days",
+  "@balanceTitle": {
+    "description": "Title of the card with pairs of opposing muscles."
+  },
+  "balanceBack": "Back",
+  "@balanceBack": {
+    "description": "The back as a whole, beside the chest in a pair."
+  },
+  "balanceShoulders": "Front and side shoulders",
+  "@balanceShoulders": {
+    "description": "The front and side shoulders together, beside the rear ones in a pair."
+  },
+  "balanceSemantics": "{first} {firstSets}, {second} {secondSets}",
+  "@balanceSemantics": {
+    "description": "Screen reader: a pair of muscles and the sets of each.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "firstSets": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "secondSets": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceLess": "{muscle}: less than half the sets of the other",
+  "@balanceLess": {
+    "description": "Quiet note under a pair when one side has much fewer sets.",
+    "placeholders": {
+      "muscle": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceShow": "Show on the figure",
+  "@balanceShow": {
+    "description": "Screen reader hint: what a tap on a pair does."
+  },
+  "balanceNote": "A muscle an exercise only helps with gets half a set. There is no proven right ratio. Tap a pair to see the one with fewer sets.",
+  "@balanceNote": {
+    "description": "Note under the pairs of opposing muscles."
+  },
+  "bodyPhotoGhostCorner": "The photo before: in the corner",
+  "@bodyPhotoGhostCorner": {
+    "description": "Tooltip of the button that changes how the previous photo is shown, first of three states."
+  },
+  "bodyPhotoGhostOver": "The photo before: over this one",
+  "@bodyPhotoGhostOver": {
+    "description": "Tooltip, second of three states: see-through over the photo."
+  },
+  "bodyPhotoGhostOff": "The photo before: hidden",
+  "@bodyPhotoGhostOff": {
+    "description": "Tooltip, third of three states."
   }
 }

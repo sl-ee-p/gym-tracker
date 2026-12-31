@@ -7057,4 +7057,106 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get mealMoveDown => 'Sposta giù';
+
+  @override
+  String get energyOverTime => 'Nel tempo';
+
+  @override
+  String get energyLineUsed => 'Consumi';
+
+  @override
+  String get energyLineEaten => 'Mangi';
+
+  @override
+  String get energyOverTimeNote =>
+      'Ogni punto è un lunedì, calcolato sulle quattro settimane precedenti. Un vuoto è un periodo con pochi dati. I punti più vecchi si basano di più sulla formula.';
+
+  @override
+  String weightWaist(int weeks, String weight, String waist) {
+    return 'In $weeks settimane: peso $weight, vita $waist';
+  }
+
+  @override
+  String changeSteady(String change) {
+    return 'stabile ($change)';
+  }
+
+  @override
+  String get weightWaistRecomp =>
+      'Peso stabile e vita più stretta di solito vogliono dire meno grasso e più muscolo.';
+
+  @override
+  String get weightWaistGain =>
+      'Prendere peso con la vita stabile di solito vuol dire che poco è grasso.';
+
+  @override
+  String get weightWaistLoss =>
+      'Quando peso e vita scendono insieme, di solito si perde soprattutto grasso.';
+
+  @override
+  String proteinMeals(int count, int grams) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pasti',
+      one: '1 pasto',
+    );
+    return '$_temp0 con almeno $grams g di proteine';
+  }
+
+  @override
+  String get proteinMealsPartial =>
+      'Il cibo registrato senza un pasto qui non conta.';
+
+  @override
+  String get habitTrainingTitle => 'Giorni di allenamento e di riposo';
+
+  @override
+  String habitTrainingSplit(String habit, String training, String rest) {
+    return '$habit: $training nei giorni di allenamento, $rest in quelli di riposo';
+  }
+
+  @override
+  String get habitTrainingNote =>
+      'Medie dei giorni registrati nelle ultime 12 settimane. Non dice che cosa causa che cosa.';
+
+  @override
+  String get balanceTitle => 'Muscoli opposti, ultimi 30 giorni';
+
+  @override
+  String get balanceBack => 'Schiena';
+
+  @override
+  String get balanceShoulders => 'Spalle, davanti e lato';
+
+  @override
+  String balanceSemantics(
+    String first,
+    String firstSets,
+    String second,
+    String secondSets,
+  ) {
+    return '$first $firstSets, $second $secondSets';
+  }
+
+  @override
+  String balanceLess(String muscle) {
+    return '$muscle: meno della metà delle serie dell’altro';
+  }
+
+  @override
+  String get balanceShow => 'Mostra sulla figura';
+
+  @override
+  String get balanceNote =>
+      'Un muscolo che aiuta soltanto prende mezza serie. Non c’è un rapporto giusto dimostrato. Tocca una coppia per vedere il muscolo con meno serie.';
+
+  @override
+  String get bodyPhotoGhostCorner => 'La foto precedente: nell’angolo';
+
+  @override
+  String get bodyPhotoGhostOver => 'La foto precedente: sopra questa';
+
+  @override
+  String get bodyPhotoGhostOff => 'La foto precedente: nascosta';
 }

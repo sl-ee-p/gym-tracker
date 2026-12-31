@@ -207,9 +207,9 @@ class BodyProvider extends ChangeNotifier {
   /// The newest value of [type], or null.
   BodyMeasurement? latest(MeasurementType type) => _latest[type];
 
-  /// [estimateEnergy] on what was logged. Several parts of a screen ask for
+  /// [energyHistory] on what was logged. Several parts of a screen ask for
   /// it on every build, and it goes through half a year.
-  EnergyEstimate? energyEstimate({
+  EnergyHistory energyOverTime({
     required double prior,
     required double basal,
     required int monday,
@@ -217,7 +217,7 @@ class BodyProvider extends ChangeNotifier {
     final from = (_dailyKcal, _weightTrend, prior, basal, monday);
     if (from != _estimatedFrom) {
       _estimatedFrom = from;
-      _estimate = estimateEnergy(
+      _energy = energyHistory(
         eaten: _dailyKcal,
         trend: _weightTrend,
         prior: prior,
@@ -225,11 +225,11 @@ class BodyProvider extends ChangeNotifier {
         monday: monday,
       );
     }
-    return _estimate;
+    return _energy;
   }
 
   (Map<int, double>, List<DayWeight>, double, double, int)? _estimatedFrom;
-  EnergyEstimate? _estimate;
+  EnergyHistory _energy = (weeks: const [], now: null);
 
   /// Called by the proxy provider on every notify of the workouts and the
   /// profile; reads again only when what is shown here changed.
