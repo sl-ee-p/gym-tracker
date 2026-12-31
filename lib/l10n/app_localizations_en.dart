@@ -6714,4 +6714,167 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get exerciseFormFigureLabel =>
       'Preview of the muscles worked. Drag to turn, tap a muscle to toggle it.';
+
+  @override
+  String get analyticsKeyLifts => 'Key lifts';
+
+  @override
+  String get analyticsKeyLiftsSubtitleAuto =>
+      'Your main lifts · 21-day windows';
+
+  @override
+  String get analyticsKeyLiftsSubtitlePinned => 'Pinned lifts · 21-day windows';
+
+  @override
+  String get analyticsKeyLiftsEmpty =>
+      'Log a few workouts and your main lifts will appear here.';
+
+  @override
+  String analyticsKeyLiftsPeriodMonths(int months) {
+    return '$months months';
+  }
+
+  @override
+  String analyticsKeyLiftsOpensOn(int months, String date) {
+    return '$months months opens $date';
+  }
+
+  @override
+  String analyticsKeyLiftsNoPeriodYet(String date) {
+    return '3-month comparison opens $date.';
+  }
+
+  @override
+  String get analyticsKeyLiftsNotEnoughThen => 'Not enough then';
+
+  @override
+  String get analyticsKeyLiftsNotEnoughNow => 'Not enough now';
+
+  @override
+  String get analyticsKeyLiftsNotEnoughBoth => 'Not enough data';
+
+  @override
+  String get analyticsKeyLiftsLoggingChanged => 'Logging changed';
+
+  @override
+  String analyticsKeyLiftsE1rmLabel(String value) {
+    return 'e1RM $value';
+  }
+
+  @override
+  String analyticsKeyLiftsBestLabel(String value) {
+    return 'Best $value';
+  }
+
+  @override
+  String analyticsKeyLiftsMostRepsLabel(String value) {
+    return 'Most reps $value';
+  }
+
+  @override
+  String analyticsKeyLiftsThenToNow(String thenValue, String nowValue) {
+    return '$thenValue → $nowValue';
+  }
+
+  @override
+  String analyticsKeyLiftsSetValue(String load, String reps) {
+    return '$load × $reps';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsPerSide(int reps) {
+    return '$reps/side';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsOnlyValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reps',
+      one: '1 rep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count reps',
+      one: '+1 rep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '−$count reps',
+      one: '−1 rep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsPerSideUp(int count) {
+    return '+$count/side';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsPerSideDown(int count) {
+    return '−$count/side';
+  }
+
+  @override
+  String analyticsKeyLiftsWeightDeltaUp(String weight) {
+    return '+$weight';
+  }
+
+  @override
+  String analyticsKeyLiftsWeightDeltaDown(String weight) {
+    return '−$weight';
+  }
+
+  @override
+  String analyticsKeyLiftsE1rmDeltaUp(String weight, String percent) {
+    return '+$weight (+$percent%)';
+  }
+
+  @override
+  String analyticsKeyLiftsE1rmDeltaDown(String weight, String percent) {
+    return '−$weight (−$percent%)';
+  }
+
+  @override
+  String analyticsKeyLiftsLessAssist(String weight) {
+    return '$weight less assist';
+  }
+
+  @override
+  String analyticsKeyLiftsMoreAssist(String weight) {
+    return '$weight more assist';
+  }
+
+  @override
+  String get analyticsKeyLiftsSteady => 'No change';
+
+  @override
+  String get analyticsKeyLiftsChoose => 'Choose key lifts';
+
+  @override
+  String analyticsKeyLiftsChooseSubtitle(int max) {
+    return 'Pin up to $max lifts, or leave empty to use your coach\'s main lifts.';
+  }
+
+  @override
+  String analyticsKeyLiftsSelectedCount(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get analyticsKeyLiftsUseAuto => 'Use auto';
 }

@@ -101,9 +101,17 @@ class RepMaxCard extends StatelessWidget {
 }
 
 class ExerciseProgressTab extends StatefulWidget {
-  const ExerciseProgressTab({super.key, this.initialExerciseId});
+  const ExerciseProgressTab({
+    super.key,
+    this.initialExerciseId,
+    this.selectionRequestId = 0,
+  });
 
   final int? initialExerciseId;
+
+  /// Incremented by [ProgressScreen] when jumping here from another tab
+  /// (e.g. tapping a lift in Analytics → Key lifts).
+  final int selectionRequestId;
 
   @override
   State<ExerciseProgressTab> createState() => _ExerciseProgressTabState();
@@ -170,6 +178,31 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
     final id = _selectedExerciseId;
     if (id != null && !_choosing) {
       _loadFigures(id);
+    }
+  }
+
+  @override
+  void didUpdateWidget(ExerciseProgressTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requestedId = widget.initialExerciseId;
+    if (requestedId != null &&
+        (widget.selectionRequestId != oldWidget.selectionRequestId ||
+            requestedId != oldWidget.initialExerciseId)) {
+      _selectRequestedExercise(requestedId);
+    }
+  }
+
+  Future<void> _selectRequestedExercise(int id) async {
+    final exercises = context.read<ExerciseProvider>();
+    if (!exercises.exercises.any((e) => e.id == id)) return;
+    setState(() => _selectedExerciseId = id);
+    _choosing = true;
+    try {
+      await context.read<UserProvider>().updateLastProgressExercise(id);
+      if (!mounted) return;
+      await _loadFigures(id);
+    } finally {
+      _choosing = false;
     }
   }
 

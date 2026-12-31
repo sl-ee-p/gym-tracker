@@ -1,10 +1,12 @@
 import '../coach/coach_models.dart' show DeloadWindow;
 import '../coach/deload_week.dart' show isDeloadWeek;
+import '../metrics/key_lifts.dart';
 import '../metrics/metrics.dart';
 import '../models/analytics.dart';
 import '../models/exercise.dart';
 import '../utils/app_date.dart';
 import 'database_helper.dart';
+import 'workout_repository.dart';
 import '../l10n/app_locale.dart';
 
 /// Read-only aggregation for the Progress screen's Analytics tab.
@@ -17,6 +19,7 @@ class AnalyticsService {
   AnalyticsService();
 
   final DatabaseHelper _dbHelper = DatabaseHelper();
+  final WorkoutRepository _workoutRepository = WorkoutRepository();
 
   /// A set's weight for volume: the load of an external lift; 0 for a
   /// bodyweight or assisted one, whose logged number is added load or
@@ -515,12 +518,35 @@ class AnalyticsService {
         ),
     ];
   }
+
+  /// Key lifts over 3, 6, and 12 months (Plan 13 A6, roadmap P4-M6), loaded
+  /// with one SQL query across all lifts.
+  Future<KeyLiftsReport> keyLifts({
+    DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
+    List<int> pinnedIds = const [],
+  }) async {
+    final at = now ?? DateTime.now();
+    final dataset = await _workoutRepository.getKeyLiftsDataset(
+      since: keyLiftsQuerySince(at),
+      pinnedIds: pinnedIds,
+    );
+    return computeKeyLifts(
+      exercises: dataset.exercises,
+      sessionsByExercise: dataset.sessionsByExercise,
+      firstWorkoutDate: dataset.firstWorkoutDate,
+      now: at,
+      deloadWeeks: deloadWeeks,
+      pinnedIds: pinnedIds,
+    );
+  }
 }
 
 /// Everything the Analytics tab needs, loaded together so the tab makes one
 /// round trip rather than five that each repaint independently.
 class AnalyticsSnapshot {
   const AnalyticsSnapshot({
+    required this.keyLifts,
     required this.weekComparison,
     required this.muscleGroupWeeks,
     required this.personalRecords,
@@ -532,6 +558,7 @@ class AnalyticsSnapshot {
     this.deloadWeeks = const [],
   });
 
+  final KeyLiftsReport keyLifts;
   final WeekComparison weekComparison;
   final List<MuscleGroupWeek> muscleGroupWeeks;
   final List<PersonalRecordEntry> personalRecords;
@@ -555,8 +582,10 @@ class AnalyticsSnapshot {
     DateTime? endDate,
     required int weeklyGoal,
     List<DeloadWindow> deloadWeeks = const [],
+    List<int> pinnedKeyLiftIds = const [],
   }) async {
     final results = await Future.wait([
+      service.keyLifts(deloadWeeks: deloadWeeks, pinnedIds: pinnedKeyLiftIds),
       service.weekOverWeek(deloadWeeks: deloadWeeks),
       service.muscleGroupVolume(startDate: startDate, endDate: endDate),
       service.personalRecordHistory(),
@@ -575,14 +604,15 @@ class AnalyticsSnapshot {
           startDate: startDate, endDate: endDate, deloadWeeks: deloadWeeks),
     ]);
     return AnalyticsSnapshot(
-      weekComparison: results[0] as WeekComparison,
-      muscleGroupWeeks: results[1] as List<MuscleGroupWeek>,
-      personalRecords: results[2] as List<PersonalRecordEntry>,
-      categoryVolume: results[3] as Map<String, double>,
-      workoutTotals: results[4] as List<WorkoutTotal>,
-      muscleGroupBalance: results[5] as List<MuscleGroupBalance>,
-      weeklyAdherence: results[6] as List<WeeklyAdherence>,
-      repRangeBreakdown: results[7] as List<RepRangeSummary>,
+      keyLifts: results[0] as KeyLiftsReport,
+      weekComparison: results[1] as WeekComparison,
+      muscleGroupWeeks: results[2] as List<MuscleGroupWeek>,
+      personalRecords: results[3] as List<PersonalRecordEntry>,
+      categoryVolume: results[4] as Map<String, double>,
+      workoutTotals: results[5] as List<WorkoutTotal>,
+      muscleGroupBalance: results[6] as List<MuscleGroupBalance>,
+      weeklyAdherence: results[7] as List<WeeklyAdherence>,
+      repRangeBreakdown: results[8] as List<RepRangeSummary>,
       deloadWeeks: deloadWeeks,
     );
   }

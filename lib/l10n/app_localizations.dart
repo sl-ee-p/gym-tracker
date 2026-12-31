@@ -9876,6 +9876,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preview of the muscles worked. Drag to turn, tap a muscle to toggle it.'**
   String get exerciseFormFigureLabel;
+
+  /// Title of the Key Lifts card at the top of the Analytics tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Key lifts'**
+  String get analyticsKeyLifts;
+
+  /// Subtitle of Key Lifts card when using the coach's main lifts automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Your main lifts · 21-day windows'**
+  String get analyticsKeyLiftsSubtitleAuto;
+
+  /// Subtitle of Key Lifts card when showing the lifter's pinned lifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned lifts · 21-day windows'**
+  String get analyticsKeyLiftsSubtitlePinned;
+
+  /// Empty state of the Key Lifts card when there are no lifts to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a few workouts and your main lifts will appear here.'**
+  String get analyticsKeyLiftsEmpty;
+
+  /// Period selector chip on the Key Lifts card (3, 6 or 12 months).
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months'**
+  String analyticsKeyLiftsPeriodMonths(int months);
+
+  /// Caption below the Key Lifts period selector showing when a locked period unlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months opens {date}'**
+  String analyticsKeyLiftsOpensOn(int months, String date);
+
+  /// Message on the Key Lifts card when even the 3-month comparison has not unlocked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'3-month comparison opens {date}.'**
+  String analyticsKeyLiftsNoPeriodYet(String date);
+
+  /// Key lift status when the earlier 21-day window has fewer than 2 qualifying sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough then'**
+  String get analyticsKeyLiftsNotEnoughThen;
+
+  /// Key lift status when the current 21-day window has fewer than 2 qualifying sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough now'**
+  String get analyticsKeyLiftsNotEnoughNow;
+
+  /// Key lift status when neither 21-day window has at least 2 qualifying sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data'**
+  String get analyticsKeyLiftsNotEnoughBoth;
+
+  /// Key lift status when the lift's load type or logging style shifted within the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging changed'**
+  String get analyticsKeyLiftsLoggingChanged;
+
+  /// Primary value line for an external key lift showing estimated 1RM then-to-now.
+  ///
+  /// In en, this message translates to:
+  /// **'e1RM {value}'**
+  String analyticsKeyLiftsE1rmLabel(String value);
+
+  /// Secondary line for an external key lift showing best weight/set then-to-now.
+  ///
+  /// In en, this message translates to:
+  /// **'Best {value}'**
+  String analyticsKeyLiftsBestLabel(String value);
+
+  /// Secondary line for a weighted bodyweight key lift when most reps exceeded the top weighted set's reps.
+  ///
+  /// In en, this message translates to:
+  /// **'Most reps {value}'**
+  String analyticsKeyLiftsMostRepsLabel(String value);
+
+  /// Pair of then and now values for one key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'{thenValue} → {nowValue}'**
+  String analyticsKeyLiftsThenToNow(String thenValue, String nowValue);
+
+  /// Formatted load and reps for one key lift window best.
+  ///
+  /// In en, this message translates to:
+  /// **'{load} × {reps}'**
+  String analyticsKeyLiftsSetValue(String load, String reps);
+
+  /// Per-side rep count for a both-sides key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'{reps}/side'**
+  String analyticsKeyLiftsRepsPerSide(int reps);
+
+  /// Rep count for a reps-only key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rep} other{{count} reps}}'**
+  String analyticsKeyLiftsRepsOnlyValue(int count);
+
+  /// Positive rep delta for a key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{+1 rep} other{+{count} reps}}'**
+  String analyticsKeyLiftsRepsUp(int count);
+
+  /// Negative rep delta for a key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{−1 rep} other{−{count} reps}}'**
+  String analyticsKeyLiftsRepsDown(int count);
+
+  /// Positive per-side rep delta for a both-sides key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count}/side'**
+  String analyticsKeyLiftsRepsPerSideUp(int count);
+
+  /// Negative per-side rep delta for a both-sides key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'−{count}/side'**
+  String analyticsKeyLiftsRepsPerSideDown(int count);
+
+  /// Positive weight delta for a key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'+{weight}'**
+  String analyticsKeyLiftsWeightDeltaUp(String weight);
+
+  /// Negative weight delta for a key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'−{weight}'**
+  String analyticsKeyLiftsWeightDeltaDown(String weight);
+
+  /// Positive e1RM delta with percentage for an external key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'+{weight} (+{percent}%)'**
+  String analyticsKeyLiftsE1rmDeltaUp(String weight, String percent);
+
+  /// Negative e1RM delta with percentage for an external key lift.
+  ///
+  /// In en, this message translates to:
+  /// **'−{weight} (−{percent}%)'**
+  String analyticsKeyLiftsE1rmDeltaDown(String weight, String percent);
+
+  /// Improvement delta on an assisted key lift (less counterweight/band assistance).
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} less assist'**
+  String analyticsKeyLiftsLessAssist(String weight);
+
+  /// Regression delta on an assisted key lift (more counterweight/band assistance).
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} more assist'**
+  String analyticsKeyLiftsMoreAssist(String weight);
+
+  /// Delta label when a key lift has the same performance then and now.
+  ///
+  /// In en, this message translates to:
+  /// **'No change'**
+  String get analyticsKeyLiftsSteady;
+
+  /// Tooltip and sheet title for pinning up to 6 key lifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose key lifts'**
+  String get analyticsKeyLiftsChoose;
+
+  /// Subtitle inside the Key Lifts picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin up to {max} lifts, or leave empty to use your coach\'s main lifts.'**
+  String analyticsKeyLiftsChooseSubtitle(int max);
+
+  /// Badge showing how many key lifts are currently pinned out of the maximum.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String analyticsKeyLiftsSelectedCount(int count, int max);
+
+  /// Button inside the Key Lifts picker sheet to clear pins and revert to the coach's main lifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Use auto'**
+  String get analyticsKeyLiftsUseAuto;
 }
 
 class _AppLocalizationsDelegate

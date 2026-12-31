@@ -5,10 +5,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/services/backup_inspector.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/coach_review_store.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/db_snapshots.dart';
+import 'package:gym_app/services/key_lifts_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -124,5 +126,90 @@ void main() {
     });
     await BackupService.restoreUndoable(backup);
     expect(await lastBackup(), '2026-12-29T21:12:00.000');
+  });
+
+  group('pinned key lifts (Plan 13 A6)', () {
+    test('export carries key_lift_ids and BackupInspector ignores unknown prefs', () async {
+      await KeyLiftsStore().savePinnedIds([1, 2, 3]);
+      final json =
+          jsonDecode(await BackupService.exportAllAsJson())
+              as Map<String, dynamic>;
+      expect((json['prefs'] as Map)['key_lift_ids'], ['1', '2', '3']);
+      expect(BackupInspector.inspect(json).issues, isEmpty);
+
+      // Unknown future prefs keys are ignored cleanly by BackupInspector.
+      (json['prefs'] as Map<String, dynamic>)['future_unknown_pref'] = [
+        'a',
+        'b',
+      ];
+      expect(BackupInspector.inspect(json).issues, isEmpty);
+    });
+
+    test('restore drops pinned exercise ids missing from the restored DB', () async {
+      final db = await DatabaseHelper().database;
+      final existingIds = [
+        for (final r in await db.query('exercises', columns: ['id'], limit: 2))
+          (r['id'] as num).toInt(),
+      ];
+      final backup =
+          jsonDecode(await BackupService.exportAllAsJson())
+              as Map<String, dynamic>;
+
+      // Mix valid ids with ids that do not exist in the restored DB.
+      backup['prefs'] = {
+        ...coachState,
+        KeyLiftsStore.prefsKey: ['${existingIds[0]}', '99999', '${existingIds[1]}'],
+      };
+      await BackupService.restore(backup);
+      expect(await KeyLiftsStore().pinnedIds(), existingIds);
+
+      // When none of the pinned ids exist, key_lift_ids is cleared (auto mode).
+      backup['prefs'] = {
+        ...coachState,
+        KeyLiftsStore.prefsKey: ['88888', '99999'],
+      };
+      await BackupService.restore(backup);
+      expect(await KeyLiftsStore().pinnedIds(), isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey(KeyLiftsStore.prefsKey), isFalse);
+    });
+
+    test('restoreUndoable prunes missing pins, Undo restores previous pins, trialRestore leaves them untouched', () async {
+      final db = await DatabaseHelper().database;
+      final existingId = ((await db.query(
+        'exercises',
+        columns: ['id'],
+        limit: 1,
+      )).single['id'] as num).toInt();
+
+      await KeyLiftsStore().savePinnedIds([existingId]);
+      final backup =
+          jsonDecode(await BackupService.exportAllAsJson())
+              as Map<String, dynamic>;
+      backup['prefs'] = {
+        ...coachState,
+        KeyLiftsStore.prefsKey: ['$existingId', '77777'],
+      };
+
+      // trialRestore must not alter live SharedPreferences.
+      await BackupService.trialRestore(backup);
+      expect(await KeyLiftsStore().pinnedIds(), [existingId]);
+
+      // restoreUndoable drops 77777, keeping existingId.
+      await BackupService.restoreUndoable(backup);
+      expect(await KeyLiftsStore().pinnedIds(), [existingId]);
+
+      // Restoring a backup with only nonexistent pins clears them; Undo puts
+      // the pre-restore pin back.
+      backup['prefs'] = {
+        ...coachState,
+        KeyLiftsStore.prefsKey: ['77777'],
+      };
+      await BackupService.restoreUndoable(backup);
+      expect(await KeyLiftsStore().pinnedIds(), isEmpty);
+
+      await BackupService.undo((await DbSnapshots.pendingUndo())!);
+      expect(await KeyLiftsStore().pinnedIds(), [existingId]);
+    });
   });
 }

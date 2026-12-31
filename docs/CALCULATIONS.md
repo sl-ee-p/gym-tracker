@@ -81,10 +81,21 @@ Computed in:
 - **Duration:** `WorkoutSession.duration`, whole minutes summed in the PDF.
 - **Week over week** (Analytics): `periodSummary` for this and last Monday-based week, half-open `[start, end)`. When only one of the two was a deload week, the tiles show last week's figure instead of a percentage and a note says why (since P3-M5).
 - **Deload weeks** (since P3-M5): Analytics, the strength chart and the heatmap use the coach's own set, planned and detected (`CoachProvider.deloadWeeks` / `loadDeloadWeeks`, `COACH.md` § 13); none while the coach is off.
-  - *Left out, by day* (`DeloadWindow.contains`): muscle balance and rep ranges. The cards say so.
+  - *Left out, by day* (`DeloadWindow.contains`): muscle balance, rep ranges and key lifts. The balance and rep-range cards say so.
   - *Marked only:* the training trend by week, the strength chart (its line passes over them) and the heatmap.
   - *Counted as any other week:* totals, volume by muscle and tag, streaks, the weekly goal, records.
   - A whole calendar week is a deload week when at least 4 of its days are in one (`coach/deload_week.dart: isDeloadWeek`, shared with the weekly review).
+- **Key lifts** (Analytics, `metrics/key_lifts.dart`, Plan 13 A6 / P4-M6): compares up to 6 lifts across 3, 6 or 12 months.
+  - *Windows:* two inclusive 21-day calendar spans (`[end − 20d .. end]`): "now" ends today, "then" ends 3, 6 or 12 calendar months earlier (`addCalendarMonths`, month-end clamped). All boundary checks use UTC-anchored `epochDay` (`utils/app_date.dart`) so DST transitions never shift a window.
+  - *Qualifying sessions:* completed workouts outside `deloadWeeks` (by calendar day), counting only working sets (`isWorkingSet`) with at least 1 rep (per side when `repsBothSides`). Each lift's best session in a window is compared, and a change is shown only when **both** windows have at least **2 qualifying sessions**; otherwise the lift reports *Not enough then*, *Not enough now* or *Not enough data*.
+  - *Per-lift terms* (reusing `metrics.dart`; never averaged across lifts, never ranked):
+    - *External:* best e1RM (`estimateOneRepMax`) and best weight. When a session's heaviest set has > 12 reps (per side), no e1RM is computed and the lift compares by best set only. External lifts logged without weights (or only `< 1 kg` placeholders) compare by most reps.
+    - *Bodyweight:* best added load (`addedLoad`, `< 1 kg` = 0, displayed via `formatLoad`) and most reps.
+    - *Assisted:* least assistance (`recordWeight(LoadType.assisted, w) = −w`; less assistance is improvement, and sparklines plot negated assistance so up is always better).
+    - *Both-sides (`repsBothSides`):* reps are per side (`repsPerSide`, odd totals floor).
+  - *Logging or load-type shift:* if sessions inside the period carry different load types, mix weighted and unweighted/placeholder sets, or split cleanly into two incompatible blocks (≥ 2 sessions each side), no numeric delta is shown (*Logging changed*).
+  - *Period availability (V4):* a period unlocks on `addCalendarMonths(firstWorkoutDate, months)`; before then it is greyed out with that date.
+  - *Lift selection:* up to 6 pinned lifts (`key_lift_ids`, carried in `BackupService.backedUpPrefs`, with unknown ids dropped on restore), or by default the coach's main lifts (`DeloadWeekPlanner.mainLifts`, 56-day window, falling back to the 12-month dataset after a break).
 - **Body weight goal** (Home `WeightGoalCard`): the latest body-weight entry against the goal; shown in the display unit.
 - **Plate calculator** (`utils/plate_calculator.dart`): (target − bar) / 2 per side, greedy largest plates first, scaled to integers to avoid float error; the remainder is shown.
 - **Sets CSV** (`database_helper.dart`): one row per set, raw stored values, `loadType` last; no derived numbers. **JSON:** the raw tables.

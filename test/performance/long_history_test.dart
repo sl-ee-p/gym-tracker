@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/body/adaptive_energy.dart';
+import 'package:gym_app/metrics/key_lifts.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/services/analytics_service.dart';
 import 'package:gym_app/services/backup_service.dart';
@@ -244,6 +245,19 @@ void main() {
     );
     expect(snapshot.workoutTotals, hasLength(_workouts));
     expect(snapshot.personalRecords, isNotEmpty);
+  });
+
+  test('Key lifts over five years', () async {
+    final report = await within(
+      'Key lifts',
+      const Duration(milliseconds: 250),
+      () => AnalyticsService().keyLifts(),
+    );
+    expect(report.selectedExerciseIds, hasLength(maxKeyLifts));
+    expect(
+      report.comparisonsFor(KeyLiftPeriod.twelveMonths),
+      hasLength(maxKeyLifts),
+    );
   });
 
   test('the coach: every past workout in order', () async {

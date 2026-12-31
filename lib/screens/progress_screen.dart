@@ -44,6 +44,8 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
   /// State does not, so reading the controller directly in build would leave
   /// the back-button behaviour stuck at whatever tab was active last build.
   int _tabIndex = 0;
+  int? _requestedExerciseId;
+  int _exerciseRequestId = 0;
 
   /// History has date filters of its own: the range above the charts doesn't
   /// touch it, so it isn't shown there.
@@ -52,8 +54,17 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
   @override
   void initState() {
     super.initState();
+    _requestedExerciseId = widget.initialExerciseId;
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(_onTabChanged);
+  }
+
+  void _openExerciseProgress(int exerciseId) {
+    setState(() {
+      _requestedExerciseId = exerciseId;
+      _exerciseRequestId++;
+    });
+    _tabController.animateTo(0);
   }
 
   void _onTabChanged() {
@@ -152,8 +163,11 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
         body: TabBarView(
           controller: _tabController,
           children: [
-            ExerciseProgressTab(initialExerciseId: widget.initialExerciseId),
-            const AnalyticsTab(),
+            ExerciseProgressTab(
+              initialExerciseId: _requestedExerciseId,
+              selectionRequestId: _exerciseRequestId,
+            ),
+            AnalyticsTab(onOpenExercise: _openExerciseProgress),
             const WeightProgressTab(),
             const WorkoutHistoryScreen(),
           ],

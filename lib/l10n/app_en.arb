@@ -8915,5 +8915,265 @@
   "exerciseFormFigureLabel": "Preview of the muscles worked. Drag to turn, tap a muscle to toggle it.",
   "@exerciseFormFigureLabel": {
     "description": "Screen reader label for the small 3D figure in the exercise form."
+  },
+  "analyticsKeyLifts": "Key lifts",
+  "@analyticsKeyLifts": {
+    "description": "Title of the Key Lifts card at the top of the Analytics tab."
+  },
+  "analyticsKeyLiftsSubtitleAuto": "Your main lifts · 21-day windows",
+  "@analyticsKeyLiftsSubtitleAuto": {
+    "description": "Subtitle of Key Lifts card when using the coach's main lifts automatically."
+  },
+  "analyticsKeyLiftsSubtitlePinned": "Pinned lifts · 21-day windows",
+  "@analyticsKeyLiftsSubtitlePinned": {
+    "description": "Subtitle of Key Lifts card when showing the lifter's pinned lifts."
+  },
+  "analyticsKeyLiftsEmpty": "Log a few workouts and your main lifts will appear here.",
+  "@analyticsKeyLiftsEmpty": {
+    "description": "Empty state of the Key Lifts card when there are no lifts to show."
+  },
+  "analyticsKeyLiftsPeriodMonths": "{months} months",
+  "@analyticsKeyLiftsPeriodMonths": {
+    "description": "Period selector chip on the Key Lifts card (3, 6 or 12 months).",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsOpensOn": "{months} months opens {date}",
+  "@analyticsKeyLiftsOpensOn": {
+    "description": "Caption below the Key Lifts period selector showing when a locked period unlocks.",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsNoPeriodYet": "3-month comparison opens {date}.",
+  "@analyticsKeyLiftsNoPeriodYet": {
+    "description": "Message on the Key Lifts card when even the 3-month comparison has not unlocked yet.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsNotEnoughThen": "Not enough then",
+  "@analyticsKeyLiftsNotEnoughThen": {
+    "description": "Key lift status when the earlier 21-day window has fewer than 2 qualifying sessions."
+  },
+  "analyticsKeyLiftsNotEnoughNow": "Not enough now",
+  "@analyticsKeyLiftsNotEnoughNow": {
+    "description": "Key lift status when the current 21-day window has fewer than 2 qualifying sessions."
+  },
+  "analyticsKeyLiftsNotEnoughBoth": "Not enough data",
+  "@analyticsKeyLiftsNotEnoughBoth": {
+    "description": "Key lift status when neither 21-day window has at least 2 qualifying sessions."
+  },
+  "analyticsKeyLiftsLoggingChanged": "Logging changed",
+  "@analyticsKeyLiftsLoggingChanged": {
+    "description": "Key lift status when the lift's load type or logging style shifted within the period."
+  },
+  "analyticsKeyLiftsE1rmLabel": "e1RM {value}",
+  "@analyticsKeyLiftsE1rmLabel": {
+    "description": "Primary value line for an external key lift showing estimated 1RM then-to-now.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsBestLabel": "Best {value}",
+  "@analyticsKeyLiftsBestLabel": {
+    "description": "Secondary line for an external key lift showing best weight/set then-to-now.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsMostRepsLabel": "Most reps {value}",
+  "@analyticsKeyLiftsMostRepsLabel": {
+    "description": "Secondary line for a weighted bodyweight key lift when most reps exceeded the top weighted set's reps.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsThenToNow": "{thenValue} → {nowValue}",
+  "@analyticsKeyLiftsThenToNow": {
+    "description": "Pair of then and now values for one key lift.",
+    "placeholders": {
+      "thenValue": {
+        "type": "String"
+      },
+      "nowValue": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsSetValue": "{load} × {reps}",
+  "@analyticsKeyLiftsSetValue": {
+    "description": "Formatted load and reps for one key lift window best.",
+    "placeholders": {
+      "load": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsRepsPerSide": "{reps}/side",
+  "@analyticsKeyLiftsRepsPerSide": {
+    "description": "Per-side rep count for a both-sides key lift.",
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsRepsOnlyValue": "{count, plural, =1{1 rep} other{{count} reps}}",
+  "@analyticsKeyLiftsRepsOnlyValue": {
+    "description": "Rep count for a reps-only key lift.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsRepsUp": "{count, plural, =1{+1 rep} other{+{count} reps}}",
+  "@analyticsKeyLiftsRepsUp": {
+    "description": "Positive rep delta for a key lift.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsRepsDown": "{count, plural, =1{−1 rep} other{−{count} reps}}",
+  "@analyticsKeyLiftsRepsDown": {
+    "description": "Negative rep delta for a key lift.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsRepsPerSideUp": "+{count}/side",
+  "@analyticsKeyLiftsRepsPerSideUp": {
+    "description": "Positive per-side rep delta for a both-sides key lift.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsRepsPerSideDown": "−{count}/side",
+  "@analyticsKeyLiftsRepsPerSideDown": {
+    "description": "Negative per-side rep delta for a both-sides key lift.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsWeightDeltaUp": "+{weight}",
+  "@analyticsKeyLiftsWeightDeltaUp": {
+    "description": "Positive weight delta for a key lift.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsWeightDeltaDown": "−{weight}",
+  "@analyticsKeyLiftsWeightDeltaDown": {
+    "description": "Negative weight delta for a key lift.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsE1rmDeltaUp": "+{weight} (+{percent}%)",
+  "@analyticsKeyLiftsE1rmDeltaUp": {
+    "description": "Positive e1RM delta with percentage for an external key lift.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsE1rmDeltaDown": "−{weight} (−{percent}%)",
+  "@analyticsKeyLiftsE1rmDeltaDown": {
+    "description": "Negative e1RM delta with percentage for an external key lift.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsLessAssist": "{weight} less assist",
+  "@analyticsKeyLiftsLessAssist": {
+    "description": "Improvement delta on an assisted key lift (less counterweight/band assistance).",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsMoreAssist": "{weight} more assist",
+  "@analyticsKeyLiftsMoreAssist": {
+    "description": "Regression delta on an assisted key lift (more counterweight/band assistance).",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsKeyLiftsSteady": "No change",
+  "@analyticsKeyLiftsSteady": {
+    "description": "Delta label when a key lift has the same performance then and now."
+  },
+  "analyticsKeyLiftsChoose": "Choose key lifts",
+  "@analyticsKeyLiftsChoose": {
+    "description": "Tooltip and sheet title for pinning up to 6 key lifts."
+  },
+  "analyticsKeyLiftsChooseSubtitle": "Pin up to {max} lifts, or leave empty to use your coach's main lifts.",
+  "@analyticsKeyLiftsChooseSubtitle": {
+    "description": "Subtitle inside the Key Lifts picker sheet.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsSelectedCount": "{count} of {max}",
+  "@analyticsKeyLiftsSelectedCount": {
+    "description": "Badge showing how many key lifts are currently pinned out of the maximum.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKeyLiftsUseAuto": "Use auto",
+  "@analyticsKeyLiftsUseAuto": {
+    "description": "Button inside the Key Lifts picker sheet to clear pins and revert to the coach's main lifts."
   }
 }

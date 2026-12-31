@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../coach/coach_models.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
+import '../metrics/key_lifts.dart';
 import '../metrics/metrics.dart';
 import '../models/exercise.dart' show Exercise;
 import '../models/workout_session.dart';
@@ -1441,6 +1442,154 @@ class WorkoutRepository {
           date: DateTime.parse(row['timestamp'] as String),
         ),
     ];
+  }
+
+  /// One SQL query for Key Lifts (Plan 13 A6): returns the earliest completed
+  /// workout date across all history, all non-warm-up sets of completed
+  /// workouts on or after [since], and metadata for any [pinnedIds] (so a
+  /// pinned lift with no sets in the window still resolves).
+  Future<({
+    DateTime? firstWorkoutDate,
+    Map<int, KeyLiftExercise> exercises,
+    Map<int, List<KeyLiftSession>> sessionsByExercise,
+  })> getKeyLiftsDataset({
+    required DateTime since,
+    List<int> pinnedIds = const [],
+  }) async {
+    final cleanPins = [
+      for (final id in pinnedIds.toSet())
+        if (id > 0) id,
+    ];
+    final args = <Object?>[since.toIso8601String(), ...cleanPins];
+    final pinBranch = cleanPins.isEmpty
+        ? ''
+        : '''
+      UNION ALL
+      SELECT
+        2 AS kind,
+        NULL AS workoutId,
+        NULL AS workoutDate,
+        e.id AS exerciseId,
+        NULL AS weight,
+        NULL AS reps,
+        e.name AS exerciseName,
+        e.loadType,
+        e.repsBothSides,
+        e.isWeightBased,
+        e.isRepsBased,
+        e.isTimeBased,
+        e.archivedAt
+      FROM exercises e
+      WHERE e.id IN (${List.filled(cleanPins.length, '?').join(',')})
+    ''';
+
+    final rows = await _dbHelper.rawQuery('''
+      SELECT
+        0 AS kind,
+        NULL AS workoutId,
+        MIN(date) AS workoutDate,
+        NULL AS exerciseId,
+        NULL AS weight,
+        NULL AS reps,
+        NULL AS exerciseName,
+        NULL AS loadType,
+        NULL AS repsBothSides,
+        NULL AS isWeightBased,
+        NULL AS isRepsBased,
+        NULL AS isTimeBased,
+        NULL AS archivedAt
+      FROM workout_sessions
+      WHERE isCompleted = 1
+      UNION ALL
+      SELECT
+        1 AS kind,
+        ws.id AS workoutId,
+        ws.date AS workoutDate,
+        es.exerciseId,
+        es.weight,
+        es.reps,
+        e.name AS exerciseName,
+        e.loadType,
+        e.repsBothSides,
+        e.isWeightBased,
+        e.isRepsBased,
+        e.isTimeBased,
+        e.archivedAt
+      FROM workout_sessions ws
+      INNER JOIN exercise_sets es
+        ON es.workoutSessionId = ws.id AND es.isWarmup = 0
+      INNER JOIN exercises e
+        ON es.exerciseId = e.id
+      WHERE ws.isCompleted = 1 AND ws.date >= ?
+      $pinBranch
+      ORDER BY kind ASC, workoutDate ASC, workoutId ASC
+    ''', args);
+
+    DateTime? firstWorkoutDate;
+    final exercises = <int, KeyLiftExercise>{};
+    final byExerciseAndWorkout =
+        <int, Map<int, ({DateTime date, List<KeyLiftSet> sets})>>{};
+
+    KeyLiftExercise exerciseFromRow(Map<String, Object?> row, int id) =>
+        KeyLiftExercise(
+          id: id,
+          name: (row['exerciseName'] as String?) ?? '',
+          loadType: LoadType.fromStored(row['loadType']),
+          repsBothSides: row['repsBothSides'] == 1,
+          isWeightBased: row['isWeightBased'] == 1,
+          isRepsBased: row['isRepsBased'] == 1,
+          isTimeBased: row['isTimeBased'] == 1,
+          isArchived: row['archivedAt'] != null,
+        );
+
+    for (final row in rows) {
+      final kind = (row['kind'] as num).toInt();
+      if (kind == 0) {
+        final raw = row['workoutDate'] as String?;
+        if (raw != null) firstWorkoutDate = DateTime.parse(raw);
+        continue;
+      }
+      final exerciseId = (row['exerciseId'] as num).toInt();
+      exercises.putIfAbsent(exerciseId, () => exerciseFromRow(row, exerciseId));
+      if (kind != 1) continue;
+
+      final workoutId = (row['workoutId'] as num).toInt();
+      final byWorkout = byExerciseAndWorkout.putIfAbsent(
+        exerciseId,
+        () => <int, ({DateTime date, List<KeyLiftSet> sets})>{},
+      );
+      final bucket = byWorkout.putIfAbsent(
+        workoutId,
+        () => (
+          date: DateTime.parse(row['workoutDate'] as String),
+          sets: <KeyLiftSet>[],
+        ),
+      );
+      bucket.sets.add(
+        KeyLiftSet(
+          weightKg: (row['weight'] as num?)?.toDouble(),
+          reps: (row['reps'] as num?)?.toInt(),
+        ),
+      );
+    }
+
+    final sessionsByExercise = <int, List<KeyLiftSession>>{
+      for (final entry in byExerciseAndWorkout.entries)
+        entry.key: [
+          for (final w in entry.value.entries)
+            KeyLiftSession(
+              workoutId: w.key,
+              date: w.value.date,
+              sets: w.value.sets,
+            ),
+        ],
+    };
+
+    return (
+      firstWorkoutDate: firstWorkoutDate,
+      exercises: exercises,
+      sessionsByExercise: sessionsByExercise,
+    );
   }
 
   /// Distinct calendar dates (time discarded) with a completed workout.

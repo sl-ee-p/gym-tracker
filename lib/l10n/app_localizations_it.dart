@@ -6750,4 +6750,168 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get exerciseFormFigureLabel =>
       'Anteprima dei muscoli allenati. Trascina per girarla, tocca un muscolo per aggiungerlo o toglierlo.';
+
+  @override
+  String get analyticsKeyLifts => 'Esercizi chiave';
+
+  @override
+  String get analyticsKeyLiftsSubtitleAuto =>
+      'Esercizi principali · finestre di 21 giorni';
+
+  @override
+  String get analyticsKeyLiftsSubtitlePinned =>
+      'Esercizi fissati · finestre di 21 giorni';
+
+  @override
+  String get analyticsKeyLiftsEmpty =>
+      'Registra qualche allenamento e qui appariranno i tuoi esercizi principali.';
+
+  @override
+  String analyticsKeyLiftsPeriodMonths(int months) {
+    return '$months mesi';
+  }
+
+  @override
+  String analyticsKeyLiftsOpensOn(int months, String date) {
+    return '$months mesi dal $date';
+  }
+
+  @override
+  String analyticsKeyLiftsNoPeriodYet(String date) {
+    return 'Il confronto a 3 mesi apre il $date.';
+  }
+
+  @override
+  String get analyticsKeyLiftsNotEnoughThen => 'Pochi dati prima';
+
+  @override
+  String get analyticsKeyLiftsNotEnoughNow => 'Pochi dati ora';
+
+  @override
+  String get analyticsKeyLiftsNotEnoughBoth => 'Pochi dati';
+
+  @override
+  String get analyticsKeyLiftsLoggingChanged => 'Registrazione cambiata';
+
+  @override
+  String analyticsKeyLiftsE1rmLabel(String value) {
+    return '1RM stim. $value';
+  }
+
+  @override
+  String analyticsKeyLiftsBestLabel(String value) {
+    return 'Migliore $value';
+  }
+
+  @override
+  String analyticsKeyLiftsMostRepsLabel(String value) {
+    return 'Max rip. $value';
+  }
+
+  @override
+  String analyticsKeyLiftsThenToNow(String thenValue, String nowValue) {
+    return '$thenValue → $nowValue';
+  }
+
+  @override
+  String analyticsKeyLiftsSetValue(String load, String reps) {
+    return '$load × $reps';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsPerSide(int reps) {
+    return '$reps/lato';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsOnlyValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rip.',
+      one: '1 rip.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count rip.',
+      one: '+1 rip.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '−$count rip.',
+      one: '−1 rip.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsPerSideUp(int count) {
+    return '+$count/lato';
+  }
+
+  @override
+  String analyticsKeyLiftsRepsPerSideDown(int count) {
+    return '−$count/lato';
+  }
+
+  @override
+  String analyticsKeyLiftsWeightDeltaUp(String weight) {
+    return '+$weight';
+  }
+
+  @override
+  String analyticsKeyLiftsWeightDeltaDown(String weight) {
+    return '−$weight';
+  }
+
+  @override
+  String analyticsKeyLiftsE1rmDeltaUp(String weight, String percent) {
+    return '+$weight (+$percent%)';
+  }
+
+  @override
+  String analyticsKeyLiftsE1rmDeltaDown(String weight, String percent) {
+    return '−$weight (−$percent%)';
+  }
+
+  @override
+  String analyticsKeyLiftsLessAssist(String weight) {
+    return '$weight in meno';
+  }
+
+  @override
+  String analyticsKeyLiftsMoreAssist(String weight) {
+    return '$weight in più';
+  }
+
+  @override
+  String get analyticsKeyLiftsSteady => 'Invariato';
+
+  @override
+  String get analyticsKeyLiftsChoose => 'Scegli esercizi chiave';
+
+  @override
+  String analyticsKeyLiftsChooseSubtitle(int max) {
+    return 'Fissa fino a $max esercizi, oppure lascia vuoto per usare i principali del coach.';
+  }
+
+  @override
+  String analyticsKeyLiftsSelectedCount(int count, int max) {
+    return '$count di $max';
+  }
+
+  @override
+  String get analyticsKeyLiftsUseAuto => 'Usa automatici';
 }

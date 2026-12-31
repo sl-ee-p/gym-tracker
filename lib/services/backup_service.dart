@@ -21,6 +21,7 @@ import 'db_snapshots.dart';
 import 'device_storage.dart';
 import 'exercise_repository.dart';
 import 'export_service.dart';
+import 'key_lifts_store.dart';
 import 'workout_repository.dart';
 
 /// A backup file that can be restored: its contents, as read and as they
@@ -171,6 +172,7 @@ class BackupService {
     CoachReviewStore.prefsKey,
     CoachReviewStore.deloadKey,
     CoachReviewStore.blockKey,
+    KeyLiftsStore.prefsKey,
   ];
 
   /// Every table plus [backedUpPrefs] and the `"integrity"` block
@@ -978,6 +980,9 @@ class BackupService {
       case ChangeOperation.undo:
         final prefs = arguments['prefs'] as Map<String, dynamic>?;
         if (prefs != null) await applyPrefs(prefs);
+        if (change.operation == ChangeOperation.restore) {
+          await _prunePinnedKeyLifts();
+        }
       case ChangeOperation.clear:
         await applyPrefs(const {});
       case ChangeOperation.merge:
@@ -1171,6 +1176,18 @@ class BackupService {
     final prefs = _prefsOf(backup);
     if (prefs != null) await applyPrefs(prefs);
     await ActiveOutlineStore().clear();
+    await _prunePinnedKeyLifts();
+  }
+
+  /// Drops any pinned key lift id that does not exist in the restored
+  /// `exercises` table (Plan 13 A6).
+  static Future<void> _prunePinnedKeyLifts() async {
+    final store = KeyLiftsStore();
+    if ((await store.pinnedIds()).isEmpty) return;
+    final db = await DatabaseHelper().database;
+    final rows = await db.rawQuery('SELECT id FROM exercises');
+    final existing = {for (final r in rows) (r['id'] as num).toInt()};
+    await store.pruneMissing(existing);
   }
 
   /// Null for a backup from before S5: this device's prefs stay as they are.

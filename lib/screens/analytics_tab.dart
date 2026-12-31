@@ -9,9 +9,11 @@ import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/analytics_service.dart';
+import '../services/key_lifts_store.dart';
 import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import 'analytics/analytics_common.dart';
+import 'analytics/key_lifts_card.dart';
 import 'analytics/week_over_week_card.dart';
 import 'analytics/training_trend_card.dart';
 import 'analytics/consistency_card.dart';
@@ -20,13 +22,19 @@ import 'analytics/muscle_group_balance_card.dart';
 import 'analytics/rep_range_card.dart';
 import 'analytics/category_breakdown_card.dart';
 import 'analytics/personal_records_card.dart';
+import 'progress_screen.dart';
 import '../widgets/loading_indicator.dart';
 
 /// The Progress screen's fourth tab: figures that need more than one exercise
-/// to be meaningful — week-over-week, volume by muscle group, and the full
-/// personal-record history.
+/// to be meaningful — key lifts over months, week-over-week, volume by muscle
+/// group, and the full personal-record history.
 class AnalyticsTab extends StatefulWidget {
-  const AnalyticsTab({super.key});
+  const AnalyticsTab({super.key, this.onOpenExercise});
+
+  /// Called when the lifter taps an exercise row (e.g. inside [KeyLiftsCard]).
+  /// Provided by [ProgressScreen] to switch straight to the Exercise tab; falls
+  /// back to pushing [ProgressScreen] when mounted standalone.
+  final void Function(int exerciseId)? onOpenExercise;
 
   @override
   State<AnalyticsTab> createState() => _AnalyticsTabState();
@@ -35,6 +43,8 @@ class AnalyticsTab extends StatefulWidget {
 class _AnalyticsTabState extends State<AnalyticsTab>
     with WidgetsBindingObserver {
   final _service = AnalyticsService();
+  final _keyLiftsStore = KeyLiftsStore();
+  List<int> _pinnedKeyLiftIds = const [];
   late final ProgressProvider _progressProvider;
   late final UserProvider _userProvider;
   late final CoachProvider _coachProvider;
@@ -161,14 +171,38 @@ class _AnalyticsTabState extends State<AnalyticsTab>
 
   Future<AnalyticsSnapshot> _load() async {
     _loadedDeloadWeeks = null;
-    final weeks = await _coachProvider.loadDeloadWeeks();
+    final (weeks, pinned) = await (
+      _coachProvider.loadDeloadWeeks(),
+      _keyLiftsStore.pinnedIds(),
+    ).wait;
     _loadedDeloadWeeks = weeks;
+    _pinnedKeyLiftIds = pinned;
     return AnalyticsSnapshot.load(
       _service,
       startDate: _loadedStart,
       endDate: _loadedEnd,
       weeklyGoal: _loadedGoal!,
       deloadWeeks: weeks,
+      pinnedKeyLiftIds: pinned,
+    );
+  }
+
+  Future<void> _savePinnedKeyLifts(List<int> ids) async {
+    await _keyLiftsStore.savePinnedIds(ids);
+    if (!mounted) return;
+    _reload();
+  }
+
+  void _openExercise(int exerciseId) {
+    final handler = widget.onOpenExercise;
+    if (handler != null) {
+      handler(exerciseId);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProgressScreen(initialExerciseId: exerciseId),
+      ),
     );
   }
 
@@ -210,6 +244,14 @@ class _AnalyticsTabState extends State<AnalyticsTab>
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
+              KeyLiftsCard(
+                report: data.keyLifts,
+                weightUnit: weightUnit,
+                pinnedIds: _pinnedKeyLiftIds,
+                onOpenExercise: _openExercise,
+                onSavePins: _savePinnedKeyLifts,
+              ),
+              const SizedBox(height: AppSpacing.lg),
               WeekOverWeekCard(
                 comparison: data.weekComparison,
                 weightUnit: weightUnit,
