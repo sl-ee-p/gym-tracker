@@ -1660,5 +1660,12 @@
   "analyticsKeyLiftsChoose": "Scegli esercizi chiave",
   "analyticsKeyLiftsChooseSubtitle": "Fissa fino a {max} esercizi, oppure lascia vuoto per usare i principali del coach.",
   "analyticsKeyLiftsSelectedCount": "{count} di {max}",
-  "analyticsKeyLiftsUseAuto": "Usa automatici"
+  "analyticsKeyLiftsUseAuto": "Usa automatici",
+  "mealEditTitle": "Modifica pasto",
+  "mealUpdated": "{meal}: salvato",
+  "mealEditEmpty": "Un pasto deve avere almeno un cibo. Aggiungine uno per salvare, oppure elimina il pasto dalla sua scheda.",
+  "mealEditHistoryNote": "Le modifiche valgono dalla prossima volta che registri questo pasto. I giorni già registrati restano uguali.",
+  "mealRemoveItem": "Rimuovi {food}",
+  "mealMoveUp": "Sposta su",
+  "mealMoveDown": "Sposta giù"
 }

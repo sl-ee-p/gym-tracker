@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../food/food_catalog.dart';
 import '../../food/food_search.dart';
+import '../../food/macros.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/food.dart';
 import '../../providers/body_provider.dart';
@@ -20,13 +21,32 @@ import 'panel_parts.dart';
 
 /// Picks foods for [day]: a tap asks how much, the plus logs the amount in
 /// its row at once. Stays open, so a meal of four things is four taps.
+///
+/// With [FoodScreen.forMeal], each chosen food is handed to [onPick] instead
+/// of being logged to a day, for adding items while editing a saved meal.
 class FoodScreen extends StatefulWidget {
-  const FoodScreen({super.key, required this.day, this.slot});
+  const FoodScreen({super.key, required DateTime this.day, this.slot})
+    : onPick = null,
+      mealCount = null,
+      mealMacros = null;
 
-  final DateTime day;
+  const FoodScreen.forMeal({
+    super.key,
+    required ValueChanged<MealItem> this.onPick,
+    this.mealCount,
+    this.mealMacros,
+  }) : day = null,
+       slot = null;
+
+  final DateTime? day;
 
   /// The meal to log to; left out, the one the hour is for.
   final MealSlot? slot;
+
+  /// When set, picks items for a saved meal instead of logging to [day].
+  final ValueChanged<MealItem>? onPick;
+  final int Function()? mealCount;
+  final Macros Function()? mealMacros;
 
   @override
   State<FoodScreen> createState() => _FoodScreenState();
@@ -37,13 +57,17 @@ class _FoodScreenState extends State<FoodScreen> {
 
   final _query = TextEditingController();
 
-  late MealSlot _slot = widget.slot ?? _likely;
+  bool get _isPicker => widget.onPick != null;
+
+  late MealSlot _slot =
+      widget.slot ?? (_isPicker ? MealSlot.breakfast : _likely);
 
   /// Today by the clock; on a day before, the first meal still empty.
   MealSlot get _likely {
+    final day = widget.day!;
     final now = BodyProvider.now();
-    if (isSameDay(widget.day, now)) return MealSlot.at(now.hour);
-    final eaten = context.read<BodyProvider>().eatenOn(widget.day);
+    if (isSameDay(day, now)) return MealSlot.at(now.hour);
+    final eaten = context.read<BodyProvider>().eatenOn(day);
     return MealSlot.values.firstWhere(
       (slot) => !eaten.any((entry) => entry.slot == slot),
       orElse: () => MealSlot.snacks,
@@ -89,17 +113,56 @@ class _FoodScreenState extends State<FoodScreen> {
 
   void _ask(Food food, double amount) {
     _leaveSearch();
-    _log(askAndLogFood(context, food, amount, widget.day, _slot), food);
+    if (_isPicker) {
+      _pickAsk(food, amount);
+      return;
+    }
+    _log(askAndLogFood(context, food, amount, widget.day!, _slot), food);
+  }
+
+  Future<void> _pickAsk(Food food, double amount) async {
+    final item = await askFoodForMeal(context, food, amount);
+    if (item == null || !mounted) return;
+    _emitPicked(item, _idOf(food));
+  }
+
+  void _pickQuick(Food food, double amount) {
+    final l10n = AppLocalizations.of(context);
+    _emitPicked(
+      MealItem.ofFood(food, amount, name: food.label(l10n)),
+      _idOf(food),
+    );
+  }
+
+  void _emitPicked(MealItem item, Object id) {
+    widget.onPick!(item);
+    setState(() => _added.add(id));
   }
 
   Future<void> _newFood() async {
     _leaveSearch();
     final food = await editFood(context, null, name: _query.text.trim());
     if (food == null || !mounted) return;
+    if (_isPicker) {
+      await _pickAsk(food, food.usual);
+      return;
+    }
     await _log(
-      askAndLogFood(context, food, food.usual, widget.day, _slot),
+      askAndLogFood(context, food, food.usual, widget.day!, _slot),
       food,
     );
+  }
+
+  Future<void> _numbers() async {
+    _leaveSearch();
+    if (_isPicker) {
+      final item = await askNumbersForMeal(context);
+      if (item == null || !mounted) return;
+      widget.onPick!(item);
+      setState(() {});
+      return;
+    }
+    await askAndLogNumbers(context, widget.day!, _slot);
   }
 
   @override
@@ -145,8 +208,9 @@ class _FoodScreenState extends State<FoodScreen> {
             '${macroSumText(context, food.of(amount), quiet: quiet)}',
         isAdded: _added.contains(_idOf(food)),
         onTap: () => _ask(food, amount),
-        onAdd: () =>
-            _log(logFood(context, food, amount, widget.day, _slot), food),
+        onAdd: () => _isPicker
+            ? _pickQuick(food, amount)
+            : _log(logFood(context, food, amount, widget.day!, _slot), food),
       );
     }
 
@@ -159,12 +223,12 @@ class _FoodScreenState extends State<FoodScreen> {
       onTap: () {
         _leaveSearch();
         _mark(
-          askAndLogMeal(context, meal, widget.day, _slot),
+          askAndLogMeal(context, meal, widget.day!, _slot),
           'meal ${meal.id}',
         );
       },
       onAdd: () =>
-          _mark(logMeal(context, meal, widget.day, _slot), 'meal ${meal.id}'),
+          _mark(logMeal(context, meal, widget.day!, _slot), 'meal ${meal.id}'),
     );
 
     final List<Widget Function()> rows;
@@ -174,7 +238,7 @@ class _FoodScreenState extends State<FoodScreen> {
           .take(_lately)
           .toList();
       rows = [
-        if (body.meals.isNotEmpty) ...[
+        if (!_isPicker && body.meals.isNotEmpty) ...[
           () => heading(l10n.mealsSaved),
           for (final each in body.meals) () => meal(each),
         ],
@@ -197,10 +261,9 @@ class _FoodScreenState extends State<FoodScreen> {
       _indexed = body.foods;
       final index = _index ??= FoodIndex(all, (item) => item.$2);
       final found = index.search(_query.text);
-      final meals = FoodIndex(
-        body.meals,
-        (meal) => meal.name,
-      ).search(_query.text);
+      final meals = _isPicker
+          ? const <SavedMeal>[]
+          : FoodIndex(body.meals, (meal) => meal.name).search(_query.text);
       rows = [
         for (final each in meals) () => meal(each),
         if (found.isEmpty && meals.isEmpty)
@@ -220,24 +283,29 @@ class _FoodScreenState extends State<FoodScreen> {
         title: Text(l10n.macroAdd),
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(
-            MediaQuery.textScalerOf(context).scale(16) * 2.5 + 88,
+            _isPicker
+                ? MediaQuery.textScalerOf(context).scale(16) * 1.5 + 56
+                : MediaQuery.textScalerOf(context).scale(16) * 2.5 + 88,
           ),
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: StagePills<MealSlot>(
-                    choices: {
-                      for (final slot in MealSlot.values)
-                        slot: slot.label(l10n),
-                    },
-                    selected: _slot,
-                    onSelected: (slot) => setState(() => _slot = slot),
+              if (!_isPicker)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: StagePills<MealSlot>(
+                      choices: {
+                        for (final slot in MealSlot.values)
+                          slot: slot.label(l10n),
+                      },
+                      selected: _slot,
+                      onSelected: (slot) => setState(() => _slot = slot),
+                    ),
                   ),
                 ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -266,7 +334,12 @@ class _FoodScreenState extends State<FoodScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _DayBar(day: widget.day),
+      bottomNavigationBar: _isPicker
+          ? _MealPickBar(
+              count: widget.mealCount?.call() ?? 0,
+              macros: widget.mealMacros?.call() ?? Macros.zero,
+            )
+          : _DayBar(day: widget.day!),
       body: _FoodList(
         count: rows.length + 2,
         row: (context, index) => index > rows.length
@@ -285,10 +358,7 @@ class _FoodScreenState extends State<FoodScreen> {
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        _leaveSearch();
-                        askAndLogNumbers(context, widget.day, _slot);
-                      },
+                      onPressed: _numbers,
                       icon: const Icon(Icons.dialpad),
                       label: Text(l10n.foodNumbers),
                     ),
@@ -448,9 +518,36 @@ class _DayBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final eaten = context.watch<BodyProvider>().macrosOn(day);
+    return _SummaryBar(label: dayLabel(l10n, day), macros: eaten);
+  }
+}
+
+/// What the saved meal being edited comes to so far, and the way back.
+class _MealPickBar extends StatelessWidget {
+  const _MealPickBar({required this.count, required this.macros});
+
+  final int count;
+  final Macros macros;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _SummaryBar(label: l10n.mealFoods(count), macros: macros);
+  }
+}
+
+class _SummaryBar extends StatelessWidget {
+  const _SummaryBar({required this.label, required this.macros});
+
+  final String label;
+  final Macros macros;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final quiet = context.select<UserProvider, bool>(
       (user) => user.body.hideCalories,
     );
@@ -473,13 +570,13 @@ class _DayBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        dayLabel(l10n, day),
+                        label,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       Text(
-                        macroSumText(context, eaten, quiet: quiet),
+                        macroSumText(context, macros, quiet: quiet),
                         style: theme.textTheme.titleSmall,
                       ),
                     ],

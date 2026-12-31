@@ -9179,5 +9179,43 @@
   "analyticsKeyLiftsUseAuto": "Use auto",
   "@analyticsKeyLiftsUseAuto": {
     "description": "Button inside the Key Lifts picker sheet to clear pins and revert to the coach's main lifts."
+  },
+  "mealEditTitle": "Edit meal",
+  "@mealEditTitle": {
+    "description": "Title of the screen that edits a saved meal."
+  },
+  "mealUpdated": "{meal}: saved",
+  "@mealUpdated": {
+    "description": "Snackbar after saving changes to a saved meal.",
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "mealEditEmpty": "A meal needs at least one food. Add one to save, or delete the meal from its sheet.",
+  "@mealEditEmpty": {
+    "description": "Shown when every food has been removed while editing a saved meal."
+  },
+  "mealEditHistoryNote": "Changes apply the next time you log this meal. Days already logged stay as they are.",
+  "@mealEditHistoryNote": {
+    "description": "Note at the bottom of the edit meal screen."
+  },
+  "mealRemoveItem": "Remove {food}",
+  "@mealRemoveItem": {
+    "description": "Tooltip for removing a food from a saved meal.",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "mealMoveUp": "Move up",
+  "@mealMoveUp": {
+    "description": "Accessibility action to move a food one place higher in a saved meal."
+  },
+  "mealMoveDown": "Move down",
+  "@mealMoveDown": {
+    "description": "Accessibility action to move a food one place lower in a saved meal."
   }
 }

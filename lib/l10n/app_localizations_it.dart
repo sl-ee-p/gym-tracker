@@ -6918,4 +6918,31 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get analyticsKeyLiftsUseAuto => 'Usa automatici';
+
+  @override
+  String get mealEditTitle => 'Modifica pasto';
+
+  @override
+  String mealUpdated(String meal) {
+    return '$meal: salvato';
+  }
+
+  @override
+  String get mealEditEmpty =>
+      'Un pasto deve avere almeno un cibo. Aggiungine uno per salvare, oppure elimina il pasto dalla sua scheda.';
+
+  @override
+  String get mealEditHistoryNote =>
+      'Le modifiche valgono dalla prossima volta che registri questo pasto. I giorni già registrati restano uguali.';
+
+  @override
+  String mealRemoveItem(String food) {
+    return 'Rimuovi $food';
+  }
+
+  @override
+  String get mealMoveUp => 'Sposta su';
+
+  @override
+  String get mealMoveDown => 'Sposta giù';
 }

@@ -9,8 +9,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/food/macros.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+import 'package:gym_app/models/food.dart';
 import 'package:gym_app/providers/body_provider.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
@@ -23,6 +25,7 @@ import 'package:gym_app/screens/body/body_screen.dart';
 import 'package:gym_app/screens/body/food_screen.dart';
 import 'package:gym_app/screens/body/habits_screen.dart';
 import 'package:gym_app/screens/body/macros_screen.dart';
+import 'package:gym_app/screens/body/meal_edit_screen.dart';
 import 'package:gym_app/screens/categories_screen.dart';
 import 'package:gym_app/screens/exercise_form_screen.dart';
 import 'package:gym_app/screens/home_screen.dart';
@@ -251,6 +254,27 @@ void main() {
       ('Body', const BodyScreen()),
       ('Macros', const MacrosScreen()),
       ('Food', FoodScreen(day: DateTime.now())),
+      (
+        'MealEdit',
+        const MealEditScreen(
+          meal: SavedMeal(
+            id: 1,
+            name: 'Colazione',
+            items: [
+              MealItem(
+                catalogKey: 'oats',
+                name: 'Avena',
+                amount: 80,
+                macros: Macros(kcal: 303, protein: 11, carbs: 45, fat: 5),
+              ),
+              MealItem(
+                name: 'Barretta',
+                macros: Macros(kcal: 200, protein: 20, carbs: 18, fat: 5),
+              ),
+            ],
+          ),
+        ),
+      ),
       ('Habits', const HabitsScreen()),
       ('Templates', const TemplatesScreen()),
       ('Categories', const CategoriesScreen()),
