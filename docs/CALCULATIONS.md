@@ -68,13 +68,15 @@ Computed in:
 
 ## 4. Personal records and rep maxes
 
-**Record ("New best"):** `utils/personal_records.dart: findRepRecords`: a working set with weight and reps is a record when no earlier set of the exercise matched it on both weight (≥) and reps (≥). The first set ever is not a record. Live check before insert: `services/workout_repository.dart: isRepPersonalRecord`; full replay after an edit or delete: `recalculatePersonalRecords`. Both look at every workout, finished or not, so a set must beat ones minutes earlier in the same workout. Stored in `exercise_sets.isPersonalRecord`; Analytics' record list (`personalRecordHistory`) reads that flag from completed workouts.
+**Record ("New best"):** `utils/personal_records.dart: findRepRecords`: a working set with weight and reps is a record when no earlier set of the exercise matched it on both weight (≥) and reps (≥). The first set ever is not a record. Live check before insert: `services/workout_repository.dart: isRepPersonalRecord`; full replay after an edit or delete: `recalculatePersonalRecords`. Both look at every workout, finished or not, so a set must beat ones minutes earlier in the same workout. Stored in `exercise_sets.isPersonalRecord`; Analytics' latest five (`personalRecordHistory`) and the Records page (`getRecentPersonalRecords`, 50 at a time) read that flag from completed workouts.
 - **Assisted:** the rule runs on the negated weight (less help = heavier), `<=` in the SQL.
 - **Bodyweight:** the added load, a placeholder (< 1 kg) counting as none (since P2-M4, D5; `recordWeight` / `recordWeightSql`). Stored flags from the old rule are recalculated once at startup (`WorkoutRepository.ensureRecordRuleCurrent`, `recordRuleVersion` 2).
 
 **Rep-max table** (Progress): `computeRepMaxes`: the heaviest weight done for **at least** N reps (N in the table's targets), ties keep the earliest date; completed workouts only (`getRepMaxSets`). Per load type in `ProgressProvider._repMaxesFor`: bodyweight placeholders count as 0; assisted uses the negated weight (least assistance).
 
-**Max weight** (Progress chart): the heaviest working set of the day (external, bodyweight: added load); for assisted, the **least** assistance.
+**Max weight** (Progress chart): the heaviest working set of the day (external, bodyweight: added load); for assisted, the **least** assistance. "All-time" beside it (`getExercisePersonalRecords`) is the same over the whole history, on `recordWeightSql` for every load type (since 1.43.0; before, external only), and shows only when better than what the chart covers.
+
+**Round totals** (Records page, since 1.43.0; `utils/round_totals.dart`): completed workouts, working sets (§ 2) and volume (§ 1), each dated to the workout that crossed the number. Volume is counted in the lifter's own unit, since a round number of kilos isn't one of pounds. Nothing is stored: a workout added to the past or deleted moves a total or takes it away.
 
 ## 5. Other figures
 - **Workouts / streaks / heatmap / weekly goal:** counts of completed workouts per day or Monday-based week (`startOfWeek`, `workoutTotals`, `weeklyGoalAdherence`, `WorkoutHeatmapCard`). No weights involved.
@@ -101,7 +103,7 @@ Computed in:
 - **Plate calculator** (`utils/plate_calculator.dart`): (target − bar) / 2 per side, greedy largest plates first, scaled to integers to avoid float error; the remainder is shown.
 - **Sets CSV** (`database_helper.dart`): one row per set, raw stored values, `loadType` last; no derived numbers. **JSON:** the raw tables.
 - **Workouts CSV** (`DatabaseHelper.exportWorkoutsAsCsv`): one row per completed workout; `sets` = working sets, `totalVolumeKg` = § 1 (external lifts only), `exercises` = distinct exercise ids, then (since P2-M3, last so older positions hold) `warmupSets` and `bodyLoadSets` (bodyweight/assisted working sets, which volume leaves out).
-- **PDF** (`pdf_report_service.dart`): workouts, sets (all, D2), volume (§1 rule), minutes; per-set lines use `formatLoad`.
+- **PDF** (`pdf_report_service.dart`): the last 30 or 90 days, a year, or everything (since 1.43.0; before, the newest 100 workouts without saying so); workouts, sets (all, D2), volume (§1 rule), minutes; per-set lines use `formatLoad`. The lifter's own habits count as on the Habits page (`recentDays`), never before the period's first day.
 - **Body screen** (`body/body_math.dart`, `widgets/body/body_state.dart`; the figure and body fat are in `BODY.md`):
   - *Sets per muscle:* working sets, each counted once for every muscle the exercise lists (D7). A muscle shows from its first set and is at full colour at 6 sets today, 14 in 7 days, 56 in 30 days.
   - *The day out of 100:* 60 × sets done / planned (at most 1) + 40 × the mean progress of the habits. On a rest day, or with nothing planned, the habits are all of it.

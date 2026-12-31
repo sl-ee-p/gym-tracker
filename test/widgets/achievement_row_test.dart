@@ -44,19 +44,19 @@ void main() {
   testWidgets('puts the unit with the weight and the reps last',
       (tester) async {
     final text = await renderedText(tester, record());
-    expect(text, contains('100 kg × 8'));
+    expect(text, contains('100\u00A0kg\u00A0×\u00A08'));
     expect(text, isNot(contains('8 kg')));
   });
 
   testWidgets('converts the stored kg for lbs users', (tester) async {
     final text = await renderedText(tester, record(), weightUnit: 'lbs');
-    expect(text, contains('220.46 lbs × 8'));
+    expect(text, contains('220.46\u00A0lbs\u00A0×\u00A08'));
   });
 
   testWidgets('shows just the weight when the record has no reps',
       (tester) async {
     final text = await renderedText(tester, record(reps: null));
-    expect(text, contains('100 kg'));
+    expect(text, contains('100\u00A0kg'));
     expect(text, isNot(contains('×')));
   });
 

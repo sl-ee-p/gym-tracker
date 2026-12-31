@@ -547,7 +547,7 @@
   "settingsExportFailed": "Esportazione non riuscita: {error}",
   "settingsChooseBackup": "Scegli un backup di PlateLog",
   "settingsReadFailed": "Impossibile leggere il file: {error}",
-  "settingsBackupFrom": "Backup del {time}.",
+  "settingsBackupFrom": "Data del backup: {time}.",
   "settingsBackupSummary": "{workouts, plural, =1{1 allenamento} other{{workouts} allenamenti}} · {sets, plural, =1{1 serie} other{{sets} serie}} · {weights, plural, =1{1 pesata} other{{weights} pesate}}",
   "settingsRestoreWarning": "Sostituisce tutto ciò che c'è nell'app, impostazioni comprese. Prima viene salvata una copia dei dati attuali in Download/PlateLog.",
   "settingsSafetyCopyFailed": "Impossibile salvare una copia dei dati attuali, quindi non è stato ripristinato nulla: {error}",

@@ -283,6 +283,25 @@ void main() {
     expect(text, isNot(contains('987654')));
   });
 
+  testWidgets('supersets without a workout and without an exercise are one '
+      'line', (tester) async {
+    await tester.runAsync(() async {
+      for (final (workout, exercise) in [(1, 8888), (9999, 1)]) {
+        await db.insert('workout_exercise_groups', {
+          'workoutSessionId': workout,
+          'exerciseId': exercise,
+          'groupId': 1,
+          'groupOrder': 0,
+        });
+      }
+    });
+    await pumpScreen(tester, const Locale('en'));
+    await tester.tap(find.text(en.healthCheckButton));
+    await settle(tester);
+    expect(find.textContaining(en.healthFindGroup(2)), findsOneWidget);
+    expect(find.textContaining(en.healthFindGroup(1)), findsNothing);
+  });
+
   for (final l10n in [en, it]) {
     testWidgets('the clean-up says what goes, does it, and leaves the rest, in '
         '${l10n.localeName}', (tester) async {

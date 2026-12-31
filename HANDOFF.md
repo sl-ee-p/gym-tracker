@@ -1,7 +1,30 @@
+# Handoff: PlateLog 1.43.0+88: plan 13, release D (2026-12-31)
+
+## Current state
+- **main** = release C (1.42.0+87, `c28dd5d`): B and C merged by fast-forward on the owner's word, 31 Dec. **Not on Play:** beta is 1.40.0+84, production 1.39.0+80.
+- **Branch** `p13/release-d`, pushed, on top of `main`. Not merged or released: only on the owner's word.
+- **In it:** D1 (all records and round totals by month), D2 (a backup guard for each kind of data; a clean-up of what points at nothing, with Undo), D3 (everything in one zip, which restores too; Share after an export), D4 (the PDF by period, with the lifter's own habits). `docs/DATA_SAFETY.md` and `docs/CALCULATIONS.md` § 4 have the rules. No schema change, no coach change.
+- **New dependency by name:** `archive`; it was in the build already, through `image`.
+- **Checks:** analyze clean, the full suite (2,294 tests), the coach guard unchanged, the new rules taken out one by one to see a test fail (one exception below), a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) on a separate copy, since removed with its files. It found four small flaws, all fixed: records that lost their weight behind a long name, "75 kg" and "× 9" on two lines, the same problem listed twice in the data check, and "Backup del Oggi" in the restore dialog.
+- **Five years in one PDF** take 7.5 s on the spare Redmi (profile build).
+
+## Next
+1. The owner tries the beta of A (1.40.0) and says when it goes to production; then whether B, C and D go to beta. D to `main` on their word.
+2. Release E, once they say so. E4 needs their answer first (photos in an archive), G2 their reading of its numbers.
+3. The next engine version: the reps at the lightest weight in a lift's own deload and after a break (`COACH.md` § 18).
+
+## Not verified
+- Share received by a mail or files app: on the spare Redmi only Bluetooth takes a zip.
+- The zip opened again after writing: no test fails without it.
+- A dated copy deleted by a program that doesn't tell Android's media index still counts as there (seen with `rm` over adb). From the code, restoring it should fail with a message only after the 30 seconds given to storage; not tried.
+- The clean-up carried out in English, TalkBack, the owner's phone, a release build.
+
+---
+
 # Handoff: PlateLog 1.42.0+87: plan 13, release C (2026-12-31)
 
 ## Current state
-- **Branch** `p13/release-c`, pushed, on top of `p13/release-b` (1.41.1+86, below). Not merged or released: only on the owner's word. Two unmerged releases are the plan's limit: nothing more on top until B is in `main`.
+- **Branch** `p13/release-c`, pushed, on top of `p13/release-b` (1.41.1+86, below). On `main` since 31 Dec, on the owner's word; not on Play.
 - **In it:** C1 (edit a saved meal, Gemini's, reviewed), C2 (energy over time), C3 (weight against waist), C4 (meals with enough protein; sleep and steps on training and rest days), C5 (opposite muscles), C6 (the photo before, see-through). The reasons are in `docs/BODY.md` §§ 4 to 7 and 9. No schema change, no coach change.
 - **Not as the plan said:** the waist is steady under 2 cm, not 1.5 (the tape's own error, by the sources). Water is left out of training against rest days: its target asks for more on training days by itself.
 - **Checks:** analyze clean, the full suite (2,216 tests), the coach guard unchanged, 29 rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) on a separate copy, since removed. It found one flaw, fixed: the new line and the photo comparison gave two weights for the same dates.
@@ -19,7 +42,7 @@
 # Handoff: PlateLog 1.41.1+86: plan 13, release B (2026-12-31)
 
 ## Current state
-- **Branch** `p13/release-b`, pushed, on top of `main` (1.40.0+84, below). Not merged or released: only on the owner's word.
+- **Branch** `p13/release-b`, on `main` since 31 Dec, on the owner's word; not on Play.
 - **In it:** B1 (what the coach learned), B2 and B3 (coach engine 6: deload weeks for every lift, targets that pounds can load, light days). **B4 was tried and missed its mark:** nothing ships, the numbers are in `COACH.md` § 18.
 - **Checks:** analyze clean, 2,170 tests, the made-up reports as committed, the ten real-data reports the same as version 5 but for the version line, 31 rules taken out one by one to see a test fail. No schema change.
 - **Phone:** all of "Plan 13, release B" in `device-checks.md` done on the spare Redmi, on a separate copy, since removed. It found one flaw, fixed in 1.41.1: in a deload week a lift with nothing lighter to load was asked for "fewer reps" that could be as many as last time.

@@ -203,6 +203,17 @@ On the spare Redmi, 31 Dec 2026, on a separate copy with made-up food and habits
 - Opposite muscles: a tap goes up to the figure, turned to the one with fewer. *(balance_card; done)*
 - The photo before: in the corner, over this one with head and feet in place, away; it hides while a point is dragged and follows the head. *(photo_editor_screen; done with drawings; pending with real photos)*
 
+## Plan 13, release D
+
+On the spare Redmi, 31 Dec 2026, on a separate copy with a damaged history, IT (light, kg) and EN (dark, lbs), unless marked.
+
+- Records from Home and Analytics: by month, a long name keeps its weight and reps, on a second line if needed. *(records_screen; done, and it found that it didn't)*
+- System health → Check on a damaged database, Clean up, then Undo in Backups: every table has as many rows as before. *(leftover_repair; done in IT, up to the dialog in EN)*
+- A dated copy deleted outside the app: "The file is gone", Remove from the list. Not with `rm` over adb as root: Android's own index doesn't notice. *(backups_screen; done in IT)*
+- Export → Everything (.zip), then restore from it over other data. *(zip_export; done in IT)*
+- Share to a mail and a files app. *(file_share; pending: on the spare only Bluetooth takes a zip, and it did open)*
+- The PDF by period, with body and habits. Five years (1,300 workouts, 2.1 MB) in under 10 s on a profile build. *(pdf_report_service; done: 7.5 s, a year 1.6 s, 90 days 0.7 s)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; the widget done on the spare Redmi, 30 Dec 2026; the rest pending, plan 1 / N7)*

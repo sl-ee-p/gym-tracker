@@ -141,7 +141,7 @@ void main() {
       );
       expect(find.textContaining(l10n.achievementWorkouts(25)), findsOneWidget);
       expectButtonsArePressable(tester);
-      final last = find.textContaining('64 kg × 10');
+      final last = find.textContaining('64\u00A0kg\u00A0×\u00A010');
       expect(last, findsOneWidget);
       await tester.scrollUntilVisible(find.text(l10n.recordsNote), 400);
       await settle(tester, 2);
@@ -150,7 +150,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
-      await tester.tap(find.textContaining('40 kg × 10'));
+      await tester.tap(find.textContaining('40\u00A0kg\u00A0×\u00A010'));
       await settle(tester);
       final screen = tester.widget<ProgressScreen>(find.byType(ProgressScreen));
       expect(screen.initialExerciseId, 1);
@@ -211,7 +211,7 @@ void main() {
     });
     await open(tester, 'it');
     final line = tester.renderObject<RenderParagraph>(
-      find.textContaining('40 kg × 10', findRichText: true).last,
+      find.textContaining('40\u00A0kg\u00A0×\u00A010', findRichText: true).last,
     );
     expect(line.didExceedMaxLines, isFalse);
   });
@@ -231,7 +231,7 @@ void main() {
     final l10n = await open(tester, 'en');
     final total = find.textContaining(l10n.achievementWorkouts(10));
     expect(total, findsOneWidget);
-    expect(find.textContaining('49 kg'), findsOneWidget);
+    expect(find.textContaining('49\u00A0kg'), findsOneWidget);
     await tester.runAsync(() async {
       final id =
           (await db.rawQuery('SELECT MAX(id) AS id FROM workout_sessions'))
@@ -241,7 +241,7 @@ void main() {
     });
     await settle(tester);
     expect(total, findsNothing);
-    expect(find.textContaining('49 kg'), findsNothing);
+    expect(find.textContaining('49\u00A0kg'), findsNothing);
   });
 
   testWidgets('nothing yet, and a record whose exercise is gone', (

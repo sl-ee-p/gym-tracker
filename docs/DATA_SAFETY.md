@@ -9,13 +9,16 @@ Built in plan 2 (`docs/plans/02-data-safety.md`, 1.8.0, schema v16). Everything 
 | Latest automatic backup (`platelog_auto_backup.json` + `.csv`) | `Download/PlateLog/` | After every finished workout (Settings → Automatic backup), and by Settings → Backups → Back up now | One, overwritten every time (same name, so a sync tool can find it). After a reinstall Android keeps the old install's file and numbers ours (`… (1).json`); that one is then overwritten |
 | Dated automatic backups (`platelog_<yyyy-MM-dd>.json`) | `Download/PlateLog/auto/` | With every automatic backup, one per day (a later one that day replaces it) | The newest 7, plus the newest of each of the last 8 ISO weeks that have one. Weeks are counted among the weeks with a backup, not back from today, so a long break never empties the folder |
 | Safety copy before a restore (`platelog_pre_restore_<time>.json`) | `Download/PlateLog/` | Before every restore | All (never deleted by the app) |
-| Database snapshots (`<time>-pre-<reason>.db`) | The app's private storage (`<app support>/snapshots/`) | Before a restore, Clear All Data, an exercise merge, a coach reset, an Undo, and a schema upgrade | The newest 3, plus the ones Undo still needs |
-| Manual exports | `Download/PlateLog/` | Settings → Export | All |
+| Database snapshots (`<time>-pre-<reason>.db`) | The app's private storage (`<app support>/snapshots/`) | Before a restore, Clear All Data, an exercise merge, a coach reset, a clean-up, an Undo, and a schema upgrade | The newest 3, plus the ones Undo still needs |
+| Manual exports: JSON, CSV, PDF, or everything in one `.zip` (since 1.43.0) | `Download/PlateLog/` | Settings → Export | All |
 
-- The dated backups are listed in **Settings → Backups** with their counts, and each one can be restored from there. The app remembers which ones it wrote (MediaStore can't list a folder), so a copy deleted in the Files app shows "no longer there" when restored, and copies written by an earlier install aren't listed. Restore those with Settings → Restore from backup.
-- **Shrink guard.** If a new backup holds under half the workouts of the previous one (and that one had at least 10), the app keeps every dated copy, writes the new one under its own name (`platelog_<date>_<HHmm>.json`) instead of replacing today's, and says so once. The next backup compares with the shrunk one, so pruning resumes after that. An export a restore would refuse gets a name of its own the same way, and isn't listed.
+- The dated backups are listed in **Settings → Backups** with their counts, and each one can be restored from there. The app remembers which ones it wrote (MediaStore can't list a folder), so a copy deleted in the Files app shows "The file is gone", with "Remove from the list" (since 1.43.0), and copies written by an earlier install aren't listed. Restore those with Settings → Restore from backup.
+- **Shrink guard.** Each kind of data is counted by itself (since 1.43.0; before, only workouts). If a new backup holds under half as many of one kind as the previous one, and that one had enough of them (10 workouts, 50 foods eaten, 14 days with habits, 10 weigh-ins, 10 measurements), the app keeps every dated copy, writes the new one under its own name (`platelog_<date>_<HHmm>.json`) instead of replacing today's, and says once what shrank. A copy from before 1.43.0 has no count of foods, habits or measurements: that is unknown, not zero, so it never warns. The next backup compares with the shrunk one, so pruning resumes after that. An export a restore would refuse gets a name of its own the same way, and isn't listed.
 - Every JSON export also carries the coach's per-device state under `"prefs"`: the weekly-review dismissals, the deload weeks and the training block, and the pinned key lifts. Only those four keys, from a whitelist. A pin follows its exercise through a merge and its Undo, and a restore drops the pins of exercises it doesn't bring. A restore sets them from the backup, and leaves the phone's own alone for a backup made before 1.8.0. "Last backup" stays this phone's own too.
 - Every JSON export carries an `"integrity"` block (since 1.15.0): the app version and commit that wrote it, the number of rows in each table, and a SHA-256 of the tables. Older versions of the app ignore it.
+
+- **Everything in one zip** (since 1.43.0): the same JSON plus every CSV. Before it is reported as done, the JSON is checked like any other backup and the zip is opened again. Settings → Restore from backup takes the zip as it takes the JSON, with the same checks; a damaged or cut zip is refused with a message.
+- **Share** (since 1.43.0) in the message after an export opens Android's own share sheet, which may read that one file. PlateLog itself still has no internet access: what happens next is up to the app chosen there.
 
 ## Body photos
 
@@ -41,7 +44,17 @@ A backup, an export, a trial restore and a change to all the data take turns (si
 
 ## Seeing it all in one place
 
-Settings → About → System health (since 1.19.0) shows the last backup and its check, how many of the dated copies on record are still in the folder, the last test restore, the safety copies in the app, a waiting Undo and the free storage. "Check" looks for damage and leftovers in the database and changes nothing. "Copy diagnostics" copies the text shown on the screen: no exercise names, workouts or notes, and counts only when ticked. Nothing is sent.
+Settings → About → System health (since 1.19.0) shows the last backup and its check, how many of the dated copies on record are still in the folder, the last test restore, the safety copies in the app, a waiting Undo and the free storage. "Check" looks for damage and leftovers in the database and changes nothing; "Clean up" (below) appears next to what it can clear. "Copy diagnostics" copies the text shown on the screen: no exercise names, workouts or notes, and counts only when ticked. Nothing is sent.
+
+## Clean up
+
+Since 1.43.0 the data check offers to clear what points at nothing (`services/leftover_repair.dart`). A dialog says first what goes, by kind and number.
+
+- **Goes:** superset entries, coach ratings and check-ins of a workout or exercise that is gone, entries of a habit that is gone, foods of a saved meal that is gone, and exercises that no longer exist in a template. A superset left with one exercise is none any more.
+- **Stays:** every workout, set and weigh-in. A set without its exercise gets an archived one (see "Sets with no exercise").
+- **Only shown, with where to go:** sets in the future, the same set number twice, more than one open workout, sets without their workout. The app can't know which is right.
+- Not offered when the database itself is damaged.
+- It takes a snapshot and can be undone for 7 days, like a merge. Undo brings the leftovers back too.
 
 ## What a restore checks first
 
@@ -60,7 +73,7 @@ Since 1.17.0 a restore first loads the backup into a separate, temporary databas
 
 ## Undo
 
-- **Undo the last restore**, **Clear All Data**, **exercise merge** or **coach reset** is offered in Settings → Backups for 7 days (the last two since 1.18.0). Undo swaps the snapshot taken just before back in; for a restore and a clear, the coach keys from before too. What was there is snapshotted first (in the private snapshots folder, for a developer; the app has no way back to it). The confirmation says how many finished workouts logged since then will go.
+- **Undo the last restore**, **Clear All Data**, **exercise merge**, **coach reset** or **clean-up** is offered in Settings → Backups for 7 days (merge and reset since 1.18.0, clean-up since 1.43.0). Undo swaps the snapshot taken just before back in; for a restore and a clear, the coach keys from before too. What was there is snapshotted first (in the private snapshots folder, for a developer; the app has no way back to it). The confirmation says how many finished workouts logged since then will go.
 - The card offers the latest change. Undoing it offers the one before, up to three deep, each within its own 7 days.
 - **Clear All Data** also clears the coach keys (training block, deload weeks, review dismissals), so an empty history doesn't show an old block.
 - **Archive instead of delete.** Deleting an exercise that has sets archives it: it leaves the library, the pickers and the Coach board, while history, records and charts keep its name. The Archived filter (next to All on the Exercises screen, once something is archived) has Unarchive. An exercise with no sets is still really deleted.
@@ -68,7 +81,7 @@ Since 1.17.0 a restore first loads the backup into a separate, temporary databas
 
 ## If the app is killed half-way
 
-Since 1.18.0 a restore, Clear All Data, a merge, a coach reset and an Undo each leave a note (the journal, pref `data_journal`) before they change anything, and remove it last. If Android kills the app in between, the next start finds the note and finishes the job before any screen reads the data. The backup being restored is kept in the snapshots folder (`restoring.json`) until then, since the picked file may be out of reach by that time.
+Since 1.18.0 a restore, Clear All Data, a merge, a coach reset, a clean-up (since 1.43.0) and an Undo each leave a note (the journal, pref `data_journal`) before they change anything, and remove it last. If Android kills the app in between, the next start finds the note and finishes the job before any screen reads the data. The backup being restored is kept in the snapshots folder (`restoring.json`) until then, since the picked file may be out of reach by that time.
 
 - If it can't be finished, or two starts in a row are cut short trying, everything goes back to how it was before the change.
 - An error while the app is running takes everything back at once, and the message says nothing changed.

@@ -222,15 +222,11 @@ class AchievementRow extends StatelessWidget {
     super.key,
     required this.achievement,
     required this.weightUnit,
-    this.maxLines = 1,
     this.onTap,
   });
 
   final Achievement achievement;
   final String weightUnit;
-
-  /// Two where there is room: a long name would push the weight out.
-  final int maxLines;
 
   /// Makes the row a button, as high as a finger needs.
   final VoidCallback? onTap;
@@ -263,7 +259,8 @@ class AchievementRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text.rich(
-              maxLines: maxLines,
+              // On one, a long name would push the weight out.
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               TextSpan(
                 style: theme.textTheme.bodySmall,
@@ -324,7 +321,9 @@ class AchievementRow extends StatelessWidget {
     final weight =
         formatLoad(weightKg, unit: weightUnit, type: achievement.loadType);
     final reps = achievement.reps;
-    return reps == null ? weight : '$weight × $reps';
+    // Never "75 kg" on one line and "× 9" on the next.
+    return (reps == null ? weight : '$weight × $reps')
+        .replaceAll(' ', '\u00A0');
   }
 
   String _relativeDate(DateTime date) {

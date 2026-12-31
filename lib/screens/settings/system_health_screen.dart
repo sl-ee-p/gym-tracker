@@ -247,12 +247,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
         else if (report != null) ...[
           _HealthRow(
             report.isClean ? l10n.healthCheckClean : l10n.healthCheckFound,
-            [
-              for (final finding in report.findings)
-                if (!finding.check.informational)
-                  if (_where(l10n, finding.check) == null)
-                    _findingText(l10n, finding),
-            ].join('\n'),
+            _problems(l10n, report).join('\n'),
             problem: !report.isClean,
           ),
           if (!_leftovers.isEmpty)
@@ -468,6 +463,28 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
     return bytes >= gb
         ? '${format.format(bytes / gb)} GB'
         : '${format.format(bytes / mb)} MB';
+  }
+
+  /// What was found, a line per kind: a superset or a rating can miss its
+  /// workout or its exercise, which read the same here.
+  List<String> _problems(AppLocalizations l10n, ConsistencyReport report) {
+    final counts = <ConsistencyCheck, int>{};
+    for (final finding in report.findings) {
+      if (finding.check.informational) continue;
+      if (_where(l10n, finding.check) != null) continue;
+      final kind = switch (finding.check) {
+        ConsistencyCheck.groupWithoutExercise =>
+          ConsistencyCheck.groupWithoutWorkout,
+        ConsistencyCheck.feedbackWithoutExercise =>
+          ConsistencyCheck.feedbackWithoutWorkout,
+        final check => check,
+      };
+      counts[kind] = (counts[kind] ?? 0) + finding.count;
+    }
+    return [
+      for (final MapEntry(key: check, value: count) in counts.entries)
+        _findingText(l10n, ConsistencyFinding(check, count, const [])),
+    ];
   }
 
   String _findingText(AppLocalizations l10n, ConsistencyFinding finding) {

@@ -2444,7 +2444,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String settingsBackupFrom(String time) {
-    return 'Backup del $time.';
+    return 'Data del backup: $time.';
   }
 
   @override
