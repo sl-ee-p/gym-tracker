@@ -1165,11 +1165,12 @@ Never do these:
 | P4-M3 | Faster set entry | Should | M | done (1.26.0+62, 1.38.0+79); a TalkBack check left |
 | P4-M4 | Undo last set | Should | S–M | done (1.36.0+77) |
 | P4-M5 | Timer survives the process | Should | M | done (1.37.0+78) |
-| P4-M6 | Key lifts 3/6/12 months | Should | M | todo |
-| P4-M7 | Swap an exercise today | Nice | S | todo |
+| P4-M6 | Key lifts 3/6/12 months | Should | M | todo: plan 13, A6 |
+| P4-M7 | Swap an exercise today | Nice | S | todo: plan 13, A1 |
 | P4-M8 | Training calendar | Not now | n/a | not recommended |
 | Plan 9 | Body screen: 3D figure, habits, shape, photos, plan | asked for by the owner | L | merged, 1.27.0+67 (schema v18); the owner's phone (Vulkan) to do (`plans/09-body.md`) |
-| Plan 12 | Third audit: bugs and performance (W1–W3) | asked for by the owner | L | done, 1.39.0+80, merged and in production; W4 (features) and W5 (coach rules, schema) wait for the owner (`plans/12-audit-2026-12-30.md`) |
+| Plan 12 | Third audit: bugs and performance (W1–W3) | asked for by the owner | L | done, 1.39.0+80, merged and in production; W4 (features) and W5 (coach rules, schema) became plan 13 (`plans/12-audit-2026-12-30.md`) |
+| Plan 13 | Features F1 to F22, in six releases | asked for by the owner | XL | plan written 2026-12-31, nothing built (`plans/13-features-2026-12-31.md`) |
 
 **Not worth doing, and why:**
 - Rebuilding restore as build-aside-and-swap: after P1-M4, P2-M7 and P2-M8 it gives the same guarantee.

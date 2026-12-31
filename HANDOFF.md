@@ -4,9 +4,9 @@
 - **Branch** `feature/ask-exact-alarms`. Not merged, not released: only on the owner's word. Play is at 1.39.0+80.
 - **What it does:** on the first rest without Android's "Alarms & reminders", a dialog says why and offers the settings page. Once per install (`ExactAlarmPrompt`, kept in SharedPreferences, not in backups). No schema change, no coach change.
 
-## Next (the owner decides)
-1. Merge, and whether it goes out alone or with the next features.
-2. Which of W4 (F1 to F18) to build, and W5 (F19 to F22): `docs/plans/12-audit-2026-12-30.md`, section 3.
+## Next
+1. **Wait for the owner's word on plan 13** (`docs/plans/13-features-2026-12-31.md`): all 22 features, planned and not started. Its section 12 has the questions, with defaults; number 6 (photos) has none.
+2. Then A0. This branch goes out with release A, not before: the owner said to wait.
 
 ---
 
