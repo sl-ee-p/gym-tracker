@@ -6900,4 +6900,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickerSimilarFirst => 'Similar muscles first';
+
+  @override
+  String get workoutReorderExercises => 'Reorder exercises';
+
+  @override
+  String get workoutReorderCoachNote =>
+      'In a workout, the coach follows the order sets are logged, so moving a lift changes nothing until then. A template’s order decides the targets on the next-workout card.';
+
+  @override
+  String get templateReorderHint =>
+      'Drag to reorder. The template’s order sets the targets on the next-workout card.';
 }

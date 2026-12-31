@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/workout_provider.dart';
 import '../widgets/app_overflow_menu.dart';
+import '../widgets/drag_proxy.dart';
 import '../widgets/exercise_picker_sheet.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 import '../l10n/app_localizations.dart';
@@ -244,6 +245,53 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
     return rows;
   }
 
+  /// Moves a display row (standalone exercise or whole superset) from
+  /// [oldIndex] to final index [newIndex] (`ReorderableListView.onReorderItem`
+  /// convention), keeping superset members contiguous and preserving
+  /// [_setCounts] and [_exerciseGroupIds] by exercise id (plan 13, A2).
+  void _reorderRows(int oldIndex, int newIndex) {
+    final rows = _groupedRows();
+    if (oldIndex < 0 ||
+        oldIndex >= rows.length ||
+        newIndex < 0 ||
+        newIndex >= rows.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    setState(() {
+      final moved = rows.removeAt(oldIndex);
+      rows.insert(newIndex, moved);
+      _exerciseIds
+        ..clear()
+        ..addAll([for (final row in rows) ...row]);
+    });
+  }
+
+  /// Moves one member inside the superset keyed by [anchor] from [oldIndex]
+  /// to final index [newIndex], keeping the superset contiguous at its
+  /// current position in [_exerciseIds].
+  void _reorderGroupMembers(int anchor, int oldIndex, int newIndex) {
+    final members = _exerciseIds
+        .where((id) => _exerciseGroupIds[id] == anchor)
+        .toList();
+    if (oldIndex < 0 ||
+        oldIndex >= members.length ||
+        newIndex < 0 ||
+        newIndex >= members.length ||
+        oldIndex == newIndex) {
+      return;
+    }
+    setState(() {
+      final moved = members.removeAt(oldIndex);
+      members.insert(newIndex, moved);
+      final firstIndex = _exerciseIds.indexWhere(
+        (id) => _exerciseGroupIds[id] == anchor,
+      );
+      _exerciseIds.removeWhere((id) => _exerciseGroupIds[id] == anchor);
+      _exerciseIds.insertAll(firstIndex, members);
+    });
+  }
+
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
@@ -261,8 +309,19 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
 
     setState(() => _isSaving = true);
     try {
+      // Canonicalise each group's anchor to its first member in the saved
+      // order so saved rows match newly created supersets.
+      final canonicalAnchor = <int, int>{};
+      for (final id in _exerciseIds) {
+        final anchor = _exerciseGroupIds[id];
+        if (anchor != null) canonicalAnchor.putIfAbsent(anchor, () => id);
+      }
       final exerciseGroupIds = [
-        for (final id in _exerciseIds) _exerciseGroupIds[id],
+        for (final id in _exerciseIds)
+          if (_exerciseGroupIds[id] case final anchor?)
+            canonicalAnchor[anchor]
+          else
+            null,
       ];
       final setCounts = [for (final id in _exerciseIds) _setCounts[id]];
       final notes = _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null;
@@ -316,151 +375,198 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _nameController,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).templateName,
-              border: OutlineInputBorder(),
-            ),
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 16),
-          Consumer<ExerciseProvider>(
-            builder: (context, exerciseProvider, child) {
-              final hasCategory = _categoryId != null &&
-                  exerciseProvider.categories
-                      .any((category) => category.id == _categoryId);
-              final safeCategoryId = hasCategory ? _categoryId : null;
-              return DropdownButtonFormField<int?>(
-                key: ValueKey('template-category-$safeCategoryId-${exerciseProvider.categories.length}'),
-                initialValue: safeCategoryId,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context).templateCategory,
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  DropdownMenuItem<int?>(value: null, child: Text(AppLocalizations.of(context).templateCategoryNone)),
-                  ...exerciseProvider.categories.map(
-                    (category) => DropdownMenuItem<int?>(
-                      value: category.id,
-                      child: Text(categoryLabel(AppLocalizations.of(context), category.name)),
-                    ),
-                  ),
-                ],
-                onChanged: (value) => setState(() => _categoryId = value),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _notesController,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).templateNotes,
-              border: OutlineInputBorder(),
-            ),
-            maxLines: 2,
-          ),
-          const SizedBox(height: 24),
-          // The title over the buttons: in Italian the two labels alone
-          // fill a phone's width, which squeezed the title to a column.
-          Text(
-            AppLocalizations.of(context).navExercises,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Wrap(
-            spacing: 8,
+      // The page itself is the reorderable list, with the fields as its header:
+      // a list of its own inside a ListView can't scroll the page while a row
+      // is dragged to the edge.
+      body: Consumer<ExerciseProvider>(
+        builder: (context, exerciseProvider, child) {
+          final rows = _groupedRows();
+          return ReorderableListView(
+            padding: const EdgeInsets.all(16),
+            buildDefaultDragHandles: false,
+            proxyDecorator: cardDragProxy,
+            onReorderItem: _reorderRows,
+            header: _buildHeader(),
             children: [
-              TextButton.icon(
-                onPressed: _addExercise,
-                icon: const Icon(Icons.add),
-                label: Text(AppLocalizations.of(context).workoutAddExercise),
+              for (var i = 0; i < rows.length; i++)
+                if (rows[i].length == 1)
+                  _buildExerciseRow(
+                    exerciseProvider,
+                    rows[i].first,
+                    key: ValueKey('row-${rows[i].first}'),
+                    dragIndex: i,
+                  )
+                else
+                  _buildSupersetRow(
+                    exerciseProvider,
+                    rows[i],
+                    rowIndex: i,
+                  ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Everything above the exercises: name, category, notes and the buttons.
+  Widget _buildHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _nameController,
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).templateName,
+            border: OutlineInputBorder(),
+          ),
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: 16),
+        Consumer<ExerciseProvider>(
+          builder: (context, exerciseProvider, child) {
+            final hasCategory = _categoryId != null &&
+                exerciseProvider.categories
+                    .any((category) => category.id == _categoryId);
+            final safeCategoryId = hasCategory ? _categoryId : null;
+            return DropdownButtonFormField<int?>(
+              key: ValueKey('template-category-$safeCategoryId-${exerciseProvider.categories.length}'),
+              initialValue: safeCategoryId,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).templateCategory,
+                border: OutlineInputBorder(),
               ),
-              TextButton.icon(
-                onPressed: _addSuperset,
-                icon: const Icon(Icons.link),
-                label: Text(AppLocalizations.of(context).workoutAddSuperset),
-              ),
+              items: [
+                DropdownMenuItem<int?>(value: null, child: Text(AppLocalizations.of(context).templateCategoryNone)),
+                ...exerciseProvider.categories.map(
+                  (category) => DropdownMenuItem<int?>(
+                    value: category.id,
+                    child: Text(categoryLabel(AppLocalizations.of(context), category.name)),
+                  ),
+                ),
+              ],
+              onChanged: (value) => setState(() => _categoryId = value),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _notesController,
+          decoration: InputDecoration(
+            labelText: AppLocalizations.of(context).templateNotes,
+            border: OutlineInputBorder(),
+          ),
+          maxLines: 2,
+        ),
+        const SizedBox(height: 24),
+        // The title over the buttons: in Italian the two labels alone
+        // fill a phone's width, which squeezed the title to a column.
+        Text(
+          AppLocalizations.of(context).navExercises,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: _addExercise,
+              icon: const Icon(Icons.add),
+              label: Text(AppLocalizations.of(context).workoutAddExercise),
+            ),
+            TextButton.icon(
+              onPressed: _addSuperset,
+              icon: const Icon(Icons.link),
+              label: Text(AppLocalizations.of(context).workoutAddSuperset),
+            ),
+          ],
+        ),
+        if (_exerciseIds.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              AppLocalizations.of(context).templateNoExercises,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+        if (_exerciseIds.length >= 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              AppLocalizations.of(context).templateReorderHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSupersetRow(
+    ExerciseProvider exerciseProvider,
+    List<int> row, {
+    required int rowIndex,
+  }) {
+    final anchor = _exerciseGroupIds[row.first] ?? row.first;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      key: ValueKey('group-$anchor'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: colorScheme.secondary, width: 3),
+        ),
+        borderRadius: BorderRadius.circular(12),
+        color: colorScheme.secondaryContainer.withValues(alpha: 0.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                ReorderableDragStartListener(
+                  index: rowIndex,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(Icons.drag_handle, color: colorScheme.secondary),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.link, size: 16, color: colorScheme.secondary),
+                const SizedBox(width: 4),
+                Text(
+                  AppLocalizations.of(context).workoutSuperset,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: colorScheme.secondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            proxyDecorator: cardDragProxy,
+            onReorderItem: (from, to) =>
+                _reorderGroupMembers(anchor, from, to),
+            children: [
+              for (var m = 0; m < row.length; m++)
+                _buildExerciseRow(
+                  exerciseProvider,
+                  row[m],
+                  key: ValueKey('member-${row[m]}'),
+                  dragIndex: m,
+                  groupSize: row.length,
+                ),
             ],
           ),
-          if (_exerciseIds.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                AppLocalizations.of(context).templateNoExercises,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            )
-          else
-            Consumer<ExerciseProvider>(
-              builder: (context, exerciseProvider, child) {
-                final rows = _groupedRows();
-                return Column(
-                  children: [
-                    for (final row in rows)
-                      if (row.length == 1)
-                        _buildExerciseRow(exerciseProvider, row.first)
-                      else
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: BorderSide(
-                                color: Theme.of(context).colorScheme.secondary,
-                                width: 3,
-                              ),
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondaryContainer
-                                .withValues(alpha: 0.2),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(left: 4, bottom: 4),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.link,
-                                      size: 16,
-                                      color: Theme.of(context).colorScheme.secondary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      AppLocalizations.of(context).workoutSuperset,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(
-                                            color: Theme.of(context).colorScheme.secondary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              for (final exerciseId in row)
-                                _buildExerciseRow(
-                                  exerciseProvider,
-                                  exerciseId,
-                                  groupSize: row.length,
-                                ),
-                            ],
-                          ),
-                        ),
-                  ],
-                );
-              },
-            ),
         ],
       ),
     );
@@ -472,11 +578,27 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
   Widget _buildExerciseRow(
     ExerciseProvider exerciseProvider,
     int exerciseId, {
+    required Key key,
+    required int dragIndex,
     int? groupSize,
   }) {
     return Card(
+      key: key,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        contentPadding: const EdgeInsets.only(left: 8, right: 4),
+        horizontalTitleGap: 8,
+        minLeadingWidth: 28,
+        leading: ReorderableDragStartListener(
+          index: dragIndex,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Icon(
+              Icons.drag_handle,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
         title: Text(
           exerciseProvider.getExerciseById(exerciseId)?.name ?? AppLocalizations.of(context).templateUnknownExercise,
         ),

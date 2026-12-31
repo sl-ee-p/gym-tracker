@@ -1263,6 +1263,10 @@ class WorkoutProvider extends ChangeNotifier {
     await _saveOutline();
   }
 
+  /// The group id (anchor) of [exerciseId]'s superset/circuit, or `null` if
+  /// it is standalone.
+  int? groupIdFor(int exerciseId) => _exerciseGroupIds[exerciseId];
+
   /// The sorted-by-groupOrder member list of [exerciseId]'s superset/circuit
   /// group, or `null` if it is standalone.
   List<int>? groupMembersFor(int exerciseId) {
@@ -1308,6 +1312,76 @@ class WorkoutProvider extends ChangeNotifier {
     }
 
     return rows;
+  }
+
+  /// Reorders the active workout's display rows ([groupedWorkoutRows]),
+  /// moving the row at [from] to final index [to] (`ReorderableListView`
+  /// `onReorderItem` convention). Supersets move whole and keep their members
+  /// contiguous; persists via [_saveOutline] in one [_batch] (plan 13, A2).
+  Future<void> reorderRows(int from, int to) =>
+      _batch(() => _reorderRows(from, to));
+
+  Future<void> _reorderRows(int from, int to) async {
+    if (_activeWorkout == null) return;
+    final rows = groupedWorkoutRows();
+    if (from < 0 || from >= rows.length || to < 0 || to >= rows.length) return;
+    if (from == to) return;
+
+    final moved = rows.removeAt(from);
+    rows.insert(to, moved);
+    _currentWorkoutExercises = [
+      for (final row in rows) ...row,
+    ];
+    notifyListeners();
+    await _saveOutline();
+  }
+
+  /// Reorders members inside the superset containing [exerciseId], moving the
+  /// member at [from] to final index [to] (`ReorderableListView.onReorderItem`
+  /// convention). Rewrites `groupOrder` in one SQLite transaction, then saves
+  /// the outline (plan 13, A2).
+  ///
+  /// The new order shows before it is stored, or a dropped row would jump back
+  /// until the database is done. If storing fails, the old one comes back.
+  Future<void> reorderGroupMembers(int exerciseId, int from, int to) async {
+    final workoutId = _activeWorkout?.id;
+    if (workoutId == null) return;
+    final groupId = _exerciseGroupIds[exerciseId];
+    if (groupId == null) return;
+    final members = _membersOfGroup(groupId);
+    if (from < 0 || from >= members.length || to < 0 || to >= members.length) {
+      return;
+    }
+    if (from == to) return;
+
+    final reordered = [...members];
+    reordered.insert(to, reordered.removeAt(from));
+    _showGroupOrder(reordered);
+    try {
+      await _repository.reorderWorkoutExerciseGroup(
+        workoutSessionId: workoutId,
+        groupId: groupId,
+        orderedMembers: reordered,
+      );
+    } catch (_) {
+      // Unless another drop has changed it since.
+      if (_activeWorkout?.id == workoutId &&
+          listEquals(_membersOfGroup(groupId), reordered)) {
+        _showGroupOrder(members);
+      }
+      rethrow;
+    }
+    await _saveOutline();
+  }
+
+  void _showGroupOrder(List<int> members) {
+    for (var i = 0; i < members.length; i++) {
+      _exerciseGroupOrders[members[i]] = i;
+    }
+    _currentWorkoutExercises = [
+      for (final row in groupedWorkoutRows()) ...row,
+    ];
+    notifyListeners();
   }
 
   bool _isGroupContiguous(List<int> members) {

@@ -677,6 +677,25 @@ class WorkoutRepository {
     });
   }
 
+  /// Rewrites `groupOrder` (0..n-1) for every member of [groupId] in
+  /// [workoutSessionId] in one SQLite transaction (plan 13, A2).
+  Future<void> reorderWorkoutExerciseGroup({
+    required int workoutSessionId,
+    required int groupId,
+    required List<int> orderedMembers,
+  }) async {
+    await _dbHelper.transaction<void>((txn) async {
+      for (var i = 0; i < orderedMembers.length; i++) {
+        await txn.update(
+          'workout_exercise_groups',
+          {'groupOrder': i},
+          where: 'workoutSessionId = ? AND exerciseId = ? AND groupId = ?',
+          whereArgs: [workoutSessionId, orderedMembers[i], groupId],
+        );
+      }
+    });
+  }
+
   /// Saves how the coach's suggestion felt for [exerciseId] in
   /// [workoutSessionId], replacing an earlier answer for the same pair.
   Future<void> upsertCoachFeedback({

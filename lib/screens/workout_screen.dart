@@ -26,6 +26,7 @@ import '../widgets/last_session_line.dart';
 import '../widgets/set_input_form.dart';
 import '../widgets/rest_timer_widget.dart';
 import '../widgets/exercise_picker_sheet.dart';
+import '../widgets/reorder_exercises_sheet.dart';
 import '../widgets/workout_header_clock.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/back_handler.dart';
@@ -92,6 +93,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 return AppOverflowMenu(
                   tooltip: AppLocalizations.of(context).workoutOptions,
                   items: [
+                    if (workoutProvider.getCurrentWorkoutExercises().length >= 2)
+                      AppMenuItem(
+                        label: AppLocalizations.of(context).workoutReorderExercises,
+                        icon: Icons.reorder,
+                        onSelected: _showReorderExercisesSheet,
+                      ),
                     AppMenuItem(
                       label: AppLocalizations.of(context).workoutComplete,
                       icon: Icons.check_circle_outline,
@@ -853,6 +860,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _showReorderExercisesSheet() async {
+    await showReorderExercisesSheet(context);
   }
 
   /// The "Add superset" header action: picks 2+ new exercises and adds them

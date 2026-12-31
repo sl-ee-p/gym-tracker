@@ -6937,4 +6937,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pickerSimilarFirst => 'Prima i muscoli simili';
+
+  @override
+  String get workoutReorderExercises => 'Riordina esercizi';
+
+  @override
+  String get workoutReorderCoachNote =>
+      'In un allenamento il coach segue l’ordine in cui registri le serie, quindi spostare un esercizio non cambia nulla fino ad allora. L’ordine di un modello decide i target nella scheda del prossimo allenamento.';
+
+  @override
+  String get templateReorderHint =>
+      'Trascina per riordinare. L’ordine del modello decide i target del prossimo allenamento.';
 }

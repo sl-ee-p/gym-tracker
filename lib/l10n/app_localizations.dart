@@ -10110,6 +10110,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Similar muscles first'**
   String get pickerSimilarFirst;
+
+  /// Workout menu item and bottom-sheet title for reordering exercises in the active workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercises'**
+  String get workoutReorderExercises;
+
+  /// Explanation in the workout reorder sheet of how exercise order affects coach targets.
+  ///
+  /// In en, this message translates to:
+  /// **'In a workout, the coach follows the order sets are logged, so moving a lift changes nothing until then. A template’s order decides the targets on the next-workout card.'**
+  String get workoutReorderCoachNote;
+
+  /// Short note above the reorderable exercise list in the template editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder. The template’s order sets the targets on the next-workout card.'**
+  String get templateReorderHint;
 }
 
 class _AppLocalizationsDelegate
