@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind the icons of the shortcuts. Its own file: colors.xml is written by
+     flutter_native_splash. -->
+<resources>
+    <color name="sc_background">#FFF4F5F5</color>
+</resources>

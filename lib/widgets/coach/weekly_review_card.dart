@@ -7,7 +7,6 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../screens/exercise_details_screen.dart';
-import '../../screens/workout_screen.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/weight_format.dart';
@@ -354,7 +353,7 @@ class _Suggestion extends StatelessWidget {
       return;
     }
     if (active) {
-      navigator.push(MaterialPageRoute(builder: (_) => const WorkoutScreen()));
+      navigator.push(workoutPage());
       return;
     }
     await startWorkoutWith(

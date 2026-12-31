@@ -1300,6 +1300,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeLogWeight => 'Log Weight';
 
   @override
+  String get shortcutFood => 'Add food';
+
+  @override
   String get homeViewProgress => 'View Progress';
 
   @override

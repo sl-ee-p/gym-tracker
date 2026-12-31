@@ -7,7 +7,6 @@ import '../../providers/workout_provider.dart';
 import '../../utils/app_spacing.dart';
 import '../../widgets/body/body_state.dart';
 import '../../widgets/start_workout.dart';
-import '../workout_screen.dart';
 import 'body_labels.dart';
 import 'habits_card.dart';
 import 'panel_parts.dart';
@@ -215,7 +214,7 @@ class _SetsCard extends StatelessWidget {
   Future<void> _go(BuildContext context) async {
     if (context.read<WorkoutProvider>().hasActiveWorkout) {
       await Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const WorkoutScreen()));
+          .push(workoutPage());
       return;
     }
     final template = state.workout?.templateId;

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A shortcut on the app's icon: MainActivity.kt. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/sc_background" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/sc_body_glyph"
+            android:inset="32%" />
+    </foreground>
+</adaptive-icon>

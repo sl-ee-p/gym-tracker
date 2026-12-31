@@ -4,6 +4,14 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/workout_provider.dart';
 import '../screens/workout_screen.dart';
+import '../services/app_links.dart';
+
+/// The workout screen as a page, under the name a link knows it by: "Start
+/// workout" on the app's icon must not open a second one over it.
+MaterialPageRoute<void> workoutPage() => MaterialPageRoute<void>(
+  settings: AppLink.workout.route,
+  builder: (_) => const WorkoutScreen(),
+);
 
 /// Runs [start], one of [WorkoutProvider]'s ways to begin a workout, and
 /// opens the workout screen on it ([open]). Says so when it fails. A second
@@ -27,8 +35,6 @@ Future<void> startWorkoutWith(
     return;
   }
   if (open && context.mounted) {
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => const WorkoutScreen()),
-    );
+    await navigator.push(workoutPage());
   }
 }

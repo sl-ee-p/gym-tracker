@@ -18,6 +18,7 @@ import 'providers/progress_provider.dart';
 import 'providers/rest_timer_controller.dart';
 import 'screens/home_screen.dart';
 import 'screens/safe_mode_screen.dart';
+import 'services/app_links.dart';
 import 'services/backup_service.dart';
 import 'services/database_helper.dart';
 import 'services/home_widget_service.dart';
@@ -136,6 +137,7 @@ class MyApp extends StatelessWidget {
           return MaterialApp(
             title: 'PlateLog',
             scrollBehavior: const PixelSnappedScrollBehavior(),
+            navigatorObservers: [OpenPages.instance],
             // Generated from lib/l10n/*.arb (English and Italian). A null
             // locale follows the system, falling back to English.
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -248,6 +250,11 @@ class _AppInitializerState extends State<AppInitializer>
 
   void _onProfileChanged() {
     final user = _user!;
+    final isMinor = user.body.isMinorIn(DateTime.now().year);
+    if (isMinor != _shortcutsForMinor) {
+      _shortcutsForMinor = isMinor;
+      _publishShortcuts();
+    }
     final settings = (
       user.themeMode,
       user.weeklyWorkoutGoal,
@@ -261,10 +268,22 @@ class _AppInitializerState extends State<AppInitializer>
     if (_isRunning) _refreshHomeWidget();
   }
 
-  /// The widget image and the reminders' text are baked in one language, so
-  /// a language change (in Settings or the system) re-renders both.
+  /// Whom the shortcuts on the icon were last set for.
+  bool? _shortcutsForMinor;
+
+  void _publishShortcuts() {
+    if (!_isRunning) return;
+    unawaited(AppLinks.publishShortcuts(
+      AppLocale.l10n,
+      food: !_user!.body.isMinorIn(DateTime.now().year),
+    ));
+  }
+
+  /// The widget image, the reminders' text and the shortcuts are baked in one
+  /// language, so a language change (in Settings or the system) redoes them.
   void _onLanguageChanged() {
     if (!_isRunning || !mounted) return;
+    _publishShortcuts();
     _refreshHomeWidget();
     unawaited(context.read<UserProvider>().syncReminders());
   }
@@ -391,7 +410,8 @@ class _AppInitializerState extends State<AppInitializer>
       setState(() {
         _isInitialized = true;
       });
-      
+      _publishShortcuts();
+
       // Remove splash screen when initialization is complete
       FlutterNativeSplash.remove();
     } catch (e) {

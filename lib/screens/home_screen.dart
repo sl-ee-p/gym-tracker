@@ -6,8 +6,11 @@ import '../models/home_block.dart';
 import '../providers/body_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
+import '../services/app_links.dart';
 import 'body/body_screen.dart';
+import 'body/food_screen.dart';
 import 'customize_home_screen.dart';
+import 'workout_heatmap_screen.dart';
 import 'workout_screen.dart';
 import 'exercises_screen.dart';
 import 'progress_screen.dart';
@@ -36,6 +39,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _workoutTab = 1;
+
   int _selectedIndex = 0;
 
   final List<Widget> _screens = [
@@ -47,6 +52,58 @@ class _HomeScreenState extends State<HomeScreen> {
     // from Progress → Body Weight and Home's quick actions.
     const CoachTab(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    AppLinks.listen(_openLink);
+    // The one the app was started with, once Home has a navigator over it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openLink());
+  }
+
+  @override
+  void dispose() {
+    AppLinks.listen(null);
+    super.dispose();
+  }
+
+  /// Opens what a shortcut or a home-screen widget asked for over whatever is
+  /// there: a page or a dialog the lifter was in the middle of stays under it.
+  Future<void> _openLink() async {
+    var link = await AppLinks.take();
+    if (link == null || !mounted) return;
+    // The macro tracker is for adults: a shortcut kept from before opens the
+    // Body screen instead.
+    if (link == AppLink.food &&
+        context.read<UserProvider>().body.isMinorIn(DateTime.now().year)) {
+      link = AppLink.body;
+    }
+    final top = OpenPages.instance.top;
+    if (top?.settings.name == link.route.name) return;
+    if (link == AppLink.workout && (top?.isFirst ?? true)) {
+      // Its tab, or the same workout would be on two pages.
+      setState(() => _selectedIndex = _workoutTab);
+      return;
+    }
+    if (link == AppLink.workout) {
+      await Navigator.of(context).push(workoutPage());
+      return;
+    }
+    final page = switch (link) {
+      AppLink.weight => const WeightTrackingScreen(),
+      AppLink.food => FoodScreen(day: BodyProvider.now()),
+      AppLink.heatmap => const WorkoutHeatmapScreen(),
+      AppLink.body || AppLink.workout => const BodyScreen(),
+    };
+    if (link == AppLink.food) {
+      // Which foods are frequent, and what the day holds already.
+      await context.read<BodyProvider>().ensureLoaded();
+      if (!mounted) return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(settings: link.route, builder: (_) => page),
+    );
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -322,9 +379,7 @@ class DashboardTab extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-                        );
+                        Navigator.of(context).push(workoutPage());
                       },
                       child: Text(AppLocalizations.of(context).commonContinueWorkout),
                     ),

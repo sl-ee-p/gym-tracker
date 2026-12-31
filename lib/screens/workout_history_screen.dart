@@ -17,7 +17,6 @@ import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../utils/weight_format.dart';
 import 'workout_detail_screen.dart';
-import 'workout_screen.dart';
 import '../utils/app_date.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/system_nav_bar_spacer.dart';
@@ -261,9 +260,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
         persist: false,
         action: SnackBarAction(
           label: l10n.detailGoToActive,
-          onPressed: () => navigator.push(
-            MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-          ),
+          onPressed: () => navigator.push(workoutPage()),
         ),
       ));
       return;

@@ -1637,6 +1637,12 @@ abstract class AppLocalizations {
   /// **'Log Weight'**
   String get homeLogWeight;
 
+  /// Shortcut in the menu of the app's icon on the home screen; at most about 10 to 15 letters.
+  ///
+  /// In en, this message translates to:
+  /// **'Add food'**
+  String get shortcutFood;
+
   /// Quick action.
   ///
   /// In en, this message translates to:

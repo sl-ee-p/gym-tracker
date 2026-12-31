@@ -8,7 +8,6 @@ import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../screens/templates_screen.dart';
-import '../../screens/workout_screen.dart';
 import '../../services/coach_service.dart';
 import '../../utils/app_spacing.dart';
 import '../start_workout.dart';
@@ -219,7 +218,7 @@ class _Pick extends StatelessWidget {
 
   void _openWorkout(BuildContext context) =>
       Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const WorkoutScreen()));
+          .push(workoutPage());
 }
 
 /// One exercise of the pick with its first-set target, or a placeholder of

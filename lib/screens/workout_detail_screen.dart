@@ -18,7 +18,6 @@ import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
 import '../widgets/superset_card.dart';
 import '../widgets/workout_duration_sheet.dart';
-import 'workout_screen.dart';
 import '../utils/app_date.dart';
 import '../utils/workout_span.dart';
 import '../widgets/system_nav_bar_spacer.dart';
@@ -835,9 +834,7 @@ Future<void> repeatPastWorkout(
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WorkoutScreen()),
-              );
+              Navigator.of(context).push(workoutPage());
             },
             child: Text(AppLocalizations.of(context).detailGoToActive),
           ),
