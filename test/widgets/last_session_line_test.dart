@@ -14,6 +14,8 @@ import 'package:gym_app/widgets/last_session_line.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../helpers/tappable.dart';
+
 class _User extends UserProvider {
   _User(this.weightUnit);
 
@@ -72,8 +74,12 @@ DateTime _daysAgo(int days) {
 
 void main() {
   late _Workouts workouts;
+  late List<ExerciseSet> used;
 
-  setUp(() => workouts = _Workouts());
+  setUp(() {
+    workouts = _Workouts();
+    used = [];
+  });
   tearDown(AppLocale.reset);
 
   Future<void> show(
@@ -83,6 +89,7 @@ void main() {
     String unit = 'kg',
     String language = 'en',
   }) async {
+    final lift = exercise ?? Exercise(id: 1, name: 'Bench', categoryId: 1);
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -102,10 +109,14 @@ void main() {
             return child!;
           },
           home: Scaffold(
-            body: LastSessionLine(
-              exercise:
-                  exercise ?? Exercise(id: 1, name: 'Bench', categoryId: 1),
-              nextSet: nextSet,
+            body: LastSessions(
+              exercise: lift,
+              builder: (_, sessions) => LastSessionLine(
+                exercise: lift,
+                sessions: sessions,
+                nextSet: nextSet,
+                onUse: used.add,
+              ),
             ),
           ),
         ),
@@ -235,6 +246,30 @@ void main() {
     expect(find.text(L10nFormat.dayMonthYear(_daysAgo(9))), findsOneWidget);
   });
 
+  // Plan 13, A4.
+  testWidgets('a tap on a set hands it over, and opens nothing', (
+    tester,
+  ) async {
+    final second = _set(57.5, 7, partials: 2);
+    workouts.sessions = [
+      (date: _daysAgo(3), sets: [_set(60, 8), second]),
+    ];
+    await show(tester);
+    expect(used, isEmpty);
+    await tester.tap(find.text('57.5 kg × 7 +2'));
+    await tester.pumpAndSettle();
+    expect(used, [second]);
+    expect(find.text('Bench'), findsNothing);
+
+    // Each its own button for a screen reader, and so is the line.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(find.bySemanticsLabel('60 kg × 8'), findsOneWidget);
+    expect(find.bySemanticsLabel('Last time · 3 days ago'), findsOneWidget);
+    expectButtonsArePressable(tester);
+    semantics.dispose();
+  });
+
   testWidgets('read once, and again only when a finished workout changed', (
     tester,
   ) async {
@@ -278,19 +313,11 @@ void main() {
     ];
     await show(tester, language: 'it');
     expect(tester.takeException(), isNull);
-    expect(
-      tester.getSize(find.byType(InkWell)).height,
-      greaterThanOrEqualTo(48),
-    );
-    workouts
-      ..sessions = [
-        (date: _daysAgo(2), sets: [_set(60, 8)]),
-      ]
-      ..changed();
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSize(find.byType(InkWell)).height,
-      greaterThanOrEqualTo(48),
-    );
+    final chips = find.byType(ActionChip);
+    expect(chips, findsNWidgets(5));
+    for (final chip in chips.evaluate()) {
+      expect(chip.size!.height, greaterThanOrEqualTo(48));
+      expect(chip.size!.width, greaterThanOrEqualTo(48));
+    }
   });
 }

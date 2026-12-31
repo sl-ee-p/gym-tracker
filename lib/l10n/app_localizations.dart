@@ -2057,6 +2057,24 @@ abstract class AppLocalizations {
   /// **'Same as last: {weight}'**
   String setSameAsLast(String weight);
 
+  /// Before the first set of today: chip that writes the weight of last time's first set into the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time: {weight}'**
+  String setLastTime(String weight);
+
+  /// Tooltip of a set of last time: a tap writes its weight and reps into the fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to the fields'**
+  String get lastSessionFill;
+
+  /// In a superset, after a set: button that goes on to the next exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {exercise}'**
+  String setNextExercise(String exercise);
+
   /// Size of a step of the reps buttons, shown as ±1 rep.
   ///
   /// In en, this message translates to:
@@ -2081,13 +2099,7 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get commonClear;
 
-  /// Snackbar mid-superset.
-  ///
-  /// In en, this message translates to:
-  /// **'Set added — on to the next exercise'**
-  String get setAddedNext;
-
-  /// Snackbar action.
+  /// In a superset, after a set: chip that starts a short rest.
   ///
   /// In en, this message translates to:
   /// **'Quick Rest (20s)'**

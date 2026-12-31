@@ -12,11 +12,20 @@ import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
 import 'plate_calculator_sheet.dart';
+import 'rest_chip.dart';
 import 'rpe_picker_sheet.dart';
 import 'value_stepper.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/enum_labels.dart';
 import '../l10n/load_format.dart';
+
+/// Writes a set into the form's fields, the weight in kilograms. What is null
+/// stays as it is.
+typedef FillSet = void Function(
+  double? weightKg,
+  int? reps, {
+  Duration? duration,
+});
 
 class SetInputForm extends StatefulWidget {
   final Exercise exercise;
@@ -43,31 +52,37 @@ class SetInputForm extends StatefulWidget {
 
   /// Whether this exercise is standalone or the last member (by
   /// groupOrder) of its superset/circuit group — i.e. whether the normal
-  /// rest timer applies after a set. Defaults to `true` so every existing
-  /// caller (which never passes this) keeps today's exact SnackBar/action.
+  /// rest applies after a set. Before the last one, [next] is up instead.
   final bool isLastInGroup;
 
-  /// Offered instead of [onRestTimerRequested] when [isLastInGroup] is
-  /// `false`: starts the shortened "Quick Rest" rather than opening the
-  /// full rest-timer picker.
-  final VoidCallback? onQuickRestRequested;
+  /// In a superset, the exercise after this one (round to the first again)
+  /// and what opens it. The SnackBar offers it after a set, and so does the
+  /// form with [offerNext]. The app never goes on by itself (P4-M4).
+  final ({String name, VoidCallback open})? next;
+
+  /// Whether the workout's last set is one of this exercise.
+  final bool offerNext;
+
+  /// The short rest between two exercises of a superset, beside [next]. Null
+  /// offers none.
+  final Duration? quickRest;
 
   /// True while a rest is already running or paused. The SnackBar then
-  /// offers neither rest action: starting another would restart the one
-  /// the user is in.
+  /// offers none: starting another would restart the one the user is in.
   final bool Function()? isRestTimerActive;
 
-  /// Optional content shown above the fields (the coach's suggestion row).
-  /// It gets [apply], which fills the weight (kilograms) and reps fields.
-  /// Nothing fills them unless the user taps something that calls [apply]:
-  /// see the note on [_SetInputFormState] about not pre-filling.
-  final Widget Function(
-          void Function(double weightKg, int reps) apply)?
-      suggestionBuilder;
+  /// Optional content shown above the fields (the coach's suggestion row, the
+  /// last session). Nothing fills the fields unless the user taps something
+  /// that calls [fill]: see the note on [_SetInputFormState].
+  final Widget Function(FillSet fill)? suggestionBuilder;
 
   /// The last working set of today. "Same as last" writes its weight, and
   /// the steppers count from it while a field is empty.
   final ExerciseSet? lastSet;
+
+  /// The first working set of last time: before the first of today, a chip
+  /// writes its weight.
+  final ExerciseSet? lastTime;
 
   /// One step of this lift's weight, in the display unit. Asked while
   /// building; null, or a null answer, is the usual 2.5 kg or 5 lbs.
@@ -80,6 +95,11 @@ class SetInputForm extends StatefulWidget {
   /// when the form scrolls back into view after a set.
   final double bottomClearance;
 
+  /// For a form that opens because the lifter went on to its exercise: it
+  /// scrolls into view, with as much as fits of what this returns (the
+  /// exercise's card and the form under it).
+  final RenderObject? Function()? revealOnOpen;
+
   const SetInputForm({
     super.key,
     required this.exercise,
@@ -87,13 +107,17 @@ class SetInputForm extends StatefulWidget {
     this.undoLastSet,
     this.onRestTimerRequested,
     this.isLastInGroup = true,
-    this.onQuickRestRequested,
+    this.next,
+    this.offerNext = false,
+    this.quickRest,
     this.isRestTimerActive,
     this.suggestionBuilder,
     this.lastSet,
+    this.lastTime,
     this.weightStep,
     this.footer,
     this.bottomClearance = 0,
+    this.revealOnOpen,
   });
 
   @override
@@ -115,6 +139,14 @@ class _SetInputFormState extends State<SetInputForm>
   final _fieldsKey = GlobalKey();
   final _buttonsKey = GlobalKey();
   bool _revealPending = false;
+
+  /// Still opening ([SetInputForm.revealOnOpen]): what is read a moment later
+  /// pushes the fields down, so the form is revealed again until the lifter
+  /// touches or scrolls it.
+  late bool _opening = widget.revealOnOpen != null;
+
+  /// Where that left the list: anywhere else, the lifter has moved it.
+  double? _openedAt;
   bool _isWarmup = false;
   bool _isSubmitting = false;
 
@@ -152,12 +184,19 @@ class _SetInputFormState extends State<SetInputForm>
     return to < min - 0.001 ? null : to;
   }
 
-  /// Fills weight and reps on an explicit user action (the coach's "Use").
-  void _applySuggestion(double weightKg, int reps) {
+  /// Fills the fields on an explicit user action: the coach's "Use", a set of
+  /// last time.
+  void _fill(double? weightKg, int? reps, {Duration? duration}) {
     final unit = context.read<UserProvider>().weightUnit;
     setState(() {
-      _weightController.text = formatWeightValue(weightKg, unit: unit);
-      _repsController.text = '$reps';
+      if (weightKg != null) {
+        _weightController.text = formatWeightValue(weightKg, unit: unit);
+      }
+      if (reps != null) _repsController.text = '$reps';
+      if (duration != null) {
+        _durationMinutesController.text = '${duration.inMinutes}';
+        _durationSecondsController.text = '${duration.inSeconds % 60}';
+      }
       _isWarmup = false;
     });
   }
@@ -166,6 +205,12 @@ class _SetInputFormState extends State<SetInputForm>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (_opening) _reveal();
+  }
+
+  void _reveal() {
+    _revealPending = true;
+    _revealWhenSettled();
   }
 
   // The keyboard opened or closed.
@@ -184,8 +229,15 @@ class _SetInputFormState extends State<SetInputForm>
       if (!mounted || !_revealPending) return;
       if (View.of(context).viewInsets.bottom > 0) return;
       final position = Scrollable.maybeOf(context)?.position;
+      if (_opening && position?.userScrollDirection != ScrollDirection.idle) {
+        _opening = _revealPending = false;
+        return;
+      }
       final scrolling = position?.isScrollingNotifier;
-      if (scrolling != null &&
+      // On opening no keyboard is up, and the scroll is this form's own: it
+      // only gets a new end.
+      if (!_opening &&
+          scrolling != null &&
           scrolling.value &&
           position!.userScrollDirection == ScrollDirection.idle) {
         // The field that had the keyboard is still being scrolled to: where
@@ -199,6 +251,12 @@ class _SetInputFormState extends State<SetInputForm>
         return;
       }
       _revealPending = false;
+      if (_opening &&
+          scrolling?.value == false &&
+          (_openedAt ?? position!.pixels) != position!.pixels) {
+        _opening = false;
+        return;
+      }
       final form = context.findRenderObject();
       final suggestion = _suggestionKey.currentContext?.findRenderObject();
       final fields = _fieldsKey.currentContext?.findRenderObject();
@@ -214,13 +272,23 @@ class _SetInputFormState extends State<SetInputForm>
       double top(RenderObject o) => viewport.getOffsetToReveal(o, 0).offset;
       double bottom(RenderObject o) =>
           viewport.getOffsetToReveal(o, 1).offset + widget.bottomClearance;
+      final from = _opening ? widget.revealOnOpen?.call() : null;
       final target = math.min(
-        math.max(bottom(buttons), math.min(bottom(form), top(suggestion))),
+        math.max(
+          bottom(buttons),
+          from == null
+              ? math.min(bottom(form), top(suggestion))
+              : top(from),
+        ),
         top(fields),
-      );
-      if (target <= position.pixels) return;
+      ).clamp(position.minScrollExtent, position.maxScrollExtent);
+      // On opening it can also be above: the first exercise, after the last.
+      if (_opening) _openedAt = target;
+      if (_opening ? target == position.pixels : target <= position.pixels) {
+        return;
+      }
       position.animateTo(
-        math.min(target, position.maxScrollExtent),
+        target,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -252,7 +320,7 @@ class _SetInputFormState extends State<SetInputForm>
     // carries the unit suffix and the plate-calculator button.
     final weightFlex = showPartials ? 3 : 2;
 
-    return Card(
+    final card = Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Form(
@@ -296,7 +364,7 @@ class _SetInputFormState extends State<SetInputForm>
               const SizedBox(height: AppSpacing.lg),
               KeyedSubtree(
                 key: _suggestionKey,
-                child: widget.suggestionBuilder?.call(_applySuggestion) ??
+                child: widget.suggestionBuilder?.call(_fill) ??
                     const SizedBox.shrink(),
               ),
 
@@ -483,39 +551,65 @@ class _SetInputFormState extends State<SetInputForm>
 
               const SizedBox(height: AppSpacing.md),
 
-              Row(
+              Column(
                 key: _buttonsKey,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _clearForm,
-                      // One line: "Cancella" broke in two on a phone.
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _clearForm,
+                          // One line: "Cancella" broke in two on a phone.
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child:
+                                Text(AppLocalizations.of(context).commonClear),
+                          ),
                         ),
                       ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(AppLocalizations.of(context).commonClear),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton.icon(
+                          onPressed: () => _submitSet(unit),
+                          icon: const Icon(Icons.add),
+                          label: Text(AppLocalizations.of(context).setAdd),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (widget.next case final next? when widget.offerNext)
+                    FilledButton.tonalIcon(
+                      onPressed: next.open,
+                      icon: const Icon(Icons.arrow_forward),
+                      label: Text(
+                        AppLocalizations.of(context).setNextExercise(next.name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: () => _submitSet(unit),
-                      icon: const Icon(Icons.add),
-                      label: Text(AppLocalizations.of(context).setAdd),
-                    ),
-                  ),
                 ],
               ),
               ?widget.footer,
             ],
           ),
         ),
+      ),
+    );
+    return Listener(
+      onPointerDown: (_) => _opening = false,
+      child: NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: (_) {
+          if (_opening) _reveal();
+          return true;
+        },
+        child: SizeChangedLayoutNotifier(child: card),
       ),
     );
   }
@@ -586,24 +680,30 @@ class _SetInputFormState extends State<SetInputForm>
     );
   }
 
-  /// "Same as last" and the notes, one tap each.
+  /// The weight of the last set, or of last time before the first one; the
+  /// notes; the short rest of a superset. One tap each.
   Widget _shortcuts(String unit) {
     final l10n = AppLocalizations.of(context);
-    final lastKg = widget.exercise.isWeightBased ? widget.lastSet?.weight : null;
+    final first = widget.lastSet == null;
+    final lastKg = widget.exercise.isWeightBased
+        ? (widget.lastSet ?? widget.lastTime)?.weight
+        : null;
+    final load = lastKg == null
+        ? null
+        : formatLoad(
+            lastKg,
+            unit: unit,
+            type: widget.exercise.loadType,
+            l10n: l10n,
+          );
+    final quickRest = widget.quickRest;
     return Wrap(
       spacing: AppSpacing.sm,
       children: [
-        if (lastKg != null)
+        if (lastKg != null && load != null)
           ActionChip(
-            avatar: const Icon(Icons.replay, size: 18),
-            label: Text(l10n.setSameAsLast(
-              formatLoad(
-                lastKg,
-                unit: unit,
-                type: widget.exercise.loadType,
-                l10n: l10n,
-              ),
-            )),
+            avatar: Icon(first ? Icons.history : Icons.replay, size: 18),
+            label: Text(first ? l10n.setLastTime(load) : l10n.setSameAsLast(load)),
             onPressed: () => _applyLastWeight(lastKg, unit),
           ),
         if (!_notesOpen)
@@ -615,6 +715,8 @@ class _SetInputFormState extends State<SetInputForm>
               _notesFocus.requestFocus();
             },
           ),
+        if (quickRest != null && widget.offerNext && !widget.isLastInGroup)
+          RestChip(duration: quickRest, label: l10n.setQuickRest),
       ],
     );
   }
@@ -758,35 +860,32 @@ class _SetInputFormState extends State<SetInputForm>
     final undo = widget.undoLastSet?.call();
     _clearForm();
     FocusManager.instance.primaryFocus?.unfocus();
-    _revealPending = true;
-    _revealWhenSettled();
+    _opening = false;
+    _reveal();
 
     // Show success feedback with rest timer option. Deliberately no color
     // override — this uses the theme's default inverseSurface SnackBar
     // styling; the new row's own settle-in animation (ExerciseSetsCard) is
     // the visible "this landed" signal, not the SnackBar's color.
     final resting = widget.isRestTimerActive?.call() ?? false;
-    final onRestTimerRequested = resting ? null : widget.onRestTimerRequested;
-    final onQuickRestRequested = resting ? null : widget.onQuickRestRequested;
-    // Mid-superset/circuit: the next exercise is up immediately, so this
-    // never opens the full rest-timer picker — only the shortened Quick
-    // Rest action (or, if the caller didn't wire that, nothing at all).
-    final onRest =
-        widget.isLastInGroup ? onRestTimerRequested : onQuickRestRequested;
+    final onRest = resting ? null : widget.onRestTimerRequested;
+    final next = widget.next;
     final l10n = AppLocalizations.of(context);
-    final text = Text(
-      !widget.isLastInGroup && onRest != null ? l10n.setAddedNext : l10n.setAdded,
-    );
+    final text = Text(l10n.setAdded);
     final undoAction = undo == null
         ? null
         : SnackBarAction(label: l10n.backupsUndo, onPressed: undo);
-    final restAction = onRest == null
-        ? null
-        : SnackBarAction(
-            label: widget.isLastInGroup ? l10n.setStartRest : l10n.setQuickRest,
-            onPressed: onRest,
-          );
-    final both = undoAction != null && restAction != null;
+    // Mid-superset/circuit the next exercise is up immediately; after its
+    // last one the rest is, and then the first again.
+    final goOn = widget.isLastInGroup && onRest != null
+        ? SnackBarAction(label: l10n.setStartRest, onPressed: onRest)
+        : next != null
+            ? SnackBarAction(
+                label: l10n.setNextExercise(next.name),
+                onPressed: next.open,
+              )
+            : null;
+    final both = undoAction != null && goOn != null;
     ScaffoldMessenger.of(context)
       // The Undo of a set that is no longer the last would do nothing.
       ..hideCurrentSnackBar()
@@ -803,7 +902,7 @@ class _SetInputFormState extends State<SetInputForm>
                       alignment: MainAxisAlignment.end,
                       overflowAlignment: OverflowBarAlignment.end,
                       spacing: AppSpacing.sm,
-                      children: [undoAction, restAction],
+                      children: [undoAction, goOn],
                     ),
                   ],
                 )
@@ -811,14 +910,14 @@ class _SetInputFormState extends State<SetInputForm>
           duration: Duration(
             seconds: undoAction != null
                 ? 4
-                : restAction != null
+                : goOn != null
                     ? 3
                     : 1,
           ),
           // With an action, Flutter otherwise keeps it up until dismissed,
           // across screens.
           persist: false,
-          action: both ? null : undoAction ?? restAction,
+          action: both ? null : undoAction ?? goOn,
         ),
       );
   }

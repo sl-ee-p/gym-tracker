@@ -243,6 +243,28 @@ void main() {
       expect(reloaded.groupMembersFor(10), [10, 20]);
     });
 
+    // Plan 13, A4.
+    test('after a set comes the next one of the group, round to the first; '
+        'the last set is known after a restart too', () async {
+      final provider = WorkoutProvider();
+      await provider.startWorkout(workoutName: 'Push Day');
+      await provider.groupExercises([30, 10, 20]);
+      await provider.addExerciseToWorkout(40);
+      expect(
+        [for (final id in [30, 10, 20, 40]) provider.nextInGroup(id)],
+        [10, 20, 30, null],
+      );
+
+      expect(provider.lastLoggedExerciseId, isNull);
+      await provider.addSet(exerciseId: 30, weight: 100, reps: 5);
+      await provider.addSet(exerciseId: 10, weight: 50, reps: 8);
+      expect(provider.lastLoggedExerciseId, 10);
+      // Read back exercise by exercise, 30 last.
+      final reloaded = WorkoutProvider();
+      await reloaded.loadActiveWorkout();
+      expect(reloaded.lastLoggedExerciseId, 10);
+    });
+
     test('ungroupExercise dissolves a two-member group entirely', () async {
       final provider = WorkoutProvider();
       await provider.startWorkout(workoutName: 'Push Day');

@@ -7,7 +7,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
 import '../../models/exercise_set.dart';
 import '../../providers/coach_provider.dart';
-import '../../providers/rest_timer_controller.dart';
 import '../../providers/user_provider.dart';
 import '../../services/coach_service.dart';
 import '../../theme/numeric_text_styles.dart';
@@ -15,6 +14,7 @@ import '../../utils/app_spacing.dart';
 import '../../utils/plate_calculator.dart';
 import '../../utils/warmup_generator.dart';
 import '../../utils/weight_format.dart';
+import '../rest_chip.dart';
 import '../rpe_picker_sheet.dart';
 import 'coach_reset.dart';
 import 'coach_text.dart';
@@ -219,7 +219,13 @@ class CoachSuggestionRow extends StatelessWidget {
                   onPressed: () => onWarmup!(targetKg),
                 ),
               if (showRest && restSeconds != null)
-                _RestChip(seconds: restSeconds),
+                RestChip(
+                  duration: Duration(seconds: restSeconds),
+                  label: l10n.coachRestButton(CoachText.restTime(restSeconds)),
+                  semanticsLabel: l10n.coachRestSemantics(
+                    CoachText.restTime(restSeconds),
+                  ),
+                ),
               if (rpeEnabled && onSetRpe != null && lastSet != null)
                 _RpeChip(
                   setNumber: workingSetsLogged,
@@ -453,48 +459,6 @@ class _TargetRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The suggested rest; a tap starts the rest timer with it, without
-/// changing the duration the timer's own picker remembers.
-class _RestChip extends StatelessWidget {
-  const _RestChip({required this.seconds});
-
-  final int seconds;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final time = CoachText.restTime(seconds);
-    // Null without a timer above (widget tests): the chip is then inert.
-    final busy = context.select<RestTimerController?, bool?>(
-      (t) => t == null ? null : t.isRunning || t.isPaused,
-    );
-    // Disabled while resting, but the suggested time still matters: the
-    // default 38% label was about 2.3:1, so a filled chip with a muted label
-    // (plan 1, V2.4).
-    final enabled = busy == false;
-    final scheme = Theme.of(context).colorScheme;
-    final muted = enabled ? null : scheme.onSurfaceVariant;
-    return ActionChip(
-      avatar: Icon(Icons.timer_outlined, size: 18, color: muted),
-      label: Text(
-        l10n.coachRestButton(time),
-        semanticsLabel: l10n.coachRestSemantics(time),
-        style: muted == null ? null : TextStyle(color: muted),
-      ),
-      disabledColor: scheme.surfaceContainerHighest,
-      onPressed: enabled
-          ? () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              context.read<RestTimerController>().start(
-                Duration(seconds: seconds),
-                remember: false,
-              );
-            }
-          : null,
     );
   }
 }

@@ -12,8 +12,9 @@ import '../utils/weight_format.dart';
 import '../l10n/app_localizations.dart';
 import 'app_sheet.dart';
 
-/// Works out a warm-up ramp for a working weight and previews it. Resolves
-/// to the sets to log — weights in kg — or null if dismissed.
+/// Works out a warm-up ramp for a working weight and previews it, a tick on
+/// every set. Resolves to the ticked ones — weights in kg — or null if
+/// dismissed.
 ///
 /// [initialWorkingWeightKg] pre-fills the field, typically the last working
 /// set of the exercise.
@@ -44,6 +45,10 @@ class _WarmupSheet extends StatefulWidget {
 class _WarmupSheetState extends State<_WarmupSheet> {
   late final TextEditingController _controller;
   late final String _unit;
+
+  /// The places in the ramp left out. Not remembered: the next ramp starts
+  /// with every set ticked.
+  final _skipped = <int>{};
 
   @override
   void initState() {
@@ -78,6 +83,10 @@ class _WarmupSheetState extends State<_WarmupSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ramp = _ramp();
+    final ticked = [
+      for (final (index, set) in ramp.indexed)
+        if (!_skipped.contains(index)) set,
+    ];
 
     return SingleChildScrollView(
       // Lift above the keyboard (the field is the first thing focused), or
@@ -124,10 +133,14 @@ class _WarmupSheetState extends State<_WarmupSheet> {
             )
           else
             for (final (index, set) in ramp.indexed)
-              ListTile(
+              CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                leading: CircleAvatar(
+                value: !_skipped.contains(index),
+                onChanged: (on) => setState(() => on == true
+                    ? _skipped.remove(index)
+                    : _skipped.add(index)),
+                secondary: CircleAvatar(
                   radius: 14,
                   child: Text('W${index + 1}',
                       style: theme.textTheme.labelSmall),
@@ -138,16 +151,16 @@ class _WarmupSheetState extends State<_WarmupSheet> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: ramp.isEmpty
+              onPressed: ticked.isEmpty
                   ? null
                   : () => Navigator.of(context).pop([
-                        for (final set in ramp)
+                        for (final set in ticked)
                           (weightKg: unitToKg(set.weight, _unit), reps: set.reps),
                       ]),
               icon: const Icon(Icons.whatshot_outlined),
-              label: Text(ramp.isEmpty
+              label: Text(ticked.isEmpty
                   ? AppLocalizations.of(context).warmupLog
-                  : AppLocalizations.of(context).warmupLogCount(ramp.length)),
+                  : AppLocalizations.of(context).warmupLogCount(ticked.length)),
             ),
           ),
         ],

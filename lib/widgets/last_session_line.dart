@@ -14,27 +14,24 @@ import '../theme/numeric_text_styles.dart';
 import '../utils/app_spacing.dart';
 import 'app_sheet.dart';
 
-/// What the lifter did the last time, above the fields they are filling in
-/// (roadmap P4-M2): the working sets, with the one that matches the next set
-/// standing out. A tap shows the last three sessions. Nothing for an
-/// exercise that was never done.
-class LastSessionLine extends StatefulWidget {
-  const LastSessionLine({
+/// Reads what was done of [exercise] the last few times, newest first, and
+/// again only when a finished workout changes: one read for all that shows it.
+class LastSessions extends StatefulWidget {
+  const LastSessions({
     super.key,
     required this.exercise,
-    required this.nextSet,
+    required this.builder,
   });
 
   final Exercise exercise;
-
-  /// 1 for the first working set of today.
-  final int nextSet;
+  final Widget Function(BuildContext context, List<PastSession> sessions)
+  builder;
 
   @override
-  State<LastSessionLine> createState() => _LastSessionLineState();
+  State<LastSessions> createState() => _LastSessionsState();
 }
 
-class _LastSessionLineState extends State<LastSessionLine> {
+class _LastSessionsState extends State<LastSessions> {
   List<PastSession> _sessions = const [];
 
   /// What [_sessions] was read for: the exercise, the finished workouts, the
@@ -52,63 +49,7 @@ class _LastSessionLineState extends State<LastSessionLine> {
       _readFor = readFor;
       _read(readFor);
     }
-    if (_sessions.isEmpty) return const SizedBox.shrink();
-
-    final scheme = Theme.of(context).colorScheme;
-    final l10n = AppLocalizations.of(context);
-    final last = _sessions.first;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: MergeSemantics(
-        child: Semantics(
-          button: true,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: _showSessions,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.history, size: 18, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          readFor.$3 == null
-                              ? l10n.lastSessionAgo(
-                                  calendarDaysBetween(
-                                    last.date,
-                                    DateTime.now(),
-                                  ),
-                                )
-                              : l10n.lastSessionOn(
-                                  L10nFormat.dayMonthYear(last.date),
-                                ),
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 2),
-                        _SetList(
-                          exercise: widget.exercise,
-                          sets: last.sets,
-                          nextSet: widget.nextSet,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return widget.builder(context, _sessions);
   }
 
   Future<void> _read((int?, int, DateTime?) readFor) async {
@@ -121,11 +62,104 @@ class _LastSessionLineState extends State<LastSessionLine> {
       debugPrint('Could not read the last sessions: $e');
     }
   }
+}
 
-  void _showSessions() {
+/// What the lifter did the last time, above the fields they are filling in
+/// (roadmap P4-M2): the working sets, with the one that matches the next set
+/// standing out. A tap on one hands it to [onUse], a tap beside them shows
+/// the last three sessions. Nothing for an exercise that was never done.
+class LastSessionLine extends StatelessWidget {
+  const LastSessionLine({
+    super.key,
+    required this.exercise,
+    required this.sessions,
+    required this.nextSet,
+    required this.onUse,
+  });
+
+  final Exercise exercise;
+
+  /// From [LastSessions].
+  final List<PastSession> sessions;
+
+  /// 1 for the first working set of today.
+  final int nextSet;
+
+  final ValueChanged<ExerciseSet> onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final backfill = context.select<WorkoutProvider, bool>(
+      (workouts) => workouts.backfillStart != null,
+    );
+    if (sessions.isEmpty) return const SizedBox.shrink();
+
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final last = sessions.first;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: () => _showSessions(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xs,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.history,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        backfill
+                            ? l10n.lastSessionOn(
+                                L10nFormat.dayMonthYear(last.date),
+                              )
+                            : l10n.lastSessionAgo(
+                                calendarDaysBetween(last.date, DateTime.now()),
+                              ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                  ],
+                ),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  children: [
+                    for (final (i, set) in last.sets.indexed)
+                      _SetChip(
+                        exercise: exercise,
+                        set: set,
+                        next: nextSet == i + 1,
+                        onUse: () => onUse(set),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSessions(BuildContext context) {
     // Or the keyboard comes back over the form when the sheet closes.
     FocusManager.instance.primaryFocus?.unfocus();
-    final exercise = widget.exercise, sessions = _sessions;
     showAppSheet<void>(
       context: context,
       builder: (context) {
@@ -158,7 +192,7 @@ class _LastSessionLineState extends State<LastSessionLine> {
                     style: theme.labelLarge,
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  _SetList(exercise: exercise, sets: session.sets, rpe: true),
+                  _SetList(exercise: exercise, sets: session.sets),
                 ],
               ],
             ),
@@ -169,20 +203,51 @@ class _LastSessionLineState extends State<LastSessionLine> {
   }
 }
 
-/// "95 kg × 8   92.5 kg × 6 +2", each with its RPE when [rpe]. With
-/// [nextSet], that one stands out and the others step back.
-class _SetList extends StatelessWidget {
-  const _SetList({
+/// One set of last time, "95 kg × 8 +2". The [next] one stands out.
+class _SetChip extends StatelessWidget {
+  const _SetChip({
     required this.exercise,
-    required this.sets,
-    this.nextSet,
-    this.rpe = false,
+    required this.set,
+    required this.next,
+    required this.onUse,
   });
 
   final Exercise exercise;
+  final ExerciseSet set;
+  final bool next;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final unit = context.select<UserProvider, String>((u) => u.weightUnit);
+    return ActionChip(
+      tooltip: l10n.lastSessionFill,
+      backgroundColor: next ? scheme.secondaryContainer : null,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      label: Text(
+        _setText(set, exercise, unit, l10n),
+        style:
+            NumericTextStyles.body(
+              color: next ? scheme.onSecondaryContainer : scheme.onSurface,
+            ).copyWith(
+              fontSize: 14,
+              fontWeight: next ? FontWeight.w700 : FontWeight.w400,
+            ),
+      ),
+      onPressed: onUse,
+    );
+  }
+}
+
+/// "95 kg × 8 @8   92.5 kg × 6 +2 @9": the sets of one session in the sheet.
+class _SetList extends StatelessWidget {
+  const _SetList({required this.exercise, required this.sets});
+
+  final Exercise exercise;
   final List<ExerciseSet> sets;
-  final int? nextSet;
-  final bool rpe;
 
   @override
   Widget build(BuildContext context) {
@@ -193,46 +258,38 @@ class _SetList extends StatelessWidget {
       spacing: AppSpacing.md,
       runSpacing: 2,
       children: [
-        for (final (i, set) in sets.indexed)
+        for (final set in sets)
           Text(
-            _text(set, unit, l10n),
-            style:
-                NumericTextStyles.body(
-                  color: nextSet == null || nextSet == i + 1
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
-                ).copyWith(
-                  fontSize: 14,
-                  fontWeight: nextSet == i + 1
-                      ? FontWeight.w700
-                      : FontWeight.w400,
-                ),
+            _setText(set, exercise, unit, l10n, rpe: true),
+            style: NumericTextStyles.body(color: scheme.onSurface)
+                .copyWith(fontSize: 14, fontWeight: FontWeight.w400),
           ),
       ],
     );
   }
+}
 
-  String _text(ExerciseSet set, String unit, AppLocalizations l10n) {
-    final load = exercise.isWeightBased && set.weight != null
-        ? formatLoad(
-            set.weight!,
-            unit: unit,
-            type: exercise.loadType,
-            l10n: l10n,
-          )
-        : null;
-    final reps = set.reps == null
-        ? null
-        : load == null
-        ? l10n.commonRepCount(set.reps!)
-        : l10n.coachWeightTimesReps(load, '${set.reps}');
-    return [
-      [
-        reps ?? load,
-        if (set.duration != null) set.formattedDuration,
-      ].nonNulls.join(', '),
-      if (set.hasPartialReps) '+${set.partialReps}',
-      if (rpe && set.rpe != null) '@${formatRpe(set.rpe!)}',
-    ].where((part) => part.isNotEmpty).join(' ');
-  }
+String _setText(
+  ExerciseSet set,
+  Exercise exercise,
+  String unit,
+  AppLocalizations l10n, {
+  bool rpe = false,
+}) {
+  final load = exercise.isWeightBased && set.weight != null
+      ? formatLoad(set.weight!, unit: unit, type: exercise.loadType, l10n: l10n)
+      : null;
+  final reps = set.reps == null
+      ? null
+      : load == null
+      ? l10n.commonRepCount(set.reps!)
+      : l10n.coachWeightTimesReps(load, '${set.reps}');
+  return [
+    [
+      reps ?? load,
+      if (set.duration != null) set.formattedDuration,
+    ].nonNulls.join(', '),
+    if (set.hasPartialReps) '+${set.partialReps}',
+    if (rpe && set.rpe != null) '@${formatRpe(set.rpe!)}',
+  ].where((part) => part.isNotEmpty).join(' ');
 }

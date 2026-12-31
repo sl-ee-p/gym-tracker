@@ -1547,6 +1547,19 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String setLastTime(String weight) {
+    return 'Ultima volta: $weight';
+  }
+
+  @override
+  String get lastSessionFill => 'Copia nei campi';
+
+  @override
+  String setNextExercise(String exercise) {
+    return 'Prossimo: $exercise';
+  }
+
+  @override
   String get setStepOneRep => '1 rip.';
 
   @override
@@ -1561,9 +1574,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get commonClear => 'Cancella';
-
-  @override
-  String get setAddedNext => 'Serie aggiunta: passa al prossimo esercizio';
 
   @override
   String get setQuickRest => 'Recupero breve (20 s)';

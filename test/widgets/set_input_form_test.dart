@@ -1,8 +1,5 @@
-// Covers the post-set SnackBar's rest-timer action, which is what the
-// superset/circuit "Quick Rest" auto-adjust hinges on: isLastInGroup true (or
-// the default) must keep today's exact "Start Rest Timer" behavior, and only
-// isLastInGroup false with onQuickRestRequested wired switches to the
-// shortened "Quick Rest (20s)" action.
+// The set form: what the message after a set offers (the rest, or the next
+// exercise inside a superset), and that nothing fills the fields but a tap.
 
 import 'dart:async';
 
@@ -12,10 +9,22 @@ import 'package:provider/provider.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/exercise_set.dart';
 import 'package:gym_app/models/user_profile.dart';
+import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/utils/weight_format.dart';
 import 'package:gym_app/widgets/set_input_form.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
+
+class _SilentAlerts implements RestTimerAlerts {
+  @override
+  void haptic() {}
+
+  @override
+  Future<void> chime() async {}
+
+  @override
+  void dispose() {}
+}
 
 void main() {
   final exercise = Exercise(id: 1, name: 'Bench Press', categoryId: 1);
@@ -112,107 +121,113 @@ void main() {
       },
     );
 
-    testWidgets(
-      'shows "Start Rest Timer" when isLastInGroup is explicitly true',
-      (tester) async {
-        await tester.pumpWidget(
-          host(
-            SetInputForm(
-              exercise: exercise,
-              onSetAdded: (
-                weight,
-                reps,
-                duration,
-                notes,
-                isWarmup,
-                partialReps,
-                rpe,
-              ) {},
-              onRestTimerRequested: () {},
-              isLastInGroup: true,
-              onQuickRestRequested: () {},
-            ),
-          ),
-        );
-
-        await fillAndSubmit(tester);
-
-        expect(find.text('Start Rest Timer'), findsOneWidget);
-        expect(find.text('Quick Rest (20s)'), findsNothing);
-      },
-    );
-
-    testWidgets('shows "Quick Rest (20s)" when isLastInGroup is false and '
-        'onQuickRestRequested is wired', (tester) async {
-      var quickRestRequested = false;
+    // Plan 13, A4.
+    Future<List<String>> pumpInGroup(
+      WidgetTester tester, {
+      required bool last,
+      bool rest = true,
+      bool resting = false,
+      bool offerNext = false,
+      RestTimerController? timer,
+    }) async {
+      final done = <String>[];
+      final form = SetInputForm(
+        exercise: exercise,
+        onSetAdded: (_, _, _, _, _, _, _) {},
+        undoLastSet: () =>
+            () => done.add('undo'),
+        onRestTimerRequested: rest ? () => done.add('rest') : null,
+        isRestTimerActive: () => resting,
+        isLastInGroup: last,
+        next: (name: 'Leg Curl', open: () => done.add('next')),
+        offerNext: offerNext,
+        quickRest: rest ? const Duration(seconds: 20) : null,
+      );
       await tester.pumpWidget(
         host(
-          SetInputForm(
-            exercise: exercise,
-            onSetAdded: (
-              weight,
-              reps,
-              duration,
-              notes,
-              isWarmup,
-              partialReps,
-              rpe,
-            ) {},
-            onRestTimerRequested: () {},
-            isLastInGroup: false,
-            onQuickRestRequested: () => quickRestRequested = true,
-          ),
+          timer == null
+              ? form
+              : ChangeNotifierProvider.value(value: timer, child: form),
         ),
       );
+      return done;
+    }
 
+    testWidgets('inside a superset: Undo and the next exercise, no rest', (
+      tester,
+    ) async {
+      final done = await pumpInGroup(tester, last: false);
       await fillAndSubmit(tester);
-
-      expect(find.text('Quick Rest (20s)'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget);
       expect(find.text('Start Rest Timer'), findsNothing);
-
-      // Invoked directly rather than tapped: the SnackBar's action can sit
-      // outside the small test viewport, which fails tester.tap's hit test
-      // without saying anything about whether the callback is wired.
-      final action = tester.widget<SnackBarAction>(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is SnackBarAction && widget.label == 'Quick Rest (20s)',
-        ),
-      );
-      action.onPressed();
-      expect(quickRestRequested, isTrue);
+      expect(done, isEmpty);
+      await tester.tap(find.text('Next: Leg Curl'));
+      await tester.pumpAndSettle();
+      expect(done, ['next']);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets(
-      'falls back to the plain SnackBar when isLastInGroup is false but '
-      'onQuickRestRequested is null',
-      (tester) async {
-        await tester.pumpWidget(
-          host(
-            SetInputForm(
-              exercise: exercise,
-              onSetAdded: (
-                weight,
-                reps,
-                duration,
-                notes,
-                isWarmup,
-                partialReps,
-                rpe,
-              ) {},
-              onRestTimerRequested: () {},
-              isLastInGroup: false,
-            ),
-          ),
-        );
+    testWidgets('after its last exercise: the rest', (tester) async {
+      final done = await pumpInGroup(tester, last: true);
+      await fillAndSubmit(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Next: Leg Curl'), findsNothing);
+      await tester.tap(find.text('Start Rest Timer'));
+      expect(done, ['rest']);
+    });
 
+    for (final (why, rest, resting) in [
+      ('resting already', true, true),
+      ('a workout logged after the fact', false, false),
+    ]) {
+      testWidgets('after its last exercise, $why: the first one again', (
+        tester,
+      ) async {
+        await pumpInGroup(tester, last: true, rest: rest, resting: resting);
         await fillAndSubmit(tester);
-
-        expect(find.text('Quick Rest (20s)'), findsNothing);
+        await tester.pumpAndSettle();
         expect(find.text('Start Rest Timer'), findsNothing);
-        expect(find.text('Set added successfully!'), findsOneWidget);
-      },
-    );
+        expect(find.text('Next: Leg Curl'), findsOneWidget);
+      });
+    }
+
+    testWidgets('the form offers the next exercise and the short rest only '
+        'after a set of its own', (tester) async {
+      final timer = RestTimerController(alerts: _SilentAlerts());
+      addTearDown(timer.dispose);
+      await pumpInGroup(tester, last: false, timer: timer);
+      expect(find.text('Next: Leg Curl'), findsNothing);
+      expect(find.text('Quick Rest (20s)'), findsNothing);
+
+      final done = await pumpInGroup(
+        tester,
+        last: false,
+        offerNext: true,
+        timer: timer,
+      );
+      await tester.tap(find.text('Quick Rest (20s)'));
+      await tester.pump();
+      expect(timer.isRunning, isTrue);
+      expect(timer.totalDuration, const Duration(seconds: 20));
+      // Not twice.
+      expect(
+        tester
+            .widget<ActionChip>(
+              find.widgetWithText(ActionChip, 'Quick Rest (20s)'),
+            )
+            .onPressed,
+        isNull,
+      );
+      timer.stop();
+      await tester.tap(find.text('Next: Leg Curl'));
+      expect(done, ['next']);
+
+      // After the last one the full rest is the one to take.
+      await pumpInGroup(tester, last: true, offerNext: true, timer: timer);
+      expect(find.text('Quick Rest (20s)'), findsNothing);
+      expect(find.text('Next: Leg Curl'), findsOneWidget);
+    });
 
     testWidgets('offers no rest action while a rest is already running', (
       tester,
@@ -239,34 +254,6 @@ void main() {
       await fillAndSubmit(tester);
 
       expect(find.text('Start Rest Timer'), findsNothing);
-      expect(find.text('Set added successfully!'), findsOneWidget);
-    });
-
-    testWidgets('no Quick Rest either while a rest is running', (tester) async {
-      await tester.pumpWidget(
-        host(
-          SetInputForm(
-            exercise: exercise,
-            onSetAdded: (
-              weight,
-              reps,
-              duration,
-              notes,
-              isWarmup,
-              partialReps,
-              rpe,
-            ) {},
-            onRestTimerRequested: () {},
-            isLastInGroup: false,
-            onQuickRestRequested: () {},
-            isRestTimerActive: () => true,
-          ),
-        ),
-      );
-
-      await fillAndSubmit(tester);
-
-      expect(find.text('Quick Rest (20s)'), findsNothing);
       expect(find.text('Set added successfully!'), findsOneWidget);
     });
 
@@ -349,8 +336,10 @@ void main() {
       WidgetTester tester, {
       Exercise? lift,
       ExerciseSet? last,
+      ExerciseSet? lastTime,
       double? step,
       String unit = 'kg',
+      Widget Function(FillSet fill)? suggestion,
     }) async {
       final logged = <(double?, int?, String?)>[];
       final user = UserProvider()
@@ -367,6 +356,8 @@ void main() {
               body: SetInputForm(
                 exercise: lift ?? exercise,
                 lastSet: last,
+                lastTime: lastTime,
+                suggestionBuilder: suggestion,
                 weightStep: (_, _) => step,
                 onSetAdded: (weight, reps, _, notes, _, _, _) =>
                     logged.add((weight, reps, notes)),
@@ -449,6 +440,80 @@ void main() {
       expect(text(tester, 0) + text(tester, 1), isEmpty);
       await tester.tap(find.byTooltip('Weight: 2.5 kg less'));
       expect(text(tester, 0), '97.5');
+    });
+
+    // Plan 13, A4.
+    testWidgets("before the first set, last time's weight is a tap away", (
+      tester,
+    ) async {
+      await pump(tester, lastTime: set(102.5, 8));
+      expect(text(tester, 0) + text(tester, 1), isEmpty);
+      // Nothing to count from yet: only a tap brings it in.
+      expect(enabled(tester, 'Weight: 2.5 kg more'), isFalse);
+      await tester.tap(find.text('Last time: 102.5 kg'));
+      await tester.pump();
+      expect(text(tester, 0), '102.5');
+      expect(text(tester, 1), isEmpty);
+
+      // From the first set on, today's own.
+      await pump(tester, last: set(100, 8), lastTime: set(102.5, 8));
+      expect(find.textContaining('Last time'), findsNothing);
+      expect(find.text('Same as last: 100 kg'), findsOneWidget);
+    });
+
+    testWidgets("last time's weight in pounds, with help, or none at all", (
+      tester,
+    ) async {
+      await pump(tester, lastTime: set(100 / lbsPerKg, 8), unit: 'lbs');
+      await tester.tap(find.text('Last time: 100 lbs'));
+      expect(text(tester, 0), '100');
+
+      await pump(
+        tester,
+        lift: exercise.copyWith(loadType: LoadType.assisted),
+        lastTime: set(25, 8),
+      );
+      await tester.tap(find.text('Last time: BW − 25 kg'));
+      expect(text(tester, 0), '25');
+
+      await pump(
+        tester,
+        lift: exercise.copyWith(isWeightBased: false),
+        lastTime: set(100, 8),
+      );
+      expect(find.textContaining('Last time'), findsNothing);
+    });
+
+    testWidgets('a set of last time fills what the lift takes, and is no '
+        'warm-up', (tester) async {
+      late FillSet fill;
+      Widget keep(FillSet f) {
+        fill = f;
+        return const SizedBox.shrink();
+      }
+
+      await pump(tester, suggestion: keep);
+      await tester.tap(find.text('Warm-up'));
+      await tester.pump();
+      fill(60, 8);
+      await tester.pump();
+      expect(text(tester, 0), '60');
+      expect(text(tester, 1), '8');
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Warm-up'))
+            .selected,
+        isFalse,
+      );
+
+      await pump(
+        tester,
+        lift: exercise.copyWith(isRepsBased: false, isTimeBased: true),
+        suggestion: keep,
+      );
+      fill(20, null, duration: const Duration(seconds: 95));
+      await tester.pump();
+      expect([for (var i = 0; i < 3; i++) text(tester, i)], ['20', '1', '35']);
     });
 
     testWidgets("the step is the lift's own", (tester) async {

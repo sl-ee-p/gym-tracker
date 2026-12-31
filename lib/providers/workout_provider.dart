@@ -1292,6 +1292,21 @@ class WorkoutProvider extends ChangeNotifier {
     return members.isNotEmpty && members.last == exerciseId;
   }
 
+  /// The exercise after [exerciseId] in its superset, round to the first
+  /// again after the last; `null` for a standalone one.
+  int? nextInGroup(int exerciseId) {
+    final members = groupMembersFor(exerciseId);
+    if (members == null || members.length < 2) return null;
+    return members[(members.indexOf(exerciseId) + 1) % members.length];
+  }
+
+  /// The exercise of the set logged last in this workout, warm-ups included.
+  int? get lastLoggedExerciseId => _currentSets.isEmpty
+      ? null
+      : _currentSets
+          .reduce((a, b) => (b.id ?? 0) > (a.id ?? 0) ? b : a)
+          .exerciseId;
+
   /// Partitions the current workout's exercises into display rows:
   /// `[exerciseId]` for a standalone exercise, or the group's full ordered
   /// member list the first time one of its members is reached while

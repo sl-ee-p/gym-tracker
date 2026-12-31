@@ -2100,6 +2100,28 @@
       }
     }
   },
+  "setLastTime": "Last time: {weight}",
+  "@setLastTime": {
+    "description": "Before the first set of today: chip that writes the weight of last time's first set into the field.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSessionFill": "Copy to the fields",
+  "@lastSessionFill": {
+    "description": "Tooltip of a set of last time: a tap writes its weight and reps into the fields."
+  },
+  "setNextExercise": "Next: {exercise}",
+  "@setNextExercise": {
+    "description": "In a superset, after a set: button that goes on to the next exercise.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
   "setStepOneRep": "1 rep",
   "@setStepOneRep": {
     "description": "Size of a step of the reps buttons, shown as ±1 rep."
@@ -2132,13 +2154,9 @@
   "@commonClear": {
     "description": "Clears a form or value."
   },
-  "setAddedNext": "Set added — on to the next exercise",
-  "@setAddedNext": {
-    "description": "Snackbar mid-superset."
-  },
   "setQuickRest": "Quick Rest (20s)",
   "@setQuickRest": {
-    "description": "Snackbar action."
+    "description": "In a superset, after a set: chip that starts a short rest."
   },
   "setAdded": "Set added successfully!",
   "@setAdded": {

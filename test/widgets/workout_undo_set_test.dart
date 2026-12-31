@@ -1,7 +1,8 @@
 // Undo on the set logged last (roadmap P4-M4): from the SnackBar and from the
 // set's own row, everything the set moved goes back. The rest it started and
-// its alarm, the coach's row, the superset's next exercise. Real SQLite, the
-// providers wired as in main.dart.
+// its alarm, the coach's row, the superset's next exercise. And the way on to
+// that exercise (plan 13, A4). Real SQLite, the providers wired as in
+// main.dart.
 
 import 'dart:io';
 
@@ -109,7 +110,10 @@ void main() {
   /// Taps a button of the message at the bottom once it has slid in. On a
   /// slow machine it can still be below the edge, where a tap hits nothing.
   Future<void> tapInMessage(WidgetTester tester, String label) async {
-    final button = find.text(label);
+    final button = find.descendant(
+      of: find.byType(SnackBar),
+      matching: find.text(label),
+    );
     Offset? before;
     for (var i = 0; i < 100; i++) {
       final shown = button.hitTestable().evaluate().isNotEmpty;
@@ -130,8 +134,11 @@ void main() {
     String language = 'en',
     bool superset = false,
     bool backfill = false,
+    bool doneBefore = true,
+    double height = 800,
+    String? secondName,
   }) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = Size(1080, 3 * height);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final user = UserProvider();
@@ -154,7 +161,10 @@ void main() {
           )
           .take(2)
           .toList();
-      for (var n = 1; n <= 6; n++) {
+      if (secondName != null) {
+        await exercises.updateExercise(lifts.last.copyWith(name: secondName));
+      }
+      for (var n = 1; doneBefore && n <= 6; n++) {
         final date = DateTime.now().subtract(Duration(days: 4 * n));
         final id = await db.insert('workout_sessions', {
           'date': date.toIso8601String(),
@@ -364,7 +374,6 @@ void main() {
   ) async {
     final l10n = await open(tester, language: 'it', superset: true);
     await log(tester, l10n);
-    expect(find.text(l10n.setQuickRest), findsOneWidget);
     workouts.selectExercise(lifts.last.id!);
     await settle(tester);
     await tapInMessage(tester, l10n.backupsUndo);
@@ -375,6 +384,206 @@ void main() {
       tester.widget<SetInputForm>(find.byType(SetInputForm)).exercise.id,
       lifts.first.id,
     );
+    await tester.pumpAndSettle();
+  });
+
+  // Plan 13, A4.
+  Exercise formOf(WidgetTester tester) =>
+      tester.widget<SetInputForm>(find.byType(SetInputForm)).exercise;
+
+  /// The fields and Add Set can be tapped, clear of the Rest Timer button.
+  void expectFormInReach(WidgetTester tester, AppLocalizations l10n) {
+    final add = find.widgetWithText(FilledButton, l10n.setAdd);
+    expect(add.hitTestable(), findsOneWidget);
+    expect(find.byType(TextFormField).first.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(add).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byType(FloatingActionButton)).top,
+      ),
+    );
+  }
+
+  Future<void> messageGone(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.byType(SnackBar), findsNothing);
+  }
+
+  for (final (language, height) in [('en', 640.0), ('it', 640.0), ('it', 800.0)]) {
+    testWidgets('$language, 360 × ${height.toInt()}: round a superset by its '
+        'buttons, the form in reach each time and nothing filled in', (
+      tester,
+    ) async {
+      final l10n = await open(
+        tester,
+        language: language,
+        superset: true,
+        height: height,
+        secondName: 'Seated Cable Row with the Wide Neutral Grip Handle',
+      );
+      final next = find.widgetWithText(FilledButton, l10n.setNextExercise(
+        'Seated Cable Row with the Wide Neutral Grip Handle',
+      ));
+      final again = find.widgetWithText(
+        FilledButton,
+        l10n.setNextExercise(lifts.first.name),
+      );
+      expect(next, findsNothing);
+
+      await log(tester, l10n);
+      expect(tester.takeException(), isNull);
+      // In the message, in the form, and the short rest beside it.
+      expect(next, findsOneWidget);
+      expect(
+        find.widgetWithText(ActionChip, l10n.setQuickRest),
+        findsOneWidget,
+      );
+      await tapInMessage(
+        tester,
+        l10n.setNextExercise(
+          'Seated Cable Row with the Wide Neutral Grip Handle',
+        ),
+      );
+      await settle(tester);
+      expect(formOf(tester).id, lifts.last.id);
+      expect(again, findsNothing, reason: 'no set of its own yet');
+      await messageGone(tester);
+      // What was read after it opened hasn't pushed it away.
+      expect(find.text(l10n.lastSessionAgo(4)), findsOneWidget);
+      expectFormInReach(tester, l10n);
+
+      await log(tester, l10n);
+      // The round is over: the rest is up.
+      expect(find.text(l10n.setStartRest), findsOneWidget);
+      expect(find.text(l10n.setQuickRest), findsNothing);
+      await messageGone(tester);
+      await tester.ensureVisible(again);
+      await settle(tester);
+      await tester.tap(again);
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(formOf(tester).id, lifts.first.id);
+      expectFormInReach(tester, l10n);
+      for (final field in tester.widgetList<EditableText>(
+        find.byType(EditableText),
+      )) {
+        expect(field.controller.text, isEmpty);
+      }
+      expect(workouts.currentSets, hasLength(2));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('two new lifts, so nothing more comes in after the form opens: '
+      'in reach as well', (tester) async {
+    final l10n = await open(
+      tester,
+      superset: true,
+      doneBefore: false,
+      height: 640,
+    );
+    for (final lift in [lifts.last, lifts.first]) {
+      await log(tester, l10n);
+      await messageGone(tester);
+      final next = find.widgetWithText(
+        FilledButton,
+        l10n.setNextExercise(lift.name),
+      );
+      await tester.ensureVisible(next);
+      await settle(tester);
+      await tester.tap(next);
+      await settle(tester);
+      expect(formOf(tester).id, lift.id);
+      expectFormInReach(tester, l10n);
+    }
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Undo after going on brings the form back into reach', (
+    tester,
+  ) async {
+    final l10n = await open(tester, superset: true, height: 640);
+    // Sets under the first exercise: its form starts further down.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 6; i++) {
+        await workouts.addSet(exerciseId: lifts.last.id!, weight: 60, reps: 8);
+      }
+    });
+    await log(tester, l10n);
+    await tester.tap(find.widgetWithText(
+      FilledButton,
+      l10n.setNextExercise(lifts.last.name),
+    ));
+    await settle(tester);
+    expect(formOf(tester).id, lifts.last.id);
+    await tapInMessage(tester, l10n.backupsUndo);
+    await settle(tester);
+    expect(formOf(tester).id, lifts.first.id);
+    expect(workouts.currentSets, hasLength(6));
+    await messageGone(tester);
+    expectFormInReach(tester, l10n);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the message goes on to nothing that has left the workout', (
+    tester,
+  ) async {
+    final l10n = await open(tester, superset: true);
+    await log(tester, l10n);
+    await tester.runAsync(
+      () => workouts.removeExerciseFromWorkout(lifts.last.id!),
+    );
+    await settle(tester);
+    await tapInMessage(tester, l10n.setNextExercise(lifts.last.name));
+    await settle(tester);
+    expect(workouts.selectedExerciseId, isNot(lifts.last.id));
+    expect(formOf(tester).id, lifts.first.id);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a form that opened stays where the lifter scrolls it', (
+    tester,
+  ) async {
+    final l10n = await open(tester, superset: true, height: 640);
+    await log(tester, l10n);
+    await messageGone(tester);
+    await tester.tap(find.widgetWithText(
+      FilledButton,
+      l10n.setNextExercise(lifts.last.name),
+    ));
+    await settle(tester);
+    final position = Scrollable.of(
+      tester.element(find.byType(SetInputForm)),
+    ).position;
+    position.jumpTo(position.pixels - 240);
+    await settle(tester);
+    final left = position.pixels;
+    // Its height changes: the coach's row has nothing more to say.
+    coach.dismiss(workouts.activeWorkout!.id!, lifts.last.id!);
+    await settle(tester);
+    expect(position.pixels, left);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a set of last time: one tap and Add Set', (tester) async {
+    final l10n = await open(tester);
+    expect(find.text(l10n.setLastTime('60 kg')), findsOneWidget);
+    final last = find.widgetWithText(ActionChip, '60 kg × 8').first;
+    await tester.ensureVisible(last);
+    await settle(tester);
+    await tester.tap(last);
+    await settle(tester);
+    expect(workouts.currentSets, isEmpty);
+    final add = find.widgetWithText(FilledButton, l10n.setAdd);
+    await tester.ensureVisible(add);
+    await settle(tester);
+    await tester.tap(add);
+    await settle(tester);
+    final set = workouts.currentSets.single;
+    expect((set.weight, set.reps, set.isWarmup), (60, 8, false));
+    expect(find.text(l10n.setSameAsLast('60 kg')), findsOneWidget);
+    expect(find.text(l10n.setLastTime('60 kg')), findsNothing);
     await tester.pumpAndSettle();
   });
 

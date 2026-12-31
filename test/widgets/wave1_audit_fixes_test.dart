@@ -145,7 +145,7 @@ void main() {
     expect(find.text('7.5'), findsOneWidget);
   });
 
-  testWidgets('B5: post-set SnackBar rest actions do not throw after leaving '
+  testWidgets('B5: post-set SnackBar actions do not throw after leaving '
       'WorkoutScreen', (tester) async {
     final user = UserProvider();
     final exercises = ExerciseProvider();
@@ -207,7 +207,7 @@ void main() {
     await tester.tap(find.text('Go'));
     await tester.pumpAndSettle();
 
-    // Log set on first exercise in superset -> SnackBar offers Quick Rest.
+    // Log set on first exercise in superset -> SnackBar offers the next one.
     final addButton = find.widgetWithText(FilledButton, en.setAdd);
     await tester.ensureVisible(addButton);
     await tester.enterText(
@@ -226,19 +226,20 @@ void main() {
     );
     await tester.ensureVisible(addButton);
     await tester.tap(addButton);
-    await settle(
-      tester,
-      () => find.text(en.setQuickRest).evaluate().isNotEmpty,
+    final second = exercises.activeExercises[1];
+    final next = find.descendant(
+      of: find.byType(SnackBar),
+      matching: find.text(en.setNextExercise(second.name)),
     );
+    await settle(tester, () => next.evaluate().isNotEmpty);
 
-    // Pop WorkoutScreen while the SnackBar stays up, then tap Quick Rest.
+    // Pop WorkoutScreen while the SnackBar stays up, then tap it.
     Navigator.of(tester.element(find.byType(WorkoutScreen))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text(en.setQuickRest));
+    await tester.tap(next);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(rest.isRunning, isTrue);
-    rest.stop();
+    expect(workouts.selectedExerciseId, second.id);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );

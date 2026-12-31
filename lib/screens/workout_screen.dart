@@ -54,6 +54,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// notifier, not setState: the whole screen is no part of opening a sheet.
   final _restTimerOpen = ValueNotifier(false);
 
+  /// The exercise [_goTo] went to: its form scrolls into view as it opens.
+  int? _goingTo;
+
   @override
   void dispose() {
     _restTimerOpen.dispose();
@@ -541,6 +544,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     }
   }
 
+  /// Moves the set form on to [exerciseId]: "Next" in a superset. It may run
+  /// from a SnackBar, after the workout has changed.
+  void _goTo(WorkoutProvider workoutProvider, int exerciseId) {
+    if (!workoutProvider.getCurrentWorkoutExercises().contains(exerciseId)) {
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    _goingTo = exerciseId;
+    workoutProvider.selectExercise(exerciseId);
+  }
+
   /// What takes [set] back (roadmap P4-M4). It may run from a SnackBar after
   /// this screen has gone, so everything it needs is read now.
   VoidCallback _undoOf(ExerciseSet set) {
@@ -550,6 +564,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     return () async {
+      // In a superset the form comes back from the next exercise.
+      _goingTo = set.exerciseId;
       try {
         if (!await workoutProvider.undoLastSet(set.id!)) return;
       } catch (e) {
@@ -1036,6 +1052,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         if (exercise == null) return const SizedBox.shrink();
 
         final sets = workoutProvider.getSetsForExercise(exerciseId);
+        final nextId = workoutProvider.nextInGroup(exerciseId);
+        final next =
+            nextId == null ? null : exerciseProvider.getExerciseById(nextId);
 
         return Column(
           children: [
@@ -1048,7 +1067,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               isSelected: isSelected,
               groupPosition: groupPosition,
               groupSize: groupSize,
-              onTap: () => workoutProvider.selectExercise(exerciseId),
+              onTap: () {
+                _goingTo = null;
+                workoutProvider.selectExercise(exerciseId);
+              },
               onEditSet: (set) => _editSet(exercise, set),
               undoableSetId: _undoableIn(workoutProvider, exerciseId),
               onUndoSet: (set) {
@@ -1101,111 +1123,118 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             // a single form.
             if (isSelected) ...[
               const SizedBox(height: 16),
-              SetInputForm(
+              LastSessions(
                 key: ValueKey('set-input-$exerciseId'),
                 exercise: exercise,
-                onSetAdded: (weight, reps, duration, notes, isWarmup,
-                    partialReps, rpe) async {
-                  // The record flag is persisted on the set itself, so
-                  // there is nothing to hold onto here — the provider's
-                  // notifyListeners repaints the badge.
-                  await workoutProvider.addSet(
-                    exerciseId: exerciseId,
-                    weight: weight,
-                    reps: reps,
-                    duration: duration,
-                    isWarmup: isWarmup,
-                    notes: notes,
-                    partialReps: partialReps,
-                    rpe: rpe,
-                  );
-                  // Logging the next set is the clearest possible "yes, I
-                  // saw that the rest ended". No-op in any other phase.
-                  if (!context.mounted) return;
-                  context.read<RestTimerController>().acknowledgeCompletion();
-                },
-                undoLastSet: () {
-                  final added = workoutProvider.undoableSet;
-                  return added == null ? null : _undoOf(added);
-                },
-                // No rest offers for a past workout.
-                onRestTimerRequested:
-                    workoutProvider.isBackfill ? null : _openRestTimer,
-                isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
-                onQuickRestRequested: workoutProvider.isBackfill
-                    ? null
-                    : () {
-                        final timer = restTimer;
-                        if (!workoutProvider.hasActiveWorkout ||
-                            workoutProvider.isBackfill) {
-                          return;
-                        }
-                        timer.start(
-                          RestTimerController.quickRestDuration,
-                          remember: false,
-                        );
-                      },
-                isRestTimerActive: () =>
-                    restTimer.isRunning || restTimer.isPaused,
-                suggestionBuilder: (apply) => Column(
-                  children: [
-                    CoachSuggestionRow(
-                      exercise: exercise,
-                      workoutId: workoutProvider.activeWorkout?.id,
-                      workingSets: [
-                        for (final set in sets)
-                          if (!set.isWarmup) set,
-                      ],
-                      apply: apply,
-                      onSetRpe: (set, rpe) async {
-                        try {
-                          await workoutProvider.updateSet(
-                            rpe == null
-                                ? set.copyWith(clearRpe: true)
-                                : set.copyWith(rpe: rpe),
-                          );
-                        } catch (_) {
-                          // updateSet already logged it; the chip keeps the
-                          // old value, which is what is stored.
-                        }
-                      },
-                      // External lifts only, like the menu's warm-ups; gone once
-                      // some are logged, and no use for a workout already done.
-                      onWarmup: exercise.loadType == LoadType.external &&
-                              !workoutProvider.isBackfill &&
-                              !sets.any((set) => set.isWarmup)
-                          ? (kg) {
-                              // The set form may hold the keyboard up.
-                              FocusManager.instance.primaryFocus?.unfocus();
-                              _addWarmups(exercise, workingWeightKg: kg);
-                            }
-                          : null,
-                      plannedSets: workoutProvider.plannedSetsFor(exerciseId),
-                      showRest: !workoutProvider.isBackfill,
-                    ),
-                    LastSessionLine(
-                      exercise: exercise,
-                      nextSet: sets.where((set) => !set.isWarmup).length + 1,
-                    ),
-                  ],
-                ),
-                lastSet: sets.where((set) => !set.isWarmup).lastOrNull,
-                weightStep: (context, unit) =>
-                    context.select<CoachProvider, double?>((coach) {
-                  if (!CoachService.supports(exercise)) return null;
-                  final report = coach.sessionReportFor(
-                    exercise,
-                    workoutProvider.activeWorkout?.id,
-                  );
-                  return report?.unit == unit ? report?.step : null;
-                }),
-                footer: CoachRatingRow(
+                builder: (_, lastSessions) => SetInputForm(
                   exercise: exercise,
-                  workoutId: workoutProvider.activeWorkout?.id,
-                  workingSetsLogged: sets.where((set) => !set.isWarmup).length,
+                  onSetAdded: (weight, reps, duration, notes, isWarmup,
+                      partialReps, rpe) async {
+                    // The record flag is persisted on the set itself, so
+                    // there is nothing to hold onto here — the provider's
+                    // notifyListeners repaints the badge.
+                    await workoutProvider.addSet(
+                      exerciseId: exerciseId,
+                      weight: weight,
+                      reps: reps,
+                      duration: duration,
+                      isWarmup: isWarmup,
+                      notes: notes,
+                      partialReps: partialReps,
+                      rpe: rpe,
+                    );
+                    // Logging the next set is the clearest possible "yes, I
+                    // saw that the rest ended". No-op in any other phase.
+                    if (!context.mounted) return;
+                    context.read<RestTimerController>().acknowledgeCompletion();
+                  },
+                  undoLastSet: () {
+                    final added = workoutProvider.undoableSet;
+                    return added == null ? null : _undoOf(added);
+                  },
+                  // No rest offers for a past workout.
+                  onRestTimerRequested:
+                      workoutProvider.isBackfill ? null : _openRestTimer,
+                  isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
+                  next: next == null
+                      ? null
+                      : (
+                          name: next.name,
+                          open: () => _goTo(workoutProvider, next.id!),
+                        ),
+                  offerNext: workoutProvider.lastLoggedExerciseId == exerciseId,
+                  quickRest: workoutProvider.isBackfill
+                      ? null
+                      : RestTimerController.quickRestDuration,
+                  isRestTimerActive: () =>
+                      restTimer.isRunning || restTimer.isPaused,
+                  suggestionBuilder: (fill) => Column(
+                    children: [
+                      CoachSuggestionRow(
+                        exercise: exercise,
+                        workoutId: workoutProvider.activeWorkout?.id,
+                        workingSets: [
+                          for (final set in sets)
+                            if (!set.isWarmup) set,
+                        ],
+                        apply: fill,
+                        onSetRpe: (set, rpe) async {
+                          try {
+                            await workoutProvider.updateSet(
+                              rpe == null
+                                  ? set.copyWith(clearRpe: true)
+                                  : set.copyWith(rpe: rpe),
+                            );
+                          } catch (_) {
+                            // updateSet already logged it; the chip keeps the
+                            // old value, which is what is stored.
+                          }
+                        },
+                        // External lifts only, like the menu's warm-ups; gone once
+                        // some are logged, and no use for a workout already done.
+                        onWarmup: exercise.loadType == LoadType.external &&
+                                !workoutProvider.isBackfill &&
+                                !sets.any((set) => set.isWarmup)
+                            ? (kg) {
+                                // The set form may hold the keyboard up.
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                _addWarmups(exercise, workingWeightKg: kg);
+                              }
+                            : null,
+                        plannedSets: workoutProvider.plannedSetsFor(exerciseId),
+                        showRest: !workoutProvider.isBackfill,
+                      ),
+                      LastSessionLine(
+                        exercise: exercise,
+                        sessions: lastSessions,
+                        nextSet: sets.where((set) => !set.isWarmup).length + 1,
+                        onUse: (set) =>
+                            fill(set.weight, set.reps, duration: set.duration),
+                      ),
+                    ],
+                  ),
+                  lastSet: sets.where((set) => !set.isWarmup).lastOrNull,
+                  lastTime: lastSessions.firstOrNull?.sets.firstOrNull,
+                  weightStep: (context, unit) =>
+                      context.select<CoachProvider, double?>((coach) {
+                    if (!CoachService.supports(exercise)) return null;
+                    final report = coach.sessionReportFor(
+                      exercise,
+                      workoutProvider.activeWorkout?.id,
+                    );
+                    return report?.unit == unit ? report?.step : null;
+                  }),
+                  footer: CoachRatingRow(
+                    exercise: exercise,
+                    workoutId: workoutProvider.activeWorkout?.id,
+                    workingSetsLogged: sets.where((set) => !set.isWarmup).length,
+                  ),
+                  // The floating Rest Timer button, as in the list's padding.
+                  bottomClearance: workoutProvider.isBackfill ? 0 : 80,
+                  revealOnOpen: _goingTo == exerciseId
+                      ? () => context.mounted ? context.findRenderObject() : null
+                      : null,
                 ),
-                // The floating Rest Timer button, as in the list's padding.
-                bottomClearance: workoutProvider.isBackfill ? 0 : 80,
               ),
             ],
           ],
