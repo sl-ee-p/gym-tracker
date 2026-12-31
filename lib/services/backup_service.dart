@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../app_version.dart';
+import 'active_outline_store.dart';
 import 'backup_inspector.dart';
 import 'backup_rotation.dart';
 import 'backup_verification.dart';
@@ -982,6 +983,7 @@ class BackupService {
         break;
     }
     await _forgetBackfill(change);
+    await _updateActiveOutline(change);
     await _reached(ChangeStage.prefsApplied);
 
     if (isUndo) {
@@ -1052,6 +1054,9 @@ class BackupService {
       if (changed) await DatabaseHelper().replaceWithFile(change.snapshot);
       await applyPrefs(change.prefsBefore);
       await DbSnapshots.putUndoRecord(change.undoBefore);
+      if (changed && change.operation == ChangeOperation.merge) {
+        await ActiveOutlineStore().clear();
+      }
     } catch (e) {
       debugPrint('Could not take the ${change.operation.name} back: $e');
     }
@@ -1111,6 +1116,25 @@ class BackupService {
 
   static const _backfillKey = 'backfill_workout_id';
 
+  /// Keeps the running workout's outline ([ActiveOutlineStore]) in step with
+  /// [change]: cleared when the database is replaced (restore, clear, undo),
+  /// and rewritten when an exercise merge swaps [source] for [target]. Safe to
+  /// run twice after a kill.
+  static Future<void> _updateActiveOutline(DataChange change) async {
+    switch (change.operation) {
+      case ChangeOperation.restore:
+      case ChangeOperation.clear:
+      case ChangeOperation.undo:
+        await ActiveOutlineStore().clear();
+      case ChangeOperation.merge:
+        final source = change.arguments['source'] as int;
+        final target = change.arguments['target'] as int;
+        await ActiveOutlineStore().replaceExercise(source, target);
+      case ChangeOperation.coachReset:
+        break;
+    }
+  }
+
   /// Replaces all data with [backup], then recomputes every personal-record
   /// flag: a backup from before v8 carries flags from the old
   /// heaviest-weight rule, and the badges must match what this build logs.
@@ -1118,6 +1142,7 @@ class BackupService {
     await _load(backup);
     final prefs = _prefsOf(backup);
     if (prefs != null) await applyPrefs(prefs);
+    await ActiveOutlineStore().clear();
   }
 
   /// Null for a backup from before S5: this device's prefs stay as they are.

@@ -25,6 +25,7 @@ Future<void> reloadAllData({
   restTimer?.stop();
   restTimer?.forgetLastUsed();
   coachProvider?.reset();
+  workoutProvider.forgetInMemoryActive();
   await userProvider.initialize();
   await Future.wait([
     exerciseProvider.initialize(),

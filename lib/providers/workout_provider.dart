@@ -1,18 +1,24 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../models/workout_exercise_group.dart';
 import '../models/workout_template.dart';
+import '../services/active_outline_store.dart';
 import '../services/workout_repository.dart';
 import '../services/exercise_repository.dart';
 import '../services/workout_template_repository.dart';
 import '../utils/template_from_workout.dart';
 
 class WorkoutProvider extends ChangeNotifier {
+  WorkoutProvider({ActiveOutlineStore? outlineStore})
+      : _outlineStore = outlineStore ?? ActiveOutlineStore();
+
   final WorkoutRepository _repository = WorkoutRepository();
   final ExerciseRepository _exerciseRepository = ExerciseRepository();
   final WorkoutTemplateRepository _templateRepository = WorkoutTemplateRepository();
+  final ActiveOutlineStore _outlineStore;
 
   // Active workout state
   WorkoutSession? _activeWorkout;
@@ -122,6 +128,14 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  /// Drops the in-memory active workout before a wholesale reload (restore,
+  /// clear or undo) so [loadActiveWorkout] rebuilds from the new database
+  /// rather than keeping pre-restore exercises when id and date coincide.
+  void forgetInMemoryActive() {
+    _activeWorkout = null;
+    _currentWorkoutExercises = [];
+  }
+
   Future<void> loadActiveWorkout() async {
     try {
       final running = _activeWorkout;
@@ -133,6 +147,7 @@ class WorkoutProvider extends ChangeNotifier {
       _backfillStart = null;
       // The database may be another one now, with another set by that id.
       _lastLoggedSetId = null;
+      final storedOutline = await _outlineStore.read();
       if (_activeWorkout != null) {
         if (await _storedBackfillId() == _activeWorkout!.id) {
           _backfillStart = _activeWorkout!.date;
@@ -140,33 +155,44 @@ class WorkoutProvider extends ChangeNotifier {
         _currentSets = await _repository.getSetsByWorkout(_activeWorkout!.id!);
         _workoutStartTime = _activeWorkout!.date;
 
-        // The date too: a restored database can reuse the id.
-        if (running != null &&
-            running.id == _activeWorkout!.id &&
-            running.date == _activeWorkout!.date) {
-          await _keepExercises(runningExercises);
+        Set<int>? cachedActiveLibrary;
+        Future<Set<int>> activeLibrary() async => cachedActiveLibrary ??= {
+              for (final e in await _exerciseRepository.getAllExercises())
+                if (e.id != null && !e.isArchived) e.id!,
+            };
+
+        final hasFittingOutline =
+            storedOutline != null && storedOutline.fits(_activeWorkout!);
+        if (hasFittingOutline) {
+          await _restoreFromOutline(storedOutline, activeLibrary);
         } else {
-          // Rebuild exercise list from sets, in the order each exercise was
-          // first added to this workout — not getSetsByWorkout's storage order.
-          _currentWorkoutExercises = _orderedExerciseIds(_currentSets);
-          await _restoreTemplateExercises();
+          if (storedOutline != null) {
+            await _outlineStore.clear();
+          }
+          // The date too: a restored database can reuse the id.
+          if (running != null &&
+              running.id == _activeWorkout!.id &&
+              running.date == _activeWorkout!.date) {
+            await _keepExercises(runningExercises, await activeLibrary());
+          } else {
+            // Rebuild exercise list from sets, in the order each exercise was
+            // first added to this workout — not getSetsByWorkout's storage order.
+            _currentWorkoutExercises = _orderedExerciseIds(_currentSets);
+            await _restoreTemplateExercises(activeLibrary);
+          }
         }
 
         final groups =
             await _repository.getWorkoutExerciseGroups(_activeWorkout!.id!);
         // A member deleted or archived meanwhile goes, unless it has sets, and
         // a superset of one is none.
-        final activeLibrary = {
-          if (groups.isNotEmpty)
-            for (final e in await _exerciseRepository.getAllExercises())
-              if (e.id != null && !e.isArchived) e.id!,
-        };
+        final activeIds = groups.isNotEmpty ? await activeLibrary() : const <int>{};
         final loggedIds = _orderedExerciseIds(_currentSets).toSet();
         final byGroup = <int, List<WorkoutExerciseGroup>>{};
         final staleGroupExercises = <int>[];
         for (final group in groups) {
           if (loggedIds.contains(group.exerciseId) ||
-              activeLibrary.contains(group.exerciseId)) {
+              activeIds.contains(group.exerciseId)) {
             byGroup.putIfAbsent(group.groupId, () => []).add(group);
           } else {
             staleGroupExercises.add(group.exerciseId);
@@ -191,19 +217,23 @@ class WorkoutProvider extends ChangeNotifier {
           );
         }
 
-        // A grouped exercise with zero logged sets has no footprint in
-        // _orderedExerciseIds above, so without this it would silently
-        // vanish on reload — it never had a set to be rebuilt from. Splice
-        // any such missing member in next to whichever sibling(s) already
-        // made it into the list. A standalone zero-set exercise is stored
-        // nowhere, so it survives a reload but not the app closing.
+        // Ensure every surviving group has all members present and contiguous
+        // in groupOrder (recovering a zero-set grouped exercise when there was
+        // no outline or the outline missed a group edit before a kill).
         for (final groupId in _exerciseGroupIds.values.toSet()) {
-          final members = _exerciseGroupIds.entries
-              .where((entry) => entry.value == groupId)
-              .map((entry) => entry.key);
-          final hasMissingMember =
-              members.any((id) => !_currentWorkoutExercises.contains(id));
-          if (hasMissingMember) _makeGroupContiguous(groupId);
+          if (!_isGroupContiguous(_membersOfGroup(groupId))) {
+            _makeGroupContiguous(groupId);
+          }
+        }
+
+        if (_selectedExerciseId != null &&
+            !_currentWorkoutExercises.contains(_selectedExerciseId)) {
+          _selectedExerciseId = null;
+        }
+
+        if (hasFittingOutline &&
+            !listEquals(_currentWorkoutExercises, storedOutline.exerciseIds)) {
+          await _saveOutline();
         }
       } else {
         // A restore or a clear can take the active workout away: nothing
@@ -212,6 +242,9 @@ class WorkoutProvider extends ChangeNotifier {
         _currentWorkoutExercises = [];
         _workoutStartTime = null;
         _selectedExerciseId = null;
+        if (storedOutline != null) {
+          await _outlineStore.clear();
+        }
       }
 
       notifyListeners();
@@ -220,15 +253,52 @@ class WorkoutProvider extends ChangeNotifier {
     }
   }
 
+  /// Restores [_currentWorkoutExercises] from a fitting [outline] (plan 13,
+  /// A0): keeps its exact order, drops archived or deleted exercises that have
+  /// no sets, and inserts any logged exercise the outline missed at its
+  /// chronological place by earliest set timestamp.
+  Future<void> _restoreFromOutline(
+    ActiveOutline outline,
+    Future<Set<int>> Function() activeLibrary,
+  ) async {
+    final earliestSet = <int, ExerciseSet>{};
+    final sortedSets = [..._currentSets]..sort(ExerciseSet.byTimeLogged);
+    for (final set in sortedSets) {
+      earliestSet.putIfAbsent(set.exerciseId, () => set);
+    }
+
+    final library = outline.exerciseIds.isEmpty
+        ? const <int>{}
+        : await activeLibrary();
+    final restored = <int>[
+      for (final id in outline.exerciseIds)
+        if (earliestSet.containsKey(id) || library.contains(id)) id,
+    ];
+
+    for (final entry in earliestSet.entries) {
+      final id = entry.key;
+      if (restored.contains(id)) continue;
+      final set = entry.value;
+      final insertAt = restored.indexWhere((existingId) {
+        final existingSet = earliestSet[existingId];
+        return existingSet != null &&
+            ExerciseSet.byTimeLogged(set, existingSet) < 0;
+      });
+      if (insertAt == -1) {
+        restored.add(id);
+      } else {
+        restored.insert(insertAt, id);
+      }
+    }
+
+    _currentWorkoutExercises = restored;
+  }
+
   /// The same workout is still running: its list holds, with the exercises
   /// that have no set yet, which the database knows nothing about. Those
   /// deleted or archived meanwhile go; one that gained sets (a merge) joins.
-  Future<void> _keepExercises(List<int> exerciseIds) async {
+  Future<void> _keepExercises(List<int> exerciseIds, Set<int> library) async {
     final logged = _orderedExerciseIds(_currentSets);
-    final library = {
-      for (final e in await _exerciseRepository.getAllExercises())
-        if (e.id != null && !e.isArchived) e.id!,
-    };
     _currentWorkoutExercises = [
       for (final id in exerciseIds)
         if (logged.contains(id) || library.contains(id)) id,
@@ -242,15 +312,14 @@ class WorkoutProvider extends ChangeNotifier {
   /// the sets the list is rebuilt from. Each goes after the template
   /// exercise before it, so the template's order holds; exercises added on
   /// the day stay where they were. Deleted exercises are left out.
-  Future<void> _restoreTemplateExercises() async {
+  Future<void> _restoreTemplateExercises(
+    Future<Set<int>> Function() activeLibrary,
+  ) async {
     final templateId = _activeWorkout?.templateId;
     if (templateId == null) return;
     final template = await _templateRepository.getTemplateById(templateId);
     if (template == null) return;
-    final library = {
-      for (final e in await _exerciseRepository.getAllExercises())
-        if (e.id != null && !e.isArchived) e.id!,
-    };
+    final library = await activeLibrary();
     var insertAt = 0;
     for (final id in template.exerciseIds) {
       final index = _currentWorkoutExercises.indexOf(id);
@@ -324,6 +393,7 @@ class WorkoutProvider extends ChangeNotifier {
 
   int _batches = 0;
   bool _changedInBatch = false;
+  bool _outlineDirty = false;
 
   /// Tells the listeners once, at the end, of everything [work] changes: a
   /// template of six lifts would otherwise rebuild every screen 17 times.
@@ -333,11 +403,33 @@ class WorkoutProvider extends ChangeNotifier {
       return await work();
     } finally {
       _batches--;
-      if (_batches == 0 && _changedInBatch) {
-        _changedInBatch = false;
-        notifyListeners();
+      if (_batches == 0) {
+        final shouldSave = _outlineDirty;
+        _outlineDirty = false;
+        if (_changedInBatch) {
+          _changedInBatch = false;
+          notifyListeners();
+        }
+        if (shouldSave) {
+          await _saveOutline();
+        }
       }
     }
+  }
+
+  Future<void> _saveOutline() {
+    if (_batches > 0) {
+      _outlineDirty = true;
+      return Future<void>.value();
+    }
+    final workout = _activeWorkout;
+    final id = workout?.id;
+    if (workout == null || id == null) return Future<void>.value();
+    return _outlineStore.write(ActiveOutline(
+      workoutId: id,
+      workoutDate: workout.date,
+      exerciseIds: List<int>.of(_currentWorkoutExercises),
+    ));
   }
 
   @override
@@ -398,6 +490,7 @@ class WorkoutProvider extends ChangeNotifier {
       _selectedExerciseId = null;
 
       notifyListeners();
+      await _saveOutline();
     } catch (e) {
       debugPrint('Error starting workout: $e');
       rethrow;
@@ -540,6 +633,7 @@ class WorkoutProvider extends ChangeNotifier {
     _exerciseGroupIds.clear();
     _exerciseGroupOrders.clear();
     _selectedExerciseId = null;
+    await _outlineStore.clear();
     if (!wasBackfill) return;
     try {
       await _storeBackfillId(null);
@@ -553,6 +647,8 @@ class WorkoutProvider extends ChangeNotifier {
     try {
       await _repository.updateWorkout(workout);
       
+      final dateChanged = _activeWorkout?.id == workout.id &&
+          _activeWorkout!.date != workout.date;
       if (_activeWorkout?.id == workout.id) {
         _activeWorkout = workout;
       } else {
@@ -566,6 +662,7 @@ class WorkoutProvider extends ChangeNotifier {
       }
       
       notifyListeners();
+      if (dateChanged) await _saveOutline();
     } catch (e) {
       debugPrint('Error updating workout: $e');
       rethrow;
@@ -672,11 +769,13 @@ class WorkoutProvider extends ChangeNotifier {
       _lastLoggedSetId = id;
 
       // Ensure exercise is in the workout exercises list
-      if (!_currentWorkoutExercises.contains(exerciseId)) {
+      final addedToOutline = !_currentWorkoutExercises.contains(exerciseId);
+      if (addedToOutline) {
         _currentWorkoutExercises.add(exerciseId);
       }
 
       notifyListeners();
+      if (addedToOutline) await _saveOutline();
       return newSet;
     } catch (e) {
       debugPrint('Error adding set: $e');
@@ -880,8 +979,10 @@ class WorkoutProvider extends ChangeNotifier {
       _exerciseGroupIds[exerciseId] = groupId;
       _exerciseGroupOrders[exerciseId] = groupOrder;
       notifyListeners();
+      if (added) await _saveOutline();
     } else if (added) {
       notifyListeners();
+      await _saveOutline();
     }
   }
 
@@ -897,16 +998,23 @@ class WorkoutProvider extends ChangeNotifier {
   /// (mirrors the previous no-op guard exactly). If it was grouped, its
   /// group membership is dissolved first via [ungroupExercise], so no stale
   /// `workout_exercise_groups` row outlives the exercise it referenced.
-  Future<void> removeExerciseFromWorkout(int exerciseId) async {
+  Future<void> removeExerciseFromWorkout(int exerciseId) =>
+      _batch(() => _removeExerciseFromWorkout(exerciseId));
+
+  Future<void> _removeExerciseFromWorkout(int exerciseId) async {
     final hasSets = _currentSets.any((set) => set.exerciseId == exerciseId);
     if (hasSets) return;
 
+    final removed = _currentWorkoutExercises.contains(exerciseId);
     if (_exerciseGroupIds.containsKey(exerciseId)) {
       await ungroupExercise(exerciseId);
     }
     _currentWorkoutExercises.remove(exerciseId);
     if (_selectedExerciseId == exerciseId) _selectedExerciseId = null;
-    notifyListeners();
+    if (removed) {
+      notifyListeners();
+      await _saveOutline();
+    }
   }
 
   /// Groups [exerciseIds] (2 or more) into one superset/circuit, in the
@@ -936,6 +1044,7 @@ class WorkoutProvider extends ChangeNotifier {
 
     _makeGroupContiguous(anchor);
     notifyListeners();
+    await _saveOutline();
   }
 
   /// Removes [exerciseId] from its superset/circuit group, if it is in one.
@@ -943,7 +1052,10 @@ class WorkoutProvider extends ChangeNotifier {
   /// group, so that last member is recursively ungrouped too. A group whose
   /// anchor leaves is named after its next member: the anchor may start a
   /// new group, which would otherwise carry the same id.
-  Future<void> ungroupExercise(int exerciseId) async {
+  Future<void> ungroupExercise(int exerciseId) =>
+      _batch(() => _ungroupExercise(exerciseId));
+
+  Future<void> _ungroupExercise(int exerciseId) async {
     final groupId = _exerciseGroupIds[exerciseId];
     if (groupId == null) return;
 
@@ -969,6 +1081,7 @@ class WorkoutProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+    await _saveOutline();
   }
 
   /// The sorted-by-groupOrder member list of [exerciseId]'s superset/circuit
@@ -1016,6 +1129,18 @@ class WorkoutProvider extends ChangeNotifier {
     }
 
     return rows;
+  }
+
+  bool _isGroupContiguous(List<int> members) {
+    if (members.length < 2) return true;
+    final first = _currentWorkoutExercises.indexOf(members.first);
+    if (first == -1 || first + members.length > _currentWorkoutExercises.length) {
+      return false;
+    }
+    for (var i = 1; i < members.length; i++) {
+      if (_currentWorkoutExercises[first + i] != members[i]) return false;
+    }
+    return true;
   }
 
   /// Makes every member of [groupId] contiguous within
