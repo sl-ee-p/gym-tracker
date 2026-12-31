@@ -1193,6 +1193,12 @@ abstract class AppLocalizations {
   /// **'Deload week, {days, plural, =0{last day} =1{1 day left} other{{days} days left}}: 10% lighter, about a third fewer sets, 2–3 reps in the tank.'**
   String coachReasonDeloadWeek(int days);
 
+  /// Reason, instead of coachReasonDeloadWeek when the weight stays: nothing lighter can be loaded (body weight, an empty bar), or the lift is new. 'days' = days left after today, 0 on the last one.
+  ///
+  /// In en, this message translates to:
+  /// **'Deload week, {days, plural, =0{last day} =1{1 day left} other{{days} days left}}: same weight, fewer reps, about a third fewer sets, 2–3 reps in the tank.'**
+  String coachReasonDeloadWeekReps(int days);
+
   /// Reason after a deload week, for a lift that wasn't stalled: it resumes at its working weight.
   ///
   /// In en, this message translates to:

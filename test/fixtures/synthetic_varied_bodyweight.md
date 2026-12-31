@@ -1,6 +1,6 @@
 # Coach backtest: bodyweight lifts
 
-Engine version: 5.
+Engine version: 6.
 
 Backup: `synthetic_varied.json`. Body-weight entries: 32. Weights are **added** kg (assistance for an assisted lift); the engine ran on body weight ± that.
 
@@ -84,8 +84,8 @@ Backup: `synthetic_varied.json`. Body-weight entries: 32. Weights are **added** 
 | 2026-01-13 | 81.4 | 0×8 | addReps 0×9 | bodyweightMoreReps | 0×9 | hit |
 | 2026-01-27 | 81.3 | 0×9 | addReps 0×10 | bodyweightMoreReps | 0×10 | hit |
 | 2026-02-03 | 81.1 | 0×10 | addReps 0×11 | bodyweightMoreReps | 2.5×10 | other weight |
-| 2026-02-10 | 81.2 | 2.5×10 | addWeight 5×7–9 | hitTopOfRange | 0×8 | other weight |
-| 2026-02-17 | 80.9 | 0×8 | addReps 0×9 | climbingReps | 5×8 | other weight |
+| 2026-02-10 | 81.2 | 2.5×10 | addWeight 5×7–9 | hitTopOfRange | 0×5 | other weight |
+| 2026-02-17 | 80.9 | 0×5 | repeat 0×7–9 | belowRange | 5×8 | other weight |
 | 2026-02-24 | 81 | 5×8 | addReps 5×9 | climbingReps | 5×7 | short |
 | 2026-03-03 | 81.2 | 5×7 | addReps 5×8–9 | climbingReps | 5×8 | hit |
 | 2026-03-24 | 80.3 | 5×8 | addReps 0×9 | climbingReps, welcomeBack | 2.5×10 | other weight |
@@ -99,10 +99,10 @@ Backup: `synthetic_varied.json`. Body-weight entries: 32. Weights are **added** 
 | 2026-05-19 | 79.8 | 5×8 | addReps 5×9 | climbingReps | 5×6 | short |
 | 2026-05-26 | 80 | 5×6 | addReps 5×7–8 | climbingReps | 5×6 | −1 |
 | 2026-06-02 | 80.2 | 5×6 | addReps 5×7–8 | climbingReps | 5×7 | hit |
-| 2026-06-09 | 80.3 | 5×7 | addReps 5×8 | climbingReps | 0×8 | other weight |
-| 2026-06-16 | 80.3 | 0×8 | addWeight 2.5×6–8 | hitTopOfRange | 5×6 | other weight |
-| 2026-06-23 | 80.4 | 5×6 | addReps 5×7–8 | climbingReps | 5×8 | hit |
-| 2026-06-30 | 80 | 5×8 | addWeight 7.5×6–8 | hitTopOfRange | 5×8 | other weight |
+| 2026-06-09 | 80.3 | 5×7 | addReps 5×8 | climbingReps | 0×5 | other weight |
+| 2026-06-16 | 80.3 | 0×5 | repeat 0×6–8 | belowRange | 5×6 | other weight |
+| 2026-06-23 | 80.4 | 5×6 | addReps 5×7 | climbingReps | 5×8 | hit |
+| 2026-06-30 | 80 | 5×8 | addWeight 7.5×5–7 | hitTopOfRange | 5×8 | other weight |
 
 ## Push-ups (bodyweight)
 

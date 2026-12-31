@@ -101,7 +101,10 @@ class CoachText {
         target,
       ),
       CoachReasonCode.deloadDone => l10n.coachReasonDeloadDone(w),
-      CoachReasonCode.deloadWeek => l10n.coachReasonDeloadWeek(r.days ?? 0),
+      CoachReasonCode.deloadWeek =>
+        r.percent == null
+            ? l10n.coachReasonDeloadWeekReps(r.days ?? 0)
+            : l10n.coachReasonDeloadWeek(r.days ?? 0),
       CoachReasonCode.deloadWeekDone => l10n.coachReasonDeloadWeekDone(w),
       CoachReasonCode.lightSessionIgnored =>
         l10n.coachReasonLightSessionIgnored(w),

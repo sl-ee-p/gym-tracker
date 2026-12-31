@@ -155,6 +155,11 @@ class LoadGrid {
     return v <= minWeight ? _lightest(from) : v;
   }
 
+  /// Whether nothing under [weight] can be loaded: body weight, an empty bar,
+  /// the lightest dumbbell there is.
+  bool nothingUnder(double weight) =>
+      down(weight, weight - step) >= weight - 0.001;
+
   /// [minWeight], or without one the lightest weight used; [from] when that
   /// isn't lighter.
   double _lightest(double from) {

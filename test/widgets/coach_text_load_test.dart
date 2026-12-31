@@ -45,6 +45,21 @@ void main() {
   });
 
 
+  test('a deload week says 10% lighter only when something comes off', () {
+    const lighter = CoachReason(CoachReasonCode.deloadWeek,
+        days: 3, weight: 60, percent: 0.1);
+    const same = CoachReason(CoachReasonCode.deloadWeek, days: 3, weight: 20);
+    expect(CoachText(en, 'kg').reason(lighter), contains('10% lighter'));
+    expect(
+      CoachText(en, 'kg').reason(same),
+      allOf(contains('same weight, fewer reps'), isNot(contains('10%'))),
+    );
+    expect(
+      CoachText(it, 'kg').reason(same),
+      allOf(contains('stesso peso, meno ripetizioni'), isNot(contains('10%'))),
+    );
+  });
+
   test('a break without a lighter weight, and ratings that were only logged',
       () {
     const back = CoachReason(CoachReasonCode.welcomeBack, days: 20);

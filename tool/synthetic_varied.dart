@@ -10,7 +10,10 @@
 // - check-ins, whose bad days cost strength;
 // - a light week nobody planned, a planned deload week (from a Wednesday, so
 //   it covers parts of two calendar weeks) after a plateau, two weeks off, a
-//   week with one workout and one without legs.
+//   week with one workout and one without legs;
+// - lifts that can't get lighter: in a light week the pull-ups go without the
+//   belt and stop at the bottom of the range, and curls with an empty bar lose
+//   reps only, while the push-ups go on as always (engine version 6).
 //
 // The lifter progresses like most: last time's weight, a step more once the
 // reps are there, a step less when they aren't. Unlike the first fixture this
@@ -69,6 +72,9 @@ const _loadTypes = {
   'Assisted Pull-up': LoadType.assisted,
 };
 const _bothSides = {'Single-arm Row', 'Bulgarian Split Squat'};
+
+/// The most pull-ups in a light week: the bottom of their range.
+const _easyPullUps = 5;
 
 /// The templates in rotation order, with the weekday they fall on. The first
 /// three exercises are the ones that swap places.
@@ -147,6 +153,8 @@ class _Lift {
 /// The backup as `BackupService.exportAll` would write it.
 Map<String, Object?> variedSyntheticBackup({int seed = 11}) {
   final rnd = Random(seed);
+  // The curls' own numbers, so that the rest is the same without them.
+  final curlRnd = Random(seed + 1);
   final end = defaultSyntheticEnd;
   // Calendar arithmetic throughout, so the time zone never matters.
   final firstMonday = DateTime(
@@ -176,6 +184,12 @@ Map<String, Object?> variedSyntheticBackup({int seed = 11}) {
       name: 'Single-arm Row',
       categoryId: 2,
       muscleGroups: ['Back', 'Biceps'],
+    ),
+    Exercise(
+      name: 'Barbell Curl',
+      categoryId: 2,
+      muscleGroups: ['Biceps', 'Forearms'],
+      usesPlateCalculator: true,
     ),
   ];
   for (final (i, e) in exercises.indexed) {
@@ -254,8 +268,9 @@ Map<String, Object?> variedSyntheticBackup({int seed = 11}) {
         int? seconds,
         double? rpe,
         bool warmup = false,
+        Random? random,
       }) {
-        clock = clock.add(Duration(minutes: 2 + rnd.nextInt(2)));
+        clock = clock.add(Duration(minutes: 2 + (random ?? rnd).nextInt(2)));
         sets.add({
           'id': sets.length + 1,
           'workoutSessionId': sessionId,
@@ -309,7 +324,10 @@ Map<String, Object?> variedSyntheticBackup({int seed = 11}) {
         for (var s = 0; s < (deload ? 2 : 3); s++) {
           final toFailure = 30 * (today * (1 - 0.025 * s) / load - 1);
           final inReserve = deload ? 4 : 1 + rnd.nextInt(2);
-          final reps = max(1, (toFailure - inReserve).round());
+          var reps = max(1, (toFailure - inReserve).round());
+          if (deload && exerciseName == 'Pull-ups') {
+            reps = min(reps, _easyPullUps);
+          }
           if (s == 0) topReps = reps;
           log(
             e,
@@ -334,6 +352,14 @@ Map<String, Object?> variedSyntheticBackup({int seed = 11}) {
         }
         if (!deload && topReps >= 10) lift.weight = lift.moved(1);
         if (!deload && topReps <= 5) lift.weight = lift.moved(-1);
+      }
+
+      if (name == 'Shoulders and core') {
+        final curl = byName['Barbell Curl']!;
+        for (var s = 0; s < (deload ? 2 : 3); s++) {
+          final reps = deload ? 8 : 11 + curlRnd.nextInt(3) - s;
+          log(curl, weight: 20, reps: reps, random: curlRnd);
+        }
       }
 
       // One workout in five wasn't started from its template.

@@ -1,8 +1,8 @@
 # Coach backtest: outcomes
 
-Engine version: 5.
+Engine version: 6.
 
-Backup: `synthetic_varied.json`. 427 scored sessions (one lift in one workout) from 2025-11-24 to 2026-06-30. Left out: 34 still building a baseline, 36 in a deload, 17 without a target or a working set.
+Backup: `synthetic_varied.json`. 450 scored sessions (one lift in one workout) from 2025-11-24 to 2026-06-30. Left out: 36 still building a baseline, 38 in a deload, 18 without a target or a working set.
 
 Each target is **today's engine**, given only what was logged before that workout and its check-in. It is not always what the app showed: the goal of the time (Balanced is assumed), whether "Use" was tapped and the engine version are not stored.
 
@@ -17,7 +17,7 @@ Every scored session. Agreement is not the same as optimal: it says what the lif
 
 | Group | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| All | 427 | 58% | 51% | 79% | 46 (11%) | 4 (1%) |
+| All | 450 | 59% | 53% | 79% | 49 (11%) | 4 (1%) |
 
 ## By month
 
@@ -25,13 +25,13 @@ Whether the targets get better as the history grows. Agreement is not the same a
 
 | Month | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| 2025-12 | 49 | 57% | 53% | 77% | 7 (14%) | 0 |
-| 2026-01 | 67 | 51% | 48% | 78% | 8 (12%) | 1 (1%) |
-| 2026-02 | 54 | 57% | 43% | 83% | 6 (11%) | 0 |
-| 2026-03 | 46 | 70% | 54% | 84% | 2 (4%) | 0 |
-| 2026-04 | 72 | 54% | 54% | 79% | 8 (11%) | 1 (1%) |
-| 2026-05 | 75 | 55% | 53% | 83% | 7 (9%) | 0 |
-| 2026-06 | 64 | 66% | 52% | 70% | 8 (13%) | 2 (3%) |
+| 2025-12 | 51 | 57% | 53% | 78% | 7 (14%) | 0 |
+| 2026-01 | 71 | 52% | 49% | 80% | 8 (11%) | 1 (1%) |
+| 2026-02 | 57 | 61% | 46% | 85% | 6 (11%) | 0 |
+| 2026-03 | 48 | 69% | 54% | 85% | 2 (4%) | 0 |
+| 2026-04 | 76 | 57% | 57% | 79% | 9 (12%) | 1 (1%) |
+| 2026-05 | 80 | 56% | 55% | 80% | 9 (11%) | 0 |
+| 2026-06 | 67 | 67% | 54% | 72% | 8 (12%) | 2 (3%) |
 
 ## By workout context
 
@@ -39,15 +39,15 @@ Where the lift came in its workout, and the working sets already done for a musc
 
 | Position | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| 1 | 96 | 57% | 48% | 87% | 5 (5%) | 0 |
+| 1 | 96 | 58% | 48% | 87% | 5 (5%) | 0 |
 | 2 | 95 | 55% | 48% | 72% | 8 (8%) | 0 |
 | 3 | 94 | 52% | 44% | 78% | 14 (15%) | 1 (1%) |
 | 4 | 71 | 76% | 70% | 74% | 12 (17%) | 2 (3%) |
-| 5 or later | 71 | 52% | 49% | 86% | 7 (10%) | 1 (1%) |
+| 5 or later | 94 | 60% | 57% | 85% | 10 (11%) | 1 (1%) |
 
 | Earlier same-muscle sets | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| 0 | 141 | 59% | 50% | 89% | 11 (8%) | 1 (1%) |
+| 0 | 164 | 63% | 55% | 88% | 14 (9%) | 1 (1%) |
 | 1–3 | 95 | 55% | 47% | 71% | 8 (8%) | 0 |
 | 4–6 | 71 | 51% | 44% | 74% | 11 (15%) | 0 |
 | 7–9 | 71 | 76% | 70% | 74% | 12 (17%) | 2 (3%) |
@@ -59,8 +59,8 @@ Days since the lift's own previous session, not since the last workout. Agreemen
 
 | Break | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| Under 14 days | 393 | 57% | 52% | 78% | 45 (11%) | 4 (1%) |
-| 14–27 days | 34 | 65% | 41% | 86% | 1 (3%) | 0 |
+| Under 14 days | 414 | 59% | 54% | 79% | 48 (12%) | 4 (1%) |
+| 14–27 days | 36 | 64% | 42% | 87% | 1 (3%) | 0 |
 | 28+ days | 0 | - | - | - | 0 | 0 |
 
 ## By check-in
@@ -69,10 +69,10 @@ A low day starts one step lighter while the past low days say it helps. Agreemen
 
 | Check-in | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| None | 143 | 55% | 50% | 79% | 16 (11%) | 2 (1%) |
-| Not low | 242 | 64% | 57% | 78% | 28 (12%) | 2 (1%) |
+| None | 148 | 57% | 51% | 79% | 17 (11%) | 2 (1%) |
+| Not low | 256 | 65% | 58% | 79% | 29 (11%) | 2 (1%) |
 | Low, one step lighter | 42 | 29% | 19% | 88% | 2 (5%) | 0 |
-| Low, not changed | 0 | - | - | - | 0 | 0 |
+| Low, not changed | 4 | 100% | 100% | 75% | 1 (25%) | 0 |
 
 ## By action
 
@@ -80,34 +80,34 @@ What the target asked for. Agreement is not the same as optimal: it says what th
 
 | Action | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| addWeight | 134 | 34% | 31% | 80% | 15 (11%) | 1 (1%) |
-| addReps | 151 | 71% | 67% | 74% | 23 (15%) | 2 (1%) |
-| repeat | 93 | 63% | 62% | 86% | 8 (9%) | 1 (1%) |
+| addWeight | 138 | 34% | 30% | 81% | 15 (11%) | 1 (1%) |
+| addReps | 161 | 73% | 70% | 76% | 24 (15%) | 2 (1%) |
+| repeat | 98 | 65% | 64% | 84% | 10 (10%) | 1 (1%) |
 | stepBack | 18 | 44% | 28% | 60% | 0 | 0 |
-| resume | 31 | 87% | 42% | 85% | 0 | 0 |
+| resume | 35 | 86% | 43% | 87% | 0 | 0 |
 
 ## By confidence level
 
-What the app shows next to the target (docs/COACH.md § 17). The 34 baseline sessions count here and nowhere else: they are most of Low. Reps in target should fall from high to low and too hard should rise; when they stop doing so, the thresholds move. Weight exact follows the action more than the level: a baseline only repeats the last weight. A session can have more than one reason. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
+What the app shows next to the target (docs/COACH.md § 17). The 36 baseline sessions count here and nowhere else: they are most of Low. Reps in target should fall from high to low and too hard should rise; when they stop doing so, the thresholds move. Weight exact follows the action more than the level: a baseline only repeats the last weight. A session can have more than one reason. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
 
 | Confidence | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| high | 82 | 52% | 45% | 84% | 7 (9%) | 2 (2%) |
-| moderate | 327 | 58% | 53% | 78% | 39 (12%) | 2 (1%) |
-| low | 52 | 77% | 63% | 64% | 10 (19%) | 0 |
+| high | 84 | 54% | 46% | 85% | 7 (8%) | 2 (2%) |
+| moderate | 347 | 60% | 55% | 78% | 42 (12%) | 2 (1%) |
+| low | 55 | 78% | 65% | 64% | 11 (20%) | 0 |
 
 | Reason | Sessions | Decision agrees | Weight exact | Reps in target ±1 | Too hard | Too easy |
 |---|---|---|---|---|---|---|
-| baseline | 34 | 76% | 76% | 58% | 10 (29%) | 0 |
-| welcomeBack | 17 | 82% | 41% | 86% | 0 | 0 |
+| baseline | 36 | 78% | 78% | 57% | 11 (31%) | 0 |
+| welcomeBack | 18 | 83% | 44% | 88% | 0 | 0 |
 | loggingChanged | 1 | 0% | 0% | - | 0 | 0 |
-| fewSessions | 325 | 58% | 53% | 78% | 39 (12%) | 2 (1%) |
+| fewSessions | 345 | 59% | 54% | 78% | 42 (12%) | 2 (1%) |
 | ratingDisagrees | 13 | 77% | 77% | 70% | 1 (8%) | 0 |
-| steadyHistory | 82 | 52% | 45% | 84% | 7 (9%) | 2 (2%) |
+| steadyHistory | 84 | 54% | 46% | 85% | 7 (8%) | 2 (2%) |
 
 ## Too hard
 
-46 sessions: 36 missed by 2+ reps, 13 rated too hard (of 19 rated so). A rating counts only when today's engine asks for at least what was rated, to within a rep. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
+49 sessions: 39 missed by 2+ reps, 13 rated too hard (of 19 rated so). A rating counts only when today's engine asks for at least what was rated, to within a rep. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
 
 | Date | Exercise | Before | Target | Lifted | Sign | Reasons |
 |---|---|---|---|---|---|---|
@@ -137,11 +137,13 @@ What the app shows next to the target (docs/COACH.md § 17). The 34 baseline ses
 | 2026-04-02 | Calf Raises | 75×10 | addWeight 80×6–8 | 80×6 | rated | hitTopOfRange |
 | 2026-04-02 | Romanian Deadlift | 85×8 @9 | addReps 85×9 | 85×7 @8 | missed by 2 | climbingReps |
 | 2026-04-07 | Single-arm Row | 30×16 | addReps 30×18 | 30×16 @8 | missed by 2 | feedbackAdjusted, climbingReps, contextIgnored |
+| 2026-04-11 | Barbell Curl | 20×13 | repeat 20×13 | 20×11 | missed by 2 | secondSetShort |
 | 2026-04-13 | Bench Press | 72.5×9 @8 | addWeight 72.5×7–9 | 72.5×8 @9 | rated | hitTopOfRange, contextLighter |
 | 2026-04-20 | Push-ups | 0×11 @9 | addReps 0×12 | 0×9 @8 | missed by 3 | bodyweightMoreReps |
 | 2026-04-21 | Lat Pulldown | 60×6 @9 | repeat 60×8–10 | 60×6 | missed by 2 | belowRange |
 | 2026-04-25 | Face Pulls | 25×9 | addWeight 27.5×7–9 | 25×9 @8 | rated | hitTopOfRange |
 | 2026-04-28 | Single-arm Row | 30×20 @9 | addWeight 32×14–18 | 32×12 @8 | missed by 2 | feedbackAdjusted, hitTopOfRange |
+| 2026-05-02 | Barbell Curl | 20×13 | repeat 20×13 | 20×11 | missed by 2 | secondSetShort |
 | 2026-05-05 | Assisted Pull-up | 30×6 | addReps 30×7 | 30×5 | missed by 2 | climbingReps |
 | 2026-05-05 | Bicep Curls | 25×7 @9 | repeat 25×7 | 25×5 @9 | missed by 2 | secondSetShort |
 | 2026-05-11 | Dips | 10×7 | addReps 10×8–9 | 10×6 @8 | missed by 2 | climbingReps |
@@ -149,6 +151,7 @@ What the app shows next to the target (docs/COACH.md § 17). The 34 baseline ses
 | 2026-05-18 | Dips | 10×6 @8 | repeat 10×7–9 | 10×6 | rated | belowRange |
 | 2026-05-18 | Push-ups | 0×11 @9 | addReps 0×12 | 0×10 @8 | missed by 2 | bodyweightMoreReps |
 | 2026-05-21 | Bulgarian Split Squat | 22×16 @8 | addWeight 22×12–16 | 22×8 @8 | missed by 4 | hitTopOfRange, contextLighter |
+| 2026-05-23 | Barbell Curl | 20×12 | addReps 20×13 | 20×11 | missed by 2 | climbingReps |
 | 2026-06-01 | Push-ups | 0×10 @9 | addReps 0×11 | 0×9 @8 | missed by 2 | climbingReps |
 | 2026-06-15 | Bench Press | 75×8 @8 | addReps 75×9 | 75×7 | missed by 2 | climbingReps, contextIgnored |
 | 2026-06-18 | Bulgarian Split Squat | 20×20 @9 | addWeight 22×16–20 | 22×14 | missed by 2 | hitTopOfRange, contextIgnored |
@@ -160,7 +163,7 @@ What the app shows next to the target (docs/COACH.md § 17). The 34 baseline ses
 
 ## Too easy
 
-4 sessions: 0 reached at RPE 7 or less, 4 rated too easy (of 10 rated so). A rating counts only when today's engine asks for at most what was rated, to within a rep. The top set has an RPE in 325 of 427 sessions; without one, an easy set does not show. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
+4 sessions: 0 reached at RPE 7 or less, 4 rated too easy (of 10 rated so). A rating counts only when today's engine asks for at most what was rated, to within a rep. The top set has an RPE in 325 of 450 sessions; without one, an easy set does not show. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
 
 | Date | Exercise | Before | Target | Lifted | Sign | Reasons |
 |---|---|---|---|---|---|---|
@@ -171,7 +174,7 @@ What the app shows next to the target (docs/COACH.md § 17). The 34 baseline ses
 
 ## Stability
 
-Three sessions in a row of a lift whose targets went up, down and up again: 2 of 325. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
+Three sessions in a row of a lift whose targets went up, down and up again: 2 of 342. Agreement is not the same as optimal: it says what the lifter did, not what would have worked better.
 
 | Exercise | Session | Before | Target | Lifted | Reasons |
 |---|---|---|---|---|---|
