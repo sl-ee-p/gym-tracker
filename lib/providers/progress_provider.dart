@@ -134,7 +134,7 @@ class ProgressProvider extends ChangeNotifier {
           startDate: startDate ?? _startDate,
           endDate: endDate ?? _endDate,
         ),
-        getPersonalRecords(exerciseId),
+        getPersonalRecords(exerciseId, type: loadType),
         getRepMaxes(exerciseId, loadType),
         external
             ? Future.value(const <WeightEntry>[])
@@ -334,14 +334,7 @@ class ProgressProvider extends ChangeNotifier {
         await _workoutRepository.getRecentPersonalRecords(limit: limit);
     final achievements = <Achievement>[
       for (final row in records)
-        Achievement(
-          kind: AchievementKind.personalRecord,
-          title: (row['exerciseName'] as String?) ?? AppLocale.l10n.commonDeletedExercise,
-          date: DateTime.parse(row['timestamp'] as String),
-          weightKg: (row['weight'] as num?)?.toDouble(),
-          loadType: LoadType.fromStored(row['loadType']),
-          reps: (row['reps'] as num?)?.toInt(),
-        ),
+        recordOf(row),
     ];
 
     final milestone = await _loadLatestMilestone();
@@ -350,6 +343,18 @@ class ProgressProvider extends ChangeNotifier {
     achievements.sort((a, b) => b.date.compareTo(a.date));
     return achievements.take(limit).toList();
   }
+
+  /// A row of `getRecentPersonalRecords`.
+  static Achievement recordOf(Map<String, dynamic> row) => Achievement(
+        kind: AchievementKind.personalRecord,
+        title: (row['exerciseName'] as String?) ??
+            AppLocale.l10n.commonDeletedExercise,
+        date: DateTime.parse(row['timestamp'] as String),
+        weightKg: (row['weight'] as num?)?.toDouble(),
+        loadType: LoadType.fromStored(row['loadType']),
+        reps: (row['reps'] as num?)?.toInt(),
+        exerciseId: (row['exerciseId'] as num?)?.toInt(),
+      );
 
   /// The highest round workout total the user has passed, dated to the
   /// workout that crossed it. Null before the first milestone.
@@ -472,9 +477,15 @@ class ProgressProvider extends ChangeNotifier {
   }
 
   // Get personal records for an exercise
-  Future<Map<String, dynamic>?> getPersonalRecords(int exerciseId) async {
+  Future<Map<String, dynamic>?> getPersonalRecords(
+    int exerciseId, {
+    LoadType type = LoadType.external,
+  }) async {
     try {
-      return await _workoutRepository.getExercisePersonalRecords(exerciseId);
+      return await _workoutRepository.getExercisePersonalRecords(
+        exerciseId,
+        type: type,
+      );
     } catch (e) {
       debugPrint('Error loading personal records: $e');
       return null;

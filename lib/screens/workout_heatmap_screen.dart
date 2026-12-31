@@ -92,12 +92,14 @@ class _WorkoutHeatmapScreenState extends State<WorkoutHeatmapScreen> {
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   )
-                else
+                else ...[
                   for (final achievement in achievements)
                     AchievementRow(
                       achievement: achievement,
                       weightUnit: userProvider.weightUnit,
                     ),
+                  const AllRecordsButton(),
+                ],
               ],
             ),
           );

@@ -4858,7 +4858,7 @@
   "@analyticsTrendEmpty": {
     "description": "Empty card."
   },
-  "analyticsByMonth": "By calendar month",
+  "analyticsByMonth": "By calendar month, over the selected range",
   "@analyticsByMonth": {
     "description": "Card subtitle."
   },
@@ -4959,7 +4959,7 @@
   "@analyticsTrend": {
     "description": "Card title."
   },
-  "analyticsByWeek": "By week",
+  "analyticsByWeek": "By week, over the selected range",
   "@analyticsByWeek": {
     "description": "Card subtitle."
   },
@@ -5057,15 +5057,6 @@
   "analyticsRecords": "Personal records",
   "@analyticsRecords": {
     "description": "Card title."
-  },
-  "analyticsRecordsCount": "{count} logged",
-  "@analyticsRecordsCount": {
-    "description": "Records card subtitle.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "analyticsShowLess": "Show less",
   "@analyticsShowLess": {
@@ -9510,5 +9501,51 @@
   "bodyPhotoGhostOff": "The photo before: hidden",
   "@bodyPhotoGhostOff": {
     "description": "Tooltip, third of three states."
+  },
+  "recordsTitle": "Records",
+  "@recordsTitle": {
+    "description": "Title of the page with every personal record and round total, by month."
+  },
+  "recordsAll": "All records",
+  "@recordsAll": {
+    "description": "Button that opens the page with every record."
+  },
+  "recordsEmpty": "Your personal records and round totals will be listed here, month by month.",
+  "@recordsEmpty": {
+    "description": "The records page with nothing on it."
+  },
+  "recordsNote": "A total belongs to the workout that crossed it. If you add or delete a past workout, it is worked out again.",
+  "@recordsNote": {
+    "description": "Note at the end of the records page."
+  },
+  "recordsLoadError": "Could not load your records",
+  "@recordsLoadError": {
+    "description": "The records page when reading failed."
+  },
+  "milestoneSets": "{count} working sets",
+  "@milestoneSets": {
+    "description": "A round total of working sets; the count is formatted already.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneVolume": "{weight} moved",
+  "@milestoneVolume": {
+    "description": "A round total of weight times reps, with its unit.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsAllTime": "All time",
+  "@analyticsAllTime": {
+    "description": "Caption: this card covers the whole history."
+  },
+  "analyticsWeeksCovered": "By week, the latest 12 at most in the selected range.",
+  "@analyticsWeeksCovered": {
+    "description": "First sentence under the muscle volume chart: what it covers."
   }
 }

@@ -301,6 +301,20 @@ void main() {
     });
   });
 
+  test('getWorkoutWork: working sets and kilos, by the shared rules', () async {
+    await db.update('exercises', {'loadType': 'bodyweight'}, where: 'id = 2');
+    final first = await insertWorkout(completed: true);
+    await insertSet(workoutId: first, exerciseId: 1, weight: 100, reps: 5);
+    await insertSet(workoutId: first, exerciseId: 1, weight: 60, reps: 5, warmup: true);
+    await insertSet(workoutId: first, exerciseId: 2, weight: 20, reps: 8);
+    await insertSet(workoutId: first, exerciseId: 1, weight: 70);
+    await insertWorkout(completed: true);
+    final open = await insertWorkout(completed: false);
+    await insertSet(workoutId: open, exerciseId: 1, weight: 100, reps: 5);
+    final work = await repository.getWorkoutWork();
+    expect([for (final w in work) (w.sets, w.volumeKg)], [(3, 500), (0, 0)]);
+  });
+
   group('getExercisePersonalRecords', () {
     test('ignores the workout still in progress', () async {
       final done = await insertWorkout(completed: true);

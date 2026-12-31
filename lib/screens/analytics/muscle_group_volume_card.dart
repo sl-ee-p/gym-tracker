@@ -66,9 +66,11 @@ class MuscleGroupVolumeCard extends StatelessWidget {
       title: AppLocalizations.of(context).analyticsVolumeByGroup,
       subtitle: context.select<ExerciseProvider, bool>((p) => p.exercises
               .any((e) => e.loadType != LoadType.external))
-          ? '${AppLocalizations.of(context).analyticsVolumeByGroupBody} '
+          ? '${AppLocalizations.of(context).analyticsWeeksCovered} '
+              '${AppLocalizations.of(context).analyticsVolumeByGroupBody} '
               '${AppLocalizations.of(context).analyticsBodyweightBySets}'
-          : AppLocalizations.of(context).analyticsVolumeByGroupBody,
+          : '${AppLocalizations.of(context).analyticsWeeksCovered} '
+              '${AppLocalizations.of(context).analyticsVolumeByGroupBody}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

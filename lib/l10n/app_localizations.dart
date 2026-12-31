@@ -5169,7 +5169,7 @@ abstract class AppLocalizations {
   /// Card subtitle.
   ///
   /// In en, this message translates to:
-  /// **'By calendar month'**
+  /// **'By calendar month, over the selected range'**
   String get analyticsByMonth;
 
   /// Empty card.
@@ -5289,7 +5289,7 @@ abstract class AppLocalizations {
   /// Card subtitle.
   ///
   /// In en, this message translates to:
-  /// **'By week'**
+  /// **'By week, over the selected range'**
   String get analyticsByWeek;
 
   /// Granularity.
@@ -5399,12 +5399,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Personal records'**
   String get analyticsRecords;
-
-  /// Records card subtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} logged'**
-  String analyticsRecordsCount(int count);
 
   /// Collapse a list.
   ///
@@ -10385,6 +10379,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The photo before: hidden'**
   String get bodyPhotoGhostOff;
+
+  /// Title of the page with every personal record and round total, by month.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get recordsTitle;
+
+  /// Button that opens the page with every record.
+  ///
+  /// In en, this message translates to:
+  /// **'All records'**
+  String get recordsAll;
+
+  /// The records page with nothing on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personal records and round totals will be listed here, month by month.'**
+  String get recordsEmpty;
+
+  /// Note at the end of the records page.
+  ///
+  /// In en, this message translates to:
+  /// **'A total belongs to the workout that crossed it. If you add or delete a past workout, it is worked out again.'**
+  String get recordsNote;
+
+  /// The records page when reading failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your records'**
+  String get recordsLoadError;
+
+  /// A round total of working sets; the count is formatted already.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} working sets'**
+  String milestoneSets(String count);
+
+  /// A round total of weight times reps, with its unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} moved'**
+  String milestoneVolume(String weight);
+
+  /// Caption: this card covers the whole history.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get analyticsAllTime;
+
+  /// First sentence under the muscle volume chart: what it covers.
+  ///
+  /// In en, this message translates to:
+  /// **'By week, the latest 12 at most in the selected range.'**
+  String get analyticsWeeksCovered;
 }
 
 class _AppLocalizationsDelegate

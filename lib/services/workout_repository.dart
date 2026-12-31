@@ -49,6 +49,9 @@ class HistoryQuery {
       !recordsOnly;
 }
 
+/// What a completed workout adds to the totals ([WorkoutRepository.getWorkoutWork]).
+typedef WorkoutWork = ({DateTime date, int sets, double volumeKg});
+
 /// A workout's rows in every table that holds them, as stored.
 class WorkoutRows {
   const WorkoutRows(this.tables);
@@ -1257,26 +1260,51 @@ class WorkoutRepository {
     return (rows.first['count'] as num?)?.toInt() ?? 0;
   }
 
-  /// The most recent personal-record sets, newest first.
+  /// The most recent personal-record sets, newest first, from the [offset]th.
   ///
   /// Reads the persisted isPersonalRecord flag rather than recomputing maxima,
   /// so this reflects what was a record *when it was logged* — the same thing
   /// the "New best" badge shows on the set itself.
   Future<List<Map<String, dynamic>>> getRecentPersonalRecords({
     int limit = 5,
+    int offset = 0,
   }) async {
     // LEFT JOIN so a record logged against a since-deleted exercise still
     // appears, matching how the CSV export treats the same situation.
     return await _dbHelper.rawQuery('''
       SELECT e.name as exerciseName, e.loadType, es.weight, es.reps,
-        es.timestamp
+        es.timestamp, e.id as exerciseId
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE es.isPersonalRecord = 1 AND ws.isCompleted = 1
-      ORDER BY es.timestamp DESC
-      LIMIT ?
-    ''', [limit]);
+      ORDER BY es.timestamp DESC, es.id DESC
+      LIMIT ? OFFSET ?
+    ''', [limit, offset]);
+  }
+
+  /// Every completed workout, oldest first, with its working sets and the
+  /// kilos they moved ([volumeWeightSql]): what round totals are counted from.
+  Future<List<WorkoutWork>> getWorkoutWork() async {
+    final rows = await _dbHelper.rawQuery('''
+      SELECT ws.date, COUNT(es.id) as sets,
+        COALESCE(SUM($volumeWeightSql * COALESCE(es.reps, 0)), 0) as volumeKg
+      FROM workout_sessions ws
+      LEFT JOIN exercise_sets es
+        ON es.workoutSessionId = ws.id AND es.isWarmup = 0
+      LEFT JOIN exercises e ON es.exerciseId = e.id
+      WHERE ws.isCompleted = 1
+      GROUP BY ws.id
+      ORDER BY ws.date ASC, ws.id ASC
+    ''');
+    return [
+      for (final row in rows)
+        (
+          date: DateTime.parse(row['date'] as String),
+          sets: (row['sets'] as num).toInt(),
+          volumeKg: (row['volumeKg'] as num).toDouble(),
+        ),
+    ];
   }
 
   /// The completed workouts since [start], oldest first, with each
@@ -1415,12 +1443,17 @@ class WorkoutRepository {
   ///
   /// This is the display definition only. Personal-record detection uses
   /// [isRepPersonalRecord], which answers a different question.
-  Future<Map<String, dynamic>?> getExercisePersonalRecords(int exerciseId) async {
+  ///
+  /// 'maxWeight' is the best number in the terms of [type] ([recordWeight]):
+  /// the least assistance of an assisted lift, and a bodyweight one's
+  /// placeholder is no added load.
+  Future<Map<String, dynamic>?> getExercisePersonalRecords(
+    int exerciseId, {
+    LoadType type = LoadType.external,
+  }) async {
     final results = await _dbHelper.rawQuery('''
       SELECT
-        MAX(es.weight) as maxWeight,
-        MAX(es.reps) as maxReps,
-        MAX(es.weight * es.reps) as maxVolume
+        ABS(MAX(${recordWeightSql(type)})) as maxWeight
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       WHERE es.exerciseId = ?

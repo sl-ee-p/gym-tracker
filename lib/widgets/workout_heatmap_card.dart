@@ -8,6 +8,7 @@ import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
+import '../screens/records_screen.dart';
 import '../screens/workout_heatmap_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_date.dart';
@@ -103,6 +104,7 @@ class _WorkoutHeatmapCardState extends State<WorkoutHeatmapCard> {
                         achievement: achievement,
                         weightUnit: userProvider.weightUnit,
                       ),
+                    const AllRecordsButton(),
                   ],
                 ],
               );
@@ -201,16 +203,33 @@ class WeeklyGoalSummary extends StatelessWidget {
   }
 }
 
+/// Opens the page with every record and round total.
+class AllRecordsButton extends StatelessWidget {
+  const AllRecordsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const RecordsScreen()),
+    ),
+    child: Text(AppLocalizations.of(context).recordsAll),
+  );
+}
+
 /// One line of the achievements feed.
 class AchievementRow extends StatelessWidget {
   const AchievementRow({
     super.key,
     required this.achievement,
     required this.weightUnit,
+    this.onTap,
   });
 
   final Achievement achievement;
   final String weightUnit;
+
+  /// Makes the row a button, as high as a finger needs.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -228,7 +247,7 @@ class AchievementRow extends StatelessWidget {
         ? achievement.detail
         : AppLocalizations.of(context).achievementWorkoutsDetail;
 
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
@@ -250,7 +269,7 @@ class AchievementRow extends StatelessWidget {
                     style: TextStyle(color: color, fontWeight: FontWeight.w600),
                   ),
                   TextSpan(
-                    text: achievement.workouts == null ? achievement.title : AppLocalizations.of(context).achievementWorkouts(achievement.workouts!),
+                    text: _title(context),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   if (detail.isNotEmpty) TextSpan(text: '  $detail'),
@@ -268,6 +287,31 @@ class AchievementRow extends StatelessWidget {
         ],
       ),
     );
+    if (onTap == null) return row;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Center(child: row),
+      ),
+    );
+  }
+
+  String _title(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (achievement.workouts case final workouts?) {
+      return l10n.achievementWorkouts(workouts);
+    }
+    String whole(int number) =>
+        MaterialLocalizations.of(context).formatDecimal(number);
+    if (achievement.sets case final sets?) {
+      return l10n.milestoneSets(whole(sets));
+    }
+    if (achievement.volume case final volume?) {
+      return l10n.milestoneVolume('${whole(volume)} $weightUnit');
+    }
+    return achievement.title;
   }
 
   String _describeRecord() {

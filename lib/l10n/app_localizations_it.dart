@@ -3661,7 +3661,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Registra qualche allenamento e qui comparirà l\'andamento.';
 
   @override
-  String get analyticsByMonth => 'Per mese';
+  String get analyticsByMonth => 'Per mese, nel periodo scelto';
 
   @override
   String get analyticsConsistencyEmpty =>
@@ -3735,7 +3735,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get analyticsTrend => 'Andamento degli allenamenti';
 
   @override
-  String get analyticsByWeek => 'Per settimana';
+  String get analyticsByWeek => 'Per settimana, nel periodo scelto';
 
   @override
   String get analyticsWeek => 'Settimana';
@@ -3815,11 +3815,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get analyticsRecords => 'Record personali';
-
-  @override
-  String analyticsRecordsCount(int count) {
-    return '$count registrati';
-  }
 
   @override
   String get analyticsShowLess => 'Mostra meno';
@@ -7159,4 +7154,38 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyPhotoGhostOff => 'La foto precedente: nascosta';
+
+  @override
+  String get recordsTitle => 'Record';
+
+  @override
+  String get recordsAll => 'Tutti i record';
+
+  @override
+  String get recordsEmpty =>
+      'I tuoi record personali e i traguardi compariranno qui, mese per mese.';
+
+  @override
+  String get recordsNote =>
+      'Un traguardo appartiene all’allenamento che lo ha superato. Se aggiungi o elimini un allenamento passato, viene ricalcolato.';
+
+  @override
+  String get recordsLoadError => 'Impossibile caricare i record';
+
+  @override
+  String milestoneSets(String count) {
+    return '$count serie allenanti';
+  }
+
+  @override
+  String milestoneVolume(String weight) {
+    return '$weight sollevati';
+  }
+
+  @override
+  String get analyticsAllTime => 'Da sempre';
+
+  @override
+  String get analyticsWeeksCovered =>
+      'Per settimana, al massimo le ultime 12 del periodo scelto.';
 }

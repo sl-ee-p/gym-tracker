@@ -16,7 +16,10 @@ class Achievement {
     this.weightKg,
     this.loadType = LoadType.external,
     this.reps,
+    this.exerciseId,
     this.workouts,
+    this.sets,
+    this.volume,
   });
 
   final AchievementKind kind;
@@ -48,6 +51,14 @@ class Achievement {
   /// detail itself, in the app's language; [title] and [detail] are the
   /// English fallback.
   final int? workouts;
+
+  /// The same for a round total of working sets, or of weight times reps in
+  /// the lifter's own unit.
+  final int? sets;
+  final int? volume;
+
+  /// The exercise of a personal record; null when it is gone.
+  final int? exerciseId;
 }
 
 enum AchievementKind {
@@ -55,6 +66,6 @@ enum AchievementKind {
   /// `findRepRecords` in utils/personal_records.dart.
   personalRecord,
 
-  /// A round total of completed workouts.
+  /// A round total of completed workouts, working sets or weight moved.
   milestone,
 }

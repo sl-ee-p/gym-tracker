@@ -197,9 +197,9 @@ class AnalyticsService {
     ];
   }
 
-  /// Personal records, newest first, read from the persisted flag.
+  /// The latest personal records, newest first, read from the persisted flag.
   Future<List<PersonalRecordEntry>> personalRecordHistory({
-    int limit = 50,
+    int limit = 5,
     int? exerciseId,
   }) async {
     final clauses = <String>['es.isPersonalRecord = 1', 'ws.isCompleted = 1'];
@@ -214,18 +214,19 @@ class AnalyticsService {
     // appears, matching the CSV export's treatment of the same case.
     final rows = await _dbHelper.rawQuery('''
       SELECT e.name as exerciseName, es.weight, es.reps, es.timestamp,
-        e.loadType
+        e.loadType, e.id as exerciseId
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
       WHERE ${clauses.join(' AND ')}
-      ORDER BY es.timestamp DESC
+      ORDER BY es.timestamp DESC, es.id DESC
       LIMIT ?
     ''', args);
 
     return [
       for (final row in rows)
         PersonalRecordEntry(
+          exerciseId: (row['exerciseId'] as num?)?.toInt(),
           exerciseName:
               (row['exerciseName'] as String?) ??
               AppLocale.l10n.commonDeletedExercise,

@@ -3640,7 +3640,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Log a few workouts and a trend will appear here.';
 
   @override
-  String get analyticsByMonth => 'By calendar month';
+  String get analyticsByMonth => 'By calendar month, over the selected range';
 
   @override
   String get analyticsConsistencyEmpty =>
@@ -3713,7 +3713,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analyticsTrend => 'Training trend';
 
   @override
-  String get analyticsByWeek => 'By week';
+  String get analyticsByWeek => 'By week, over the selected range';
 
   @override
   String get analyticsWeek => 'Week';
@@ -3792,11 +3792,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsRecords => 'Personal records';
-
-  @override
-  String analyticsRecordsCount(int count) {
-    return '$count logged';
-  }
 
   @override
   String get analyticsShowLess => 'Show less';
@@ -7122,4 +7117,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyPhotoGhostOff => 'The photo before: hidden';
+
+  @override
+  String get recordsTitle => 'Records';
+
+  @override
+  String get recordsAll => 'All records';
+
+  @override
+  String get recordsEmpty =>
+      'Your personal records and round totals will be listed here, month by month.';
+
+  @override
+  String get recordsNote =>
+      'A total belongs to the workout that crossed it. If you add or delete a past workout, it is worked out again.';
+
+  @override
+  String get recordsLoadError => 'Could not load your records';
+
+  @override
+  String milestoneSets(String count) {
+    return '$count working sets';
+  }
+
+  @override
+  String milestoneVolume(String weight) {
+    return '$weight moved';
+  }
+
+  @override
+  String get analyticsAllTime => 'All time';
+
+  @override
+  String get analyticsWeeksCovered =>
+      'By week, the latest 12 at most in the selected range.';
 }

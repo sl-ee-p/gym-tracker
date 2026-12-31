@@ -289,6 +289,7 @@ class _AnalyticsTabState extends State<AnalyticsTab>
               PersonalRecordsCard(
                 records: data.personalRecords,
                 weightUnit: weightUnit,
+                onOpenExercise: _openExercise,
               ),
             ],
           ),

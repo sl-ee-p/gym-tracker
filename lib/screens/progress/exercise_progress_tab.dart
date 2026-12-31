@@ -2,6 +2,7 @@ import '../../l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
+import '../../metrics/metrics.dart' show recordWeight;
 import '../../models/analytics.dart';
 import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
@@ -489,13 +490,12 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                     (progressProvider.exerciseRecords?['maxWeight'] as num?)
                                         ?.toDouble();
                                 final loadType = progressProvider.exerciseLoadType;
-                                // The stored all-time max is the heaviest
-                                // logged number: most assistance on an
-                                // assisted lift, so only external lifts use it.
+                                // On recordWeight: with an assisted lift the
+                                // best is the least help.
                                 final showAllTimeCaption = allTimeMaxWeight != null &&
                                     visibleMaxWeight != null &&
-                                    loadType == LoadType.external &&
-                                    allTimeMaxWeight > visibleMaxWeight;
+                                    recordWeight(loadType, allTimeMaxWeight) >
+                                        recordWeight(loadType, visibleMaxWeight);
 
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,7 +535,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
                                     if (showAllTimeCaption) ...[
                                       const SizedBox(height: 2),
                                       Text(
-                                        AppLocalizations.of(context).progressAllTime(formatWeight(allTimeMaxWeight, unit: weightUnit)),
+                                        AppLocalizations.of(context).progressAllTime(formatLoad(allTimeMaxWeight, unit: weightUnit, type: loadType)),
                                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             ),

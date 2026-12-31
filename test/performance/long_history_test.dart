@@ -23,6 +23,7 @@ import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/services/workout_repository.dart';
 import 'package:gym_app/utils/app_date.dart';
+import 'package:gym_app/utils/round_totals.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -245,6 +246,22 @@ void main() {
     );
     expect(snapshot.workoutTotals, hasLength(_workouts));
     expect(snapshot.personalRecords, isNotEmpty);
+  });
+
+  test('the records page over five years', () async {
+    final repository = WorkoutRepository();
+    final totals = await within(
+      'Records, first page and totals',
+      const Duration(milliseconds: 250),
+      () async {
+        await repository.getRecentPersonalRecords(limit: 50);
+        return roundTotals(
+          await repository.getWorkoutWork(),
+          inUnit: (kg) => kg,
+        );
+      },
+    );
+    expect(totals.map((total) => total.sets).nonNulls, contains(25000));
   });
 
   test('Key lifts over five years', () async {

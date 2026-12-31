@@ -75,6 +75,7 @@ class MuscleGroupWeek {
 /// One entry in the personal-record history.
 class PersonalRecordEntry {
   const PersonalRecordEntry({
+    this.exerciseId,
     required this.exerciseName,
     required this.weightKg,
     required this.reps,
@@ -82,6 +83,8 @@ class PersonalRecordEntry {
     this.loadType = LoadType.external,
   });
 
+  /// Null when the exercise is gone.
+  final int? exerciseId;
   final String exerciseName;
 
   /// As logged: added load or assistance per [loadType].
