@@ -209,6 +209,20 @@ extension FoodEntryL10n on FoodEntry {
   };
 }
 
+extension MealItemL10n on MealItem {
+  String label(AppLocalizations l) => foodLabel(l, catalogKey, name);
+
+  /// "150 g", "2 portions"; null for plain numbers.
+  String? amountText(AppLocalizations l) => switch (amount) {
+    null => null,
+    final amount when perPortion => l.foodPortions(
+      amount,
+      formatDecimal(amount),
+    ),
+    final amount => l.foodGrams(formatDecimal(amount)),
+  };
+}
+
 /// The app's own foods in its language, the lifter's as typed. A key this
 /// version doesn't know (a backup from a newer one) falls back to the name.
 String foodLabel(AppLocalizations l, String? key, String name) {

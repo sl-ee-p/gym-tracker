@@ -231,5 +231,71 @@ void main() {
         expect((await repository.getMeals()).single.name, 'Early');
       },
     );
+
+    test('editing a meal keeps its id, persists order, leaves past entries untouched, and supports undo', () async {
+      final skyrId = await repository.saveFood(skyr);
+      final skyrFood = Food(id: skyrId, name: 'skyr', per: skyr.per);
+      await repository.saveMeal(
+        SavedMeal(
+          name: 'Morning',
+          items: [
+            MealItem.ofFood(oats, 80, name: 'Oats'),
+            MealItem.ofFood(skyrFood, 200, name: 'skyr'),
+            const MealItem(name: 'Coffee', macros: Macros(kcal: 90)),
+          ],
+        ),
+      );
+      final original = (await repository.getMeals()).single;
+
+      // Log this meal to a day before editing it.
+      await repository.addEntries(
+        original.entries(
+          day: '2026-12-28',
+          slot: MealSlot.breakfast,
+          times: 1,
+          known: [skyrFood, oats],
+        ),
+      );
+      final entriesBefore = await repository.getEntriesSince('2026-12-01');
+      expect(entriesBefore, hasLength(3));
+
+      // Edit: rename, reorder, edit amounts, remove one item.
+      final edited = SavedMeal(
+        id: original.id,
+        name: 'Post-workout',
+        items: [
+          original.items[2],
+          original.items[0].withAmount(120, const [oats]),
+        ],
+      );
+      await repository.saveMeal(edited);
+
+      final afterEdit = (await repository.getMeals()).single;
+      expect(afterEdit.id, original.id);
+      expect(afterEdit.name, 'Post-workout');
+      expect(
+        [for (final item in afterEdit.items) item.name],
+        ['Coffee', 'Oats'],
+      );
+      expect(afterEdit.items[1].amount, 120);
+
+      // Past food_entries must not change.
+      final entriesAfter = await repository.getEntriesSince('2026-12-01');
+      expect(entriesAfter, hasLength(entriesBefore.length));
+      for (var i = 0; i < entriesBefore.length; i++) {
+        expect(entriesAfter[i].toMap(), entriesBefore[i].toMap());
+        expect(entriesAfter[i].id, entriesBefore[i].id);
+      }
+
+      // Undo restores exact previous meal (name, items, order, amounts, id).
+      await repository.saveMeal(original);
+      final restored = (await repository.getMeals()).single;
+      expect(restored.id, original.id);
+      expect(restored.name, 'Morning');
+      expect(
+        [for (final item in restored.items) (item.name, item.amount)],
+        [('Oats', 80.0), ('skyr', 200.0), ('Coffee', null)],
+      );
+    });
   });
 }

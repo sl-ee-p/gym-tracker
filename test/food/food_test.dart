@@ -143,6 +143,63 @@ void main() {
     },
   );
 
+  test('editing a meal item scales by live food when present, else by stored figures', () {
+    const own = Food(
+      id: 7,
+      name: 'Skyr',
+      per: Macros(kcal: 60, protein: 11, carbs: 4, fat: .2),
+    );
+    const updated = Food(
+      id: 7,
+      name: 'Skyr',
+      per: Macros(kcal: 65, protein: 12, carbs: 4, fat: .2),
+    );
+    const bread = Food(
+      id: 8,
+      name: 'Bread',
+      per: Macros(kcal: 250, protein: 8),
+      perPortion: true,
+    );
+
+    final skyrItem = MealItem.ofFood(own, 200, name: 'Skyr');
+    expect(skyrItem.backingFood(const [updated]), same(updated));
+    final scaledLive = skyrItem.withAmount(300, const [updated]);
+    expect(scaledLive.amount, 300);
+    expect(scaledLive.macros.kcal, closeTo(195, .01));
+    expect(scaledLive.macros.protein, closeTo(36, .01));
+
+    // Backing food deleted: scales stored figures proportionally.
+    expect(skyrItem.backingFood(const []), isNull);
+    final scaledDeleted = skyrItem.withAmount(300, const []);
+    expect((scaledDeleted.foodId, scaledDeleted.amount), (7, 300));
+    expect(scaledDeleted.macros.kcal, closeTo(180, .01));
+    expect(scaledDeleted.macros.protein, closeTo(33, .01));
+
+    // Backing food switched from grams to portions: falls back to stored.
+    const switched = Food(id: 7, per: Macros(kcal: 90), perPortion: true);
+    expect(skyrItem.backingFood(const [switched]), isNull);
+    expect(skyrItem.withAmount(100, const [switched]).macros.kcal, 60);
+
+    // Portion-based item scales per portion.
+    final breadItem = MealItem.ofFood(bread, 1, name: 'Bread');
+    final moreBread = breadItem.withAmount(2.5, const [bread]);
+    expect((moreBread.perPortion, moreBread.amount), (true, 2.5));
+    expect(moreBread.macros.kcal, closeTo(625, .01));
+
+    // Zero amount from a malformed backup does not divide by zero.
+    const zero = MealItem(
+      foodId: 99,
+      name: 'Zero',
+      amount: 0,
+      macros: Macros(kcal: 50),
+    );
+    expect(zero.withAmount(100, const []).macros.kcal, 50);
+
+    // Fixed-macros item has no backing food.
+    const fixed = MealItem(name: 'Coffee', macros: Macros(kcal: 90));
+    expect(fixed.backingFood(const [own]), isNull);
+  });
+
   test('amounts are per 100 g, or per portion', () {
     const rice = Food(
       key: 'riceRaw',

@@ -17,6 +17,7 @@ import '../../widgets/app_sheet.dart';
 import '../../widgets/body/body_state.dart';
 import '../../widgets/body/number_sheet.dart';
 import 'body_labels.dart';
+import 'meal_edit_screen.dart';
 import 'panel_parts.dart';
 
 /// Runs [write] and says so if it fails.
@@ -69,13 +70,12 @@ Future<bool> logFood(
   return _tryTo(context, () => body.saveEntry(entry));
 }
 
-/// Asks how much of [food], then logs it. True once it is logged.
-Future<bool> askAndLogFood(
+/// Asks how much of [food], allowing edits to a custom food along the way.
+/// Returns the chosen food and amount, or null when dismissed.
+Future<({Food food, double amount})?> _askFoodAmount(
   BuildContext context,
   Food food,
   double amount,
-  DateTime day,
-  MealSlot slot,
 ) async {
   final l10n = AppLocalizations.of(context);
   final answer = await showAppSheet<_AmountAnswer>(
@@ -90,15 +90,96 @@ Future<bool> askAndLogFood(
       canEditFood: food.id != null,
     ),
   );
-  if (answer == null || !context.mounted) return false;
+  if (answer == null || !context.mounted) return null;
   if (answer.action == _AmountAction.editFood) {
     final next = await editFood(context, food);
-    if (next == null || !context.mounted) return false;
+    if (next == null || !context.mounted) return null;
     // Portions and grams don't convert.
     final same = next.perPortion == food.perPortion;
-    return askAndLogFood(context, next, same ? amount : next.usual, day, slot);
+    return _askFoodAmount(context, next, same ? amount : next.usual);
   }
-  return logFood(context, food, answer.amount, day, slot);
+  return (food: food, amount: answer.amount);
+}
+
+/// Asks how much of [food], then logs it. True once it is logged.
+Future<bool> askAndLogFood(
+  BuildContext context,
+  Food food,
+  double amount,
+  DateTime day,
+  MealSlot slot,
+) async {
+  final picked = await _askFoodAmount(context, food, amount);
+  if (picked == null || !context.mounted) return false;
+  return logFood(context, picked.food, picked.amount, day, slot);
+}
+
+/// Asks how much of [food] to include in a saved meal. Null when dismissed.
+Future<MealItem?> askFoodForMeal(
+  BuildContext context,
+  Food food,
+  double amount,
+) async {
+  final picked = await _askFoodAmount(context, food, amount);
+  if (picked == null || !context.mounted) return null;
+  final l10n = AppLocalizations.of(context);
+  return MealItem.ofFood(
+    picked.food,
+    picked.amount,
+    name: picked.food.label(l10n),
+  );
+}
+
+/// Asks for bare numbers to include in a saved meal. Null when dismissed.
+Future<MealItem?> askNumbersForMeal(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final answer = await showAppSheet<_FormAnswer>(
+    context: context,
+    builder: (_) => _FoodForm(
+      title: l10n.foodNumbers,
+      hint: l10n.foodNumbersHint,
+      isFood: false,
+    ),
+  );
+  if (answer == null || !context.mounted) return null;
+  return MealItem(name: answer.name, macros: answer.macros);
+}
+
+/// Changes the amount of [item], or its bare numbers when it has no amount.
+/// Returns the updated item, or null when dismissed.
+Future<MealItem?> editMealItem(
+  BuildContext context,
+  MealItem item,
+  Iterable<Food> known,
+) async {
+  final l10n = AppLocalizations.of(context);
+  if (item.amount case final amount?) {
+    final food = item.backingFood(known);
+    final answer = await showAppSheet<_AmountAnswer>(
+      context: context,
+      builder: (_) => _AmountSheet(
+        title: item.label(l10n),
+        macrosOf: (next) => item.withAmount(next, known).macros,
+        perPortion: item.perPortion,
+        amount: amount,
+        piece: food?.piece,
+        save: l10n.commonSave,
+      ),
+    );
+    if (answer == null || !context.mounted) return null;
+    return item.withAmount(answer.amount, known);
+  }
+  final answer = await showAppSheet<_FormAnswer>(
+    context: context,
+    builder: (_) => _FoodForm(
+      title: l10n.foodNumbers,
+      isFood: false,
+      name: item.name,
+      macros: item.macros,
+    ),
+  );
+  if (answer == null || !context.mounted) return null;
+  return MealItem(name: answer.name, macros: answer.macros);
 }
 
 /// Changes how much was eaten, or the numbers when it was only numbers.
@@ -122,6 +203,7 @@ Future<void> editEntry(BuildContext context, FoodEntry entry) async {
         amount: amount,
         slot: entry.slot,
         save: l10n.commonSave,
+        showSlot: true,
         canDelete: true,
       ),
     );
@@ -144,6 +226,7 @@ Future<void> editEntry(BuildContext context, FoodEntry entry) async {
       name: entry.name,
       macros: entry.macros,
       slot: entry.slot,
+      showSlot: true,
       canDelete: true,
     ),
   );
@@ -249,7 +332,8 @@ Future<bool> _logMany(
   return true;
 }
 
-/// Asks how much of [meal], then logs it. True once it is logged.
+/// Asks how much of [meal], then logs it (or edits/deletes it). True once it
+/// is logged.
 Future<bool> askAndLogMeal(
   BuildContext context,
   SavedMeal meal,
@@ -259,19 +343,23 @@ Future<bool> askAndLogMeal(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final body = context.read<BodyProvider>();
-  final times = await showAppSheet<double>(
+  final answer = await showAppSheet<_MealAnswer>(
     context: context,
     builder: (_) => _MealSheet(meal: meal),
   );
-  if (times == null || !context.mounted) return false;
-  // The sheet's way to say: delete it.
-  if (times == 0) {
-    if (await _tryTo(context, () => body.deleteMeal(meal.id!))) {
-      _showUndo(messenger, l10n, meal.name, () => body.saveMeal(meal));
-    }
-    return false;
+  if (answer == null || !context.mounted) return false;
+  switch (answer.action) {
+    case _MealAction.delete:
+      if (await _tryTo(context, () => body.deleteMeal(meal.id!))) {
+        _showUndo(messenger, l10n, meal.name, () => body.saveMeal(meal));
+      }
+      return false;
+    case _MealAction.edit:
+      await openMealEdit(context, meal);
+      return false;
+    case _MealAction.add:
+      return logMeal(context, meal, day, slot, times: answer.times);
   }
-  return logMeal(context, meal, day, slot, times: times);
 }
 
 /// Asks for a name and keeps [entries] as a meal to log again.
@@ -497,6 +585,10 @@ class _MealNameSheetState extends State<_MealNameSheet> {
   }
 }
 
+enum _MealAction { add, edit, delete }
+
+typedef _MealAnswer = ({_MealAction action, double times});
+
 /// A saved meal: how many times it, and what that comes to.
 class _MealSheet extends StatefulWidget {
   const _MealSheet({required this.meal});
@@ -573,10 +665,21 @@ class _MealSheetState extends State<_MealSheet> {
         ),
         const SizedBox(height: AppSpacing.lg),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(_times),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop((action: _MealAction.add, times: _times)),
           child: Text(l10n.commonAdd),
         ),
-        _DeleteButton(() => Navigator.of(context).pop(0.0)),
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context).pop((action: _MealAction.edit, times: 0.0)),
+          child: Text(l10n.commonEdit),
+        ),
+        _DeleteButton(
+          () =>
+              Navigator.of(context)
+                  .pop((action: _MealAction.delete, times: 0.0)),
+        ),
       ],
     );
   }
@@ -614,6 +717,7 @@ class _AmountSheet extends StatefulWidget {
     this.piece,
     this.slot,
     required this.save,
+    this.showSlot = false,
     this.canDelete = false,
     this.canEditFood = false,
   });
@@ -624,9 +728,10 @@ class _AmountSheet extends StatefulWidget {
   final double amount;
   final double? piece;
 
-  /// Of what is logged already, with [canDelete]: it can move to another.
+  /// Of what is logged already, with [showSlot]: it can move to another.
   final MealSlot? slot;
   final String save;
+  final bool showSlot;
   final bool canDelete;
   final bool canEditFood;
 
@@ -688,7 +793,9 @@ class _AmountSheetState extends State<_AmountSheet> {
     final l10n = AppLocalizations.of(context);
     final field = _field(l10n);
     final macros = widget.macrosOf(_amount);
-    final quiet = context.read<UserProvider>().body.hideCalories;
+    final quiet = context.select<UserProvider, bool>(
+      (user) => user.body.hideCalories,
+    );
     return Form(
       key: _form,
       child: _Sheet(
@@ -746,7 +853,7 @@ class _AmountSheetState extends State<_AmountSheet> {
                 label: l10n.macroFiber,
               ),
           ]),
-          if (widget.canDelete) ...[
+          if (widget.showSlot) ...[
             const SizedBox(height: AppSpacing.md),
             _SlotChips(
               slot: _slot,
@@ -806,6 +913,7 @@ class _FoodForm extends StatefulWidget {
     this.macros,
     this.perPortion = false,
     this.slot,
+    this.showSlot = false,
     this.canDelete = false,
   });
 
@@ -820,6 +928,7 @@ class _FoodForm extends StatefulWidget {
   final String name;
   final Macros? macros;
   final bool perPortion;
+  final bool showSlot;
   final bool canDelete;
 
   @override
@@ -1027,7 +1136,7 @@ class _FoodFormState extends State<_FoodForm> {
             ),
             const SizedBox(height: AppSpacing.md),
           ],
-          if (!widget.isFood && widget.canDelete)
+          if (widget.showSlot)
             _SlotChips(
               slot: _slot,
               onSlot: (slot) => setState(() => _slot = slot),

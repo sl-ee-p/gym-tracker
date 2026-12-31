@@ -6993,4 +6993,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get templateReorderHint =>
       'Drag to reorder. The template’s order sets the targets on the next-workout card.';
+
+  @override
+  String get mealEditTitle => 'Edit meal';
+
+  @override
+  String mealUpdated(String meal) {
+    return '$meal: saved';
+  }
+
+  @override
+  String get mealEditEmpty =>
+      'A meal needs at least one food. Add one to save, or delete the meal from its sheet.';
+
+  @override
+  String get mealEditHistoryNote =>
+      'Changes apply the next time you log this meal. Days already logged stay as they are.';
+
+  @override
+  String mealRemoveItem(String food) {
+    return 'Remove $food';
+  }
+
+  @override
+  String get mealMoveUp => 'Move up';
+
+  @override
+  String get mealMoveDown => 'Move down';
 }

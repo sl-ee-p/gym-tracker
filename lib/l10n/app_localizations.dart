@@ -10194,6 +10194,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag to reorder. The template’s order sets the targets on the next-workout card.'**
   String get templateReorderHint;
+
+  /// Title of the screen that edits a saved meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit meal'**
+  String get mealEditTitle;
+
+  /// Snackbar after saving changes to a saved meal.
+  ///
+  /// In en, this message translates to:
+  /// **'{meal}: saved'**
+  String mealUpdated(String meal);
+
+  /// Shown when every food has been removed while editing a saved meal.
+  ///
+  /// In en, this message translates to:
+  /// **'A meal needs at least one food. Add one to save, or delete the meal from its sheet.'**
+  String get mealEditEmpty;
+
+  /// Note at the bottom of the edit meal screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply the next time you log this meal. Days already logged stay as they are.'**
+  String get mealEditHistoryNote;
+
+  /// Tooltip for removing a food from a saved meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {food}'**
+  String mealRemoveItem(String food);
+
+  /// Accessibility action to move a food one place higher in a saved meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mealMoveUp;
+
+  /// Accessibility action to move a food one place lower in a saved meal.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mealMoveDown;
 }
 
 class _AppLocalizationsDelegate

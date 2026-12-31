@@ -1679,5 +1679,12 @@
   "pickerSimilarFirst": "Prima i muscoli simili",
   "workoutReorderExercises": "Riordina esercizi",
   "workoutReorderCoachNote": "In un allenamento il coach segue l’ordine in cui registri le serie, quindi spostare un esercizio non cambia nulla fino ad allora. L’ordine di un modello decide i target nella scheda del prossimo allenamento.",
-  "templateReorderHint": "Trascina per riordinare. L’ordine del modello decide i target del prossimo allenamento."
+  "templateReorderHint": "Trascina per riordinare. L’ordine del modello decide i target del prossimo allenamento.",
+  "mealEditTitle": "Modifica pasto",
+  "mealUpdated": "{meal}: salvato",
+  "mealEditEmpty": "Un pasto deve avere almeno un cibo. Aggiungine uno per salvare, oppure elimina il pasto dalla sua scheda.",
+  "mealEditHistoryNote": "Le modifiche valgono dalla prossima volta che registri questo pasto. I giorni già registrati restano uguali.",
+  "mealRemoveItem": "Rimuovi {food}",
+  "mealMoveUp": "Sposta su",
+  "mealMoveDown": "Sposta giù"
 }

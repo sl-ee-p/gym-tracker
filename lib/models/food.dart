@@ -211,6 +211,12 @@ class MealItem {
         macros: entry.macros,
       );
 
+  MealItem.ofFood(Food food, double this.amount, {required this.name})
+    : catalogKey = food.key,
+      foodId = food.id,
+      perPortion = food.perPortion,
+      macros = food.of(amount);
+
   final String? catalogKey;
   final int? foodId;
   final String name;
@@ -220,18 +226,44 @@ class MealItem {
   final bool perPortion;
   final Macros macros;
 
+  /// The backing food in [known], if it is still there and still counted the
+  /// same way.
+  Food? backingFood(Iterable<Food> known) {
+    if (amount == null) return null;
+    for (final food in known) {
+      final same = catalogKey != null
+          ? food.key == catalogKey
+          : foodId != null && food.id == foodId;
+      if (same && food.perPortion == perPortion) return food;
+    }
+    return null;
+  }
+
   /// As it is now: by the food in [known], if it is still there and still
   /// counted the same way, else by the numbers kept.
   Macros macrosNow(Iterable<Food> known) {
     final amount = this.amount;
     if (amount == null) return macros;
-    for (final food in known) {
-      final same = catalogKey != null
-          ? food.key == catalogKey
-          : foodId != null && food.id == foodId;
-      if (same && food.perPortion == perPortion) return food.of(amount);
-    }
-    return macros;
+    return backingFood(known)?.of(amount) ?? macros;
+  }
+
+  /// The same item with [next] as its amount. Uses the backing food in [known]
+  /// if it is still there and counted the same way, else scales the kept
+  /// figures. Only for an item with an [amount].
+  MealItem withAmount(double next, Iterable<Food> known) {
+    final food = backingFood(known);
+    return MealItem(
+      catalogKey: catalogKey,
+      foodId: foodId,
+      name: name,
+      amount: next,
+      perPortion: perPortion,
+      macros: food != null
+          ? food.of(next)
+          : amount! > 0
+          ? macros * (next / amount!)
+          : macros,
+    );
   }
 
   Map<String, Object?> toMap() => {
