@@ -4478,6 +4478,51 @@
   "@detailChangeDate": {
     "description": "Workout Details menu item"
   },
+  "detailChangeDuration": "Change duration",
+  "@detailChangeDuration": {
+    "description": "Workout Details menu item and duration sheet title"
+  },
+  "detailDurationHours": "Hours",
+  "@detailDurationHours": {
+    "description": "Hours field label in the change duration sheet"
+  },
+  "detailDurationMinutes": "Minutes",
+  "@detailDurationMinutes": {
+    "description": "Minutes field label in the change duration sheet"
+  },
+  "detailDurationHint": "Between 1 minute and 24 hours.",
+  "@detailDurationHint": {
+    "description": "Helper text in the change duration sheet showing the allowed range"
+  },
+  "detailDurationRangeError": "Enter a duration between 1 minute and 24 hours.",
+  "@detailDurationRangeError": {
+    "description": "Validation error when the chosen workout duration is under 1 minute or over 24 hours"
+  },
+  "detailDurationEndsInFuture": "With that duration the workout would end in the future. Move the start time earlier first.",
+  "@detailDurationEndsInFuture": {
+    "description": "Validation error when workout start plus chosen duration would be after now"
+  },
+  "detailDurationShorterThanSets": "Your logged sets span {span}. You can still save this duration.",
+  "@detailDurationShorterThanSets": {
+    "description": "Non-blocking warning in the change duration sheet when logged sets span longer than the chosen duration",
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "detailSetDeleted": "Set deleted",
+  "@detailSetDeleted": {
+    "description": "Snackbar after deleting a set from a past workout"
+  },
+  "detailDeleteLastSetTitle": "Delete this workout?",
+  "@detailDeleteLastSetTitle": {
+    "description": "Dialog title when deleting the only remaining set of a past workout"
+  },
+  "detailDeleteLastSetBody": "This is the only set in this workout. Delete the workout instead?",
+  "@detailDeleteLastSetBody": {
+    "description": "Dialog body offering to delete the workout instead of leaving it empty"
+  },
   "detailEditNotes": "Notes",
   "@detailEditNotes": {
     "description": "Workout Details menu item and dialog title"

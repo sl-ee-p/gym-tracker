@@ -3369,6 +3369,41 @@ class AppLocalizationsIt extends AppLocalizations {
   String get detailChangeDate => 'Cambia data e ora';
 
   @override
+  String get detailChangeDuration => 'Cambia durata';
+
+  @override
+  String get detailDurationHours => 'Ore';
+
+  @override
+  String get detailDurationMinutes => 'Minuti';
+
+  @override
+  String get detailDurationHint => 'Tra 1 minuto e 24 ore.';
+
+  @override
+  String get detailDurationRangeError =>
+      'Inserisci una durata tra 1 minuto e 24 ore.';
+
+  @override
+  String get detailDurationEndsInFuture =>
+      'Con questa durata l’allenamento finirebbe nel futuro. Sposta prima l’inizio.';
+
+  @override
+  String detailDurationShorterThanSets(String span) {
+    return 'Le serie registrate coprono $span. Puoi comunque salvare questa durata.';
+  }
+
+  @override
+  String get detailSetDeleted => 'Serie eliminata';
+
+  @override
+  String get detailDeleteLastSetTitle => 'Eliminare questo allenamento?';
+
+  @override
+  String get detailDeleteLastSetBody =>
+      'È l’unica serie di questo allenamento. Vuoi eliminare l’allenamento?';
+
+  @override
   String get detailEditNotes => 'Note';
 
   @override

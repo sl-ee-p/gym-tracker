@@ -8,6 +8,7 @@ import '../../providers/coach_provider.dart';
 import '../../providers/progress_provider.dart';
 import '../../providers/exercise_provider.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/workout_provider.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/personal_records.dart';
@@ -128,9 +129,15 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
   ExerciseMetric _metric = ExerciseMetric.maxWeight;
   ChartStyle _chartStyle = ChartStyle.line;
 
+  WorkoutProvider? _workoutProvider;
+  int? _historyVersion;
+
   @override
   void initState() {
     super.initState();
+    _workoutProvider = context.read<WorkoutProvider?>();
+    _historyVersion = _workoutProvider?.historyVersion;
+    _workoutProvider?.addListener(_onHistoryChanged);
     // The likely pick is in from the first frame; _selectInitialExercise
     // settles it, and loads.
     final exercises = context.read<ExerciseProvider>();
@@ -147,6 +154,23 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
       await _selectInitialExercise();
       if (mounted) setState(() => _looked = true);
     });
+  }
+
+  @override
+  void dispose() {
+    _workoutProvider?.removeListener(_onHistoryChanged);
+    super.dispose();
+  }
+
+  void _onHistoryChanged() {
+    if (!mounted) return;
+    final version = _workoutProvider!.historyVersion;
+    if (version == _historyVersion) return;
+    _historyVersion = version;
+    final id = _selectedExerciseId;
+    if (id != null && !_choosing) {
+      _loadFigures(id);
+    }
   }
 
   /// The figures went away under the tab (a restore, a clear): its exercise

@@ -4788,6 +4788,66 @@ abstract class AppLocalizations {
   /// **'Change date and time'**
   String get detailChangeDate;
 
+  /// Workout Details menu item and duration sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Change duration'**
+  String get detailChangeDuration;
+
+  /// Hours field label in the change duration sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get detailDurationHours;
+
+  /// Minutes field label in the change duration sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get detailDurationMinutes;
+
+  /// Helper text in the change duration sheet showing the allowed range
+  ///
+  /// In en, this message translates to:
+  /// **'Between 1 minute and 24 hours.'**
+  String get detailDurationHint;
+
+  /// Validation error when the chosen workout duration is under 1 minute or over 24 hours
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a duration between 1 minute and 24 hours.'**
+  String get detailDurationRangeError;
+
+  /// Validation error when workout start plus chosen duration would be after now
+  ///
+  /// In en, this message translates to:
+  /// **'With that duration the workout would end in the future. Move the start time earlier first.'**
+  String get detailDurationEndsInFuture;
+
+  /// Non-blocking warning in the change duration sheet when logged sets span longer than the chosen duration
+  ///
+  /// In en, this message translates to:
+  /// **'Your logged sets span {span}. You can still save this duration.'**
+  String detailDurationShorterThanSets(String span);
+
+  /// Snackbar after deleting a set from a past workout
+  ///
+  /// In en, this message translates to:
+  /// **'Set deleted'**
+  String get detailSetDeleted;
+
+  /// Dialog title when deleting the only remaining set of a past workout
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this workout?'**
+  String get detailDeleteLastSetTitle;
+
+  /// Dialog body offering to delete the workout instead of leaving it empty
+  ///
+  /// In en, this message translates to:
+  /// **'This is the only set in this workout. Delete the workout instead?'**
+  String get detailDeleteLastSetBody;
+
   /// Workout Details menu item and dialog title
   ///
   /// In en, this message translates to:

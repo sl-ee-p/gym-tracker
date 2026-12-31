@@ -4,6 +4,7 @@ import '../dialogs/edit_set_dialog.dart';
 import '../dialogs/save_as_template_dialog.dart';
 import '../dialogs/text_input_dialog.dart';
 import '../models/exercise.dart';
+import '../models/workout_exercise_group.dart';
 import '../models/workout_session.dart';
 import '../models/exercise_set.dart';
 import '../providers/workout_provider.dart';
@@ -11,10 +12,12 @@ import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/data_reload.dart';
-import '../services/workout_repository.dart' show WorkoutRows;
+import '../services/workout_repository.dart' show DeletedPastSet, WorkoutRows;
 import '../utils/weight_format.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/exercise_sets_card.dart';
+import '../widgets/superset_card.dart';
+import '../widgets/workout_duration_sheet.dart';
 import 'workout_screen.dart';
 import '../utils/app_date.dart';
 import '../utils/workout_span.dart';
@@ -46,6 +49,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   String get weightUnit => context.watch<UserProvider>().weightUnit;
 
   List<ExerciseSet> _workoutSets = [];
+  List<WorkoutExerciseGroup> _workoutGroups = [];
   bool _isLoading = true;
 
   @override
@@ -62,11 +66,15 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
     try {
       final workoutProvider = context.read<WorkoutProvider>();
-      final sets = await workoutProvider.getWorkoutSets(_workout.id!);
+      final (sets, groups) = await (
+        workoutProvider.getWorkoutSets(_workout.id!),
+        workoutProvider.getWorkoutExerciseGroups(_workout.id!),
+      ).wait;
 
       if (!mounted) return;
       setState(() {
         _workoutSets = sets;
+        _workoutGroups = groups;
         _isLoading = false;
       });
     } catch (e) {
@@ -120,6 +128,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 label: AppLocalizations.of(context).detailChangeDate,
                 icon: Icons.event_outlined,
                 onSelected: _changeDate,
+              ),
+              AppMenuItem(
+                label: AppLocalizations.of(context).detailChangeDuration,
+                icon: Icons.timer_outlined,
+                onSelected: _changeDuration,
               ),
               AppMenuItem(
                 label: AppLocalizations.of(context).detailEditNotes,
@@ -292,6 +305,25 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     await reload();
   }
 
+  Future<void> _changeDuration() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showWorkoutDurationSheet(
+      context,
+      initial: _workout.duration,
+      workoutDate: _workout.date,
+      setsSpan: setsSpan(_workout, _workoutSets),
+    );
+    if (picked == null || !mounted) return;
+    if (_workout.date.add(picked).isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.detailDurationEndsInFuture)),
+      );
+      return;
+    }
+    final edited = _workout.copyWith(duration: picked);
+    if (await _save(edited) && mounted) setState(() => _workout = edited);
+  }
+
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final workouts = context.read<WorkoutProvider>();
@@ -319,6 +351,12 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await _deleteWorkoutConfirmed();
+  }
+
+  Future<void> _deleteWorkoutConfirmed() async {
+    final l10n = AppLocalizations.of(context);
+    final workouts = context.read<WorkoutProvider>();
     final messenger = ScaffoldMessenger.of(context);
     final reload = _reloader();
     final WorkoutRows deleted;
@@ -332,25 +370,27 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     }
     if (mounted) Navigator.of(context).pop();
     await reload();
-    messenger.showSnackBar(SnackBar(
-      content: Text(l10n.detailDeleted),
-      duration: const Duration(seconds: 8),
-      // With an action, Flutter keeps a SnackBar up until dismissed.
-      persist: false,
-      action: SnackBarAction(
-        label: l10n.backupsUndo,
-        onPressed: () async {
-          try {
-            await workouts.restoreDeletedWorkout(deleted);
-          } catch (e) {
-            messenger.showSnackBar(
-              SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
-            );
-          }
-          await reload();
-        },
-      ),
-    ));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(l10n.detailDeleted),
+        duration: const Duration(seconds: 8),
+        // With an action, Flutter keeps a SnackBar up until dismissed.
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.backupsUndo,
+          onPressed: () async {
+            try {
+              await workouts.restoreDeletedWorkout(deleted);
+            } catch (e) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+              );
+            }
+            await reload();
+          },
+        ),
+      ));
   }
 
   /// The name the workout shows without a stored one (plan 3, H2): the
@@ -504,50 +544,202 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     // Group sets by exercise, in the order they were done: _workoutSets is in
     // library order.
     final ordered = [..._workoutSets]..sort(ExerciseSet.byTimeLogged);
-    final exerciseGroups = <int, List<ExerciseSet>>{};
+    final setsByExercise = <int, List<ExerciseSet>>{};
+    final orderedExerciseIds = <int>[];
     for (final set in ordered) {
-      exerciseGroups.putIfAbsent(set.exerciseId, () => []).add(set);
+      final list = setsByExercise.putIfAbsent(set.exerciseId, () {
+        orderedExerciseIds.add(set.exerciseId);
+        return [];
+      });
+      list.add(set);
+    }
+    for (final sets in setsByExercise.values) {
+      sets.sort((a, b) => a.setNumber.compareTo(b.setNumber));
     }
 
-    return exerciseGroups.entries.map((entry) {
-      final exerciseId = entry.key;
-      final sets = entry.value;
-      
-      return Consumer<ExerciseProvider>(
-        builder: (context, exerciseProvider, child) {
-          final exercise = exerciseProvider.getExerciseById(exerciseId);
-          if (exercise == null) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 16),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  AppLocalizations.of(context).detailUnknownExercise(exerciseId),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
+    // Partition into standalone and superset rows matching WorkoutScreen.
+    final byGroup = <int, List<WorkoutExerciseGroup>>{};
+    for (final group in _workoutGroups) {
+      if (setsByExercise.containsKey(group.exerciseId)) {
+        byGroup.putIfAbsent(group.groupId, () => []).add(group);
+      }
+    }
+    final groupMembers = <int, List<int>>{};
+    final groupOf = <int, int>{};
+    for (final entry in byGroup.entries) {
+      if (entry.value.length < 2) continue;
+      final sorted = [...entry.value]
+        ..sort((a, b) => a.groupOrder.compareTo(b.groupOrder));
+      final ids = [for (final m in sorted) m.exerciseId];
+      groupMembers[entry.key] = ids;
+      for (final id in ids) {
+        groupOf[id] = entry.key;
+      }
+    }
+    final rows = <List<int>>[];
+    final emittedGroups = <int>{};
+    for (final exerciseId in orderedExerciseIds) {
+      final groupId = groupOf[exerciseId];
+      if (groupId == null) {
+        rows.add([exerciseId]);
+        continue;
+      }
+      if (!emittedGroups.add(groupId)) continue;
+      rows.add(groupMembers[groupId]!);
+    }
+
+    return [
+      for (final row in rows)
+        if (row.length == 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _buildExerciseCard(row.first, setsByExercise[row.first]!),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: SupersetCard(
+              children: [
+                for (var i = 0; i < row.length; i++)
+                  _buildExerciseCard(
+                    row[i],
+                    setsByExercise[row[i]]!,
+                    groupPosition: i + 1,
+                    groupSize: row.length,
                   ),
+              ],
+            ),
+          ),
+    ];
+  }
+
+  Widget _buildExerciseCard(
+    int exerciseId,
+    List<ExerciseSet> sets, {
+    int? groupPosition,
+    int? groupSize,
+  }) {
+    return Consumer<ExerciseProvider>(
+      builder: (context, exerciseProvider, child) {
+        final exercise = exerciseProvider.getExerciseById(exerciseId);
+        if (exercise == null) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                AppLocalizations.of(context).detailUnknownExercise(exerciseId),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
                 ),
               ),
-            );
-          }
-          
-          // Sort sets by set number
-          sets.sort((a, b) => a.setNumber.compareTo(b.setNumber));
-          
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: ExerciseSetsCard(
-              exercise: exercise,
-              sets: sets,
-              // A past workout: sets can be corrected, but not added,
-              // deleted or regrouped.
-              isActiveWorkout: false,
-              onEditSet: (set) => _editSet(exercise, set),
             ),
           );
-        },
+        }
+
+        return ExerciseSetsCard(
+          exercise: exercise,
+          sets: sets,
+          isActiveWorkout: false,
+          groupPosition: groupPosition,
+          groupSize: groupSize,
+          onEditSet: (set) => _editSet(exercise, set),
+          onDeleteSet: _deleteSet,
+          confirmDeleteSet: false,
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteSet(ExerciseSet set) async {
+    final l10n = AppLocalizations.of(context);
+    if (_workoutSets.length <= 1) {
+      final deleteWorkout = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.detailDeleteLastSetTitle),
+          content: Text(l10n.detailDeleteLastSetBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
+              child: Text(l10n.detailDelete),
+            ),
+          ],
+        ),
       );
-    }).toList();
+      if (deleteWorkout == true && mounted) {
+        await _deleteWorkoutConfirmed();
+      }
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.setsDeleteTitle),
+        content: Text(l10n.setsDeleteBody(set.setNumber)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final workouts = context.read<WorkoutProvider>();
+    final reload = _reloader();
+    final DeletedPastSet deleted;
+    try {
+      deleted = await workouts.deleteSetFromHistory(set.id!);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.workoutSetDeleteFailed('$e'))),
+      );
+      return;
+    }
+    if (mounted) await _loadWorkoutDetails();
+    await reload();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(l10n.detailSetDeleted),
+        duration: const Duration(seconds: 8),
+        // With an action, Flutter keeps a SnackBar up until dismissed.
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.backupsUndo,
+          onPressed: () async {
+            try {
+              await workouts.restoreDeletedPastSet(deleted);
+            } catch (e) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.commonSaveFailed('$e'))),
+              );
+              return;
+            }
+            if (mounted) await _loadWorkoutDetails();
+            await reload();
+          },
+        ),
+      ));
   }
 
   Future<void> _editSet(Exercise exercise, ExerciseSet set) async {

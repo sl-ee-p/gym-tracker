@@ -30,6 +30,7 @@ import '../widgets/workout_header_clock.dart';
 import '../widgets/app_overflow_menu.dart';
 import '../widgets/back_handler.dart';
 import '../widgets/start_workout.dart';
+import '../widgets/superset_card.dart';
 import '../widgets/warmup_sheet.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/backup_errors.dart';
@@ -368,62 +369,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           return _KeptAlive(
                             key: _rowKey(row),
                             child: Padding(
-                            padding: const EdgeInsets.only(bottom: 24),
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  left: BorderSide(
-                                    color: Theme.of(context).colorScheme.secondary,
-                                    width: 3,
-                                  ),
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .secondaryContainer
-                                    .withValues(alpha: 0.2),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              padding: const EdgeInsets.only(bottom: 24),
+                              child: SupersetCard(
                                 children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.link,
-                                          size: 16,
-                                          color: Theme.of(context).colorScheme.secondary,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          AppLocalizations.of(context).workoutSuperset,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelMedium
-                                              ?.copyWith(
-                                                color: Theme.of(context).colorScheme.secondary,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                   for (var i = 0; i < row.length; i++)
-                                    Padding(
-                                      padding: EdgeInsets.only(
-                                          bottom: i == row.length - 1 ? 0 : 8),
-                                      child: _buildExerciseEntry(
-                                        row[i],
-                                        groupPosition: i + 1,
-                                        groupSize: row.length,
-                                      ),
+                                    _buildExerciseEntry(
+                                      row[i],
+                                      groupPosition: i + 1,
+                                      groupSize: row.length,
                                     ),
                                 ],
                               ),
-                            ),
                             ),
                           );
                         },

@@ -57,6 +57,12 @@ class ExerciseSetsCard extends StatelessWidget {
   /// 4 T3). When set, the count chip reads "2 of 3 sets".
   final int? plannedSets;
 
+  /// When true (the default), tapping Delete in a set's menu asks for
+  /// confirmation before calling [onDeleteSet]. Pass false when the caller
+  /// owns the confirmation flow (e.g. offering to delete the whole workout on
+  /// its last set).
+  final bool confirmDeleteSet;
+
   // Personal-record marking used to arrive here as a Set<int> of "sets this
   // screen just logged". It is now read off ExerciseSet.isPersonalRecord, so
   // the badge is identical in the live workout and in history, and survives
@@ -67,6 +73,7 @@ class ExerciseSetsCard extends StatelessWidget {
     required this.exercise,
     required this.sets,
     this.onDeleteSet,
+    this.confirmDeleteSet = true,
     this.onEditSet,
     this.onUndoSet,
     this.undoableSetId,
@@ -430,7 +437,9 @@ class ExerciseSetsCard extends StatelessWidget {
                         label: AppLocalizations.of(context).commonDelete,
                         icon: Icons.delete,
                         isDestructive: true,
-                        onSelected: () => _confirmDeleteSet(context, set),
+                        onSelected: () => confirmDeleteSet
+                            ? _confirmDeleteSet(context, set)
+                            : onDeleteSet?.call(set),
                       ),
                   ],
                 ),

@@ -682,6 +682,23 @@ class WorkoutProvider extends ChangeNotifier {
     await loadWorkoutHistory();
   }
 
+  /// Deletes a set from a finished workout in one transaction and returns its
+  /// removed/changed rows so Undo can restore them with [restoreDeletedPastSet]
+  /// (plan 13, A3).
+  Future<DeletedPastSet> deleteSetFromHistory(int setId) async {
+    final deleted = await _repository.deleteSetFromHistory(setId);
+    await loadWorkoutHistory();
+    return deleted;
+  }
+
+  /// Restores a past set deleted by [deleteSetFromHistory] with its original
+  /// ids, set numbers, rating and superset rows, recalculating PRs and bumping
+  /// [historyVersion].
+  Future<void> restoreDeletedPastSet(DeletedPastSet deleted) async {
+    await _repository.restoreDeletedPastSet(deleted);
+    await loadWorkoutHistory();
+  }
+
   /// What deleting [workoutId] would remove, for the confirmation.
   Future<WorkoutRows> workoutRows(int workoutId) =>
       _repository.captureWorkout(workoutId);
@@ -1213,6 +1230,18 @@ class WorkoutProvider extends ChangeNotifier {
       return await _repository.getSetsByWorkout(workoutId);
     } catch (e) {
       debugPrint('Error getting workout sets: $e');
+      return [];
+    }
+  }
+
+  /// Superset/circuit groupings for [workoutId] (for Workout Details).
+  Future<List<WorkoutExerciseGroup>> getWorkoutExerciseGroups(
+    int workoutId,
+  ) async {
+    try {
+      return await _repository.getWorkoutExerciseGroups(workoutId);
+    } catch (e) {
+      debugPrint('Error getting workout exercise groups: $e');
       return [];
     }
   }

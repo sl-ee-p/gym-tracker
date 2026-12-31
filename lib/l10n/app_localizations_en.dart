@@ -3347,6 +3347,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailChangeDate => 'Change date and time';
 
   @override
+  String get detailChangeDuration => 'Change duration';
+
+  @override
+  String get detailDurationHours => 'Hours';
+
+  @override
+  String get detailDurationMinutes => 'Minutes';
+
+  @override
+  String get detailDurationHint => 'Between 1 minute and 24 hours.';
+
+  @override
+  String get detailDurationRangeError =>
+      'Enter a duration between 1 minute and 24 hours.';
+
+  @override
+  String get detailDurationEndsInFuture =>
+      'With that duration the workout would end in the future. Move the start time earlier first.';
+
+  @override
+  String detailDurationShorterThanSets(String span) {
+    return 'Your logged sets span $span. You can still save this duration.';
+  }
+
+  @override
+  String get detailSetDeleted => 'Set deleted';
+
+  @override
+  String get detailDeleteLastSetTitle => 'Delete this workout?';
+
+  @override
+  String get detailDeleteLastSetBody =>
+      'This is the only set in this workout. Delete the workout instead?';
+
+  @override
   String get detailEditNotes => 'Notes';
 
   @override

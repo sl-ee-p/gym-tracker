@@ -64,6 +64,34 @@ class WorkoutRows {
   int get records => sets.where((s) => s['isPersonalRecord'] == 1).length;
 }
 
+/// The rows removed or modified when a set is deleted from a past workout,
+/// so Undo can restore the exact same ids, set numbers, rating and superset
+/// group rows (plan 13, A3).
+class DeletedPastSet {
+  const DeletedPastSet({
+    required this.setRow,
+    required this.priorSetNumbers,
+    required this.deletedFeedback,
+    required this.priorGroupRows,
+  });
+
+  /// The deleted `exercise_sets` row, including its original `id`.
+  final Map<String, Object?> setRow;
+
+  /// Remaining set id -> its `setNumber` before renumbering.
+  final Map<int, int> priorSetNumbers;
+
+  /// Removed `coach_feedback` rows for `(workoutSessionId, exerciseId)`.
+  final List<Map<String, Object?>> deletedFeedback;
+
+  /// Every `workout_exercise_groups` row of the affected group before removal.
+  final List<Map<String, Object?>> priorGroupRows;
+
+  int get setId => (setRow['id'] as num).toInt();
+  int get workoutSessionId => (setRow['workoutSessionId'] as num).toInt();
+  int get exerciseId => (setRow['exerciseId'] as num).toInt();
+}
+
 /// One exercise in one finished workout: when, and its working sets.
 typedef PastSession = ({DateTime date, List<ExerciseSet> sets});
 
@@ -289,6 +317,178 @@ class WorkoutRepository {
       for (final exerciseId in rows.exerciseIds) {
         await recalculatePersonalRecords(exerciseId, on: txn);
       }
+    });
+  }
+
+  /// Deletes set [setId] from a past workout in one transaction: removes the
+  /// set, renumbers remaining sets of that exercise in that workout, deletes
+  /// its coach rating and updates/dissolves its superset group when no working
+  /// set of that lift remains, and recomputes personal records (plan 13, A3).
+  ///
+  /// Returns a [DeletedPastSet] snapshot so [restoreDeletedPastSet] can put
+  /// every row back with its exact original ids and numbers.
+  Future<DeletedPastSet> deleteSetFromHistory(int setId) =>
+      _dbHelper.transaction((txn) async {
+        final rows = await txn.query(
+          'exercise_sets',
+          where: 'id = ?',
+          whereArgs: [setId],
+        );
+        if (rows.isEmpty) throw StateError('Set $setId not found');
+        final setRow = Map<String, Object?>.of(rows.single);
+        final workoutId = (setRow['workoutSessionId'] as num).toInt();
+        final exerciseId = (setRow['exerciseId'] as num).toInt();
+
+        await txn.delete(
+          'exercise_sets',
+          where: 'id = ?',
+          whereArgs: [setId],
+        );
+
+        final remaining = await txn.query(
+          'exercise_sets',
+          where: 'workoutSessionId = ? AND exerciseId = ?',
+          whereArgs: [workoutId, exerciseId],
+          orderBy: 'setNumber ASC, timestamp ASC, id ASC',
+        );
+        final priorSetNumbers = <int, int>{};
+        for (var i = 0; i < remaining.length; i++) {
+          final id = (remaining[i]['id'] as num).toInt();
+          final oldNumber = (remaining[i]['setNumber'] as num).toInt();
+          final newNumber = i + 1;
+          if (oldNumber != newNumber) {
+            priorSetNumbers[id] = oldNumber;
+            await txn.update(
+              'exercise_sets',
+              {'setNumber': newNumber},
+              where: 'id = ?',
+              whereArgs: [id],
+            );
+          }
+        }
+
+        final hasWorkingSet = remaining.any(
+          (row) => (row['isWarmup'] as num?)?.toInt() == 0,
+        );
+        final deletedFeedback = <Map<String, Object?>>[];
+        final priorGroupRows = <Map<String, Object?>>[];
+        if (!hasWorkingSet) {
+          final feedbackRows = await txn.query(
+            'coach_feedback',
+            where: 'workoutSessionId = ? AND exerciseId = ?',
+            whereArgs: [workoutId, exerciseId],
+          );
+          for (final row in feedbackRows) {
+            deletedFeedback.add(Map<String, Object?>.of(row));
+          }
+          if (feedbackRows.isNotEmpty) {
+            await txn.delete(
+              'coach_feedback',
+              where: 'workoutSessionId = ? AND exerciseId = ?',
+              whereArgs: [workoutId, exerciseId],
+            );
+          }
+
+          final ownGroup = await txn.query(
+            'workout_exercise_groups',
+            where: 'workoutSessionId = ? AND exerciseId = ?',
+            whereArgs: [workoutId, exerciseId],
+          );
+          if (ownGroup.isNotEmpty) {
+            final groupId = (ownGroup.single['groupId'] as num).toInt();
+            final groupMembers = await txn.query(
+              'workout_exercise_groups',
+              where: 'workoutSessionId = ? AND groupId = ?',
+              whereArgs: [workoutId, groupId],
+              orderBy: 'groupOrder ASC, id ASC',
+            );
+            for (final row in groupMembers) {
+              priorGroupRows.add(Map<String, Object?>.of(row));
+            }
+            final survivors = [
+              for (final row in groupMembers)
+                if ((row['exerciseId'] as num).toInt() != exerciseId) row,
+            ];
+            if (survivors.length < 2) {
+              await txn.delete(
+                'workout_exercise_groups',
+                where: 'workoutSessionId = ? AND groupId = ?',
+                whereArgs: [workoutId, groupId],
+              );
+            } else {
+              await txn.delete(
+                'workout_exercise_groups',
+                where: 'id = ?',
+                whereArgs: [ownGroup.single['id']],
+              );
+              final newAnchor = exerciseId == groupId
+                  ? (survivors.first['exerciseId'] as num).toInt()
+                  : groupId;
+              for (var i = 0; i < survivors.length; i++) {
+                final row = survivors[i];
+                final oldAnchor = (row['groupId'] as num).toInt();
+                final oldOrder = (row['groupOrder'] as num).toInt();
+                if (oldAnchor != newAnchor || oldOrder != i) {
+                  await txn.update(
+                    'workout_exercise_groups',
+                    {'groupId': newAnchor, 'groupOrder': i},
+                    where: 'id = ?',
+                    whereArgs: [row['id']],
+                  );
+                }
+              }
+            }
+          }
+        }
+
+        await recalculatePersonalRecords(exerciseId, on: txn);
+        return DeletedPastSet(
+          setRow: setRow,
+          priorSetNumbers: priorSetNumbers,
+          deletedFeedback: deletedFeedback,
+          priorGroupRows: priorGroupRows,
+        );
+      });
+
+  /// Restores a set deleted by [deleteSetFromHistory] in one transaction:
+  /// original set id and set numbers, any deleted coach rating and modified
+  /// superset group rows, and recalculated personal records.
+  Future<void> restoreDeletedPastSet(DeletedPastSet deleted) async {
+    await _dbHelper.transaction<void>((txn) async {
+      final workout = await txn.query(
+        'workout_sessions',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [deleted.workoutSessionId],
+      );
+      if (workout.isEmpty) {
+        throw StateError('Workout ${deleted.workoutSessionId} not found');
+      }
+      for (final entry in deleted.priorSetNumbers.entries) {
+        await txn.update(
+          'exercise_sets',
+          {'setNumber': entry.value},
+          where: 'id = ?',
+          whereArgs: [entry.key],
+        );
+      }
+      await txn.insert('exercise_sets', deleted.setRow);
+      for (final row in deleted.deletedFeedback) {
+        await txn.insert('coach_feedback', row);
+      }
+      if (deleted.priorGroupRows.isNotEmpty) {
+        for (final row in deleted.priorGroupRows) {
+          await txn.delete(
+            'workout_exercise_groups',
+            where: 'workoutSessionId = ? AND exerciseId = ?',
+            whereArgs: [deleted.workoutSessionId, row['exerciseId']],
+          );
+        }
+        for (final row in deleted.priorGroupRows) {
+          await txn.insert('workout_exercise_groups', row);
+        }
+      }
+      await recalculatePersonalRecords(deleted.exerciseId, on: txn);
     });
   }
 
