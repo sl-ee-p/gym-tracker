@@ -163,6 +163,17 @@ All done on the spare Redmi (OpenGL), 30 Dec 2026, IT light and EN dark, on a se
 - Habits more than 35 days back: the day loads once, then the app is idle (`/proc/<pid>/stat`). The figure breathes for 40 s after a touch, so wait that long. *(body_provider; done on the spare Redmi, 30 Dec 2026)*
 - Water in ml: change the glass and the goal, save, open again: the same numbers. Hide calories with a wrong kcal typed: it saves. *(habit_editor, food_sheets; done on the spare Redmi, 30 Dec 2026)*
 
+## Plan 13, release A
+
+On the spare Redmi (OpenGL), 31 Dec 2026, on a separate copy with a real history, unless marked.
+
+- A workout from a template, one exercise removed and one added without a set, then `am kill` in the background: the same list, in the same order. *(active_outline_store; done, IT)*
+- Merge an exercise of that workout that is also a pinned key lift, then Undo in Backups: list and pin move, and both come back. *(backup_service; done, IT, checked in the preferences)*
+- A past workout: the superset drawn as one; delete a set, Undo: the tables are the same as before. Add a duration shorter than the sets: it warns and saves. **IT** *(workout_detail_screen; done in IT, checked in the database; EN pending)*
+- The exercise form: chips, the figure in sight, Main, a tap on a lit muscle turns it off. **IT** *(exercise_form_screen; done in EN, dark; IT pending)*
+- Key lifts: 3 and 6 months, 12 greyed out with its date, pin two, back to automatic, a tap opens the exercise. **IT** *(key_lifts_card; done, IT light and EN dark)*
+- `am kill` with a superset and in a workout logged after the fact; a key lift with the "big jump" line; TalkBack; pounds. *(pending)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; the widget done on the spare Redmi, 30 Dec 2026; the rest pending, plan 1 / N7)*

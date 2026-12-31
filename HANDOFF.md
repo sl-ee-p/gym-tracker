@@ -1,3 +1,21 @@
+# Handoff: PlateLog 1.40.0+82: plan 13, release A under way (2026-12-31)
+
+## Current state
+- **Branch** `p13/release-a`, pushed, on top of `feature/ask-exact-alarms`. Not merged into `main`, not released: only on the owner's word. Play is at 1.39.0+80.
+- **Done:** A0 (the workout's list survives a restart), A3 (correct a past workout), A5 (muscles by tapping), A6 (key lifts). Built by Gemini, checked and corrected by Claude Code.
+- **Gemini: read [`docs/plans/13-review-2026-12-31.md`](docs/plans/13-review-2026-12-31.md) first.** Nothing from `/tmp/p13-*` goes in any more.
+- **Checks:** analyze clean, 2027 tests, the coach guard byte-identical, each new rule taken out to see its test fail, a pass on the spare Redmi on a separate copy, since removed (`docs/device-checks.md`, "Plan 13, release A"). No schema change, no coach change.
+
+## Next
+1. A1 (swap an exercise, medium), then A2, A4, A7. The review has a note for each.
+2. Release A, with the exact-alarm question below, on the owner's word.
+
+## Not verified
+- On a phone: a superset or a workout logged after the fact through `am kill`, Undo of a coach reset, a key lift with the "big jump" line, A3 in English, A5 in Italian. All have tests.
+- TalkBack, pounds, the owner's phone (Vulkan), a release build.
+
+---
+
 # Handoff: PlateLog 1.40.0+81: the exact alarm permission, asked once (2026-12-31)
 
 ## Current state
@@ -5,8 +23,8 @@
 - **What it does:** on the first rest without Android's "Alarms & reminders", a dialog says why and offers the settings page. Once per install (`ExactAlarmPrompt`, kept in SharedPreferences, not in backups). No schema change, no coach change.
 
 ## Next
-1. **Wait for the owner's word on plan 13** (`docs/plans/13-features-2026-12-31.md`): all 22 features, planned and not started. Its section 12 has the questions, with defaults; number 6 (photos) has none.
-2. Then A0. This branch goes out with release A, not before: the owner said to wait.
+1. Plan 13: under way, above. Its section 12 has the questions, with defaults; number 6 (photos) has none.
+2. This branch goes out with release A, not before: the owner said to wait.
 
 ---
 
