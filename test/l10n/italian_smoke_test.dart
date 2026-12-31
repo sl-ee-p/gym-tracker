@@ -24,6 +24,7 @@ import 'package:gym_app/screens/body/food_screen.dart';
 import 'package:gym_app/screens/body/habits_screen.dart';
 import 'package:gym_app/screens/body/macros_screen.dart';
 import 'package:gym_app/screens/categories_screen.dart';
+import 'package:gym_app/screens/exercise_form_screen.dart';
 import 'package:gym_app/screens/home_screen.dart';
 import 'package:gym_app/screens/settings/system_health_screen.dart';
 import 'package:gym_app/screens/settings_screen.dart';
@@ -253,6 +254,7 @@ void main() {
       ('Habits', const HabitsScreen()),
       ('Templates', const TemplatesScreen()),
       ('Categories', const CategoriesScreen()),
+      ('ExerciseForm', const ExerciseFormScreen()),
       ('Backups', const BackupsScreen()),
       ('Heatmap', const WorkoutHeatmapScreen()),
     ]) {

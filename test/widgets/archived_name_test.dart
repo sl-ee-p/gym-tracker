@@ -6,7 +6,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_app/dialogs/exercise_form_dialog.dart';
+import 'package:gym_app/screens/exercise_form_screen.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
@@ -16,6 +16,7 @@ import 'package:gym_app/screens/exercises_screen.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/widgets/body/body_assets.dart';
 import 'package:gym_app/widgets/exercise_picker_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -108,6 +109,7 @@ void main() {
     });
 
     tearDown(() async {
+      BodyAssets.reset();
       DatabaseHelper.setDatabaseForTesting(null);
       await db.close();
       tempDir.deleteSync(recursive: true);
@@ -141,9 +143,7 @@ void main() {
             locale: const Locale('it'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(
-              body: ExerciseFormDialog(initialName: 'trazioni'),
-            ),
+            home: const ExerciseFormScreen(initialName: 'trazioni'),
           ),
         ),
       );
@@ -156,7 +156,7 @@ void main() {
       tester,
     ) async {
       final exercises = await pumpForm(tester);
-      final context = tester.element(find.byType(ExerciseFormDialog));
+      final context = tester.element(find.byType(ExerciseFormScreen));
       Exercise? picked;
       unawaited(
         showExercisePickerSheet(
@@ -176,10 +176,11 @@ void main() {
       await tester.tap(find.text(it.categoryPush).last);
       await tester.pumpAndSettle();
       final save = find.descendant(
-        of: find.byType(ExerciseFormDialog).last,
-        matching: find.text(it.exercisesAdd),
+        of: find.byType(ExerciseFormScreen).last,
+        matching: find.widgetWithText(FilledButton, it.exercisesAdd),
       );
       await tester.ensureVisible(save.last);
+      await tester.pumpAndSettle();
       await tester.tap(save.last);
       await settle(tester, () => picked != null);
       expect(picked?.name, 'Panca stretta');
@@ -190,7 +191,7 @@ void main() {
       tester,
     ) async {
       await pumpForm(tester);
-      final context = tester.element(find.byType(ExerciseFormDialog));
+      final context = tester.element(find.byType(ExerciseFormScreen));
       Exercise? picked;
       unawaited(
         showExercisePickerSheet(
@@ -207,11 +208,13 @@ void main() {
         find.widgetWithText(TextFormField, 'lat'),
         'Trazioni',
       );
+      await tester.pumpAndSettle();
       final save = find.descendant(
-        of: find.byType(ExerciseFormDialog).last,
-        matching: find.text(it.exercisesAdd),
+        of: find.byType(ExerciseFormScreen).last,
+        matching: find.widgetWithText(FilledButton, it.exercisesAdd),
       );
       await tester.ensureVisible(save.last);
+      await tester.pumpAndSettle();
       await tester.tap(save.last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(it.exercisesUnarchive).last);
@@ -226,8 +229,10 @@ void main() {
       final exercises = await pumpForm(tester);
       expect(exercises.getExerciseById(archivedId)!.isArchived, isTrue);
 
-      await tester.ensureVisible(find.text(it.exercisesAdd).last);
-      await tester.tap(find.text(it.exercisesAdd).last);
+      final save = find.widgetWithText(FilledButton, it.exercisesAdd);
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
       await tester.pumpAndSettle();
       expect(find.text(it.exerciseArchivedTitle('Trazioni')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -254,8 +259,10 @@ void main() {
       tester,
     ) async {
       final exercises = await pumpForm(tester);
-      await tester.ensureVisible(find.text(it.exercisesAdd).last);
-      await tester.tap(find.text(it.exercisesAdd).last);
+      final save = find.widgetWithText(FilledButton, it.exercisesAdd);
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(

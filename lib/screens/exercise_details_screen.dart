@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../dialogs/exercise_form_dialog.dart';
+import 'exercise_form_screen.dart';
 import '../models/exercise.dart';
 import '../providers/coach_provider.dart';
 import '../providers/exercise_provider.dart';
@@ -30,10 +30,7 @@ class ExerciseDetailsScreen extends StatelessWidget {
   const ExerciseDetailsScreen({super.key, required this.exerciseId});
 
   Future<void> _editExercise(BuildContext context, Exercise exercise) async {
-    await showDialog<Exercise>(
-      context: context,
-      builder: (context) => ExerciseFormDialog(exercise: exercise),
-    );
+    await openExerciseForm(context, exercise: exercise);
     // No setState and no result handling: this screen watches the provider, so
     // a successful save has already repainted it.
   }

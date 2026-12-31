@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
-import '../dialogs/exercise_form_dialog.dart';
+import 'exercise_form_screen.dart';
 import '../widgets/app_overflow_menu.dart';
 import 'exercise_details_screen.dart';
 import 'muscle_map_screen.dart';
@@ -333,10 +333,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     
     if (exercise == null) return;
     
-    await showDialog<Exercise>(
-      context: context,
-      builder: (context) => ExerciseFormDialog(exercise: exercise),
-    );
+    await openExerciseForm(context, exercise: exercise);
   }
 
   void _deleteExercise(int exerciseId) async {
@@ -486,10 +483,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   }
 
   void _addExercise() async {
-    await showDialog<Exercise>(
-      context: context,
-      builder: (context) => const ExerciseFormDialog(),
-    );
+    await openExerciseForm(context);
   }
 }
 

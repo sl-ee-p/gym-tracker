@@ -8,7 +8,7 @@ import 'app_localizations.dart';
 
 /// [stored] muscle group in the app's language, or as typed if unknown.
 String muscleGroupLabel(AppLocalizations l, String stored) =>
-    switch (stored.trim().toLowerCase()) {
+    switch (stored.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ')) {
       'abs' => l.muscleAbs,
       'back' => l.muscleBack,
       'biceps' => l.muscleBiceps,
@@ -55,12 +55,31 @@ String categoryLabel(AppLocalizations l, String stored) =>
       _ => stored,
     };
 
-/// The stored names [muscleGroupLabel] and [categoryLabel] translate.
-const _knownMuscleGroups = [
-  'Abs', 'Back', 'Biceps', 'Calves', 'Chest', 'Core', 'Forearms', 'Full Body',
-  'Glutes', 'Hamstrings', 'Obliques', 'Quadriceps', 'Shoulders', 'Triceps',
-  'Front Delts', 'Side Delts', 'Rear Delts', 'Lats', 'Lower Back', 'Traps',
-  'Adductors', 'Neck',
+/// The canonical stored English muscle group names offered in the exercise form
+/// and translated by [muscleGroupLabel].
+const knownMuscleGroups = [
+  'Chest',
+  'Back',
+  'Lats',
+  'Traps',
+  'Lower Back',
+  'Shoulders',
+  'Front Delts',
+  'Side Delts',
+  'Rear Delts',
+  'Biceps',
+  'Triceps',
+  'Forearms',
+  'Abs',
+  'Obliques',
+  'Core',
+  'Quadriceps',
+  'Hamstrings',
+  'Glutes',
+  'Adductors',
+  'Calves',
+  'Neck',
+  'Full Body',
 ];
 const _knownCategories = ['Push', 'Pull', 'Legs', 'Arms', 'Core', 'Full Body'];
 
@@ -71,7 +90,7 @@ List<String> storedNamesMatching(AppLocalizations l, String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return const [];
   return {
-    for (final m in _knownMuscleGroups)
+    for (final m in knownMuscleGroups)
       if (muscleGroupLabel(l, m).toLowerCase().contains(q)) m,
     for (final c in _knownCategories)
       if (categoryLabel(l, c).toLowerCase().contains(q)) c,

@@ -9834,6 +9834,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open settings'**
   String get exactAlarmAskOpen;
+
+  /// Badge on the first selected muscle chip in the exercise form.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get exerciseFormMuscleMain;
+
+  /// Screen reader label for the main selected muscle chip.
+  ///
+  /// In en, this message translates to:
+  /// **'{muscle}, main muscle'**
+  String exerciseFormMuscleMainSemantics(String muscle);
+
+  /// Tooltip on a secondary selected muscle chip that promotes it to main on tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {muscle} the main muscle'**
+  String exerciseFormMuscleMakeMain(String muscle);
+
+  /// Delete button tooltip on a selected muscle chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {muscle}'**
+  String exerciseFormMuscleRemove(String muscle);
+
+  /// Hint under the selected muscle chips when more than one is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another selected muscle to make it main.'**
+  String get exerciseFormMuscleTapToMakeMain;
+
+  /// Chip that opens a dialog to add a custom muscle name.
+  ///
+  /// In en, this message translates to:
+  /// **'Other…'**
+  String get exerciseFormMuscleOther;
+
+  /// Title of the dialog to enter a custom muscle group.
+  ///
+  /// In en, this message translates to:
+  /// **'Other muscle'**
+  String get exerciseFormMuscleOtherTitle;
+
+  /// Hint inside the custom muscle input dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Hip flexors'**
+  String get exerciseFormMuscleOtherHint;
+
+  /// Screen reader label for the small 3D figure in the exercise form.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview of the muscles worked. Drag to turn, tap a muscle to toggle it.'**
+  String get exerciseFormFigureLabel;
 }
 
 class _AppLocalizationsDelegate

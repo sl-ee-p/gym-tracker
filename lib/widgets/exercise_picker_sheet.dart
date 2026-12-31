@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../dialogs/exercise_form_dialog.dart';
+import '../screens/exercise_form_screen.dart';
 import '../dialogs/unarchive_offer_dialog.dart';
 import '../models/exercise.dart';
 import '../providers/exercise_provider.dart';
@@ -230,11 +230,9 @@ class _ExercisePickerSheetState extends State<ExercisePickerSheet> {
       return;
     }
 
-    final created = await showDialog<Exercise>(
-      context: context,
-      builder: (context) => ExerciseFormDialog(
-        initialName: requestedName.isEmpty ? null : requestedName,
-      ),
+    final created = await openExerciseForm(
+      context,
+      initialName: requestedName.isEmpty ? null : requestedName,
     );
     if (created != null && mounted) _resolveCreatedOrFound(created);
   }

@@ -4,7 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_app/dialogs/exercise_form_dialog.dart';
+import 'package:gym_app/screens/exercise_form_screen.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
@@ -15,6 +15,7 @@ import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/exercise_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
+import 'package:gym_app/widgets/body/body_assets.dart';
 import 'package:gym_app/widgets/bodyweight_hint_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -58,6 +59,7 @@ void main() {
   });
 
   tearDown(() async {
+    BodyAssets.reset();
     DatabaseHelper.setDatabaseForTesting(null);
     await db.close();
     tempDir.deleteSync(recursive: true);
@@ -190,10 +192,8 @@ void main() {
         locale: const Locale('it'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ExerciseFormDialog(
-            exercise: exercises.getExerciseById(pullUpsId),
-          ),
+        home: ExerciseFormScreen(
+          exercise: exercises.getExerciseById(pullUpsId),
         ),
       ),
     ));
@@ -208,7 +208,10 @@ void main() {
     expect(find.text(it.loadTypeAssistedBody), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text(it.exerciseFormSaveChanges));
+    final save = find.text(it.exerciseFormSaveChanges);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await settle(tester, () =>
         exercises.getExerciseById(pullUpsId)!.loadType == LoadType.assisted);
     expect(exercises.getExerciseById(pullUpsId)!.loadType, LoadType.assisted);

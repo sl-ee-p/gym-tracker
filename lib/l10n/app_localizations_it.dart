@@ -6721,4 +6721,39 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get exactAlarmAskOpen => 'Apri impostazioni';
+
+  @override
+  String get exerciseFormMuscleMain => 'Principale';
+
+  @override
+  String exerciseFormMuscleMainSemantics(String muscle) {
+    return '$muscle, muscolo principale';
+  }
+
+  @override
+  String exerciseFormMuscleMakeMain(String muscle) {
+    return 'Imposta $muscle come muscolo principale';
+  }
+
+  @override
+  String exerciseFormMuscleRemove(String muscle) {
+    return 'Rimuovi $muscle';
+  }
+
+  @override
+  String get exerciseFormMuscleTapToMakeMain =>
+      'Tocca un altro muscolo selezionato per renderlo principale.';
+
+  @override
+  String get exerciseFormMuscleOther => 'Altro…';
+
+  @override
+  String get exerciseFormMuscleOtherTitle => 'Altro muscolo';
+
+  @override
+  String get exerciseFormMuscleOtherHint => 'es. Flessori dell’anca';
+
+  @override
+  String get exerciseFormFigureLabel =>
+      'Anteprima dei muscoli allenati. Trascina per girarla, tocca un muscolo per aggiungerlo o toglierlo.';
 }

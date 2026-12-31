@@ -459,6 +459,26 @@ class BodyState {
   /// left and right are averaged.
   static List<MeasurementType> typesOf(BodyGirth girth) => _girthTypes[girth]!;
 
+  /// The lifter's current shape, reading [BodyProvider] when present so the
+  /// figure matches the Body screen and shares its [BodyAssets] cache.
+  static BodyShape shapeOf(BuildContext context) {
+    final user = context.watch<UserProvider>();
+    final body = context.watch<BodyProvider?>();
+    final settings = user.body;
+    return BodyShape.resolve(
+      sex: settings.sex ?? BodySex.male,
+      heightCm: settings.heightCm,
+      weightKg: user.currentWeight,
+      girths: body == null
+          ? const {}
+          : {
+              for (final girth in BodyGirth.values)
+                girth: ?_girth(body, girth),
+            },
+      bodyFatPercent: body?.latest(MeasurementType.bodyFat)?.value,
+    );
+  }
+
   static double? _girth(BodyProvider body, BodyGirth girth) {
     final values = [
       for (final type in typesOf(girth))

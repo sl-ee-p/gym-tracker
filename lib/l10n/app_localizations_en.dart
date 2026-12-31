@@ -6685,4 +6685,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exactAlarmAskOpen => 'Open settings';
+
+  @override
+  String get exerciseFormMuscleMain => 'Main';
+
+  @override
+  String exerciseFormMuscleMainSemantics(String muscle) {
+    return '$muscle, main muscle';
+  }
+
+  @override
+  String exerciseFormMuscleMakeMain(String muscle) {
+    return 'Make $muscle the main muscle';
+  }
+
+  @override
+  String exerciseFormMuscleRemove(String muscle) {
+    return 'Remove $muscle';
+  }
+
+  @override
+  String get exerciseFormMuscleTapToMakeMain =>
+      'Tap another selected muscle to make it main.';
+
+  @override
+  String get exerciseFormMuscleOther => 'Other…';
+
+  @override
+  String get exerciseFormMuscleOtherTitle => 'Other muscle';
+
+  @override
+  String get exerciseFormMuscleOtherHint => 'e.g., Hip flexors';
+
+  @override
+  String get exerciseFormFigureLabel =>
+      'Preview of the muscles worked. Drag to turn, tap a muscle to toggle it.';
 }

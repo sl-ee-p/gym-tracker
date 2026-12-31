@@ -8872,5 +8872,56 @@
   "exactAlarmAskOpen": "Open settings",
   "@exactAlarmAskOpen": {
     "description": "Button of exactAlarmAskTitle: goes to Android's page. Next to coachNotNow"
+  },
+  "exerciseFormMuscleMain": "Main",
+  "@exerciseFormMuscleMain": {
+    "description": "Badge on the first selected muscle chip in the exercise form."
+  },
+  "exerciseFormMuscleMainSemantics": "{muscle}, main muscle",
+  "@exerciseFormMuscleMainSemantics": {
+    "description": "Screen reader label for the main selected muscle chip.",
+    "placeholders": {
+      "muscle": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseFormMuscleMakeMain": "Make {muscle} the main muscle",
+  "@exerciseFormMuscleMakeMain": {
+    "description": "Tooltip on a secondary selected muscle chip that promotes it to main on tap.",
+    "placeholders": {
+      "muscle": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseFormMuscleRemove": "Remove {muscle}",
+  "@exerciseFormMuscleRemove": {
+    "description": "Delete button tooltip on a selected muscle chip.",
+    "placeholders": {
+      "muscle": {
+        "type": "String"
+      }
+    }
+  },
+  "exerciseFormMuscleTapToMakeMain": "Tap another selected muscle to make it main.",
+  "@exerciseFormMuscleTapToMakeMain": {
+    "description": "Hint under the selected muscle chips when more than one is chosen."
+  },
+  "exerciseFormMuscleOther": "Other…",
+  "@exerciseFormMuscleOther": {
+    "description": "Chip that opens a dialog to add a custom muscle name."
+  },
+  "exerciseFormMuscleOtherTitle": "Other muscle",
+  "@exerciseFormMuscleOtherTitle": {
+    "description": "Title of the dialog to enter a custom muscle group."
+  },
+  "exerciseFormMuscleOtherHint": "e.g., Hip flexors",
+  "@exerciseFormMuscleOtherHint": {
+    "description": "Hint inside the custom muscle input dialog."
+  },
+  "exerciseFormFigureLabel": "Preview of the muscles worked. Drag to turn, tap a muscle to toggle it.",
+  "@exerciseFormFigureLabel": {
+    "description": "Screen reader label for the small 3D figure in the exercise form."
   }
 }

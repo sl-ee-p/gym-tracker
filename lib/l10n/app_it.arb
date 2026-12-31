@@ -1619,5 +1619,14 @@
   "backupsUndoConfirmButton": "Rimetti i dati di prima",
   "exactAlarmAskTitle": "Avviso di recupero puntuale?",
   "exactAlarmAskBody": "Quando PlateLog non è sullo schermo, Android può avvisarti della fine del recupero con qualche minuto di ritardo. Per ricevere l’avviso in orario, consenti “Sveglie e promemoria” nella prossima pagina.",
-  "exactAlarmAskOpen": "Apri impostazioni"
+  "exactAlarmAskOpen": "Apri impostazioni",
+  "exerciseFormMuscleMain": "Principale",
+  "exerciseFormMuscleMainSemantics": "{muscle}, muscolo principale",
+  "exerciseFormMuscleMakeMain": "Imposta {muscle} come muscolo principale",
+  "exerciseFormMuscleRemove": "Rimuovi {muscle}",
+  "exerciseFormMuscleTapToMakeMain": "Tocca un altro muscolo selezionato per renderlo principale.",
+  "exerciseFormMuscleOther": "Altro…",
+  "exerciseFormMuscleOtherTitle": "Altro muscolo",
+  "exerciseFormMuscleOtherHint": "es. Flessori dell’anca",
+  "exerciseFormFigureLabel": "Anteprima dei muscoli allenati. Trascina per girarla, tocca un muscolo per aggiungerlo o toglierlo."
 }
