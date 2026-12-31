@@ -210,11 +210,35 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  group('themeFor', () {
+  WidgetLook look(
+    ThemeMode mode, {
+    Color? accentLight,
+    Color? accentDark,
+  }) => (
+    mode: mode,
+    accentLight: accentLight?.toARGB32(),
+    accentDark: accentDark?.toARGB32(),
+    highlightLight: null,
+    highlightDark: null,
+  );
+
+  group('themesFor', () {
+    test('the phone\'s theme is both, light first', () {
+      expect(
+        [
+          for (final theme in HomeWidgetService.themesFor(
+            look(ThemeMode.system),
+          ))
+            theme.brightness,
+        ],
+        [Brightness.light, Brightness.dark],
+      );
+    });
+
     test('honours an explicit light or dark choice', () {
-      expect(HomeWidgetService.themeFor(themeMode: ThemeMode.dark).brightness,
+      expect(HomeWidgetService.themesFor(look(ThemeMode.dark)).single.brightness,
           Brightness.dark);
-      expect(HomeWidgetService.themeFor(themeMode: ThemeMode.light).brightness,
+      expect(HomeWidgetService.themesFor(look(ThemeMode.light)).single.brightness,
           Brightness.light);
     });
 
@@ -225,30 +249,30 @@ void main() {
       const accentLight = Color(0xFF7B3FA0);
       const accentDark = Color(0xFF2E7D32);
 
-      final light = HomeWidgetService.themeFor(
-        themeMode: ThemeMode.light,
-        accentLight: accentLight.toARGB32(),
-        accentDark: accentDark.toARGB32(),
-      );
+      final light = HomeWidgetService.themesFor(look(
+        ThemeMode.light,
+        accentLight: accentLight,
+        accentDark: accentDark,
+      )).single;
 
       expect(light.colorScheme.primary,
-          isNot(HomeWidgetService.themeFor(themeMode: ThemeMode.light)
+          isNot(HomeWidgetService.themesFor(look(ThemeMode.light)).single
               .colorScheme
               .primary),
           reason: 'a custom accent must change the palette');
 
       // The dark accent must be ignored when the resolved brightness is light
       // — the two are stored separately precisely so they can differ.
-      final lightWithOtherDark = HomeWidgetService.themeFor(
-        themeMode: ThemeMode.light,
-        accentLight: accentLight.toARGB32(),
-        accentDark: const Color(0xFFFF0000).toARGB32(),
-      );
+      final lightWithOtherDark = HomeWidgetService.themesFor(look(
+        ThemeMode.light,
+        accentLight: accentLight,
+        accentDark: const Color(0xFFFF0000),
+      )).single;
       expect(lightWithOtherDark.colorScheme.primary, light.colorScheme.primary);
     });
 
     test('carries the semantic colours the heatmap paints cells with', () {
-      final theme = HomeWidgetService.themeFor(themeMode: ThemeMode.dark);
+      final theme = HomeWidgetService.themesFor(look(ThemeMode.dark)).single;
 
       expect(theme.extension<AppSemanticColors>(), isNotNull,
           reason: 'WorkoutHeatmap reads success from this extension');

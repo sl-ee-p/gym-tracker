@@ -500,11 +500,41 @@ class BodyState {
         : values.reduce((a, b) => a + b) / values.length;
   }
 
-  static BodyState of(BuildContext context) {
-    final body = context.watch<BodyProvider>();
-    final user = context.watch<UserProvider>();
-    final workouts = context.watch<WorkoutProvider>();
-    final exercises = context.watch<ExerciseProvider>().exercises;
+  static BodyState of(BuildContext context) => _of(
+    context,
+    body: context.watch<BodyProvider>(),
+    user: context.watch<UserProvider>(),
+    workouts: context.watch<WorkoutProvider>(),
+    exercises: context.watch<ExerciseProvider>().exercises,
+    namer: workoutNamerOf(context),
+  );
+
+  /// As it is now, outside a build: nothing is listened to.
+  static BodyState read(BuildContext context) {
+    final workouts = context.read<WorkoutProvider>();
+    final library = context.read<ExerciseProvider>();
+    return _of(
+      context,
+      body: context.read<BodyProvider>(),
+      user: context.read<UserProvider>(),
+      workouts: workouts,
+      exercises: library.exercises,
+      namer: workoutNamerFor(
+        templates: workouts.templates,
+        exercises: library.exercises,
+        categories: library.categories,
+      ),
+    );
+  }
+
+  static BodyState _of(
+    BuildContext context, {
+    required BodyProvider body,
+    required UserProvider user,
+    required WorkoutProvider workouts,
+    required List<Exercise> exercises,
+    required WorkoutNamer namer,
+  }) {
     final l10n = AppLocalizations.of(context);
     final now = BodyProvider.now();
     final settings = user.body;
@@ -575,7 +605,6 @@ class BodyState {
         .where((s) => !s.date.isBefore(monday))
         .length;
     final first = body.firstWorkout;
-    final namer = workoutNamerOf(context);
 
     return BodyState._(
       settings: settings,

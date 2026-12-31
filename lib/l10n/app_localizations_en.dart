@@ -2233,6 +2233,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsInfo => 'Info';
 
   @override
+  String get settingsHabitsWidget => 'Habits widget';
+
+  @override
+  String get settingsHabitsWidgetBody =>
+      'Add today\'s habits to the home screen';
+
+  @override
   String get settingsWidget => 'Home screen widget';
 
   @override

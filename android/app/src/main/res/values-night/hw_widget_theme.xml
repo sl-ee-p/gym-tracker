@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which half of hw_widget_pair shows. The numbers are android:visibility's
+     own: 0 is visible, 2 is gone. -->
+<resources>
+    <integer name="hw_light_visibility">2</integer>
+    <integer name="hw_dark_visibility">0</integer>
+</resources>

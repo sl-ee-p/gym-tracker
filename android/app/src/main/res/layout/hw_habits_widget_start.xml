@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The habits widget until its provider has run, and in the launcher's list of
+     widgets. After that it uses hw_heatmap_widget or hw_widget_pair. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/hw_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/hw_card_surface"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/hw_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/hw_card_border"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/hw_placeholder"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:gravity="center"
+        android:textColor="@color/hw_card_text_default"
+        android:textSize="13sp"
+        android:text="@string/hw_habits_placeholder" />
+</FrameLayout>

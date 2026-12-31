@@ -45,7 +45,7 @@
         android:layout_height="match_parent"
         android:scaleType="fitCenter"
         android:visibility="gone"
-        android:contentDescription="@string/hw_heatmap_label" />
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/hw_placeholder"

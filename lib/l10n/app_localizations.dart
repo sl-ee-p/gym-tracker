@@ -3065,6 +3065,18 @@ abstract class AppLocalizations {
   /// **'Info'**
   String get settingsInfo;
 
+  /// Settings, About: adds the widget with today's habits to the phone's home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits widget'**
+  String get settingsHabitsWidget;
+
+  /// Under settingsHabitsWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add today\'s habits to the home screen'**
+  String get settingsHabitsWidgetBody;
+
   /// About row.
   ///
   /// In en, this message translates to:

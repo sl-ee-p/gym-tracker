@@ -6,8 +6,8 @@
      clamped by the system anyway, and polling would buy nothing here: the
      provider runs in the app's process with no Flutter engine, so it can only
      re-blit the PNG that already exists. Updates are pushed from Dart when a
-     workout is completed, when the app resumes, and when the platform
-     brightness changes — see MyApp.didChangeAppLifecycleState.
+     workout is completed and when the app resumes — see
+     MyApp.didChangeAppLifecycleState.
 
      minResizeWidth is 250dp rather than the launcher's floor: the content is
      a fixed-size bitmap scaled with fitCenter, so a narrower box does not

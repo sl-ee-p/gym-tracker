@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- hw_heatmap_widget twice over: the card and its picture for the light theme
+     and for the dark one. Which one shows is an integer with a -night version
+     (values/hw_widget_theme.xml), so the launcher changes over by itself when
+     the phone does. Used while the app's theme follows the phone's. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="@integer/hw_light_visibility">
+
+        <ImageView
+            android:id="@+id/hw_background"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/hw_card_surface"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/hw_border"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/hw_card_border"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/hw_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="@integer/hw_dark_visibility">
+
+        <ImageView
+            android:id="@+id/hw_background_dark"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/hw_card_surface"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/hw_border_dark"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/hw_card_border"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/hw_image_dark"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+</FrameLayout>

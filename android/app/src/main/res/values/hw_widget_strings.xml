@@ -6,4 +6,7 @@
     <string name="hw_heatmap_label">Training consistency</string>
     <string name="hw_heatmap_description">Your weekly goal and the last 12 weeks of workouts.</string>
     <string name="hw_heatmap_placeholder">Open PlateLog to load your progress</string>
+    <string name="hw_habits_label">Today\'s habits</string>
+    <string name="hw_habits_description">Your habits today and the day\'s score.</string>
+    <string name="hw_habits_placeholder">Open PlateLog to load your habits</string>
 </resources>

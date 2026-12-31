@@ -2246,6 +2246,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsInfo => 'Info';
 
   @override
+  String get settingsHabitsWidget => 'Widget delle abitudini';
+
+  @override
+  String get settingsHabitsWidgetBody =>
+      'Aggiungi le abitudini di oggi alla schermata Home';
+
+  @override
   String get settingsWidget => 'Widget per la schermata Home';
 
   @override

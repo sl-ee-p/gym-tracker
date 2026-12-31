@@ -6,12 +6,65 @@ import '../l10n/app_locale.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_date.dart';
+import '../widgets/home_widget_habits_canvas.dart';
 import '../widgets/home_widget_heatmap_canvas.dart';
 import 'workout_repository.dart';
 
 typedef _Drawing = ({Object from, Future<void> Function() draw});
 
-/// Keeps the Android home-screen widget's image up to date.
+/// The colours a widget is drawn with: the app's own setting.
+typedef WidgetLook = ({
+  ThemeMode mode,
+  int? accentLight,
+  int? accentDark,
+  int? highlightLight,
+  int? highlightDark,
+});
+
+/// One of the home-screen widgets: its picture, and what the provider on the
+/// Kotlin side (`PictureWidgetProvider`) reads beside it. The keys must match
+/// the ones there.
+enum _Picture {
+  heatmap('hw_heatmap', 'hw', 'HeatmapWidgetProvider'),
+  habits('hw_habits', 'hw_habits', 'HabitsWidgetProvider');
+
+  const _Picture(this.id, this.colors, this._provider);
+
+  final String id;
+
+  /// Before the names of the card's colours.
+  final String colors;
+  final String _provider;
+
+  String get imageKey => '${id}_image';
+
+  /// "1" when there is a second picture, ending in [darkSuffix], and the
+  /// widget turns with the phone's theme by itself.
+  String get pairKey => '${id}_pair';
+
+  /// What the picture says, for a screen reader.
+  String get textKey => '${id}_text';
+
+  /// Fully qualified, not the short name. home_widget resolves a short
+  /// `androidName` against the *applicationId*, which equals the namespace
+  /// today but would silently break the day a flavour adds a suffix.
+  String get provider => 'com.slp.platelog.$_provider';
+
+  static const darkSuffix = '_dark';
+}
+
+/// What of one widget is drawn, being drawn and waiting to be.
+class _Desk {
+  /// What the image now in place was drawn from.
+  Object? drawn;
+
+  /// Two drawings at once would write one file, and the older could land
+  /// last: the newest asked for meanwhile waits here.
+  bool isDrawing = false;
+  _Drawing? next;
+}
+
+/// Keeps the images of the Android home-screen widgets up to date.
 ///
 /// Follows BackupService's shape: all-static, and it never throws. A widget
 /// that fails to refresh must not be able to fail the workout that triggered
@@ -19,31 +72,11 @@ typedef _Drawing = ({Object from, Future<void> Function() draw});
 class HomeWidgetService {
   const HomeWidgetService._();
 
-  /// Must match HeatmapWidgetProvider.IMAGE_KEY on the Kotlin side.
-  static const String imageKey = 'hw_heatmap_image';
-
-  /// The card behind the image, tinted natively — see
-  /// [HomeWidgetHeatmapCanvas] for why the frame is not drawn into the PNG.
-  /// Both must match HeatmapWidgetProvider's keys.
-  static const String backgroundColorKey = 'hw_background_color';
-  static const String borderColorKey = 'hw_border_color';
-  static const String textColorKey = 'hw_text_color';
-
-  /// Fully qualified, not the short name. home_widget resolves a short
-  /// `androidName` against the *applicationId*, which equals the namespace
-  /// today but would silently break the day a flavour adds a suffix.
-  static const String androidProvider =
-      'com.slp.platelog.HeatmapWidgetProvider';
-
   static final WorkoutRepository _workoutRepository = WorkoutRepository();
 
-  /// What the image now in place was drawn from.
-  static Object? _drawn;
-
-  /// Two drawings at once would write one file, and the older could land
-  /// last: the newest asked for meanwhile waits here.
-  static bool _isDrawing = false;
-  static _Drawing? _next;
+  static final _desks = {
+    for (final picture in _Picture.values) picture: _Desk(),
+  };
 
   /// Renders the heatmap and pushes it to any placed widget, unless that
   /// would draw what is there already: this runs on every return to the app,
@@ -67,87 +100,129 @@ class HomeWidgetService {
     if (defaultTargetPlatform != TargetPlatform.android) return;
 
     final days = workoutDays.map(epochDay).toList()..sort();
-    final from = (
-      days.join(','),
-      epochDay(DateTime.now()),
-      workoutsThisWeek,
-      weeklyGoal,
-      themeMode == ThemeMode.system ? _platformBrightness() : themeMode,
-      (accentLight, accentDark, highlightLight, highlightDark),
-      AppLocale.l10n.localeName,
-      _devicePixelRatio(),
+    final look = (
+      mode: themeMode,
+      accentLight: accentLight,
+      accentDark: accentDark,
+      highlightLight: highlightLight,
+      highlightDark: highlightDark,
     );
-    _next = (
-      from: from,
-      draw: () => _draw(
-        from,
+    await _redraw(
+      _Picture.heatmap,
+      look: look,
+      from: (
+        days.join(','),
+        epochDay(DateTime.now()),
+        workoutsThisWeek,
+        weeklyGoal,
+      ),
+      size: HomeWidgetHeatmapCanvas.logicalSize,
+      canvas: (theme) => HomeWidgetHeatmapCanvas(
+        theme: theme,
         workoutDays: workoutDays,
         workoutsThisWeek: workoutsThisWeek,
         weeklyGoal: weeklyGoal,
-        themeMode: themeMode,
-        accentLight: accentLight,
-        accentDark: accentDark,
-        highlightLight: highlightLight,
-        highlightDark: highlightDark,
       ),
     );
-    if (_isDrawing) return;
-    _isDrawing = true;
+  }
+
+  /// The habits widget, the same way. The Body screen's data decides what is
+  /// on it: `HabitsWidgetSync`.
+  static Future<void> refreshHabits(HabitsGlance glance, WidgetLook look) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    await _redraw(
+      _Picture.habits,
+      look: look,
+      from: glance.identity,
+      text: glance.spoken,
+      size: HomeWidgetHabitsCanvas.logicalSize,
+      canvas: (theme) => HomeWidgetHabitsCanvas(theme: theme, glance: glance),
+    );
+  }
+
+  /// Whether a habits widget is on the home screen. False when Android
+  /// doesn't say.
+  static Future<bool> hasHabitsWidget() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
     try {
-      for (var next = _next; next != null; next = _next) {
-        _next = null;
-        if (next.from == _drawn) continue;
-        _drawn = null;
+      final placed = await HomeWidget.getInstalledWidgets();
+      return placed.any(
+        (widget) =>
+            widget.androidClassName?.endsWith(_Picture.habits._provider) ??
+            false,
+      );
+    } catch (e) {
+      debugPrint('Error looking for the habits widget: $e');
+      return false;
+    }
+  }
+
+  static Future<void> _redraw(
+    _Picture picture, {
+    required WidgetLook look,
+    required Object from,
+    required Size size,
+    required Widget Function(ThemeData theme) canvas,
+    String text = '',
+  }) async {
+    final desk = _desks[picture]!;
+    final whole = (
+      from,
+      look,
+      AppLocale.l10n.localeName,
+      _devicePixelRatio(),
+    );
+    desk.next = (
+      from: whole,
+      draw: () => _draw(picture, whole, look, size, canvas, text),
+    );
+    if (desk.isDrawing) return;
+    desk.isDrawing = true;
+    try {
+      for (var next = desk.next; next != null; next = desk.next) {
+        desk.next = null;
+        if (next.from == desk.drawn) continue;
+        desk.drawn = null;
         await next.draw();
       }
     } finally {
-      _isDrawing = false;
+      desk.isDrawing = false;
     }
   }
 
   static Future<void> _draw(
-    Object from, {
-    required Set<DateTime> workoutDays,
-    required int workoutsThisWeek,
-    required int weeklyGoal,
-    required ThemeMode themeMode,
-    int? accentLight,
-    int? accentDark,
-    int? highlightLight,
-    int? highlightDark,
-  }) async {
+    _Picture picture,
+    Object from,
+    WidgetLook look,
+    Size size,
+    Widget Function(ThemeData theme) canvas,
+    String text,
+  ) async {
     try {
-      final theme = themeFor(
-        themeMode: themeMode,
-        accentLight: accentLight,
-        accentDark: accentDark,
-        highlightLight: highlightLight,
-        highlightDark: highlightDark,
+      final themes = themesFor(look);
+      for (final (i, theme) in themes.indexed) {
+        final suffix = i == 0 ? '' : _Picture.darkSuffix;
+        await _saveFrameColors(picture, theme, suffix);
+        await HomeWidget.renderFlutterWidget(
+          canvas(theme),
+          key: '${picture.imageKey}$suffix',
+          logicalSize: size,
+          // Passed explicitly rather than relying on the package default,
+          // which moved between releases. Capped at 3: beyond that the bitmap
+          // crosses 2 MB and starts risking a TransactionTooLargeException in
+          // heavier launchers, for no visible gain.
+          pixelRatio: _devicePixelRatio().clamp(1.0, 3.0),
+        );
+      }
+      await HomeWidget.saveWidgetData<String>(picture.textKey, text);
+      // Last: from here on the provider looks for the second picture.
+      await HomeWidget.saveWidgetData<String>(
+        picture.pairKey,
+        themes.length > 1 ? '1' : '0',
       );
 
-      // Saved before the render so a launcher that redraws between the two
-      // calls picks up a card matching the image it already has, rather than
-      // last theme's card around this theme's content.
-      await _saveFrameColors(theme);
-
-      await HomeWidget.renderFlutterWidget(
-        HomeWidgetHeatmapCanvas(
-          theme: theme,
-          workoutDays: workoutDays,
-          workoutsThisWeek: workoutsThisWeek,
-          weeklyGoal: weeklyGoal,
-        ),
-        key: imageKey,
-        logicalSize: HomeWidgetHeatmapCanvas.logicalSize,
-        // Passed explicitly rather than relying on the package default, which
-        // moved between releases. Capped at 3: beyond that the bitmap crosses
-        // 2 MB and starts risking a TransactionTooLargeException in heavier
-        // launchers, for no visible gain.
-        pixelRatio: _devicePixelRatio().clamp(1.0, 3.0),
-      );
-
-      await HomeWidget.updateWidget(qualifiedAndroidName: androidProvider);
-      _drawn = from;
+      await HomeWidget.updateWidget(qualifiedAndroidName: picture.provider);
+      _desks[picture]!.drawn = from;
     } catch (e) {
       debugPrint('Error refreshing home widget: $e');
     }
@@ -162,26 +237,28 @@ class HomeWidgetService {
   /// platform channel as an Int on some values and a Long on others, and
   /// SharedPreferences then throws a ClassCastException on whichever one the
   /// Kotlin side didn't expect.
-  static Future<void> _saveFrameColors(ThemeData theme) async {
+  static Future<void> _saveFrameColors(
+    _Picture picture,
+    ThemeData theme,
+    String suffix,
+  ) async {
     final colors = theme.colorScheme;
-    await HomeWidget.saveWidgetData<String>(
-      backgroundColorKey,
-      '${colors.surfaceContainerLow.toARGB32()}',
-    );
-    await HomeWidget.saveWidgetData<String>(
-      borderColorKey,
+    for (final (name, color) in [
+      ('background', colors.surfaceContainerLow),
       // Matches AppTheme's cardTheme border, which is outlineVariant at 60%.
       // Opaque here: the drawable's own stroke has the 60%, and a tint
       // leaves its alpha alone.
-      '${colors.outlineVariant.toARGB32()}',
-    );
-    await HomeWidget.saveWidgetData<String>(
+      ('border', colors.outlineVariant),
       // Only the "open the app to load" placeholder uses this, but it sits on
       // the tinted card, so it has to come from the same theme rather than
       // from the system's night qualifier.
-      textColorKey,
-      '${colors.onSurfaceVariant.toARGB32()}',
-    );
+      ('text', colors.onSurfaceVariant),
+    ]) {
+      await HomeWidget.saveWidgetData<String>(
+        '${picture.colors}_${name}_color$suffix',
+        '${color.toARGB32()}',
+      );
+    }
   }
 
   /// The escape hatch for callers with no provider in scope — app start
@@ -226,46 +303,38 @@ class HomeWidgetService {
     }
   }
 
-  static Future<void> requestPin() async {
+  /// Offers one of the two widgets to the home screen.
+  static Future<void> requestPin({bool habits = false}) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
+    final picture = habits ? _Picture.habits : _Picture.heatmap;
     try {
-      await HomeWidget.requestPinWidget(qualifiedAndroidName: androidProvider);
+      await HomeWidget.requestPinWidget(qualifiedAndroidName: picture.provider);
     } catch (e) {
       debugPrint('Error requesting widget pin: $e');
     }
   }
 
-  /// The theme the PNG is baked with.
+  /// The themes the PNGs are baked with.
   ///
-  /// It follows the *app's* setting rather than the system's: someone who has
+  /// They follow the *app's* setting rather than the system's: someone who has
   /// explicitly forced Light in Settings would find a dark widget
-  /// inconsistent. `ThemeMode.system` resolves to the platform brightness, so
-  /// the common case still tracks the OS.
-  ///
-  /// Consequence worth knowing: brightness is baked in, so flipping system
-  /// dark mode while the app is closed leaves the widget mismatched until the
-  /// next refresh.
+  /// inconsistent. [ThemeMode.system] is both, light first: Android shows the
+  /// one that goes with the phone's theme, at once and with the app closed.
   @visibleForTesting
-  static ThemeData themeFor({
-    required ThemeMode themeMode,
-    int? accentLight,
-    int? accentDark,
-    int? highlightLight,
-    int? highlightDark,
-  }) {
-    final brightness = switch (themeMode) {
-      ThemeMode.light => Brightness.light,
-      ThemeMode.dark => Brightness.dark,
-      ThemeMode.system => _platformBrightness(),
-    };
-
+  static List<ThemeData> themesFor(WidgetLook look) {
     Color? color(int? value) => value == null ? null : Color(value);
-
-    return brightness == Brightness.dark
-        ? AppTheme.dark(
-            accent: color(accentDark), highlight: color(highlightDark))
-        : AppTheme.light(
-            accent: color(accentLight), highlight: color(highlightLight));
+    return [
+      if (look.mode != ThemeMode.dark)
+        AppTheme.light(
+          accent: color(look.accentLight),
+          highlight: color(look.highlightLight),
+        ),
+      if (look.mode != ThemeMode.light)
+        AppTheme.dark(
+          accent: color(look.accentDark),
+          highlight: color(look.highlightDark),
+        ),
+    ];
   }
 
   static ThemeMode _themeModeOf(String? stored) => switch (stored) {
@@ -273,9 +342,6 @@ class HomeWidgetService {
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       };
-
-  static Brightness _platformBrightness() =>
-      WidgetsBinding.instance.platformDispatcher.platformBrightness;
 
   static double _devicePixelRatio() =>
       WidgetsBinding.instance.platformDispatcher.implicitView?.devicePixelRatio ??

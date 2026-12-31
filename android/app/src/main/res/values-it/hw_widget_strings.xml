@@ -5,4 +5,7 @@
     <string name="hw_heatmap_label">Costanza negli allenamenti</string>
     <string name="hw_heatmap_description">Il tuo obiettivo settimanale e le ultime 12 settimane di allenamenti.</string>
     <string name="hw_heatmap_placeholder">Apri PlateLog per caricare i tuoi progressi</string>
+    <string name="hw_habits_label">Abitudini di oggi</string>
+    <string name="hw_habits_description">Le tue abitudini di oggi e il punteggio del giorno.</string>
+    <string name="hw_habits_placeholder">Apri PlateLog per caricare le tue abitudini</string>
 </resources>

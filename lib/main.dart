@@ -29,6 +29,7 @@ import 'theme/app_theme.dart';
 import 'utils/app_date.dart';
 import 'widgets/pixel_snapped_scrolling.dart';
 import 'widgets/exact_alarm_prompt.dart';
+import 'widgets/habits_widget_sync.dart';
 
 void main() {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -212,10 +213,9 @@ class _AppInitializerState extends State<AppInitializer>
     super.dispose();
   }
 
-  /// The home-screen widget is a baked PNG, so it goes stale in two ways the
-  /// app can't push against: the calendar day rolls over (its "today" column
-  /// stops advancing) and the system flips dark mode (its colours are baked
-  /// in). Both are caught cheaply here rather than with a background worker.
+  /// The home-screen widget is a baked PNG, so it goes stale when the calendar
+  /// day rolls over: its "today" column stops advancing. Caught cheaply here
+  /// rather than with a background worker.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _isRunning) {
@@ -236,11 +236,6 @@ class _AppInitializerState extends State<AppInitializer>
       await context.read<ProgressProvider>().loadHeatmapData();
     }
     _refreshHomeWidget();
-  }
-
-  @override
-  void didChangePlatformBrightness() {
-    if (_isRunning) _refreshHomeWidget();
   }
 
   UserProvider? _user;
@@ -493,7 +488,9 @@ class _AppInitializerState extends State<AppInitializer>
       );
     }
 
-    return const ExactAlarmPrompt(child: HomeScreen());
+    return const ExactAlarmPrompt(
+      child: HabitsWidgetSync(child: HomeScreen()),
+    );
   }
 }
 

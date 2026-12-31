@@ -52,7 +52,7 @@ void main() {
     final widget = File(
       'android/app/src/main/kotlin/com/slp/platelog/HeatmapWidgetProvider.kt',
     ).readAsStringSync();
-    final address = RegExp('LAUNCH_URI = "(.*)"').firstMatch(widget)!.group(1);
+    final address = RegExp('link = "(.*)"').firstMatch(widget)!.group(1);
     expect(AppLink.parse(address), AppLink.heatmap);
   });
 }

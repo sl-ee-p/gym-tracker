@@ -69,7 +69,7 @@ class _AboutSectionState extends State<AboutSection> {
 
             // Only rendered where the launcher can actually take a pin
             // request — Android 8+, and not every launcher supports it.
-            // Elsewhere the widget is still addable by long-pressing the
+            // Elsewhere the widgets are still addable by long-pressing the
             // home screen, so there is nothing to explain here.
             FutureBuilder<bool>(
               // The future is held in a field, not created here: this
@@ -78,17 +78,35 @@ class _AboutSectionState extends State<AboutSection> {
               future: _pinSupported,
               builder: (context, snapshot) {
                 if (snapshot.data != true) return const SizedBox.shrink();
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.widgets_outlined),
-                  title: Text(AppLocalizations.of(context).settingsWidget),
-                  subtitle: Text(
-                    AppLocalizations.of(context).settingsWidgetBody,
-                  ),
-                  trailing: TextButton(
-                    onPressed: HomeWidgetService.requestPin,
-                    child: Text(AppLocalizations.of(context).commonAdd),
-                  ),
+                final l10n = AppLocalizations.of(context);
+                return Column(
+                  children: [
+                    for (final (icon, title, body, isHabits) in [
+                      (
+                        Icons.widgets_outlined,
+                        l10n.settingsWidget,
+                        l10n.settingsWidgetBody,
+                        false,
+                      ),
+                      (
+                        Icons.water_drop_outlined,
+                        l10n.settingsHabitsWidget,
+                        l10n.settingsHabitsWidgetBody,
+                        true,
+                      ),
+                    ])
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(icon),
+                        title: Text(title),
+                        subtitle: Text(body),
+                        trailing: TextButton(
+                          onPressed: () =>
+                              HomeWidgetService.requestPin(habits: isHabits),
+                          child: Text(l10n.commonAdd),
+                        ),
+                      ),
+                  ],
                 );
               },
             ),

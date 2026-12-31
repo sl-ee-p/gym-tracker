@@ -56,6 +56,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hw_heatmap_widget_info" />
         </receiver>
+        <!-- Today's habits: the same kind of widget. -->
+        <receiver
+            android:name=".HabitsWidgetProvider"
+            android:exported="false"
+            android:label="@string/hw_habits_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hw_habits_widget_info" />
+        </receiver>
 
         <!-- Delivers taps on the ongoing rest notification's buttons. Without
              it the buttons render but nothing is ever dispatched. It always

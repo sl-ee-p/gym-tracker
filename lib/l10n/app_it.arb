@@ -495,6 +495,8 @@
   "settingsDataStorage": "Archiviazione dati",
   "settingsDataStorageBody": "Database SQLite locale",
   "settingsInfo": "Info",
+  "settingsHabitsWidget": "Widget delle abitudini",
+  "settingsHabitsWidgetBody": "Aggiungi le abitudini di oggi alla schermata Home",
   "settingsWidget": "Widget per la schermata Home",
   "settingsArtwork": "Illustrazioni della mappa muscolare",
   "settingsDataManagement": "Gestione dati",

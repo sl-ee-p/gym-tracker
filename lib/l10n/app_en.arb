@@ -2976,6 +2976,14 @@
   "@settingsInfo": {
     "description": "Button."
   },
+  "settingsHabitsWidget": "Habits widget",
+  "@settingsHabitsWidget": {
+    "description": "Settings, About: adds the widget with today's habits to the phone's home screen."
+  },
+  "settingsHabitsWidgetBody": "Add today's habits to the home screen",
+  "@settingsHabitsWidgetBody": {
+    "description": "Under settingsHabitsWidget."
+  },
   "settingsWidget": "Home screen widget",
   "@settingsWidget": {
     "description": "About row."
