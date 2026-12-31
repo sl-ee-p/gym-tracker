@@ -136,6 +136,13 @@ dependencies:
   image_picker: ^1.2.4
   image: ^4.5.2
 
+  # Encrypted backups (lib/crypto/sealed_file.dart): AES-GCM, PBKDF2 and HKDF
+  # in plain Dart, so the tests run the code the app runs, and it works off the
+  # screen's isolate. Pinned: a change of version is a change to read about
+  # first. Android's own cipher is 170 times as fast, but a backup is gzipped
+  # before, and then it is under a second either way (docs/DATA_SAFETY.md).
+  cryptography: 2.9.0
+
   # Small per-device UI state that must never travel in a backup: which
   # weekly-review suggestions were dismissed this week. Same constraint as
   # feature/pro-unlock, which also needs it.

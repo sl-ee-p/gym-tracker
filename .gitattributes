@@ -2,3 +2,5 @@
 * text=auto eol=lf
 # Batch files need CRLF to run on Windows.
 *.bat text eol=crlf
+# Encrypted fixtures: never touch a byte.
+*.platelog binary
