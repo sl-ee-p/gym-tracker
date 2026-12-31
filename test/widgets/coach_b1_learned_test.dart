@@ -7,6 +7,8 @@
 // 4. Bodyweight / assisted lifts without a body weight offering "Log weight"
 //    on CoachCard and in CoachWhySheet.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/coach/confidence.dart';
@@ -96,6 +98,32 @@ class _FakeService extends CoachService {
   Future<ReadinessCalibration> readinessCalibration({
     List<DeloadWindow> deloadWeeks = const [],
   }) async => readiness;
+}
+
+/// Its reports wait for [_gate].
+class _SlowService extends _FakeService {
+  _SlowService(this._gate, {required super.reports, super.sessions});
+  final Future<void> _gate;
+
+  @override
+  Future<CoachAnalysis> analyse(
+    Exercise exercise, {
+    required String unit,
+    required double defaultBarWeightKg,
+    DateTime? now,
+    List<DeloadWindow> deloadWeeks = const [],
+    DateTime? asOf,
+  }) async {
+    await _gate;
+    return super.analyse(
+      exercise,
+      unit: unit,
+      defaultBarWeightKg: defaultBarWeightKg,
+      now: now,
+      deloadWeeks: deloadWeeks,
+      asOf: asOf,
+    );
+  }
 }
 
 class _Workouts extends WorkoutProvider {
@@ -799,6 +827,58 @@ void main() {
       expect(tester.takeException(), isNull);
     });
     }
+  });
+
+  testWidgets('the rows of the next workout are as high while their targets '
+      'load, and a finger can hit them', (tester) async {
+    _setPhone360(tester);
+    final gate = Completer<void>();
+    final coach = CoachProvider(
+      service: _SlowService(
+        gate.future,
+        reports: {
+          3: _report(CoachStatus.progressing, suggestion: _suggest60),
+          4: _report(CoachStatus.holding, suggestion: _suggest16),
+        },
+        sessions: [
+          TrainedSession(
+            date: DateTime.now().subtract(const Duration(days: 3)),
+            name: 'Pull',
+            workingSets: const {3: 3, 4: 3},
+          ),
+        ],
+      ),
+    )..update(unit: 'kg', defaultBarWeightKg: 20);
+    addTearDown(coach.dispose);
+    await tester.pumpWidget(
+      _app(
+        locale: const Locale('en'),
+        coach: coach,
+        workouts: _Workouts([
+          WorkoutTemplate(
+            id: 1,
+            name: 'Pull',
+            exerciseIds: const [3, 4],
+            createdDate: DateTime(2026, 1, 1),
+          ),
+        ]),
+        exercises: _Exercises([_row, _curl]),
+        home: const CoachTab(),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    double apart() =>
+        tester.getCenter(find.text('Hammer Curl').first).dy -
+        tester.getCenter(find.text('Seated Row').first).dy;
+    expect(find.text('60 kg × 6–8'), findsNothing);
+    final loading = apart();
+    expect(loading, greaterThanOrEqualTo(48));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('60 kg × 6–8'), findsWidgets);
+    expect(apart(), loading);
   });
 
   test('CoachProvider.contextCalibration lazily loads and notifies', () async {

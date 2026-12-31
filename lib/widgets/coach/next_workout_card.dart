@@ -252,8 +252,9 @@ class _ExerciseTarget extends StatelessWidget {
         report!.status != CoachStatus.noData &&
         report.status != CoachStatus.unsupported;
 
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
+    // As high with its target as while that loads, or the page would jump.
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         children: [
           Expanded(
@@ -287,10 +288,17 @@ class _ExerciseTarget extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
             ),
-          if (onTap != null) ...[
-            const SizedBox(width: AppSpacing.xs),
-            Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
-          ],
+          const SizedBox(width: AppSpacing.xs),
+          SizedBox(
+            width: 18,
+            child: onTap == null
+                ? null
+                : Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+          ),
         ],
       ),
     );
@@ -300,10 +308,7 @@ class _ExerciseTarget extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.sm),
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 40),
-          child: row,
-        ),
+        child: row,
       ),
     );
   }
