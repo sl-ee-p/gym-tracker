@@ -80,6 +80,10 @@ dependencies:
   # export.
   pdf: ^3.11.0
 
+  # The "Everything (.zip)" export. It was in the build already, through
+  # `image`.
+  archive: ^4.5.2
+
   # Fires the rest-timer alert when the app is backgrounded. The in-app chime
   # above can't: frames stop, so the countdown is only noticed on resume.
   #

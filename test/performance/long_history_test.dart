@@ -28,6 +28,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/folder_backup_store.dart';
 import '../../tool/synthetic_history.dart';
 
 const _workouts = 1300;
@@ -303,6 +304,28 @@ void main() {
       },
     );
     expect(reports.where((r) => r.history.isNotEmpty).length, greaterThan(5));
+  });
+
+  test('everything in a zip, and back', () async {
+    final folder = Directory.systemTemp.createTempSync('long_zip');
+    BackupService.rootStore = FolderStore(folder);
+    addTearDown(() {
+      BackupService.rootStore = const DownloadsBackupFileStore.root();
+      folder.deleteSync(recursive: true);
+    });
+    await within(
+      'Zip',
+      const Duration(seconds: 10),
+      () => BackupService.exportZipToDownloads('all.zip'),
+    );
+    final file = File(p.join(folder.path, 'all.zip'));
+    debugPrint('Zip size: ${file.lengthSync() ~/ 1024} KB');
+    final readable = await within(
+      'Read the zip',
+      const Duration(seconds: 5),
+      () => BackupService.readBackupStream(file.openRead()),
+    );
+    expect(readable.summary.workouts, _workouts);
   });
 
   test('export, inspect, trial restore', () async {

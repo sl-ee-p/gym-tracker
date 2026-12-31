@@ -6,7 +6,10 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/services/file_share.dart';
+import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
@@ -24,6 +27,8 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../helpers/folder_backup_store.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -245,5 +250,67 @@ void main() {
 
     expect(workouts.workoutHistory, isEmpty);
     expect(user.userName, isNot('Sam'));
+  });
+
+  testWidgets('an export can be shared at once, and says when it cannot', (
+    tester,
+  ) async {
+    final folder = Directory(p.join(tempDir.path, 'root'))..createSync();
+    BackupService.rootStore = FolderStore(folder);
+    FileShare.isAvailableForTesting = true;
+    var address = Uri.tryParse('content://media/7');
+    final asked = <String>[];
+    FileShare.addressOf = (name) async {
+      asked.add(name);
+      return address;
+    };
+    const channel = MethodChannel('com.slp.platelog/share');
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return true;
+    });
+    addTearDown(() {
+      BackupService.rootStore = const DownloadsBackupFileStore.root();
+      FileShare.isAvailableForTesting = null;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+    });
+    await pumpScreen(tester);
+
+    Future<void> export() async {
+      await scrollTo(tester, find.text(it.settingsExport));
+      await tester.tap(find.text(it.settingsExport));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(it.exportZip));
+      final done = find.text(it.settingsExportDone);
+      for (var i = 0; i < 200 && done.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining(it.exportZipBody), findsOneWidget);
+      await tester.tap(find.text(it.exportShare));
+      await tester.pumpAndSettle();
+    }
+
+    await export();
+    final name = p.basename(folder.listSync().single.path);
+    expect(name, endsWith('.zip'));
+    expect(asked, [name]);
+    expect((calls.single.arguments as Map)['mimeType'], 'application/zip');
+    expect(find.text(it.exportShareFailed), findsNothing);
+
+    address = null;
+    await export();
+    expect(calls, hasLength(1));
+    expect(find.text(it.exportShareFailed), findsOneWidget);
   });
 }

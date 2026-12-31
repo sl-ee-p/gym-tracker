@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -536,6 +537,106 @@ class BackupService {
     }
   }
 
+  /// The backup's name inside a zip. It is the first in there, so a zip that
+  /// isn't one of ours is known by its first bytes.
+  static const zippedBackup = 'platelog_backup.json';
+
+  /// "Everything (.zip)": the JSON export and every CSV as [fileName] in
+  /// Downloads. Checked like [exportToDownloads], and once more by opening the
+  /// zip: its JSON must be the one that went in. Throws a [BackupFailure].
+  static Future<String> exportZipToDownloads(String fileName) =>
+      _inTurn(() => _exportZip(fileName));
+
+  static Future<String> _exportZip(String fileName) async {
+    BackupSummary? summary;
+    try {
+      final export = await _export();
+      summary = export.summary;
+      final db = DatabaseHelper();
+      final zip = await compute(_zipped, (
+        json: export.json,
+        others: {
+          'platelog_sets.csv': await db.exportAllSetsAsCsv(),
+          'platelog_workouts.csv': await db.exportWorkoutsAsCsv(),
+          'platelog_weight.csv': await db.exportWeightEntriesAsCsv(),
+          'platelog_measurements.csv': await db.exportMeasurementsAsCsv(),
+          'platelog_habits.csv': await db.exportHabitsAsCsv(),
+          'platelog_food.csv': await db.exportFoodAsCsv(),
+        },
+      ));
+      final location = await writeVerified(rootStore, fileName, zip);
+      // The file holds these very bytes, so they can stand in for it.
+      if (!await compute(_opensAs, (zip: zip, json: export.json))) {
+        throw BackupFailure(BackupProblem.damaged,
+            fileName: _nameIn(location));
+      }
+      _checkRestorable(export, _nameIn(location));
+      await _recordVerification(summary, fileName: _nameIn(location));
+      return location;
+    } catch (e) {
+      final failure = _asFailure(e);
+      await _recordVerification(summary, failure: failure);
+      throw failure;
+    }
+  }
+
+  static Uint8List _zipped(
+    ({Uint8List json, Map<String, String> others}) contents,
+  ) {
+    final archive = Archive()
+      ..addFile(ArchiveFile.bytes(zippedBackup, contents.json));
+    contents.others.forEach(
+      (name, text) =>
+          archive.addFile(ArchiveFile.bytes(name, utf8.encode(text))),
+    );
+    return ZipEncoder().encodeBytes(archive);
+  }
+
+  static bool _opensAs(({Uint8List zip, Uint8List json}) both) {
+    try {
+      return sameBytes(_unzipped(both.zip), both.json);
+    } on BackupValidationError {
+      return false;
+    }
+  }
+
+  /// The JSON inside a zip of [exportZipToDownloads]. Throws a
+  /// [BackupValidationError] for a zip that is cut short or damaged.
+  static Uint8List _unzipped(Uint8List zip) {
+    const cut = BackupValidationError(
+        BackupErrorCode.truncated, 'The zip is cut short or damaged.');
+    try {
+      final file = ZipDecoder().decodeBytes(zip).find(zippedBackup);
+      if (file == null || file.size > _maxBackupBytes) throw cut;
+      final json = file.readBytes();
+      // The decoder leaves the checksum to its caller.
+      if (json == null || getCrc32(json) != file.crc32) throw cut;
+      return json;
+    } on BackupValidationError {
+      rethrow;
+    } catch (e) {
+      debugPrint('Could not open the zip: $e');
+      throw cut;
+    }
+  }
+
+  /// Whether [bytes] begin like a zip of [exportZipToDownloads]; null while
+  /// there are too few of them to say.
+  static bool? _isOurZip(Uint8List bytes) {
+    // A local file header: its mark, 26 bytes about the file, its name.
+    final start = [0x50, 0x4b, 0x03, 0x04];
+    for (var i = 0; i < start.length; i++) {
+      if (i == bytes.length) return null;
+      if (bytes[i] != start[i]) return false;
+    }
+    final name = utf8.encode(zippedBackup);
+    if (bytes.length < 30 + name.length) return null;
+    return sameBytes(
+      Uint8List.fromList(bytes.sublist(30, 30 + name.length)),
+      name,
+    );
+  }
+
   /// Writes today's dated copy and prunes the old ones; returns its name and
   /// what of the data shrank suspiciously, if any: then today's earlier copy
   /// (if any) is kept under its own name and nothing is pruned. A copy that
@@ -642,7 +743,10 @@ class BackupService {
   /// [readBackup] for a file's bytes. A file cut in the middle of an
   /// accented letter isn't valid UTF-8, so the rest is decoded leniently
   /// only to tell a damaged backup from another kind of file.
-  static ReadableBackup readBackupBytes(Uint8List bytes) {
+  ///
+  /// A zip of [exportZipToDownloads] is read as the JSON inside it.
+  static ReadableBackup readBackupBytes(Uint8List file) {
+    final bytes = _isOurZip(file) == true ? _unzipped(file) : file;
     final String contents;
     try {
       contents = utf8.decode(bytes);
@@ -675,11 +779,16 @@ class BackupService {
     await for (final chunk in stream) {
       bytes.add(chunk);
       if (!begun) {
+        final read = bytes.toBytes();
         // A byte order mark or blanks may come first.
-        final first = bytes.toBytes().indexWhere(
+        final first = read.indexWhere(
             (b) => !const [0xef, 0xbb, 0xbf, 0x20, 0x09, 0x0a, 0x0d].contains(b));
         begun = first >= 0;
-        if (begun && bytes.toBytes()[first] != 0x7b) throw notJson; // {
+        if (begun && read[first] != 0x7b) { // {
+          final isZip = _isOurZip(read);
+          if (isZip == false) throw notJson;
+          begun = isZip != null;
+        }
       }
       if (bytes.length > maxBytes) throw notJson;
     }

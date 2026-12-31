@@ -3290,7 +3290,7 @@ abstract class AppLocalizations {
   /// Setting subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Replace all data with an \"Everything (JSON)\" export'**
+  /// **'Replace all data with an \"Everything\" export, JSON or .zip'**
   String get settingsRestoreBody;
 
   /// Button.
@@ -10559,6 +10559,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove from the list'**
   String get backupsForget;
+
+  /// Export menu entry: the full backup and every spreadsheet in one file.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything (.zip)'**
+  String get exportZip;
+
+  /// What the zip export is, inside settingsExportedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'the full backup and every spreadsheet, in one file you can also restore from'**
+  String get exportZipBody;
+
+  /// Button after an export: opens Android’s share sheet with the file.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get exportShare;
+
+  /// Snackbar when Android could not open the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the file. It is still in Downloads.'**
+  String get exportShareFailed;
 }
 
 class _AppLocalizationsDelegate

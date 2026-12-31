@@ -532,7 +532,7 @@
   "settingsExportDataBody": "Esporta i tuoi allenamenti",
   "settingsExport": "Esporta",
   "settingsRestore": "Ripristina da backup",
-  "settingsRestoreBody": "Sostituisce tutti i dati con un'esportazione \"Tutto (JSON)\"",
+  "settingsRestoreBody": "Sostituisce tutti i dati con un'esportazione \"Tutto\", JSON o .zip",
   "settingsRestoreButton": "Ripristina",
   "settingsClearAll": "Elimina tutti i dati",
   "settingsClearAllBody": "Tutti i dati di allenamento, annullabile per 7 giorni",
@@ -1739,5 +1739,9 @@
   "healthWhereIntegrity": "Ripristina una copia da Impostazioni → Backup.",
   "backupsUndoRepair": "Annulla la pulizia dei dati",
   "backupsGone": "Il file non c’è più",
-  "backupsForget": "Togli dall’elenco"
+  "backupsForget": "Togli dall’elenco",
+  "exportZip": "Tutto (.zip)",
+  "exportZipBody": "il backup completo e tutti i fogli di calcolo, in un file da cui puoi anche ripristinare",
+  "exportShare": "Condividi",
+  "exportShareFailed": "Impossibile condividere il file. È ancora in Download."
 }

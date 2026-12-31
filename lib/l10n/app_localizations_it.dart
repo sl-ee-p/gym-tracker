@@ -2387,7 +2387,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsRestoreBody =>
-      'Sostituisce tutti i dati con un\'esportazione \"Tutto (JSON)\"';
+      'Sostituisce tutti i dati con un\'esportazione \"Tutto\", JSON o .zip';
 
   @override
   String get settingsRestoreButton => 'Ripristina';
@@ -7280,4 +7280,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get backupsForget => 'Togli dall’elenco';
+
+  @override
+  String get exportZip => 'Tutto (.zip)';
+
+  @override
+  String get exportZipBody =>
+      'il backup completo e tutti i fogli di calcolo, in un file da cui puoi anche ripristinare';
+
+  @override
+  String get exportShare => 'Condividi';
+
+  @override
+  String get exportShareFailed =>
+      'Impossibile condividere il file. È ancora in Download.';
 }

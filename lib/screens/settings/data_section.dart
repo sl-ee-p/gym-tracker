@@ -9,6 +9,7 @@ import '../../services/body_photo_store.dart';
 import '../../services/backup_verification.dart';
 import '../../services/database_helper.dart';
 import '../../services/export_service.dart';
+import '../../services/file_share.dart';
 import '../../services/pdf_report_service.dart';
 import '../../widgets/app_overflow_menu.dart';
 import '../backups_screen.dart';
@@ -19,6 +20,7 @@ import 'restore_flow.dart';
 enum _ExportFormat {
   json('Everything (JSON)', 'json',
       'every table, the format to keep for a full backup'),
+  zip('Everything (.zip)', 'zip', 'the full backup and every spreadsheet'),
   csvSets('Sets (CSV)', 'csv', 'one row per logged set'),
   csvWorkouts('Workouts (CSV)', 'csv', 'one row per completed workout'),
   csvWeight('Body weight (CSV)', 'csv', 'one row per weight entry'),
@@ -36,6 +38,7 @@ enum _ExportFormat {
   /// [label] in the app's language.
   String labelOf(AppLocalizations l10n) => switch (this) {
         json => l10n.exportJson,
+        zip => l10n.exportZip,
         csvSets => l10n.exportSets,
         csvWorkouts => l10n.exportWorkouts,
         csvWeight => l10n.exportWeight,
@@ -48,6 +51,7 @@ enum _ExportFormat {
   /// [description] in the app's language.
   String descriptionOf(AppLocalizations l10n) => switch (this) {
         json => l10n.exportJsonBody,
+        zip => l10n.exportZipBody,
         csvSets => l10n.exportSetsBody,
         csvWorkouts => l10n.exportWorkoutsBody,
         csvWeight => l10n.exportWeightBody,
@@ -60,7 +64,7 @@ enum _ExportFormat {
   /// Distinguishes the CSVs from each other on disk — they used to be a
   /// single "csv" export, so the bare timestamped name is no longer enough.
   String get fileSuffix => switch (this) {
-        _ExportFormat.json => 'export',
+        _ExportFormat.json || _ExportFormat.zip => 'export',
         _ExportFormat.csvSets => 'sets',
         _ExportFormat.csvWorkouts => 'workouts',
         _ExportFormat.csvWeight => 'weight',
@@ -68,6 +72,13 @@ enum _ExportFormat {
         _ExportFormat.csvHabits => 'habits',
         _ExportFormat.csvFood => 'food',
         _ExportFormat.pdf => 'report',
+      };
+
+  String get mimeType => switch (extension) {
+        'json' => 'application/json',
+        'zip' => 'application/zip',
+        'pdf' => 'application/pdf',
+        _ => 'text/csv',
       };
 }
 
@@ -141,6 +152,7 @@ class _DataSectionState extends State<DataSection> {
                       label: format.labelOf(AppLocalizations.of(context)),
                       icon: switch (format) {
                         _ExportFormat.json => Icons.data_object,
+                        _ExportFormat.zip => Icons.folder_zip_outlined,
                         _ExportFormat.pdf => Icons.picture_as_pdf_outlined,
                         _ => Icons.table_chart_outlined,
                       },
@@ -267,6 +279,9 @@ class _DataSectionState extends State<DataSection> {
         // The one that can be restored, so it is checked after writing.
         exportLocationDescription =
             await BackupService.exportToDownloads(fileName);
+      } else if (format == _ExportFormat.zip) {
+        exportLocationDescription =
+            await BackupService.exportZipToDownloads(fileName);
       } else {
         final content = switch (format) {
           _ExportFormat.csvSets => await databaseHelper.exportAllSetsAsCsv(),
@@ -278,7 +293,10 @@ class _DataSectionState extends State<DataSection> {
             await databaseHelper.exportMeasurementsAsCsv(),
           _ExportFormat.csvHabits => await databaseHelper.exportHabitsAsCsv(),
           _ExportFormat.csvFood => await databaseHelper.exportFoodAsCsv(),
-          _ExportFormat.json || _ExportFormat.pdf => '', // unreachable, handled above
+          _ExportFormat.json ||
+          _ExportFormat.zip ||
+          _ExportFormat.pdf =>
+            '', // unreachable, handled above
         };
         exportLocationDescription = await ExportService.exportToDownloads(
           fileName: fileName,
@@ -287,7 +305,7 @@ class _DataSectionState extends State<DataSection> {
       }
 
       if (!mounted) return;
-      await showDialog<void>(
+      final share = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(AppLocalizations.of(context).settingsExportDone),
@@ -295,12 +313,28 @@ class _DataSectionState extends State<DataSection> {
             AppLocalizations.of(context).settingsExportedTo(format.descriptionOf(AppLocalizations.of(context)), exportLocationDescription),
           ),
           actions: [
+            if (FileShare.isAvailable)
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).pop(true),
+                icon: const Icon(Icons.share_outlined),
+                label: Text(AppLocalizations.of(context).exportShare),
+              ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(AppLocalizations.of(context).commonOk),
             ),
           ],
         ),
+      );
+      if (share != true) return;
+      final shared = await FileShare.share(
+        // As it was saved: "… (1).json" when the name was taken.
+        exportLocationDescription.split('/').last,
+        mimeType: format.mimeType,
+      );
+      if (shared || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).exportShareFailed)),
       );
     } catch (e) {
       if (!mounted) return;

@@ -105,6 +105,20 @@ class ExportService {
     return (await _documentsFile(fileName, subfolder)).exists();
   }
 
+  /// Android's address (`content://…`) of a file this app wrote to
+  /// `Download/PlateLog/`, to hand it to another app; null when it is gone.
+  static Future<Uri?> addressOf(String fileName) async {
+    await MediaStore.ensureInitialized();
+    MediaStore.appFolder = _appFolder;
+    return MediaStore()
+        .getFileUri(
+          fileName: fileName,
+          dirType: DirType.download,
+          dirName: DirName.download,
+        )
+        .timeout(storageTimeout);
+  }
+
   /// Deletes a file this app wrote with [exportToDownloads]. True when it
   /// is gone afterwards, including when it was already missing.
   static Future<bool> deleteFromDownloads({

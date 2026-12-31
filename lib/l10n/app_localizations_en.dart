@@ -2371,7 +2371,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRestoreBody =>
-      'Replace all data with an \"Everything (JSON)\" export';
+      'Replace all data with an \"Everything\" export, JSON or .zip';
 
   @override
   String get settingsRestoreButton => 'Restore';
@@ -7241,4 +7241,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsForget => 'Remove from the list';
+
+  @override
+  String get exportZip => 'Everything (.zip)';
+
+  @override
+  String get exportZipBody =>
+      'the full backup and every spreadsheet, in one file you can also restore from';
+
+  @override
+  String get exportShare => 'Share';
+
+  @override
+  String get exportShareFailed =>
+      'Could not share the file. It is still in Downloads.';
 }

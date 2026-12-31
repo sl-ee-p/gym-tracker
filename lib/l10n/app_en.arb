@@ -3159,7 +3159,7 @@
   "@settingsRestore": {
     "description": "Setting and dialog title."
   },
-  "settingsRestoreBody": "Replace all data with an \"Everything (JSON)\" export",
+  "settingsRestoreBody": "Replace all data with an \"Everything\" export, JSON or .zip",
   "@settingsRestoreBody": {
     "description": "Setting subtitle."
   },
@@ -9661,5 +9661,21 @@
   "backupsForget": "Remove from the list",
   "@backupsForget": {
     "description": "Button for a dated copy whose file is gone."
+  },
+  "exportZip": "Everything (.zip)",
+  "@exportZip": {
+    "description": "Export menu entry: the full backup and every spreadsheet in one file."
+  },
+  "exportZipBody": "the full backup and every spreadsheet, in one file you can also restore from",
+  "@exportZipBody": {
+    "description": "What the zip export is, inside settingsExportedTo."
+  },
+  "exportShare": "Share",
+  "@exportShare": {
+    "description": "Button after an export: opens Android’s share sheet with the file."
+  },
+  "exportShareFailed": "Could not share the file. It is still in Downloads.",
+  "@exportShareFailed": {
+    "description": "Snackbar when Android could not open the share sheet."
   }
 }
