@@ -184,6 +184,7 @@ class _AnalyticsTabState extends State<AnalyticsTab>
       weeklyGoal: _loadedGoal!,
       deloadWeeks: weeks,
       pinnedKeyLiftIds: pinned,
+      bodyWeightKg: _userProvider.currentWeight,
     );
   }
 

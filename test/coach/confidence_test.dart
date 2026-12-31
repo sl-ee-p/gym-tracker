@@ -306,6 +306,16 @@ void main() {
       expect(changed(const []), isFalse);
     });
 
+    test('more can be asked for after the split', () {
+      final sets = [
+        for (final (i, kg) in [40.0, 40.0, 20.0].indexed)
+          _set(7 * (3 - i), kg, 8),
+      ];
+      expect(_model.loggingChanged(sets), isTrue);
+      expect(_model.loggingChanged(sets, after: 2), isFalse);
+      expect(_model.loggingChanged([...sets, _set(1, 20, 8)], after: 2), isTrue);
+    });
+
     test('is forgotten after 8 sessions', () {
       expect(
         changed([(40, 8), (40, 8), for (var i = 0; i < 6; i++) (20, 8)]),

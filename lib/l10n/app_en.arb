@@ -8976,7 +8976,11 @@
   },
   "analyticsKeyLiftsLoggingChanged": "Logging changed",
   "@analyticsKeyLiftsLoggingChanged": {
-    "description": "Key lift status when the lift's load type or logging style shifted within the period."
+    "description": "Key lift status when one window has weights and the other none, so there is no change to show."
+  },
+  "analyticsKeyLiftsJumped": "A big jump: they only compare if you log it as you did before.",
+  "@analyticsKeyLiftsJumped": {
+    "description": "Under a key lift whose numbers jump as if its load type or 'both sides' had changed. It may also be real progress."
   },
   "analyticsKeyLiftsE1rmLabel": "e1RM {value}",
   "@analyticsKeyLiftsE1rmLabel": {
@@ -9005,9 +9009,9 @@
       }
     }
   },
-  "analyticsKeyLiftsThenToNow": "{thenValue} → {nowValue}",
+  "analyticsKeyLiftsThenToNow": "{thenValue} →\u00a0{nowValue}",
   "@analyticsKeyLiftsThenToNow": {
-    "description": "Pair of then and now values for one key lift.",
+    "description": "Pair of then and now values for one key lift. The space after the arrow doesn't break.",
     "placeholders": {
       "thenValue": {
         "type": "String"

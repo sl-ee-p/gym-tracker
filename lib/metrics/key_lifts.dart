@@ -11,7 +11,9 @@
 ///   today; "then" ends 3, 6, or 12 calendar months ago.
 /// - Excludes warm-ups (`isWarmup`) and sessions falling in deload weeks.
 /// - Shows a change delta ONLY when BOTH windows have at least 2 qualifying
-///   sessions and logging style remained consistent across the period.
+///   sessions that can be measured the same way.
+/// - A jump that may come from logging the lift another way takes the verdict
+///   off the change, never the figures ([KeyLiftComparison.jumped]).
 /// - Measures each lift strictly in its own terms; NEVER averages across lifts
 ///   and NEVER ranks lifts.
 library;
@@ -19,7 +21,8 @@ library;
 import 'dart:math' as math;
 
 import '../coach/body_load.dart' show BodyLoad;
-import '../coach/coach_models.dart' show DeloadWindow;
+import '../coach/coach_models.dart' show CoachSet, DatedTopSet, DeloadWindow;
+import '../coach/confidence.dart' show ConfidenceConfig, ConfidenceModel;
 import '../coach/deload_week.dart' show DeloadWeekPlanner;
 import '../coach/today_plan.dart' show TrainedSession, todayWindowDays;
 import '../models/exercise.dart' show LoadType;
@@ -73,19 +76,6 @@ DateTime keyLiftsQuerySince(DateTime now) {
   return addDays(twelveMonthsAgo, -(keyLiftWindowDays - 1));
 }
 
-/// Whether [date]'s calendar day falls inside any of [deloadWeeks]
-/// (`[start, end)`, DST-safe).
-bool isInDeloadWindow(DateTime date, List<DeloadWindow> deloadWeeks) {
-  if (deloadWeeks.isEmpty) return false;
-  final day = epochDay(date);
-  for (final week in deloadWeeks) {
-    if (day >= epochDay(week.start) && day < epochDay(week.end)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /// One logged set fed into [computeKeyLifts]. Warm-ups are filtered out by the
 /// engine via [isWorkingSet].
 class KeyLiftSet {
@@ -106,17 +96,11 @@ class KeyLiftSession {
     required this.workoutId,
     required this.date,
     required this.sets,
-    this.loadType,
   });
 
   final int workoutId;
   final DateTime date;
   final List<KeyLiftSet> sets;
-
-  /// Optional per-session load type override. When null, the exercise's
-  /// current [KeyLiftExercise.loadType] applies. Differing load types across
-  /// sessions inside a period yield [KeyLiftStatus.loggingChanged].
-  final LoadType? loadType;
 }
 
 /// Exercise metadata needed by [computeKeyLifts].
@@ -181,8 +165,8 @@ class KeyLiftPeriodAvailability {
 
 /// Outcome of comparing a lift across a period's two 21-day windows.
 enum KeyLiftStatus {
-  /// Both windows have at least [keyLiftMinSessions] qualifying sessions and
-  /// logging stayed consistent: [KeyLiftComparison.delta] is populated.
+  /// Both windows have at least [keyLiftMinSessions] qualifying sessions:
+  /// [KeyLiftComparison.delta] is populated.
   compared,
 
   /// "Now" qualifies (>= 2 sessions), "then" does not (< 2 sessions).
@@ -194,8 +178,7 @@ enum KeyLiftStatus {
   /// Neither window has at least 2 qualifying sessions.
   notEnoughBoth,
 
-  /// The lift's load type or logging style shifted inside the period, so a
-  /// numeric delta would mislead.
+  /// One window has weights and the other none: nothing to subtract.
   loggingChanged,
 }
 
@@ -305,6 +288,7 @@ class KeyLiftComparison {
     this.thenBest,
     this.nowBest,
     this.delta,
+    this.jumped = false,
     this.sparkline = const [],
   });
 
@@ -317,6 +301,12 @@ class KeyLiftComparison {
   final KeyLiftWindowBest? thenBest;
   final KeyLiftWindowBest? nowBest;
   final KeyLiftDelta? delta;
+
+  /// The numbers jump as if the lift was logged another way before (its load
+  /// type or "both sides" changed). A guess, as those changes aren't dated: a
+  /// beginner's first weeks look the same. So the card shows the change, but
+  /// not as better or worse.
+  final bool jumped;
   final List<KeyLiftSparkPoint> sparkline;
 }
 
@@ -475,6 +465,7 @@ KeyLiftsReport computeKeyLifts({
   required DateTime now,
   List<DeloadWindow> deloadWeeks = const [],
   List<int> pinnedIds = const [],
+  double? bodyWeightKg,
 }) {
   final selection = selectKeyLiftIds(
     exercises: exercises,
@@ -500,6 +491,7 @@ KeyLiftsReport computeKeyLifts({
             period: period,
             availability: availabilities[period]!,
             deloadWeeks: deloadWeeks,
+            bodyWeightKg: bodyWeightKg,
           ),
       ],
   };
@@ -515,13 +507,15 @@ KeyLiftsReport computeKeyLifts({
 }
 
 /// Compares a single [exercise] across [period]'s "then" and "now" 21-day
-/// windows.
+/// windows. [bodyWeightKg] is only for telling a jump in a bodyweight or
+/// assisted lift ([KeyLiftComparison.jumped]).
 KeyLiftComparison compareKeyLift({
   required KeyLiftExercise exercise,
   required List<KeyLiftSession> sessions,
   required KeyLiftPeriod period,
   required KeyLiftPeriodAvailability availability,
   List<DeloadWindow> deloadWeeks = const [],
+  double? bodyWeightKg,
 }) {
   final thenStartDay = epochDay(availability.thenStart);
   final thenEndDay = epochDay(availability.thenEnd);
@@ -532,7 +526,7 @@ KeyLiftComparison compareKeyLift({
   for (final session in sessions) {
     final day = epochDay(session.date);
     if (day < thenStartDay || day > nowEndDay) continue;
-    if (isInDeloadWindow(session.date, deloadWeeks)) continue;
+    if (deloadWeeks.any((w) => w.contains(session.date))) continue;
     final evaluated = _evaluateSession(session, exercise);
     if (evaluated != null) periodEvaluated.add(evaluated);
   }
@@ -556,15 +550,11 @@ KeyLiftComparison compareKeyLift({
   final hasEnoughThen = thenList.length >= keyLiftMinSessions;
   final hasEnoughNow = nowList.length >= keyLiftMinSessions;
 
+  bool weighted(_EvaluatedSession s) =>
+      s.style == _SessionStyle.externalWeighted;
   final loggingChanged =
-      hasEnoughThen &&
-      hasEnoughNow &&
-      _hasLoggingChanged(
-        exercise: exercise,
-        periodSessions: periodEvaluated,
-        thenSessions: thenList,
-        nowSessions: nowList,
-      );
+      exercise.loadType == LoadType.external &&
+      thenList.any(weighted) != nowList.any(weighted);
 
   final KeyLiftStatus status;
   if (!hasEnoughThen && !hasEnoughNow) {
@@ -601,6 +591,11 @@ KeyLiftComparison compareKeyLift({
       ? _computeDelta(measure: measure, thenBest: thenBest, nowBest: nowBest)
       : null;
 
+  final jumped =
+      delta != null &&
+      (_numbersJump(exercise.loadType, periodEvaluated, bodyWeightKg) ||
+          _addedLoadWent(exercise.loadType, thenList, nowList, delta));
+
   final sparkline = status == KeyLiftStatus.loggingChanged
       ? const <KeyLiftSparkPoint>[]
       : _buildSparkline(periodEvaluated, measure);
@@ -615,9 +610,59 @@ KeyLiftComparison compareKeyLift({
     thenBest: thenBest,
     nowBest: nowBest,
     delta: delta,
+    jumped: jumped,
     sparkline: sparkline,
   );
 }
+
+/// The coach's own guess ([ConfidenceModel.loggingChanged]) over the whole
+/// period, with two sessions on each side of the split. Bodyweight and
+/// assisted lifts are compared on effective load, as in the coach, and left
+/// alone without a body weight.
+bool _numbersJump(
+  LoadType type,
+  List<_EvaluatedSession> sessions,
+  double? bodyWeightKg,
+) {
+  final BodyLoad? load;
+  if (type == LoadType.external) {
+    load = null;
+  } else {
+    if (bodyWeightKg == null || bodyWeightKg <= 0) return false;
+    load = BodyLoad(type: type, bodyWeightKg: bodyWeightKg, unit: 'kg');
+  }
+  // Without any weight only the reps can jump, on the same (made-up) kg.
+  final unweighted = sessions.every((s) => s.weightKg == null);
+  final sets = <DatedTopSet>[
+    for (final s in sessions)
+      if (unweighted || s.weightKg != null)
+        (
+          date: s.date,
+          set: CoachSet(
+            weightKg: math.max(
+              1,
+              load?.engineKg(s.weightKg ?? 0) ?? s.weightKg ?? 0,
+            ),
+            reps: s.reps,
+          ),
+        ),
+  ];
+  return ConfidenceModel(ConfidenceConfig(jumpWindow: sets.length))
+      .loggingChanged(sets, after: 2);
+}
+
+/// Assistance that was logged before the lift became a bodyweight one now
+/// reads as added load: it was there in every session then, and is gone now.
+bool _addedLoadWent(
+  LoadType type,
+  List<_EvaluatedSession> then,
+  List<_EvaluatedSession> now,
+  KeyLiftDelta delta,
+) =>
+    type == LoadType.bodyweight &&
+    delta.direction == KeyLiftDirection.down &&
+    then.every((s) => s.weightKg! > 0) &&
+    now.any((s) => s.weightKg == 0);
 
 enum _SessionStyle {
   externalWeighted,
@@ -631,7 +676,6 @@ class _EvaluatedSession {
     required this.workoutId,
     required this.date,
     required this.day,
-    required this.loadType,
     required this.style,
     required this.weightKg,
     required this.reps,
@@ -642,7 +686,6 @@ class _EvaluatedSession {
   final int workoutId;
   final DateTime date;
   final int day;
-  final LoadType loadType;
   final _SessionStyle style;
   final double? weightKg;
   final int reps;
@@ -663,7 +706,7 @@ _EvaluatedSession? _evaluateSession(
   KeyLiftSession session,
   KeyLiftExercise exercise,
 ) {
-  final type = session.loadType ?? exercise.loadType;
+  final type = exercise.loadType;
   final bothSides = exercise.repsBothSides;
   final working = <({double? weightKg, int reps})>[];
   for (final set in session.sets) {
@@ -694,7 +737,6 @@ _EvaluatedSession? _evaluateSession(
           workoutId: session.workoutId,
           date: session.date,
           day: day,
-          loadType: type,
           style: _SessionStyle.externalUnweighted,
           weightKg: null,
           reps: mostReps,
@@ -725,7 +767,6 @@ _EvaluatedSession? _evaluateSession(
         workoutId: session.workoutId,
         date: session.date,
         day: day,
-        loadType: type,
         style: _SessionStyle.externalWeighted,
         weightKg: bestWeightSet.weightKg,
         reps: bestWeightSet.reps,
@@ -751,7 +792,6 @@ _EvaluatedSession? _evaluateSession(
         workoutId: session.workoutId,
         date: session.date,
         day: day,
-        loadType: type,
         style: _SessionStyle.bodyweight,
         weightKg: bestAdded ?? 0.0,
         reps: bestRepsAtAdded,
@@ -779,7 +819,6 @@ _EvaluatedSession? _evaluateSession(
         workoutId: session.workoutId,
         date: session.date,
         day: day,
-        loadType: type,
         style: _SessionStyle.assisted,
         weightKg: leastAssist,
         reps: bestRepsAtAssist,
@@ -897,147 +936,6 @@ KeyLiftMeasure _resolveMeasure({
           ? KeyLiftMeasure.e1rmAndWeight
           : KeyLiftMeasure.bestSetOnly;
   }
-}
-
-bool _hasLoggingChanged({
-  required KeyLiftExercise exercise,
-  required List<_EvaluatedSession> periodSessions,
-  required List<_EvaluatedSession> thenSessions,
-  required List<_EvaluatedSession> nowSessions,
-}) {
-  // 1. Explicit per-session loadType change within the period.
-  final loadTypes = {for (final s in periodSessions) s.loadType};
-  if (loadTypes.length > 1) return true;
-
-  // 2. External weighted vs unweighted/placeholder style shift between windows.
-  if (exercise.loadType == LoadType.external) {
-    final thenWeighted = thenSessions.any(
-      (s) => s.style == _SessionStyle.externalWeighted,
-    );
-    final nowWeighted = nowSessions.any(
-      (s) => s.style == _SessionStyle.externalWeighted,
-    );
-    if (thenWeighted != nowWeighted) return true;
-  }
-
-  // 3. Abrupt two-block regime split across the period's chronological
-  //    sessions (at least 2 sessions on each side), catching loadType edits
-  //    and repsBothSides toggles whose historical sets share the single
-  //    exercises.loadType column.
-  if (periodSessions.length < 4) return false;
-  for (var i = 2; i <= periodSessions.length - 2; i++) {
-    final before = periodSessions.sublist(0, i);
-    final after = periodSessions.sublist(i);
-    final gapDays = after.first.day - before.last.day;
-    final longGap = gapDays > 45;
-
-    if (exercise.loadType == LoadType.external) {
-      final beforeWeighted = before.every(
-        (s) => s.style == _SessionStyle.externalWeighted,
-      );
-      final afterWeighted = after.every(
-        (s) => s.style == _SessionStyle.externalWeighted,
-      );
-      final beforeUnweighted = before.every(
-        (s) => s.style == _SessionStyle.externalUnweighted,
-      );
-      final afterUnweighted = after.every(
-        (s) => s.style == _SessionStyle.externalUnweighted,
-      );
-      if ((beforeWeighted && afterUnweighted) ||
-          (beforeUnweighted && afterWeighted)) {
-        return true;
-      }
-      if (beforeWeighted && afterWeighted) {
-        final bSpan = _span(before, (s) => s.weightKg!);
-        final aSpan = _span(after, (s) => s.weightKg!);
-        if (_externalWeightSplit(bSpan, aSpan, longGap: longGap)) return true;
-        if (_repsBothSidesSplit(before, after, bSpan, aSpan)) return true;
-      }
-    } else if (exercise.loadType == LoadType.bodyweight) {
-      final bSpan = _span(before, (s) => s.weightKg ?? 0.0);
-      final aSpan = _span(after, (s) => s.weightKg ?? 0.0);
-      // Abrupt drop from high external/assisted-sized weights (e.g. 80 kg or
-      // 25 kg) down to added load (0–5 kg).
-      final dropFloor = longGap ? 20.0 : 15.0;
-      if (bSpan.lo >= dropFloor &&
-          bSpan.lo - aSpan.hi >= dropFloor &&
-          (aSpan.hi == 0 || bSpan.lo >= aSpan.hi * 1.8)) {
-        return true;
-      }
-      // Abrupt jump from added load (0–10 kg) up to body-weight-sized numbers
-      // (>= 35 kg), while allowing normal 0 -> 5/10/15/20 kg belt progression.
-      if (aSpan.lo >= 35.0 &&
-          aSpan.lo - bSpan.hi >= 30.0 &&
-          (bSpan.hi == 0 || aSpan.lo >= bSpan.hi * 1.8)) {
-        return true;
-      }
-      if (_repsBothSidesSplit(before, after, bSpan, aSpan)) return true;
-    } else if (exercise.loadType == LoadType.assisted) {
-      final bSpan = _span(before, (s) => s.weightKg!);
-      final aSpan = _span(after, (s) => s.weightKg!);
-      // Switched from external total load (e.g. 70 kg) into assistance (20 kg),
-      // or jumped abruptly up by >= 25 kg.
-      if (bSpan.lo - aSpan.hi >= 25.0 &&
-          (aSpan.hi == 0 || bSpan.lo >= aSpan.hi * 1.8)) {
-        return true;
-      }
-      if (aSpan.lo - bSpan.hi >= 25.0 &&
-          (bSpan.hi == 0 || aSpan.lo >= bSpan.hi * 1.8)) {
-        return true;
-      }
-      // Switched from unweighted bodyweight (0 kg) directly to >= 15 kg assist.
-      if (bSpan.hi == 0 && aSpan.lo >= 15.0) return true;
-      if (_repsBothSidesSplit(before, after, bSpan, aSpan)) return true;
-    }
-  }
-  return false;
-}
-
-bool _externalWeightSplit(
-  ({double lo, double hi}) before,
-  ({double lo, double hi}) after, {
-  required bool longGap,
-}) {
-  bool apart(double lowMax, double highMin) {
-    final diff = highMin - lowMax;
-    if (lowMax <= 0) return false;
-    final ratio = highMin / lowMax;
-    if (longGap) return ratio >= 2.2 && diff >= 20.0;
-    return (ratio >= 1.5 && diff >= 10.0) || (ratio >= 1.8 && diff >= 5.0);
-  }
-
-  return apart(before.hi, after.lo) || apart(after.hi, before.lo);
-}
-
-bool _repsBothSidesSplit(
-  List<_EvaluatedSession> before,
-  List<_EvaluatedSession> after,
-  ({double lo, double hi}) bWeight,
-  ({double lo, double hi}) aWeight,
-) {
-  final minW = math.min(bWeight.lo, aWeight.lo);
-  final maxW = math.max(bWeight.hi, aWeight.hi);
-  final sameWeight =
-      (minW == 0 && maxW == 0) || (minW > 0 && maxW <= minW * 1.15);
-  if (!sameWeight) return false;
-  final bReps = _span(before, (s) => s.reps.toDouble());
-  final aReps = _span(after, (s) => s.reps.toDouble());
-  return aReps.lo >= bReps.hi * 1.7 || bReps.lo >= aReps.hi * 1.7;
-}
-
-({double lo, double hi}) _span(
-  List<_EvaluatedSession> sessions,
-  double Function(_EvaluatedSession) value,
-) {
-  var lo = double.infinity;
-  var hi = double.negativeInfinity;
-  for (final s in sessions) {
-    final v = value(s);
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
-  }
-  return (lo: lo, hi: hi);
 }
 
 KeyLiftDelta _computeDelta({

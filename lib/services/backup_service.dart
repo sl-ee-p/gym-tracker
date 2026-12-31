@@ -980,15 +980,13 @@ class BackupService {
       case ChangeOperation.undo:
         final prefs = arguments['prefs'] as Map<String, dynamic>?;
         if (prefs != null) await applyPrefs(prefs);
-        if (change.operation == ChangeOperation.restore) {
-          await _prunePinnedKeyLifts();
-        }
       case ChangeOperation.clear:
         await applyPrefs(const {});
       case ChangeOperation.merge:
       case ChangeOperation.coachReset:
         break;
     }
+    await _updatePinnedKeyLifts(change);
     await _forgetBackfill(change);
     await _updateActiveOutline(change);
     await _reached(ChangeStage.prefsApplied);
@@ -1048,7 +1046,11 @@ class BackupService {
       prefs: touchesPrefs ? change.prefsBefore : null,
       lastWorkoutId: lastWorkoutId,
       merge: change.operation == ChangeOperation.merge
-          ? {...change.arguments, 'outline': change.outlineBefore}
+          ? {
+              ...change.arguments,
+              'outline': change.outlineBefore,
+              'keyLifts': change.prefsBefore[KeyLiftsStore.prefsKey],
+            }
           : null,
       previous: change.undoBefore,
     );
@@ -1177,6 +1179,36 @@ class BackupService {
     if (prefs != null) await applyPrefs(prefs);
     await ActiveOutlineStore().clear();
     await _prunePinnedKeyLifts();
+  }
+
+  /// Keeps the pinned key lifts ([KeyLiftsStore]) on exercises that exist: a
+  /// restore can bring fewer, and a merge takes one away. Undo of a merge puts
+  /// it back, unless other lifts were pinned since. A clear and the other
+  /// Undos bring their own ([applyPrefs]). Safe to run twice after a kill.
+  static Future<void> _updatePinnedKeyLifts(DataChange change) async {
+    final arguments = change.arguments;
+    final store = KeyLiftsStore();
+    switch (change.operation) {
+      case ChangeOperation.restore:
+        await _prunePinnedKeyLifts();
+      case ChangeOperation.merge:
+        final pinned = await store.pinnedIds();
+        await store.savePinnedIds(KeyLiftsStore.merged(pinned,
+            arguments['source'] as int, arguments['target'] as int));
+      case ChangeOperation.undo:
+        final merge = arguments['merge'] as Map<String, dynamic>?;
+        if (merge == null) return;
+        final before = KeyLiftsStore.parseStored(
+            (merge['keyLifts'] as List?)?.cast<String>());
+        final merged = KeyLiftsStore.merged(
+            before, merge['source'] as int, merge['target'] as int);
+        if (listEquals(merged, await store.pinnedIds())) {
+          await store.savePinnedIds(before);
+        }
+      case ChangeOperation.clear:
+      case ChangeOperation.coachReset:
+        break;
+    }
   }
 
   /// Drops any pinned key lift id that does not exist in the restored

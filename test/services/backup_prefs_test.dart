@@ -211,5 +211,47 @@ void main() {
       await BackupService.undo((await DbSnapshots.pendingUndo())!);
       expect(await KeyLiftsStore().pinnedIds(), [existingId]);
     });
+
+    group('a merge of pinned exercises', () {
+      late List<int> ids;
+
+      setUp(() async {
+        final db = await DatabaseHelper().database;
+        ids = [
+          for (final r in await db.query('exercises', orderBy: 'id', limit: 4))
+            (r['id'] as num).toInt(),
+        ];
+      });
+
+      Future<void> undo() async =>
+          BackupService.undo((await DbSnapshots.pendingUndo())!);
+
+      test('moves the pin to the one that stays, and Undo moves it back', () async {
+        final [a, source, b, target] = ids;
+        await KeyLiftsStore().savePinnedIds([a, source, b]);
+        await BackupService.mergeUndoable(source, target);
+        expect(await KeyLiftsStore().pinnedIds(), [a, target, b]);
+        await undo();
+        expect(await KeyLiftsStore().pinnedIds(), [a, source, b]);
+      });
+
+      test('leaves one pin when both were pinned, and Undo brings two', () async {
+        final [a, source, _, target] = ids;
+        await KeyLiftsStore().savePinnedIds([target, source, a]);
+        await BackupService.mergeUndoable(source, target);
+        expect(await KeyLiftsStore().pinnedIds(), [target, a]);
+        await undo();
+        expect(await KeyLiftsStore().pinnedIds(), [target, source, a]);
+      });
+
+      test('Undo leaves pins chosen since', () async {
+        final [a, source, b, target] = ids;
+        await KeyLiftsStore().savePinnedIds([source]);
+        await BackupService.mergeUndoable(source, target);
+        await KeyLiftsStore().savePinnedIds([a, b]);
+        await undo();
+        expect(await KeyLiftsStore().pinnedIds(), [a, b]);
+      });
+    });
   });
 }

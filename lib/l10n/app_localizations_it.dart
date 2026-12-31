@@ -6794,6 +6794,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get analyticsKeyLiftsLoggingChanged => 'Registrazione cambiata';
 
   @override
+  String get analyticsKeyLiftsJumped =>
+      'Un bel salto: il confronto vale solo se lo registri come prima.';
+
+  @override
   String analyticsKeyLiftsE1rmLabel(String value) {
     return '1RM stim. $value';
   }
@@ -6810,7 +6814,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String analyticsKeyLiftsThenToNow(String thenValue, String nowValue) {
-    return '$thenValue → $nowValue';
+    return '$thenValue → $nowValue';
   }
 
   @override
@@ -6888,12 +6892,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String analyticsKeyLiftsLessAssist(String weight) {
-    return '$weight in meno';
+    return '$weight di assistenza in meno';
   }
 
   @override
   String analyticsKeyLiftsMoreAssist(String weight) {
-    return '$weight in più';
+    return '$weight di assistenza in più';
   }
 
   @override

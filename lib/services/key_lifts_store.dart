@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../metrics/key_lifts.dart' show maxKeyLifts;
@@ -14,8 +15,12 @@ class KeyLiftsStore {
   /// Pinned exercise ids in user-chosen order, deduplicated and capped at
   /// [maxKeyLifts]. Empty when unset (auto mode).
   Future<List<int>> pinnedIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    return parseStored(prefs.getStringList(prefsKey));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return parseStored(prefs.getStringList(prefsKey));
+    } on MissingPluginException {
+      return const []; // No preferences (some tests).
+    }
   }
 
   /// Parses raw SharedPreferences string-list values into valid positive
@@ -60,6 +65,16 @@ class KeyLiftsStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(prefsKey);
   }
+
+  /// The pins [ids] after [sourceId] was merged into [targetId]: it takes the
+  /// place, or goes when the target is pinned already.
+  static List<int> merged(List<int> ids, int sourceId, int targetId) => [
+    for (final id in ids)
+      if (id != sourceId)
+        id
+      else if (!ids.contains(targetId))
+        targetId,
+  ];
 
   /// Drops any pinned id not in [existingExerciseIds] (called after a backup
   /// restore). If nothing was pinned, leaves the preference absent.

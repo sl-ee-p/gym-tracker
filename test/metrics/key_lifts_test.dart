@@ -21,12 +21,10 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 KeyLiftSession _session(
   int id,
   DateTime date,
-  List<(double?, int?)> sets, {
-  LoadType? loadType,
-}) => KeyLiftSession(
+  List<(double?, int?)> sets,
+) => KeyLiftSession(
   workoutId: id,
   date: date,
-  loadType: loadType,
   sets: [
     for (final (w, r) in sets) KeyLiftSet(weightKg: w, reps: r),
   ],
@@ -365,6 +363,22 @@ void main() {
       // Constant weight across period -> sparkline plots reps so climb is visible.
       expect(over12.sparkline.map((p) => p.value).toList(), [14, 15, 16, 18]);
 
+      // A lighter set of few reps doesn't bring it back.
+      final mixed = compareKeyLift(
+        exercise: raises,
+        period: KeyLiftPeriod.threeMonths,
+        availability: avail,
+        sessions: [
+          _session(1, DateTime(2026, 9, 15), [(12, 14), (10, 8)]),
+          _session(2, DateTime(2026, 9, 25), [(12, 15), (10, 8)]),
+          _session(3, DateTime(2026, 12, 18), [(12, 16), (10, 8)]),
+          _session(4, DateTime(2026, 12, 28), [(12, 18), (10, 8)]),
+        ],
+      );
+      expect(mixed.measure, KeyLiftMeasure.bestSetOnly);
+      expect(mixed.nowBest!.e1rmKg, isNull);
+      expect(mixed.delta!.repsDelta, 3);
+
       // Exact boundary: 12 reps HAS e1RM; 13 reps does NOT.
       final at12 = compareKeyLift(
         exercise: raises,
@@ -539,115 +553,192 @@ void main() {
     });
   });
 
-  group('load-type / logging-style change inside period', () {
+  group('a lift logged another way inside the period', () {
     final now = DateTime(2026, 12, 31);
     final avail = keyLiftPeriodAvailability(
       KeyLiftPeriod.threeMonths,
       firstWorkoutDate: DateTime(2026, 1, 1),
       now: now,
     );
-
-    test('explicit per-session loadType change suppresses delta', () {
-      const pullups = KeyLiftExercise(
+    KeyLiftComparison compare(
+      List<(DateTime, double?, int)> sessions, {
+      LoadType loadType = LoadType.external,
+      bool bothSides = false,
+      double? bodyWeightKg = 75,
+    }) => compareKeyLift(
+      exercise: KeyLiftExercise(
         id: 10,
-        name: 'Pull-ups',
-        loadType: LoadType.bodyweight,
-      );
-      final cmp = compareKeyLift(
-        exercise: pullups,
-        period: KeyLiftPeriod.threeMonths,
-        availability: avail,
-        sessions: [
-          _session(1, DateTime(2026, 9, 15), [(15, 8)], loadType: LoadType.assisted),
-          _session(2, DateTime(2026, 9, 25), [(10, 8)], loadType: LoadType.assisted),
-          _session(3, DateTime(2026, 12, 18), [(0, 8)], loadType: LoadType.bodyweight),
-          _session(4, DateTime(2026, 12, 28), [(5, 8)], loadType: LoadType.bodyweight),
-        ],
-      );
+        name: 'Lift',
+        loadType: loadType,
+        repsBothSides: bothSides,
+      ),
+      period: KeyLiftPeriod.threeMonths,
+      availability: avail,
+      bodyWeightKg: bodyWeightKg,
+      sessions: [
+        for (final (i, (date, kg, reps)) in sessions.indexed)
+          _session(i + 1, date, [(kg, reps)]),
+      ],
+    );
+    final sep15 = DateTime(2026, 9, 15);
+    final sep25 = DateTime(2026, 9, 25);
+    final nov1 = DateTime(2026, 11, 1);
+    final dec18 = DateTime(2026, 12, 18);
+    final dec28 = DateTime(2026, 12, 28);
+
+    test('weights in one window only: nothing to subtract', () {
+      final cmp = compare([
+        (sep15, 0.1, 10),
+        (sep25, 0.1, 12),
+        (dec18, 60, 8),
+        (dec28, 62.5, 8),
+      ]);
       expect(cmp.status, KeyLiftStatus.loggingChanged);
       expect(cmp.delta, isNull);
       expect(cmp.sparkline, isEmpty);
     });
 
-    test('implicit DB loadType edit (external 80kg -> bodyweight 0/5kg) detected', () {
-      const pullups = KeyLiftExercise(
-        id: 11,
-        name: 'Pull-ups',
-        loadType: LoadType.bodyweight,
-      );
-      final cmp = compareKeyLift(
-        exercise: pullups,
-        period: KeyLiftPeriod.threeMonths,
-        availability: avail,
-        sessions: [
-          _session(1, DateTime(2026, 9, 15), [(80, 8)]),
-          _session(2, DateTime(2026, 9, 25), [(82.5, 8)]),
-          _session(3, DateTime(2026, 11, 1), [(0, 8)]),
-          _session(4, DateTime(2026, 12, 18), [(5, 8)]),
-          _session(5, DateTime(2026, 12, 28), [(5, 9)]),
-        ],
-      );
-      expect(cmp.status, KeyLiftStatus.loggingChanged);
-      expect(cmp.delta, isNull);
+    // The database doesn't date these changes, so what they do to the numbers
+    // is all there is to go by.
+    for (final (what, cmp) in [
+      (
+        'body weight logged as the load, then only what is added',
+        compare([
+          (sep15, 80, 8),
+          (sep25, 82.5, 8),
+          (nov1, 0, 8),
+          (dec18, 5, 8),
+          (dec28, 5, 9),
+        ], loadType: LoadType.bodyweight),
+      ),
+      (
+        'assistance, then body weight alone',
+        compare([
+          (sep15, 25, 8),
+          (sep25, 22.5, 8),
+          (dec18, 0, 8),
+          (dec28, 0, 9),
+        ], loadType: LoadType.bodyweight),
+      ),
+      (
+        'assistance, then body weight and a little more, no body weight known',
+        compare([
+          (sep15, 20, 8),
+          (sep25, 15, 8),
+          (dec18, 0, 8),
+          (dec28, 5, 8),
+        ], loadType: LoadType.bodyweight, bodyWeightKg: null),
+      ),
+      (
+        'the load, then the assistance',
+        compare([
+          (sep15, 70, 8),
+          (sep25, 70, 8),
+          (dec18, 20, 8),
+          (dec28, 20, 8),
+        ], loadType: LoadType.assisted),
+      ),
+      (
+        'one side, then both',
+        compare([
+          (sep15, 40, 8),
+          (sep25, 40, 8),
+          (nov1, 40, 16),
+          (dec18, 40, 16),
+          (dec28, 40, 18),
+        ], bothSides: true),
+      ),
+    ]) {
+      test('$what: the change is shown, not judged', () {
+        expect(cmp.status, KeyLiftStatus.compared);
+        expect(cmp.delta, isNotNull);
+        expect(cmp.jumped, isTrue);
+      });
+    }
+
+    test('real gains keep their figures, however large', () {
+      final bench = compare([
+        (sep15, 20, 8),
+        (sep25, 20, 10),
+        (nov1, 35, 8),
+        (dec18, 50, 8),
+        (dec28, 52.5, 8),
+      ]);
+      expect(bench.status, KeyLiftStatus.compared);
+      expect(bench.delta!.direction, KeyLiftDirection.up);
+      expect(bench.delta!.weightDeltaKg, 32.5);
+
+      final pullUps = compare([
+        (sep15, 0, 4),
+        (sep25, 0, 4),
+        (dec18, 0, 7),
+        (dec28, 0, 8),
+      ], loadType: LoadType.bodyweight);
+      expect(pullUps.delta!.repsDelta, 4);
+
+      final assisted = compare([
+        (sep15, 45, 8),
+        (sep25, 45, 8),
+        (dec18, 20, 8),
+        (dec28, 15, 8),
+      ], loadType: LoadType.assisted);
+      expect(assisted.delta!.direction, KeyLiftDirection.up);
+      expect(assisted.delta!.weightDeltaKg, -30);
     });
 
-    test('implicit DB loadType edit (assisted 25kg -> bodyweight 0kg) detected', () {
-      const pullups = KeyLiftExercise(
-        id: 12,
-        name: 'Pull-ups',
-        loadType: LoadType.bodyweight,
+    test('steps no larger than training makes them are not a jump', () {
+      expect(
+        compare([
+          (sep15, 60, 8),
+          (sep25, 65, 8),
+          (nov1, 75, 8),
+          (dec18, 85, 8),
+          (dec28, 90, 8),
+        ]).jumped,
+        isFalse,
       );
-      final cmp = compareKeyLift(
-        exercise: pullups,
-        period: KeyLiftPeriod.threeMonths,
-        availability: avail,
-        sessions: [
-          _session(1, DateTime(2026, 9, 15), [(25, 8)]),
-          _session(2, DateTime(2026, 9, 25), [(22.5, 8)]),
-          _session(3, DateTime(2026, 12, 18), [(0, 8)]),
-          _session(4, DateTime(2026, 12, 28), [(0, 9)]),
-        ],
+      // The first added load, and less help, are gains like any other.
+      expect(
+        compare([
+          (sep15, 0, 10),
+          (sep25, 0, 12),
+          (dec18, 10, 8),
+          (dec28, 10, 9),
+        ], loadType: LoadType.bodyweight).jumped,
+        isFalse,
       );
-      expect(cmp.status, KeyLiftStatus.loggingChanged);
-      expect(cmp.delta, isNull);
+      expect(
+        compare([
+          (sep15, 30, 8),
+          (sep25, 25, 8),
+          (dec18, 15, 8),
+          (dec28, 10, 8),
+        ], loadType: LoadType.assisted).jumped,
+        isFalse,
+      );
+      // A lighter belt, still a belt.
+      expect(
+        compare([
+          (sep15, 15, 8),
+          (sep25, 15, 8),
+          (dec18, 10, 8),
+          (dec28, 10, 8),
+        ], loadType: LoadType.bodyweight).jumped,
+        isFalse,
+      );
+      // One odd session at the end is not another way of logging.
+      expect(
+        compare([
+          (sep15, 60, 8),
+          (sep25, 60, 8),
+          (dec18, 62.5, 8),
+          (dec28, 30, 8),
+        ]).jumped,
+        isFalse,
+      );
     });
 
-    test('external placeholder 0.1 kg -> real weight 60 kg detected', () {
-      const lift = KeyLiftExercise(id: 13, name: 'Dips');
-      final cmp = compareKeyLift(
-        exercise: lift,
-        period: KeyLiftPeriod.threeMonths,
-        availability: avail,
-        sessions: [
-          _session(1, DateTime(2026, 9, 15), [(0.1, 10)]),
-          _session(2, DateTime(2026, 9, 25), [(0.1, 12)]),
-          _session(3, DateTime(2026, 12, 18), [(60, 8)]),
-          _session(4, DateTime(2026, 12, 28), [(62.5, 8)]),
-        ],
-      );
-      expect(cmp.status, KeyLiftStatus.loggingChanged);
-      expect(cmp.delta, isNull);
-    });
-
-    test('repsBothSides toggled mid-period (8 -> 16 reps at same weight) detected', () {
-      const lunge = KeyLiftExercise(id: 14, name: 'Lunges', repsBothSides: true);
-      final cmp = compareKeyLift(
-        exercise: lunge,
-        period: KeyLiftPeriod.threeMonths,
-        availability: avail,
-        sessions: [
-          _session(1, DateTime(2026, 9, 15), [(40, 8)]),
-          _session(2, DateTime(2026, 9, 25), [(40, 8)]),
-          _session(3, DateTime(2026, 11, 1), [(40, 16)]),
-          _session(4, DateTime(2026, 12, 18), [(40, 16)]),
-          _session(5, DateTime(2026, 12, 28), [(40, 18)]),
-        ],
-      );
-      expect(cmp.status, KeyLiftStatus.loggingChanged);
-      expect(cmp.delta, isNull);
-    });
-
-    test('gradual 12-month progression does NOT trigger loggingChanged', () {
+    test('gradual 12-month progression is not a jump', () {
       const squat = KeyLiftExercise(id: 15, name: 'Squat');
       final avail12 = keyLiftPeriodAvailability(
         KeyLiftPeriod.twelveMonths,
@@ -671,6 +762,7 @@ void main() {
         sessions: sessions,
       );
       expect(cmp.status, KeyLiftStatus.compared);
+      expect(cmp.jumped, isFalse);
       expect(cmp.delta!.direction, KeyLiftDirection.up);
     });
   });
@@ -767,6 +859,7 @@ void main() {
       // No false-positive loggingChanged on clean synthetic progression.
       for (final cmp in report.comparisonsFor(KeyLiftPeriod.threeMonths)) {
         expect(cmp.status, isNot(KeyLiftStatus.loggingChanged));
+        expect(cmp.jumped, isFalse);
       }
 
       // Pinning an exercise with 0 sets in the window still resolves via the

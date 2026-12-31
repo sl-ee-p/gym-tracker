@@ -203,22 +203,23 @@ class ConfidenceModel {
   /// Whether the logged numbers of the last sessions split in two blocks
   /// that can't be the same way of logging. A change of load type or "both
   /// sides" isn't dated anywhere, but this is what it does to a history.
-  /// Two sessions must come before the split: one odd one is not a change.
-  bool loggingChanged(List<DatedTopSet> topSets) {
+  /// Two sessions must come before the split, and [after] from it on: one odd
+  /// one is not a change.
+  bool loggingChanged(List<DatedTopSet> topSets, {int after = 1}) {
     final c = config;
     final recent = topSets.length > c.jumpWindow
         ? topSets.sublist(topSets.length - c.jumpWindow)
         : topSets;
-    for (var i = 2; i < recent.length; i++) {
+    for (var i = 2; i <= recent.length - after; i++) {
       final before = recent.sublist(0, i);
-      final after = recent.sublist(i);
-      final kg = (_span(before, _kg), _span(after, _kg));
+      final since = recent.sublist(i);
+      final kg = (_span(before, _kg), _span(since, _kg));
       if (_apart(kg.$1, kg.$2, c.weightJump)) return true;
       final sameWeight =
           math.max(kg.$1.hi, kg.$2.hi) <=
           math.min(kg.$1.lo, kg.$2.lo) * (1 + c.sameWeight);
       if (sameWeight &&
-          _apart(_span(before, _reps), _span(after, _reps), c.repsJump)) {
+          _apart(_span(before, _reps), _span(since, _reps), c.repsJump)) {
         return true;
       }
     }

@@ -38,6 +38,9 @@ void main() {
 
   tearDown(AppLocale.reset);
 
+  /// The card keeps each value on one line.
+  String unbroken(String value) => value.replaceAll(' ', '\u00a0');
+
   KeyLiftsReport sampleReport() {
     final now = DateTime(2026, 12, 31, 12);
     // First workout 3 Jun 2026: 3m and 6m unlocked; 12m locked until 3 Jun 2027.
@@ -194,13 +197,13 @@ void main() {
           expect(find.text('Lateral Raises'), findsOneWidget);
           expect(
             find.textContaining(
-              formatLoad(10, unit: 'kg', type: LoadType.bodyweight, l10n: l10n),
+              unbroken(formatLoad(10, unit: 'kg', type: LoadType.bodyweight, l10n: l10n)),
             ),
             findsOneWidget,
           );
           expect(
             find.textContaining(
-              formatLoad(20, unit: 'kg', type: LoadType.assisted, l10n: l10n),
+              unbroken(formatLoad(20, unit: 'kg', type: LoadType.assisted, l10n: l10n)),
             ),
             findsOneWidget,
           );
@@ -271,7 +274,7 @@ void main() {
     expectButtonsArePressable(tester, reason: 'lbs unit');
   });
 
-  testWidgets('loggingChanged status displays localized note and no arrow', (
+  testWidgets('a jump shows its figures without calling them better or worse', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -294,25 +297,21 @@ void main() {
           KeyLiftSession(
             workoutId: 1,
             date: DateTime(2026, 9, 15),
-            loadType: LoadType.assisted,
             sets: const [KeyLiftSet(weightKg: 20, reps: 8)],
           ),
           KeyLiftSession(
             workoutId: 2,
             date: DateTime(2026, 9, 25),
-            loadType: LoadType.assisted,
             sets: const [KeyLiftSet(weightKg: 15, reps: 8)],
           ),
           KeyLiftSession(
             workoutId: 3,
             date: DateTime(2026, 12, 18),
-            loadType: LoadType.bodyweight,
             sets: const [KeyLiftSet(weightKg: 0, reps: 8)],
           ),
           KeyLiftSession(
             workoutId: 4,
             date: DateTime(2026, 12, 28),
-            loadType: LoadType.bodyweight,
             sets: const [KeyLiftSet(weightKg: 5, reps: 8)],
           ),
         ],
@@ -348,10 +347,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('it'));
-    expect(find.text(l10n.analyticsKeyLiftsLoggingChanged), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_upward), findsNothing);
-    expect(find.byIcon(Icons.arrow_downward), findsNothing);
-    expectButtonsArePressable(tester, reason: 'loggingChanged IT');
+    expect(find.text(l10n.analyticsKeyLiftsJumped), findsOneWidget);
+    final arrow = tester.widget<Icon>(find.byIcon(Icons.arrow_downward));
+    final scheme = Theme.of(tester.element(find.byType(KeyLiftsCard)))
+        .colorScheme;
+    expect(arrow.color, scheme.onSurfaceVariant);
+    expect(find.text(l10n.analyticsKeyLiftsWeightDeltaDown('15 kg')), findsOneWidget);
+    expectButtonsArePressable(tester, reason: 'jump IT');
   });
 
   testWidgets(

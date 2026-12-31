@@ -525,6 +525,7 @@ class AnalyticsService {
     DateTime? now,
     List<DeloadWindow> deloadWeeks = const [],
     List<int> pinnedIds = const [],
+    double? bodyWeightKg,
   }) async {
     final at = now ?? DateTime.now();
     final dataset = await _workoutRepository.getKeyLiftsDataset(
@@ -538,6 +539,7 @@ class AnalyticsService {
       now: at,
       deloadWeeks: deloadWeeks,
       pinnedIds: pinnedIds,
+      bodyWeightKg: bodyWeightKg,
     );
   }
 }
@@ -583,9 +585,13 @@ class AnalyticsSnapshot {
     required int weeklyGoal,
     List<DeloadWindow> deloadWeeks = const [],
     List<int> pinnedKeyLiftIds = const [],
+    double? bodyWeightKg,
   }) async {
     final results = await Future.wait([
-      service.keyLifts(deloadWeeks: deloadWeeks, pinnedIds: pinnedKeyLiftIds),
+      service.keyLifts(
+          deloadWeeks: deloadWeeks,
+          pinnedIds: pinnedKeyLiftIds,
+          bodyWeightKg: bodyWeightKg),
       service.weekOverWeek(deloadWeeks: deloadWeeks),
       service.muscleGroupVolume(startDate: startDate, endDate: endDate),
       service.personalRecordHistory(),

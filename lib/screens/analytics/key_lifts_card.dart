@@ -230,9 +230,10 @@ class _KeyLiftRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final success = context.semanticColors.success;
 
+    // Better or worse, unless the numbers may not mean the same.
     final Color directionColor = switch (comparison.delta?.direction) {
-      KeyLiftDirection.up => success,
-      KeyLiftDirection.down => scheme.error,
+      KeyLiftDirection.up when !comparison.jumped => success,
+      KeyLiftDirection.down when !comparison.jumped => scheme.error,
       _ => scheme.onSurfaceVariant,
     };
 
@@ -301,6 +302,15 @@ class _KeyLiftRow extends StatelessWidget {
                 ),
               ),
             ],
+            if (comparison.jumped) ...[
+              const SizedBox(height: 2),
+              Text(
+                l10n.analyticsKeyLiftsJumped,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -308,6 +318,13 @@ class _KeyLiftRow extends StatelessWidget {
   }
 
   static const String _dash = '—';
+
+  /// Each value stays on one line: a long pair breaks at the arrow.
+  String _thenToNow(AppLocalizations l10n, String then, String now) =>
+      l10n.analyticsKeyLiftsThenToNow(
+        then.replaceAll(' ', '\u00a0'),
+        now.replaceAll(' ', '\u00a0'),
+      );
 
   bool get _hasEnoughThen => comparison.thenSessions >= keyLiftMinSessions;
   bool get _hasEnoughNow => comparison.nowSessions >= keyLiftMinSessions;
@@ -354,7 +371,7 @@ class _KeyLiftRow extends StatelessWidget {
             ? _dash
             : formatWeight(nowBest!.e1rmKg!, unit: weightUnit);
         return l10n.analyticsKeyLiftsE1rmLabel(
-          l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr),
+          _thenToNow(l10n, thenStr, nowStr),
         );
 
       case KeyLiftMeasure.bestSetOnly:
@@ -364,7 +381,7 @@ class _KeyLiftRow extends StatelessWidget {
         final nowStr = nowBest == null
             ? _dash
             : _formatSet(l10n, nowBest, LoadType.external);
-        return l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr);
+        return _thenToNow(l10n, thenStr, nowStr);
 
       case KeyLiftMeasure.bodyweight:
         final thenStr = thenBest == null
@@ -373,7 +390,7 @@ class _KeyLiftRow extends StatelessWidget {
         final nowStr = nowBest == null
             ? _dash
             : _formatSet(l10n, nowBest, LoadType.bodyweight);
-        return l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr);
+        return _thenToNow(l10n, thenStr, nowStr);
 
       case KeyLiftMeasure.assisted:
         final thenStr = thenBest == null
@@ -382,7 +399,7 @@ class _KeyLiftRow extends StatelessWidget {
         final nowStr = nowBest == null
             ? _dash
             : _formatSet(l10n, nowBest, LoadType.assisted);
-        return l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr);
+        return _thenToNow(l10n, thenStr, nowStr);
 
       case KeyLiftMeasure.repsOnly:
         final thenStr = thenBest == null
@@ -391,7 +408,7 @@ class _KeyLiftRow extends StatelessWidget {
         final nowStr = nowBest == null
             ? _dash
             : _formatRepsOnly(l10n, nowBest.mostReps);
-        return l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr);
+        return _thenToNow(l10n, thenStr, nowStr);
     }
   }
 
@@ -412,7 +429,7 @@ class _KeyLiftRow extends StatelessWidget {
           ? _dash
           : _formatSet(l10n, nowBest!, LoadType.external);
       return l10n.analyticsKeyLiftsBestLabel(
-        l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr),
+        _thenToNow(l10n, thenStr, nowStr),
       );
     }
 
@@ -428,7 +445,7 @@ class _KeyLiftRow extends StatelessWidget {
             ? _dash
             : _formatRepsOnly(l10n, nowBest.mostReps);
         return l10n.analyticsKeyLiftsMostRepsLabel(
-          l10n.analyticsKeyLiftsThenToNow(thenStr, nowStr),
+          _thenToNow(l10n, thenStr, nowStr),
         );
       }
     }

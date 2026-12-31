@@ -9937,11 +9937,17 @@ abstract class AppLocalizations {
   /// **'Not enough data'**
   String get analyticsKeyLiftsNotEnoughBoth;
 
-  /// Key lift status when the lift's load type or logging style shifted within the period.
+  /// Key lift status when one window has weights and the other none, so there is no change to show.
   ///
   /// In en, this message translates to:
   /// **'Logging changed'**
   String get analyticsKeyLiftsLoggingChanged;
+
+  /// Under a key lift whose numbers jump as if its load type or 'both sides' had changed. It may also be real progress.
+  ///
+  /// In en, this message translates to:
+  /// **'A big jump: they only compare if you log it as you did before.'**
+  String get analyticsKeyLiftsJumped;
 
   /// Primary value line for an external key lift showing estimated 1RM then-to-now.
   ///
@@ -9961,10 +9967,10 @@ abstract class AppLocalizations {
   /// **'Most reps {value}'**
   String analyticsKeyLiftsMostRepsLabel(String value);
 
-  /// Pair of then and now values for one key lift.
+  /// Pair of then and now values for one key lift. The space after the arrow doesn't break.
   ///
   /// In en, this message translates to:
-  /// **'{thenValue} → {nowValue}'**
+  /// **'{thenValue} → {nowValue}'**
   String analyticsKeyLiftsThenToNow(String thenValue, String nowValue);
 
   /// Formatted load and reps for one key lift window best.

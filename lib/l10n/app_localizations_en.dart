@@ -6757,6 +6757,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analyticsKeyLiftsLoggingChanged => 'Logging changed';
 
   @override
+  String get analyticsKeyLiftsJumped =>
+      'A big jump: they only compare if you log it as you did before.';
+
+  @override
   String analyticsKeyLiftsE1rmLabel(String value) {
     return 'e1RM $value';
   }
@@ -6773,7 +6777,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String analyticsKeyLiftsThenToNow(String thenValue, String nowValue) {
-    return '$thenValue → $nowValue';
+    return '$thenValue → $nowValue';
   }
 
   @override
