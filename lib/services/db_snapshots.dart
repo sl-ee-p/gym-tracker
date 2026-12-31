@@ -15,6 +15,7 @@ class UndoableChange {
     required this.reason,
     this.prefs,
     this.lastWorkoutId,
+    this.merge,
     this.previous,
   });
 
@@ -32,6 +33,11 @@ class UndoableChange {
   /// The highest workout id right after the change, so Undo can say how
   /// many workouts were logged since; null in a record from before 1.10.2.
   final int? lastWorkoutId;
+
+  /// What a merge worked on: the `source` and `target` ids, and the running
+  /// workout's `outline` from before it. Null for the other changes, and in
+  /// a record from before 1.40.0.
+  final Map<String, dynamic>? merge;
 
   /// The record of the change before this one, on offer again once this one
   /// is undone.
@@ -186,6 +192,7 @@ class DbSnapshots {
     String reason, {
     Map<String, dynamic>? prefs,
     int? lastWorkoutId,
+    Map<String, dynamic>? merge,
     DateTime? at,
     Map<String, dynamic>? previous,
   }) => putUndoRecord({
@@ -194,6 +201,7 @@ class DbSnapshots {
     'reason': reason,
     'prefs': ?prefs,
     'lastWorkoutId': ?lastWorkoutId,
+    'merge': ?merge,
     'previous': ?_cut(previous, keep - 1),
   });
 
@@ -233,6 +241,7 @@ class DbSnapshots {
         reason: json['reason'] as String,
         prefs: json['prefs'] as Map<String, dynamic>?,
         lastWorkoutId: (json['lastWorkoutId'] as num?)?.toInt(),
+        merge: json['merge'] as Map<String, dynamic>?,
         previous: json['previous'] as Map<String, dynamic>?,
       );
     } catch (_) {

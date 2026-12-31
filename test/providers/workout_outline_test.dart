@@ -1,6 +1,7 @@
 // Plan 13 A0: the running workout's own exercise list survives a restart,
 // reconciles with DB sets/archival/merges, falls back when no outline fits,
-// and is cleared on finish, cancel, restore, clear and undo. Real SQLite.
+// stays through Undo of a merge or a coach reset, and is cleared on finish,
+// cancel, restore, clear and undoing those two. Real SQLite.
 
 import 'dart:async';
 import 'dart:io';
@@ -8,10 +9,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/workout_template.dart';
+import 'package:gym_app/providers/exercise_provider.dart';
+import 'package:gym_app/providers/progress_provider.dart';
+import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
 import 'package:gym_app/services/active_outline_store.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/data_journal.dart';
+import 'package:gym_app/services/data_reload.dart';
 import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/services/db_snapshots.dart';
 import 'package:gym_app/services/exercise_repository.dart';
@@ -21,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
 
@@ -546,10 +552,145 @@ void main() {
       );
       BackupService.changeFaultForTesting = null;
 
-      expect(await rawOutline(), isNull);
       final restarted = WorkoutProvider();
       await restarted.loadActiveWorkout();
-      expect(restarted.getCurrentWorkoutExercises(), [source]);
+      expect(restarted.getCurrentWorkoutExercises(), [a, source, b]);
+    });
+  });
+
+  // Through the reload the app does, which forgets the list in memory.
+  group('Undo during an active workout', () {
+    late WorkoutProvider provider;
+    late int source;
+    late int target;
+
+    Future<void> reload() => reloadAllData(
+      userProvider: UserProvider(),
+      exerciseProvider: ExerciseProvider(),
+      workoutProvider: provider,
+      progressProvider: ProgressProvider(),
+    );
+
+    Future<void> undo() async {
+      await BackupService.undo((await DbSnapshots.pendingUndo())!);
+      await reload();
+    }
+
+    setUp(() async {
+      final category =
+          (await db.query('exercise_categories', limit: 1)).single['id'] as int;
+      final repo = ExerciseRepository();
+      source = await repo.insertExercise(
+        Exercise(name: 'Lat Pulley Dup', categoryId: category),
+      );
+      target = await repo.insertExercise(
+        Exercise(name: 'Lat Pulldown Main', categoryId: category),
+      );
+      provider = WorkoutProvider();
+      await provider.startWorkout();
+    });
+
+    test('of a coach reset keeps the exercises without sets', () async {
+      final [a, b, c, ...] = ids;
+      for (final id in [a, b, c]) {
+        await provider.addExerciseToWorkout(id);
+      }
+      await provider.addSet(exerciseId: b, weight: 60, reps: 8);
+
+      await BackupService.resetCoachUndoable();
+      await reload();
+      expect(provider.getCurrentWorkoutExercises(), [a, b, c]);
+      await undo();
+      expect(provider.getCurrentWorkoutExercises(), [a, b, c]);
+    });
+
+    test('of a merge of two others keeps the exercises without sets', () async {
+      final [a, b, c, ...] = ids;
+      for (final id in [a, b, c]) {
+        await provider.addExerciseToWorkout(id);
+      }
+      await provider.addSet(exerciseId: b, weight: 60, reps: 8);
+
+      await BackupService.mergeUndoable(source, target);
+      await reload();
+      await undo();
+      expect(provider.getCurrentWorkoutExercises(), [a, b, c]);
+    });
+
+    for (final (what, listed) in [
+      ('the merged exercise', (int a, int s, int t) => [a, s]),
+      ('both exercises', (int a, int s, int t) => [s, a, t]),
+    ]) {
+      test('of a merge puts $what back in place', () async {
+        final before = listed(ids.first, source, target);
+        for (final id in before) {
+          await provider.addExerciseToWorkout(id);
+        }
+
+        await BackupService.mergeUndoable(source, target);
+        await reload();
+        expect(provider.getCurrentWorkoutExercises(), [ids.first, target]);
+        await undo();
+        expect(provider.getCurrentWorkoutExercises(), before);
+      });
+    }
+
+    for (final operation in ['restore', 'clear', 'merge', 'undo of a merge']) {
+      test('a $operation that fails at the end leaves the list', () async {
+        final [a, b, ...] = ids;
+        for (final id in [a, target, b]) {
+          await provider.addExerciseToWorkout(id);
+        }
+        final backup = await BackupService.exportAll();
+        if (operation == 'undo of a merge') {
+          await BackupService.mergeUndoable(source, target);
+        }
+        final before = await rawOutline();
+
+        BackupService.changeFaultForTesting = (stage) async {
+          if (stage == ChangeStage.undoCompleted) {
+            throw const FileSystemException('disk full');
+          }
+        };
+        await expectLater(switch (operation) {
+          'restore' => BackupService.restoreUndoable(backup),
+          'clear' => BackupService.clearUndoable(),
+          'merge' => BackupService.mergeUndoable(target, source),
+          _ => BackupService.undo((await DbSnapshots.pendingUndo())!),
+        }, throwsA(isA<FileSystemException>()));
+        BackupService.changeFaultForTesting = null;
+
+        expect(await rawOutline(), before);
+        await reload();
+        expect(provider.getCurrentWorkoutExercises(), [a, target, b]);
+      });
+    }
+
+    test('of a merge keeps an exercise added since', () async {
+      final [a, b, ...] = ids;
+      await provider.addExerciseToWorkout(a);
+      await provider.addExerciseToWorkout(source);
+      await provider.addSet(exerciseId: source, weight: 60, reps: 8);
+
+      await BackupService.mergeUndoable(source, target);
+      await reload();
+      await provider.addExerciseToWorkout(b);
+      await undo();
+      expect(
+        provider.getCurrentWorkoutExercises(),
+        containsAll(<int>[a, b, source]),
+      );
+    });
+
+    test('a restore of the same workout reads its list again', () async {
+      final [a, b, ...] = ids;
+      await provider.addSet(exerciseId: a, weight: 60, reps: 8);
+      final backup = await BackupService.exportAll();
+      await provider.addExerciseToWorkout(b);
+
+      await BackupService.restoreUndoable(backup);
+      await reload();
+      expect(provider.getCurrentWorkoutExercises(), [a]);
     });
   });
 

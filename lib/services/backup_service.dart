@@ -832,6 +832,7 @@ class BackupService {
         'file': change.file.path,
         'reason': change.reason,
         'prefs': change.prefs,
+        'merge': change.merge,
         'previous': change.previous,
       });
 
@@ -879,6 +880,7 @@ class BackupService {
         at: DbSnapshots.now(),
         prefsBefore: await currentPrefs(),
         undoBefore: await DbSnapshots.undoRecord(),
+        outlineBefore: (await ActiveOutlineStore().read())?.toJson(),
         arguments: arguments,
       );
       await _reached(ChangeStage.prepared);
@@ -1040,6 +1042,9 @@ class BackupService {
       at: change.at,
       prefs: touchesPrefs ? change.prefsBefore : null,
       lastWorkoutId: lastWorkoutId,
+      merge: change.operation == ChangeOperation.merge
+          ? {...change.arguments, 'outline': change.outlineBefore}
+          : null,
       previous: change.undoBefore,
     );
   }
@@ -1054,9 +1059,8 @@ class BackupService {
       if (changed) await DatabaseHelper().replaceWithFile(change.snapshot);
       await applyPrefs(change.prefsBefore);
       await DbSnapshots.putUndoRecord(change.undoBefore);
-      if (changed && change.operation == ChangeOperation.merge) {
-        await ActiveOutlineStore().clear();
-      }
+      await ActiveOutlineStore()
+          .write(ActiveOutline.fromJson(change.outlineBefore));
     } catch (e) {
       debugPrint('Could not take the ${change.operation.name} back: $e');
     }
@@ -1117,21 +1121,45 @@ class BackupService {
   static const _backfillKey = 'backfill_workout_id';
 
   /// Keeps the running workout's outline ([ActiveOutlineStore]) in step with
-  /// [change]: cleared when the database is replaced (restore, clear, undo),
-  /// and rewritten when an exercise merge swaps [source] for [target]. Safe to
-  /// run twice after a kill.
+  /// [change]: cleared with a restore or a clear, and with undoing one, and
+  /// rewritten when an exercise merge swaps the source for the target.
+  /// Undoing a merge or a coach reset leaves the same workout running
+  /// ([_forgetBackfill]), so its list stays. Safe to run twice after a kill.
   static Future<void> _updateActiveOutline(DataChange change) async {
+    final store = ActiveOutlineStore();
+    final arguments = change.arguments;
     switch (change.operation) {
       case ChangeOperation.restore:
       case ChangeOperation.clear:
-      case ChangeOperation.undo:
-        await ActiveOutlineStore().clear();
+        await store.clear();
       case ChangeOperation.merge:
-        final source = change.arguments['source'] as int;
-        final target = change.arguments['target'] as int;
-        await ActiveOutlineStore().replaceExercise(source, target);
+        await store.replaceExercise(
+            arguments['source'] as int, arguments['target'] as int);
+      case ChangeOperation.undo:
+        final reason = arguments['reason'];
+        if (reason == DbSnapshots.restoreReason ||
+            reason == DbSnapshots.clearReason) {
+          await store.clear();
+        } else if (arguments['merge'] != null) {
+          await _unmergeOutline(arguments['merge'] as Map<String, dynamic>);
+        }
       case ChangeOperation.coachReset:
         break;
+    }
+  }
+
+  /// Puts the list from before [merge] back, if it is still what the merge
+  /// made of it. One changed since stays: what the snapshot doesn't know
+  /// goes when the workout is loaded.
+  static Future<void> _unmergeOutline(Map<String, dynamic> merge) async {
+    final store = ActiveOutlineStore();
+    final before = ActiveOutline.fromJson(merge['outline']);
+    final now = await store.read();
+    if (before == null || now == null) return;
+    final merged = before.replaceExercise(
+        merge['source'] as int, merge['target'] as int);
+    if (jsonEncode(merged.toJson()) == jsonEncode(now.toJson())) {
+      await store.write(before);
     }
   }
 

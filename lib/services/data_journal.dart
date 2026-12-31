@@ -46,6 +46,7 @@ class DataChange {
     required this.at,
     required this.prefsBefore,
     this.undoBefore,
+    this.outlineBefore,
     this.arguments = const {},
     this.changed = false,
     this.attempts = 0,
@@ -63,6 +64,10 @@ class DataChange {
   /// The Undo record from before the change ([DbSnapshots.undoRecord]).
   final Map<String, dynamic>? undoBefore;
 
+  /// The running workout's list of exercises from before the change
+  /// (`ActiveOutline.toJson`), if there was one.
+  final Map<String, dynamic>? outlineBefore;
+
   /// What the operation works on, by name; JSON values only.
   final Map<String, dynamic> arguments;
 
@@ -78,6 +83,7 @@ class DataChange {
     at: at,
     prefsBefore: prefsBefore,
     undoBefore: undoBefore,
+    outlineBefore: outlineBefore,
     arguments: arguments,
     changed: changed ?? this.changed,
     attempts: attempts ?? this.attempts,
@@ -89,6 +95,7 @@ class DataChange {
     'at': at.toIso8601String(),
     'prefsBefore': prefsBefore,
     'undoBefore': undoBefore,
+    'outlineBefore': outlineBefore,
     'arguments': arguments,
     'changed': changed,
     'attempts': attempts,
@@ -100,6 +107,7 @@ class DataChange {
     at: DateTime.parse(json['at'] as String),
     prefsBefore: json['prefsBefore'] as Map<String, dynamic>,
     undoBefore: json['undoBefore'] as Map<String, dynamic>?,
+    outlineBefore: json['outlineBefore'] as Map<String, dynamic>?,
     arguments: json['arguments'] as Map<String, dynamic>,
     changed: json['changed'] as bool,
     attempts: json['attempts'] as int,
