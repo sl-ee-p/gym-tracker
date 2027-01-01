@@ -18,10 +18,10 @@ Android only, in English and Italian.
 - **Progress and analytics**: charts over a selectable date range, a workout heatmap, a muscle map, and achievements.
 - **Body tracking**: body weight with an optional target, plus body measurements.
 - **Reminders**: weekly workout and weigh-in reminders.
-- **Export and backup**: export everything as JSON, or sets, workouts, weight and measurements as CSV, or all of it in one zip, plus a printable PDF report by period; share any of them. An automatic backup is written after each completed workout.
+- **Export and backup**: export everything as JSON, or sets, workouts, weight and measurements as CSV, or all of it in one zip, plus a printable PDF report by period; share any of them. Backups can be encrypted with a passphrase. An automatic backup is written after each completed workout.
 - **Customisation**: kg/lbs units, light/dark/system theme, custom accent and highlight colours, and a configurable home screen.
 - **Languages**: English and Italian, following the system or picked in Settings.
-- **Android home-screen widget** showing your workout heatmap.
+- **Android home-screen widgets** for your workout heatmap and the day's habits, and **shortcuts** on the app's icon.
 
 ## Tech stack
 
@@ -32,7 +32,8 @@ Android only, in English and Italian.
 | Storage | SQLite via `sqflite` |
 | Charts | `fl_chart` |
 | Notifications | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
-| Home widget | `home_widget` (Kotlin `HeatmapWidgetProvider`) |
+| Home widgets | `home_widget` (Kotlin `PictureWidgetProvider`) |
+| Encryption | `cryptography` (AES-GCM, PBKDF2, HKDF), Android Keystore |
 | Muscle map | `flutter_body_atlas` |
 | Export | `pdf`, `file_picker`, `media_store_plus` |
 

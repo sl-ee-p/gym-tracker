@@ -214,6 +214,19 @@ On the spare Redmi, 31 Dec 2026, on a separate copy with a damaged history, IT (
 - Share to a mail and a files app. *(file_share; pending: the sheet opens and lists Gmail and Drive on the a11 emulator, 1.43.0+88, nothing sent)*
 - The PDF by period, with body and habits. Five years (1,300 workouts, 2.1 MB) in under 10 s on a profile build. *(pdf_report_service; done: 7.5 s, a year 1.6 s, 90 days 0.7 s)*
 
+## Plan 13, release E
+
+On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light) and EN (dark), unless marked.
+
+- A long press on the app's icon: four shortcuts in the app's language, each to its page; with the app running, closed, and over an open page. *(app_links; done)*
+- After a shortcut: Back to Home, the process killed, opened again from the recent apps and from the icon. Home both times, not the shortcut's page. *(MainActivity; done)*
+- Both widgets placed from Settings → About, theme on "System": the phone's dark mode switched with the app killed turns them at once. A tap opens Training consistency and Body, also with the app killed. *(PictureWidgetProvider; done in IT)*
+- The habits widget after five quick taps on a habit and Home straight away; the new date after midnight, once the app was opened. *(habits_widget_sync; done in IT)*
+- A widget whose picture is cut short or gone: no "Problem loading widget", and right again once the app was opened. *(PictureWidgetProvider; done)*
+- Encrypted backups: turn on, delete the readable copies, back up again; the file opened by `tool/sealed_file.py`; after a reinstall a wrong passphrase, then the right one, and the restore. *(backup_encryption; done with five years of workouts)*
+- An archive of 100 pictures (86 MB) made, and added after a reinstall: every file the same. Once more: none doubled. *(photo_archive; done with drawings; pending with real photos)*
+- Android's own move to a new phone with encryption on: the backup must say that the key is missing. *(backup_encryption; pending, needs two phones)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; the widget done on the spare Redmi, 30 Dec 2026; the rest pending, plan 1 / N7)*
