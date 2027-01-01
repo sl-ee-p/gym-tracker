@@ -169,18 +169,18 @@ On the spare Redmi (OpenGL), 31 Dec 2026, on a separate copy with a real history
 
 - A workout from a template, one exercise removed and one added without a set, then `am kill` in the background: the same list, in the same order. *(active_outline_store; done, IT)*
 - Merge an exercise of that workout that is also a pinned key lift, then Undo in Backups: list and pin move, and both come back. *(backup_service; done, IT, checked in the preferences)*
-- A past workout: the superset drawn as one; delete a set, Undo: the tables are the same as before. Add a duration shorter than the sets: it warns and saves. **IT** *(workout_detail_screen; done in IT, checked in the database; EN pending)*
-- The exercise form: chips, the figure in sight, Main, a tap on a lit muscle turns it off. **IT** *(exercise_form_screen; done in EN, dark; IT pending)*
+- A past workout: the superset drawn as one; delete a set, Undo: the tables are the same as before. Add a duration shorter than the sets: it warns and saves. **IT** *(workout_detail_screen; done in IT, checked in the database; EN on 1 Jan 2027, in a release build)*
+- The exercise form: chips, the figure in sight, Main, a tap on a lit muscle turns it off. **IT** *(exercise_form_screen; done in EN, dark, and IT, light)*
 - Key lifts: 3 and 6 months, 12 greyed out with its date, pin two, back to automatic, a tap opens the exercise. **IT** *(key_lifts_card; done, IT light and EN dark)*
 - Swap an exercise that has no sets: similar muscles first, Undo brings the old one back, the template's set count stays. Once it has a set, the menu says why not. **IT** *(workout_screen, exercise_picker_sheet; done, IT; the running workout in EN, dark)*
-- Reorder in a template: the last lift dragged to the top while the page scrolls, then saved; the set counts and the superset follow. **IT** *(template_editor_screen; done, IT, checked in the database; EN pending)*
+- Reorder in a template: the last lift dragged to the top while the page scrolls, then saved; the set counts and the superset follow. **IT** *(template_editor_screen; done, IT and EN, checked in the database)*
 - Reorder in a workout: inside a superset, and the superset as a whole; then `am kill`: the same order, the swap and the superset. **IT** *(reorder_exercises_sheet; done, IT light and EN dark)*
 - A set of last time tapped: weight and reps in the fields, nothing logged. "Last time: 95 kg" before the first set. *(last_session_line, set_input_form; done, IT light and EN dark, in kg and lbs)*
 - Round a superset with "Next", from the message and from the form: the form it opens is in sight each time, in one movement. After the last exercise the message offers the rest. *(workout_screen, set_input_form; done, IT light and EN dark)*
 - Warm-ups with one unticked: only the others are logged. **IT** *(warmup_sheet; done, IT)*
 - 1000 kg typed for 100: "Is that right?", then "Correct it": the fields as they were, nothing logged. **IT** *(odd_set_dialog; done, IT)*
 - Log a set, change tab, "Start rest" in the message: the rest runs and the message says so. **IT** *(workout_screen; done, IT)*
-- `am kill` in a workout logged after the fact; a key lift with the "big jump" line; TalkBack. *(pending)*
+- `am kill` in a workout logged after the fact: the exercise without a set is still there, the sets keep the past date. A key lift with the "big jump" line: grey, no better or worse. *(done on 1 Jan 2027, EN dark, in a release build)*
 
 ## Plan 13, release B
 
@@ -201,7 +201,7 @@ On the spare Redmi, 31 Dec 2026, on a separate copy with made-up food and habits
 - The line about weight and waist gives the same weight as the comparison of two photos of those dates. *(girths_card; done, and it found that it didn't)*
 - The meals with enough protein; sleep and steps on training and rest days. *(macros_screen, habit_trends_card; done in IT)*
 - Opposite muscles: a tap goes up to the figure, turned to the one with fewer. *(balance_card; done)*
-- The photo before: in the corner, over this one with head and feet in place, away; it hides while a point is dragged and follows the head. *(photo_editor_screen; done with drawings; pending with real photos)*
+- The photo before: in the corner, over this one with head and feet in place, away; it hides while a point is dragged and follows the head. *(photo_editor_screen; done with drawings, and on 1 Jan 2027 with photos of people: one turned by EXIF, a HEIC, one of 68 megapixels)*
 
 ## Plan 13, release D
 
@@ -211,7 +211,7 @@ On the spare Redmi, 31 Dec 2026, on a separate copy with a damaged history, IT (
 - System health → Check on a damaged database, Clean up, then Undo in Backups: every table has as many rows as before. *(leftover_repair; done in IT, up to the dialog in EN)*
 - A dated copy deleted outside the app: "The file is gone", Remove from the list. Not with `rm` over adb as root: Android's own index doesn't notice. *(backups_screen; done in IT)*
 - Export → Everything (.zip), then restore from it over other data. *(zip_export; done in IT)*
-- Share to a mail and a files app. *(file_share; pending: the sheet opens and lists Gmail and Drive on the a11 emulator, 1.43.0+88, nothing sent)*
+- Share to a mail and a files app. *(file_share; the sheet lists Gmail and Drive on the a11 emulator. On 1 Jan 2027 a shared archive arrived byte for byte in a small test app on the spare Redmi, which has no mail or files app that takes one; a real one pending)*
 - The PDF by period, with body and habits. Five years (1,300 workouts, 2.1 MB) in under 10 s on a profile build. *(pdf_report_service; done: 7.5 s, a year 1.6 s, 90 days 0.7 s)*
 
 ## Plan 13, release E
@@ -224,7 +224,7 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light)
 - The habits widget after five quick taps on a habit and Home straight away; the new date after midnight, once the app was opened. *(habits_widget_sync; done in IT)*
 - A widget whose picture is cut short or gone: no "Problem loading widget", and right again once the app was opened. *(PictureWidgetProvider; done)*
 - Encrypted backups: turn on, delete the readable copies, back up again; the file opened by `tool/sealed_file.py`; after a reinstall a wrong passphrase, then the right one, and the restore. *(backup_encryption; done with five years of workouts)*
-- An archive of 100 pictures (86 MB) made, and added after a reinstall: every file the same. Once more: none doubled. *(photo_archive; done with drawings; pending with real photos)*
+- An archive of 100 pictures (86 MB) made, and added after a reinstall: every file the same. Once more: none doubled. *(photo_archive; done with drawings; on 1 Jan 2027 with four real photos: a wrong passphrase, then the right one, every picture the same)*
 - Android's own move to a new phone with encryption on: the backup must say that the key is missing. *(backup_encryption; pending, needs two phones)*
 
 ## Plan 13, release G
@@ -235,7 +235,17 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light,
 - The timer's sheet after a set: "Keep … for …", the line that replaces it, and another exercise's sheet afterwards. *(own_rest, workout_undo_set; done in IT, the other exercise's sheet in the tests only)*
 - A range above and one below the usual reps: the target, "Why?" and the coach card. *(own_range; done)*
 - A linear block: planned on the Coach tab, its weeks in words, the card, a main lift and another one, "Why?", the first two sets in a workout; ended early and planned again. *(linear_block, training_block_card; done, the heavy week with its dates moved by hand)*
-- The update from 1.44.0 (v19 to v20) with a workout open. *(database_migration; done on 1 Jan 2027 on the a11 emulator with the release bundle, an open workout and a rest running; on a real phone pending)*
+- The update from 1.44.0 (v19 to v20) with a workout open. *(database_migration; done on 1 Jan 2027 on the a11 emulator with the release bundle, an open workout and a rest running, and on the spare Redmi with release builds of a separate copy, an open workout and a body photo)*
+
+## TalkBack (plan 13)
+
+On the spare Redmi, 1 Jan 2027, IT, in a release build. It has no TalkBack: Google's own was built from source (github.com/google/talkback), with a small speech engine that writes what it is told to say to the log. Every screen gone through by swiping on from item to item.
+
+- Home, the workout (coach row, last time's sets, the fields, steps, the rating, the superset, its menus), the timer's sheet, the exercise list and form with "Your targets". *(done; fixed: a superset's first exercise was skipped, "Space" read between the fields, the message after a set was gone before its Undo could be reached)*
+- Coach: the next workout, the week, the lifts with their confidence, the block planner. Progress: Analytics with the key lifts. *(done; fixed: nameless bars that repeat the words beside them, "90g" read as grams)*
+- Body: Today, Photos, the photo editor. *(done; fixed: the left and right point of a pair had the same name, three numbers were read before their three names, "7 g" read as grams)*
+- Macros, the template editor, Backups, reordering (each row moves with TalkBack's actions, without dragging), Settings, Records. *(done; fixed: in Settings all the names of a card were read before all its buttons, two of them only "System"; the weekly goal said "50%"; in Records the month ran into its first record)*
+- Not gone through: the food search and its sheets, the habits editor, a saved meal, the encryption dialogs, English. *(pending)*
 
 ## L10n and themes
 

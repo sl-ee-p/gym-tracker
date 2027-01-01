@@ -1,3 +1,27 @@
+# Handoff: PlateLog 1.45.1+92: plan 13 finished, its last checks and their fixes (2027-01-01)
+
+## Current state
+- **Branch** `p13/talkback`, pushed, on top of `main`. Not merged and not on Play: on the owner's word. Beta is 1.45.0+91, **production 1.44.0+89, and it stays there until the owner has tried the beta**.
+- **Plan 13 is built**, and the checks it had left are run: TalkBack, photos of real people, a shared file that arrives, the update from v19 to v20 on a real phone, the last screens in the other language. `docs/device-checks.md` has each one.
+- **What TalkBack found, fixed:** in a superset a swipe skipped the first exercise; "Space" between the fields of a set; the message after a set went before its Undo could be reached (20 seconds now with a screen reader); the two points of a pair in the photo editor had one name; numbers read apart from their names; nameless bars; "7 g" and "90g" as grams in Italian; in Settings the names of a card all read before its buttons; the weekly goal as "50%"; in Records the month glued to its first record. Held by `screen_reader_test.dart`.
+- **Seen on the way, fixed:** the help of the weight goal and of the default bar cut off in Italian; the date and the duration touching in Workout Details. A test now holds the zip that is opened again after writing (left over from release D).
+- No schema change, no coach change.
+- **Checks:** analyze clean, the full suite (2,452 tests), the coach guards unchanged, CI green, each rule taken out to see a test fail, every fix heard or seen on the spare Redmi in release builds of a separate copy, since removed with its files.
+- **TalkBack again:** `~/scratch/p13-fin/`: `talkback.apk` (built from Google's source), `rx/a2.apk` (a speech engine that logs, tag `SPOKEN`, and a share receiver, tag `RXTEST`), `finger.py` (real touches as root: TalkBack doesn't see `input tap`), `p.sh` (`walk`, `act`, `tb`). `uiautomator dump` switches TalkBack off and on.
+
+## Next
+1. The owner: 1.45.1 to `main` and beta, in place of 1.45.0?
+2. The owner tries the beta and says when it goes to production. Model: `~/scratch/release-1.44.0/release_production.py`.
+
+## Not verified
+- Android's own move to a new phone with encrypted backups on: needs two phones.
+- Sharing to a real mail or files app: only to a test app.
+- TalkBack on the food search and its sheets, the habits editor, a saved meal, the encryption dialogs. English with TalkBack.
+- The owner's phone. A whole linear block by a real lifter.
+- The full `device-checks.md`: the items from plans 1 to 9 marked *(pending)* there are not part of plan 13 and weren't run.
+
+---
+
 # Handoff: PlateLog 1.45.0+91, on beta: plan 13, release G (2027-01-01)
 
 ## Current state
