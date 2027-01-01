@@ -5,6 +5,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
@@ -285,6 +286,20 @@ void main() {
     await tester.tap(find.text(en.backupsUndo));
     await settle(tester, () => workouts.workoutHistory.isNotEmpty);
     expect((await tester.runAsync(() => db.query('exercise_sets')))!, hasLength(1));
+  });
+
+  testWidgets('the date and the duration don’t touch', (tester) async {
+    final workout = (await tester.runAsync(
+      () => seedWorkout(duration: const Duration(minutes: 55)),
+    ))!;
+    await pumpDetail(tester, workout, locale: const Locale('it'));
+    final date = tester.renderObject<RenderParagraph>(
+      find.textContaining(RegExp(r', \d\d:\d\d$')),
+    );
+    final right = date.localToGlobal(
+      Offset(date.getMaxIntrinsicWidth(double.infinity), 0),
+    ).dx;
+    expect(tester.getTopLeft(find.text('55 min')).dx, greaterThan(right + 8));
   });
 
   testWidgets('change duration: bounds 1m–24h, add where absent, warning when sets span longer', (

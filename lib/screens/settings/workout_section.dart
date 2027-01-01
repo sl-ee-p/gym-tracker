@@ -452,6 +452,8 @@ class _DefaultBarWeightDialogState extends State<_DefaultBarWeightDialog> {
           labelText: l10n.settingsBarWeight,
           suffixText: widget.unit,
           helperText: l10n.settingsBarWeightHelp,
+          helperMaxLines: 2,
+          errorMaxLines: 2,
           errorText: _errorText,
         ),
         onChanged: (_) {

@@ -414,10 +414,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Date and Duration
+            // Date and Duration. The date is the longer of the two: in halves
+            // its time and the duration touched on a phone.
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
+                  flex: 2,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -435,7 +438,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                     ],
                   ),
                 ),
-                if (_workout.duration != null)
+                if (_workout.duration != null) ...[
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,6 +458,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                       ],
                     ),
                   ),
+                ],
               ],
             ),
             
