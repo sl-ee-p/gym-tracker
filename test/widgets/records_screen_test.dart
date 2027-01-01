@@ -141,12 +141,16 @@ void main() {
       );
       expect(find.textContaining(l10n.achievementWorkouts(25)), findsOneWidget);
       expectButtonsArePressable(tester);
-      // The month is a heading of its own, not the first record's first words.
+      // The month is read first and on its own, then its records.
+      final month = L10nFormat.monthYear(DateTime(2026, 12));
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(read, contains(month));
       expect(
-        tester
-            .getSemantics(find.text(L10nFormat.monthYear(DateTime(2026, 12))))
-            .label,
-        L10nFormat.monthYear(DateTime(2026, 12)),
+        read.indexOf(month),
+        lessThan(read.indexWhere((label) => label.contains('\u00A0kg'))),
       );
       final last = find.textContaining('64\u00A0kg\u00A0×\u00A010');
       expect(last, findsOneWidget);

@@ -192,10 +192,15 @@ class _RecordsScreenState extends State<RecordsScreen> {
         }
         final each = shown[i];
         final id = each.exerciseId;
-        final row = AchievementRow(
-          achievement: each,
-          weightUnit: unit,
-          onTap: id == null ? null : () => _open(id),
+        // It and the month each on their own for a screen reader, or the record
+        // is read before its month.
+        final row = Semantics(
+          container: true,
+          child: AchievementRow(
+            achievement: each,
+            weightUnit: unit,
+            onTap: id == null ? null : () => _open(id),
+          ),
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,7 +211,6 @@ class _RecordsScreenState extends State<RecordsScreen> {
                   top: i == 0 ? 0 : AppSpacing.lg,
                   bottom: AppSpacing.xs,
                 ),
-                // On its own, or it is read as part of the month's first.
                 child: Semantics(
                   container: true,
                   header: true,
