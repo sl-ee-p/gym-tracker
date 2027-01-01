@@ -724,9 +724,10 @@ class _SetInputFormState extends State<SetInputForm>
 
   /// Every numeric field shares this decoration so they stay the same height.
   ///
-  /// `helperText: ' '` is load-bearing: it permanently reserves the line the
+  /// The blank `helper` is load-bearing: it permanently reserves the line the
   /// error message will occupy, so showing or clearing a validation error
-  /// doesn't resize the field or nudge anything beside it.
+  /// doesn't resize the field or nudge anything beside it. As a `helperText`
+  /// TalkBack would stop at it and say "Space".
   InputDecoration _denseDecoration({
     required String label,
     String? fullLabel,
@@ -745,7 +746,9 @@ class _SetInputFormState extends State<SetInputForm>
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.md,
       ),
-      helperText: ' ',
+      helper: ExcludeSemantics(
+        child: Text(' ', style: Theme.of(context).textTheme.bodySmall),
+      ),
     );
   }
 
@@ -919,7 +922,10 @@ class _SetInputFormState extends State<SetInputForm>
                 )
               : text,
           duration: Duration(
-            seconds: undoAction != null
+            // With a screen reader the buttons are a few swipes away.
+            seconds: MediaQuery.accessibleNavigationOf(context)
+                ? 20
+                : undoAction != null
                 ? 4
                 : goOn != null
                     ? 3

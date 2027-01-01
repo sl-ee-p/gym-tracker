@@ -18,6 +18,16 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers/folder_backup_store.dart';
 
+/// A sound zip, whose backup isn't quite the one that went in.
+Uint8List _packedWrong(
+  ({Uint8List json, Map<String, String> others}) contents,
+) {
+  final json = Uint8List.fromList(contents.json)..last = 0x20;
+  return ZipEncoder().encodeBytes(
+    Archive()..addFile(ArchiveFile.bytes(BackupService.zippedBackup, json)),
+  );
+}
+
 void main() {
   sqfliteFfiInit();
   databaseFactory = databaseFactoryFfi;
@@ -190,6 +200,21 @@ void main() {
       expect((await BackupService.lastVerification())!.ok, isFalse);
     });
   }
+
+  test('packed wrong: found by opening it again after writing', () async {
+    final right = BackupService.zipper;
+    BackupService.zipper = _packedWrong;
+    addTearDown(() => BackupService.zipper = right);
+    await expectLater(
+      export(),
+      throwsA(
+        isA<BackupFailure>()
+            .having((e) => e.problem, 'problem', BackupProblem.damaged)
+            .having((e) => e.fileName, 'file', 'all.zip'),
+      ),
+    );
+    expect((await BackupService.lastVerification())!.ok, isFalse);
+  });
 
   group('Share', () {
     TestWidgetsFlutterBinding.ensureInitialized();

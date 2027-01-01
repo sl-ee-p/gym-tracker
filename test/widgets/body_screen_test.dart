@@ -350,6 +350,32 @@ void main() {
     );
   });
 
+  testWidgets('a screen reader tells the two points of a photo apart', (
+    tester,
+  ) async {
+    final store = BodyPhotoStore();
+    final photo = (await tester.runAsync(store.load))!.first;
+    await open(
+      tester,
+      'it',
+      page: PhotoEditorScreen(
+        photo: photo,
+        store: store,
+        heightCm: 179,
+        lengthUnit: 'cm',
+      ),
+    );
+    final read = [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        node.label,
+    ];
+    expect(
+      read,
+      containsAllInOrder(['Petto, bordo sinistro', 'Petto, bordo destro']),
+    );
+    expect(read.toSet().length, read.length, reason: '$read');
+  });
+
   testWidgets('progress goes by the trend, not by two weigh-ins', (
     tester,
   ) async {

@@ -1500,6 +1500,8 @@
   "bodyPointHead": "Cima della testa",
   "bodyPointFeet": "Pianta dei piedi",
   "bodyPointShoulders": "Spalle",
+  "bodyPointLeft": "{name}, bordo sinistro",
+  "bodyPointRight": "{name}, bordo destro",
   "bodyPhotoDelete": "Elimina foto",
   "bodyPhotoDeleteBody": "Questa foto viene eliminata per sempre.",
   "bodyPhotoDeleteAll": "Elimina tutte le foto",

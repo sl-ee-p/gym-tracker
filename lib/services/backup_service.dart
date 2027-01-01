@@ -615,7 +615,7 @@ class BackupService {
       final export = await _export(plain: true);
       summary = export.summary;
       final db = DatabaseHelper();
-      final zip = await compute(_zipped, (
+      final zip = await compute(zipper, (
         json: export.json,
         others: {
           'platelog_sets.csv': await db.exportAllSetsAsCsv(),
@@ -641,6 +641,12 @@ class BackupService {
       throw failure;
     }
   }
+
+  /// Packs the zip; replaced in tests by one that packs it wrong.
+  @visibleForTesting
+  static Uint8List Function(
+    ({Uint8List json, Map<String, String> others}) contents,
+  ) zipper = _zipped;
 
   static Uint8List _zipped(
     ({Uint8List json, Map<String, String> others}) contents,

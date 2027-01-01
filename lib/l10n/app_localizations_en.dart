@@ -6218,6 +6218,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bodyPointShoulders => 'Shoulders';
 
   @override
+  String bodyPointLeft(String name) {
+    return '$name, left edge';
+  }
+
+  @override
+  String bodyPointRight(String name) {
+    return '$name, right edge';
+  }
+
+  @override
   String get bodyPhotoDelete => 'Delete photo';
 
   @override

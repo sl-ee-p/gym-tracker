@@ -121,7 +121,11 @@ class _ProgressScreenState extends State<ProgressScreen> with TickerProviderStat
               if (_tabIndex != _historyTab) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Chip(
-                  label: Text(_selectedRange.localizedShortLabel(AppLocalizations.of(context))),
+                  label: Text(
+                    _selectedRange.localizedShortLabel(AppLocalizations.of(context)),
+                    // "90g" in Italian is ninety grams.
+                    semanticsLabel: _selectedRange.localizedLabel(AppLocalizations.of(context)),
+                  ),
                   labelStyle: Theme.of(context).textTheme.labelSmall,
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

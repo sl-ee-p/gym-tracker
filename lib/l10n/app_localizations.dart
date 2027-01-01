@@ -9109,6 +9109,18 @@ abstract class AppLocalizations {
   /// **'Shoulders'**
   String get bodyPointShoulders;
 
+  /// A point in the photo editor, for a screen reader: which side of the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, left edge'**
+  String bodyPointLeft(String name);
+
+  /// A point in the photo editor, for a screen reader: which side of the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, right edge'**
+  String bodyPointRight(String name);
+
   /// Photo editor.
   ///
   /// In en, this message translates to:

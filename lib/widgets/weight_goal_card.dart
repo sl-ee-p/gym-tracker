@@ -97,14 +97,17 @@ class WeightGoalCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               if (progress.fraction != null) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: LinearProgressIndicator(
-                    value: progress.fraction,
-                    minHeight: 8,
-                    color: progress.reached
-                        ? context.semanticColors.success
-                        : null,
+                // The words beside it say the same.
+                ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: LinearProgressIndicator(
+                      value: progress.fraction,
+                      minHeight: 8,
+                      color: progress.reached
+                          ? context.semanticColors.success
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),

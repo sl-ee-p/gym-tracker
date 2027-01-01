@@ -51,7 +51,9 @@ class SupersetCard extends StatelessWidget {
                 padding: EdgeInsets.only(
                   bottom: i == children.length - 1 ? 0 : 8,
                 ),
-                child: children[i],
+                // Each on its own for a screen reader: otherwise the words of
+                // one become the whole block's, and a swipe skips another.
+                child: Semantics(container: true, child: children[i]),
               ),
           ],
         ),

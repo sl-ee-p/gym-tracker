@@ -83,6 +83,8 @@ class _TargetWeightDialogState extends State<_TargetWeightDialog> {
           labelText: l10n.targetLabel,
           suffixText: widget.unit,
           helperText: l10n.targetHelp,
+          helperMaxLines: 2,
+          errorMaxLines: 2,
           errorText: _errorText,
         ),
         onChanged: (_) {

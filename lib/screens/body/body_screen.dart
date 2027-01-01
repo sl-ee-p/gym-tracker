@@ -327,6 +327,11 @@ class _BodyScreenState extends State<BodyScreen>
                       null: l10n.recoveryTitle,
                     },
                     icons: const {null: Icons.battery_charging_full},
+                    spoken: {
+                      for (final period in GlowPeriod.values)
+                        if (period != GlowPeriod.today)
+                          period: l10n.bodyPhotoDays(period.days),
+                    },
                     selected: _period,
                     onSelected: (period) => setState(() => _period = period),
                   ),

@@ -408,12 +408,15 @@ class _GroupsState extends State<_Groups> {
                   ),
                 ),
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    child: LinearProgressIndicator(
-                      value: _share(g),
-                      minHeight: 8,
-                      backgroundColor: scheme.surfaceContainerHighest,
+                  // The words beside it say the same.
+                  child: ExcludeSemantics(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: LinearProgressIndicator(
+                        value: _share(g),
+                        minHeight: 8,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                      ),
                     ),
                   ),
                 ),

@@ -271,7 +271,7 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
               left: place(_at(handle)).dx - 24,
               top: place(_at(handle)).dy - 24,
               child: Semantics(
-                label: _name(l10n, handle),
+                label: _spoken(l10n, handle),
                 // A step a time for a screen reader, sideways for the edges
                 // and up or down for the scale.
                 onIncrease: () => _nudge(handle, 1),
@@ -391,6 +391,13 @@ class _PhotoEditorScreenState extends State<PhotoEditorScreen> {
     PhotoLevel.waist => l10n.measureWaist,
     PhotoLevel.hips => l10n.measureHips,
   };
+
+  /// Two points have the same name: a screen reader says which side.
+  String _spoken(AppLocalizations l10n, _Handle handle) {
+    final name = _name(l10n, handle);
+    if (handle.level == null) return name;
+    return handle.first ? l10n.bodyPointLeft(name) : l10n.bodyPointRight(name);
+  }
 
   /// The widths, and how level the shoulders and hips are.
   List<Widget> _readings(AppLocalizations l10n) {

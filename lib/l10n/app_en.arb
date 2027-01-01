@@ -8290,6 +8290,24 @@
   "@bodyPointShoulders": {
     "description": "A point in the photo editor."
   },
+  "bodyPointLeft": "{name}, left edge",
+  "@bodyPointLeft": {
+    "description": "A point in the photo editor, for a screen reader: which side of the picture.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPointRight": "{name}, right edge",
+  "@bodyPointRight": {
+    "description": "A point in the photo editor, for a screen reader: which side of the picture.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "bodyPhotoDelete": "Delete photo",
   "@bodyPhotoDelete": {
     "description": "Photo editor."

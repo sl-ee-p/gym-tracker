@@ -553,29 +553,32 @@ class _AddCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.md,
-            horizontal: AppSpacing.xs,
-          ),
-          child: Column(
-            children: [
-              Icon(
-                Icons.add_a_photo_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(view.label(l10n), style: theme.textTheme.titleSmall),
-              Text(
-                view == PhotoView.back
-                    ? l10n.bodyPhotoForCompare
-                    : l10n.bodyPhotoForMeasures,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+        child: Semantics(
+          button: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpacing.md,
+              horizontal: AppSpacing.xs,
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.add_a_photo_outlined,
+                  color: theme.colorScheme.primary,
                 ),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.sm),
+                Text(view.label(l10n), style: theme.textTheme.titleSmall),
+                Text(
+                  view == PhotoView.back
+                      ? l10n.bodyPhotoForCompare
+                      : l10n.bodyPhotoForMeasures,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

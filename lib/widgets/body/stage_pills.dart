@@ -11,6 +11,7 @@ class StagePills<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.icons = const {},
+    this.spoken = const {},
   });
 
   final Map<T, String> choices;
@@ -18,6 +19,10 @@ class StagePills<T> extends StatelessWidget {
 
   /// Shown instead of a choice's words, where they don't fit.
   final Map<T, IconData> icons;
+
+  /// What a screen reader says instead, where the words are cut short:
+  /// "7 g" in Italian is seven grams.
+  final Map<T, String> spoken;
   final ValueChanged<T> onSelected;
 
   @override
@@ -73,6 +78,7 @@ class StagePills<T> extends StatelessWidget {
                           )
                         : Text(
                             label,
+                            semanticsLabel: spoken[value],
                             maxLines: 1,
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: value == selected
