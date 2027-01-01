@@ -101,7 +101,11 @@ class CoachReplay {
           now,
           starting: starting,
         ).entries)
-          id: engine.lightSessionDates(history),
+          id: engine.lightSessionDates(
+            history,
+            repsBothSides: data.exercises[id]!.repsBothSides,
+            ownReps: data.exercises[id]!.ownReps,
+          ),
       };
 
   /// Each lift's sessions up to [now], by exercise id.
@@ -198,6 +202,7 @@ class CoachReplay {
           },
           deloadWeeks: weeks,
           repsBothSides: data.exercises[id]!.repsBothSides,
+          ownReps: data.exercises[id]!.ownReps,
         ),
     ];
   }
@@ -221,6 +226,7 @@ class CoachReplay {
           history: history,
           deloadWeeks: weeks,
           repsBothSides: data.exercises[id]!.repsBothSides,
+          ownReps: data.exercises[id]!.ownReps,
         ),
     ]);
     return _readiness.calibrate([
@@ -256,6 +262,7 @@ class CoachReplay {
         bodyWeightKg: weighed?.kg ?? data.profileBodyWeightKg,
         unit: 'kg',
         config: engine.config,
+        ownReps: e.ownReps,
       );
       if (bodyLoad == null) return null;
     }
@@ -280,6 +287,7 @@ class CoachReplay {
       unit: 'kg',
       equipment: equipment,
       repsBothSides: e.repsBothSides,
+      ownReps: e.ownReps,
       feedback: ratings,
       prior: priorFrom([
         for (final r in others.take(20)) r.feedback.rating.value,

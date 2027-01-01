@@ -110,6 +110,7 @@ class CoachService {
         bodyWeightKg: weighed?.kg ?? profileBodyWeightKg,
         unit: unit,
         config: engine.config,
+        ownReps: exercise.ownReps,
       );
       if (bodyLoad == null) return unsupported();
     }
@@ -129,6 +130,7 @@ class CoachService {
       unit: unit,
       equipment: equipment,
       repsBothSides: exercise.repsBothSides,
+      ownReps: exercise.ownReps,
       feedback: ratings,
       prior: priorFrom(others, engine.config),
       deloadWeeks: deloadWeeks,
@@ -267,6 +269,10 @@ class CoachService {
           history: exposuresFromRows(rows),
           loadType: LoadType.fromStored(rows.first['loadType']),
           repsBothSides: rows.first['repsBothSides'] == 1,
+          ownReps: Exercise.ownRepsOf(
+            rows.first['repMin'] as int?,
+            rows.first['repMax'] as int?,
+          ),
         );
       }
       return lifts;
@@ -291,7 +297,11 @@ class CoachService {
               fallbackKg: profileBodyWeightKg,
             )
             case final history?)
-          id: (history: history, repsBothSides: lift.repsBothSides),
+          id: (
+            history: history,
+            repsBothSides: lift.repsBothSides,
+            ownReps: lift.ownReps,
+          ),
     };
   }
 
@@ -302,7 +312,11 @@ class CoachService {
     final light = <int, List<DateTime>>{};
     for (final MapEntry(key: id, value: lift) in lifts.entries) {
       await _breathe();
-      light[id] = engine.lightSessionDates(lift.history);
+      light[id] = engine.lightSessionDates(
+        lift.history,
+        repsBothSides: lift.repsBothSides,
+        ownReps: lift.ownReps,
+      );
     }
     return const DeloadWeekPlanner().detect(
       lightDates: light,
@@ -348,6 +362,7 @@ class CoachService {
           history: lift.history,
           deloadWeeks: deloadWeeks,
           repsBothSides: lift.repsBothSides,
+          ownReps: lift.ownReps,
         ),
       );
     }
@@ -387,6 +402,7 @@ class CoachService {
           contexts: past[id] ?? const {},
           deloadWeeks: deloadWeeks,
           repsBothSides: lift.repsBothSides,
+          ownReps: lift.ownReps,
         ),
       );
     }
@@ -476,13 +492,18 @@ class CoachService {
 }
 
 /// One lift's history as the whole-history questions read it.
-typedef SteeredLift = ({List<CoachExposure> history, bool repsBothSides});
+typedef SteeredLift = ({
+  List<CoachExposure> history,
+  bool repsBothSides,
+  OwnReps? ownReps,
+});
 
 /// The same as it was logged.
 typedef _LoggedLift = ({
   List<CoachExposure> history,
   LoadType loadType,
   bool repsBothSides,
+  OwnReps? ownReps,
 });
 
 /// What [CoachService.analyse] looks back on: the lift's sessions and

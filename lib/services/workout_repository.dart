@@ -1345,7 +1345,8 @@ class WorkoutRepository {
   Future<List<Map<String, dynamic>>> getCoachWorkingSets() async {
     return await _dbHelper.rawQuery('''
       SELECT ws.id as workoutId, ws.date as workoutDate, es.exerciseId,
-        es.weight, es.reps, es.rpe, e.loadType, e.repsBothSides
+        es.weight, es.reps, es.rpe, e.loadType, e.repsBothSides,
+        e.repMin, e.repMax
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id

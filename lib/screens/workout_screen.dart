@@ -437,8 +437,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           padding: const EdgeInsets.all(24),
                           child: RepaintBoundary(
                             child: SingleChildScrollView(
-                              child: RestTimerWidget(
-                                onDismiss: _closeRestTimer,
+                              child: Builder(
+                                builder: (context) {
+                                  final exercise = _restingFrom(context);
+                                  return RestTimerWidget(
+                                    onDismiss: _closeRestTimer,
+                                    exercise: exercise,
+                                    onKeep: exercise == null
+                                        ? null
+                                        : (rest) => _keepRest(exercise, rest),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -508,10 +517,36 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _restTimerOpen.value = true;
   }
 
+  /// The exercise a rest is for: the one of the last set, or before any the
+  /// one about to be done.
+  Exercise? _restingFrom(BuildContext context) {
+    final id = context.select<WorkoutProvider, int?>(
+      (w) => w.lastLoggedExerciseId ?? _selectedIn(w),
+    );
+    return context.select<ExerciseProvider, Exercise?>(
+      (e) => id == null ? null : e.getExerciseById(id),
+    );
+  }
+
+  /// "Keep 02:30 for Squat" in the timer.
+  Future<void> _keepRest(Exercise exercise, Duration rest) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    try {
+      await context.read<ExerciseProvider>().updateExercise(
+        exercise.copyWith(restSeconds: rest.inSeconds),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.commonErrorDetail('$e'))),
+      );
+    }
+  }
+
   /// "Start rest" in the message after a set. The message outlives this
   /// screen: from another tab there is no picker to open, so the rest starts
   /// as long as the last one, and says so. Everything it needs is read now.
-  VoidCallback _restAfterSet() {
+  VoidCallback _restAfterSet(Exercise exercise) {
     final workoutProvider = context.read<WorkoutProvider>();
     final restTimer = context.read<RestTimerController>();
     final messenger = ScaffoldMessenger.of(context);
@@ -526,7 +561,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           restTimer.isPaused) {
         return;
       }
-      restTimer.start(restTimer.lastUsedDuration, remember: false);
+      restTimer.start(
+        switch (exercise.restSeconds) {
+          null => restTimer.lastUsedDuration,
+          final seconds => Duration(seconds: seconds),
+        },
+        remember: false,
+      );
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -1185,7 +1226,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   },
                   // No rest offers for a past workout.
                   onRestTimerRequested:
-                      workoutProvider.isBackfill ? null : _restAfterSet(),
+                      workoutProvider.isBackfill
+                          ? null
+                          : _restAfterSet(exercise),
                   isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
                   next: next == null
                       ? null

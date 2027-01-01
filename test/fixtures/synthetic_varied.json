@@ -65,7 +65,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 2,
@@ -81,7 +85,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 3,
@@ -97,7 +105,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 4,
@@ -113,7 +125,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 5,
@@ -129,7 +145,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "bodyweight"
+        "loadType": "bodyweight",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 6,
@@ -145,7 +165,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "bodyweight"
+        "loadType": "bodyweight",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 7,
@@ -161,7 +185,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 8,
@@ -177,7 +205,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "bodyweight"
+        "loadType": "bodyweight",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 9,
@@ -193,7 +225,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 10,
@@ -209,7 +245,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 11,
@@ -225,7 +265,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 12,
@@ -241,7 +285,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 13,
@@ -257,7 +305,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 14,
@@ -273,7 +325,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 15,
@@ -289,7 +345,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 16,
@@ -305,7 +365,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 17,
@@ -321,7 +385,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 18,
@@ -337,7 +405,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 19,
@@ -353,7 +425,11 @@
         "barWeightKg": null,
         "repsBothSides": 1,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 20,
@@ -369,7 +445,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 21,
@@ -385,7 +465,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 22,
@@ -401,7 +485,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 23,
@@ -417,7 +505,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 24,
@@ -433,7 +525,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 25,
@@ -449,7 +545,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 26,
@@ -465,7 +565,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 27,
@@ -481,7 +585,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 28,
@@ -497,7 +605,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 29,
@@ -513,7 +625,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 30,
@@ -529,7 +645,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 31,
@@ -545,7 +665,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 32,
@@ -561,7 +685,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "assisted"
+        "loadType": "assisted",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 33,
@@ -577,7 +705,11 @@
         "barWeightKg": null,
         "repsBothSides": 1,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       },
       {
         "id": 34,
@@ -593,7 +725,11 @@
         "barWeightKg": null,
         "repsBothSides": 0,
         "archivedAt": null,
-        "loadType": "external"
+        "loadType": "external",
+        "restSeconds": null,
+        "repMin": null,
+        "repMax": null,
+        "targetRpe": null
       }
     ],
     "workout_sessions": [

@@ -187,7 +187,7 @@ void main() {
       await pumpScreen(tester, locale);
 
       expect(find.text(versionLabel()), findsOneWidget);
-      expect(find.text('19'), findsOneWidget);
+      expect(find.text('${DatabaseHelper.schemaVersion}'), findsOneWidget);
       expect(
         find.text(locale.languageCode == 'it' ? '12,0 GB' : '12.0 GB'),
         findsOneWidget,
@@ -222,7 +222,7 @@ void main() {
       text,
     );
     expect(text, contains('version: ${versionLabel()}'));
-    expect(text, contains('database version: 19'));
+    expect(text, contains('database version: ${DatabaseHelper.schemaVersion}'));
     expect(text, contains('data check: not run'));
     expect(text, contains('last backup: verified, 2026-12-02 18:00'));
     expect(text, contains('daily copies: 2 on record, 2 present'));
@@ -450,7 +450,7 @@ void main() {
     DeviceStorage.freeBytesForTesting = (_) async => throw StateError('no');
     await pumpScreen(tester, const Locale('en'));
     expect(find.text(en.healthUnknown), findsOneWidget);
-    expect(find.text('19'), findsOneWidget);
+    expect(find.text('${DatabaseHelper.schemaVersion}'), findsOneWidget);
     expect(await copy(tester, en), contains('free storage: unknown'));
   });
 }

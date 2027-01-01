@@ -28,6 +28,7 @@ class BacktestExercise {
     this.equipment, {
     this.loadType = LoadType.external,
     this.repsBothSides = false,
+    this.ownReps,
     this.archived = false,
   });
   final int id;
@@ -39,8 +40,11 @@ class BacktestExercise {
   final LoadType loadType;
 
   /// Only the replay of the app's reports (tool/coach_replay.dart) reads
-  /// these two.
+  /// these.
   final bool repsBothSides;
+
+  /// The lifter's own range (schema v20).
+  final OwnReps? ownReps;
   final bool archived;
 
   /// Sorted by date.
@@ -90,6 +94,7 @@ class BacktestData {
             : const CoachEquipment.stack(),
         loadType: LoadType.fromStored(e['loadType']),
         repsBothSides: e['repsBothSides'] == 1,
+        ownReps: Exercise.fromMap(e.cast()).ownReps,
         archived: e['archivedAt'] != null,
       );
     }

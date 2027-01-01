@@ -227,6 +227,15 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light)
 - An archive of 100 pictures (86 MB) made, and added after a reinstall: every file the same. Once more: none doubled. *(photo_archive; done with drawings; pending with real photos)*
 - Android's own move to a new phone with encryption on: the backup must say that the key is missing. *(backup_encryption; pending, needs two phones)*
 
+## Plan 13, release G
+
+On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light, kg) and EN (dark, lbs), unless marked.
+
+- Exercise form → Your targets: a rest, a rep range and (with effort tracked) an RPE, saved, shown again, taken back; half a range says what is missing. *(exercise_form_screen; done in IT)*
+- The timer's sheet after a set: "Keep … for …", the line that replaces it, and another exercise's sheet afterwards. *(own_rest, workout_undo_set; done in IT, the other exercise's sheet in the tests only)*
+- A range above and one below the usual reps: the target, "Why?" and the coach card. *(own_range; done)*
+- The update from 1.44.0 (v19 to v20) with a workout open. *(database_migration; the upgrade itself done with a debug build; the release bundle and an open workout pending)*
+
 ## L10n and themes
 
 - Italian sweep: every tab and Progress sub-tab, the PDF, the home-screen widget **placed on a real home screen**. *(l10n, widget; the widget done on the spare Redmi, 30 Dec 2026; the rest pending, plan 1 / N7)*

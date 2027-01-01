@@ -13,6 +13,7 @@ import 'package:gym_app/coach/workout_context.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/coach_provider.dart';
+import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_card.dart';
@@ -115,10 +116,15 @@ Future<void> _pump(
   Locale? locale,
 }) async {
   await tester.pumpWidget(
-    ChangeNotifierProvider(
-      create: (_) =>
-          CoachProvider(service: _FakeService(result, confidence))
-            ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: enabled),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(
+          create: (_) =>
+              CoachProvider(service: _FakeService(result, confidence))
+                ..update(unit: 'kg', defaultBarWeightKg: 20, enabled: enabled),
+        ),
+      ],
       child: MaterialApp(
         theme: AppTheme.light(),
         locale: locale,

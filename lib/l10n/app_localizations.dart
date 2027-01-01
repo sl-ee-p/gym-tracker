@@ -221,6 +221,24 @@ abstract class AppLocalizations {
   /// **'Rep range {min}–{max}, learned from your sessions'**
   String coachRepRangeLearned(int min, int max);
 
+  /// Coach card: the rep range the lifter chose for this exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep range {min}–{max}, set by you'**
+  String coachRepRangeOwn(int min, int max);
+
+  /// The same when the reps count both sides.
+  ///
+  /// In en, this message translates to:
+  /// **'Rep range {min}–{max}, set by you: {sideMin}–{sideMax} a side'**
+  String coachRepRangeOwnBothSides(int min, int max, int sideMin, int sideMax);
+
+  /// A target with the effort the lifter aims for, e.g. 100 kg × 6–8 at RPE 8.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} at RPE {rpe}'**
+  String coachTargetAtRpe(String target, String rpe);
+
   /// Footer while the rep range is still the default.
   ///
   /// In en, this message translates to:
@@ -364,6 +382,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last time you did {reps} reps, below your range. Keep the weight and aim for {target}.'**
   String coachReasonBelowRange(int reps, int target);
+
+  /// Coach reason: the rep range the lifter chose is above what they do lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time you did {weight} × {reps}. Your own range starts at {target}, so the weight goes down to one that fits it.'**
+  String coachReasonOwnRangeLighter(String weight, int reps, int target);
 
   /// Reason.
   ///
@@ -850,6 +874,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{sets, plural, =1{That was your usual set} other{That makes your usual {sets} sets}}; one more is optional.'**
   String coachSetsDoneWhy(int sets);
+
+  /// Why sheet: the rest the lifter set for this exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own rest for this exercise: {time}.'**
+  String coachRestOwnWhy(String time);
 
   /// Explanation sheet: the suggested rest, e.g. 2:30.
   ///
@@ -2302,6 +2332,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get commonClose;
+
+  /// Rest timer: saves the chosen time as the rest of this exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {time} for {exercise}'**
+  String restKeepFor(String time, String exercise);
+
+  /// Rest timer: the time shown is the one saved for this exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rest for {exercise}'**
+  String restOwnFor(String exercise);
 
   /// Starts the rest timer.
   ///
@@ -6671,6 +6713,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End it'**
   String get coachBlockEndConfirm;
+
+  /// Exercise form: heading of the rest, reps and effort the lifter chooses.
+  ///
+  /// In en, this message translates to:
+  /// **'Your targets'**
+  String get exerciseFormTargets;
+
+  /// Exercise form: under the heading of the targets.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. What you leave empty is up to the coach.'**
+  String get exerciseFormTargetsBody;
+
+  /// Exercise form: the rest for this exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest after a set'**
+  String get exerciseFormRest;
+
+  /// Exercise form: no rest or effort chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get exerciseFormTargetNone;
+
+  /// Exercise form: bottom of the lifter’s own rep range.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps from'**
+  String get exerciseFormRepsFrom;
+
+  /// Exercise form: top of the lifter’s own rep range.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps to'**
+  String get exerciseFormRepsTo;
+
+  /// Exercise form: helper text of the rep range when reps count both sides.
+  ///
+  /// In en, this message translates to:
+  /// **'On each side'**
+  String get exerciseFormRepsSideHelp;
+
+  /// Exercise form: the rep range is incomplete or the wrong way round.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in both, from 1 to {max}, the lower one first'**
+  String exerciseFormRepsInvalid(int max);
+
+  /// Exercise form: the RPE the lifter aims for.
+  ///
+  /// In en, this message translates to:
+  /// **'Effort to aim for (RPE)'**
+  String get exerciseFormTargetRpe;
 
   /// Exercise form switch.
   ///

@@ -9,6 +9,7 @@
 //   dart run tool/coach_backtest.dart --outcomes <backup.json> <report.md> [from] [to]
 //   dart run tool/coach_backtest.dart --context <backup.json> <report.md> [holdout from]
 //   dart run tool/coach_backtest.dart --pounds <backup.json> <report.md>
+//   dart run tool/coach_backtest.dart --own <backup.json> <report.md>
 //
 // The first form scores the next-session suggestion; --sets scores the
 // in-workout advice set by set (tool/coach_backtest_sets.dart); --bodyweight
@@ -21,7 +22,8 @@
 // what a lift's place in the workout costs and scores the targets with and
 // without the shift for it (tool/coach_backtest_context.dart); --pounds lists
 // the targets of a lifter who went over from kilograms to pounds
-// (tool/coach_backtest_pounds.dart).
+// (tool/coach_backtest_pounds.dart); --own those of the lifts with a rep
+// range of the lifter's own (tool/coach_backtest_own.dart).
 // from/to are ISO dates bounding the scored sessions (default: the last 92
 // days of the backup; all of it for --review and --outcomes). Older sessions
 // are used as history only. Write the report outside the repository: it
@@ -36,6 +38,7 @@ import 'coach_backtest_bodyweight.dart';
 import 'coach_backtest_context.dart';
 import 'coach_backtest_deload.dart';
 import 'coach_backtest_outcomes.dart';
+import 'coach_backtest_own.dart';
 import 'coach_backtest_pounds.dart';
 import 'coach_backtest_review.dart';
 import 'coach_backtest_sets.dart';
@@ -125,9 +128,13 @@ void main(List<String> args) {
     runPoundsBacktest(args.sublist(1));
     return;
   }
+  if (args.isNotEmpty && args.first == '--own') {
+    runOwnBacktest(args.sublist(1));
+    return;
+  }
   if (args.length < 2) {
     stderr.writeln(
-      'usage: dart run tool/coach_backtest.dart [--sets|--bodyweight|--review|--deload|--outcomes|--context|--pounds] <backup.json> <report.md> [from] [to]',
+      'usage: dart run tool/coach_backtest.dart [--sets|--bodyweight|--review|--deload|--outcomes|--context|--pounds|--own] <backup.json> <report.md> [from] [to]',
     );
     exit(64);
   }

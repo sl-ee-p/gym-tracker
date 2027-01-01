@@ -259,7 +259,9 @@ class ProgressionEngine {
   /// while [now] is inside one every suggestion is a deload. Empty, the
   /// result is exactly the per-lift rules. With [repsBothSides] the logged
   /// reps are totals of two sides: the rules then work per side, so targets
-  /// are even and one more rep means one more on each.
+  /// are even and one more rep means one more on each. [ownReps] is the rep
+  /// range the lifter chose (§ 21): it takes the place of the learned one and
+  /// of the goal's limits. Without it the result is exactly as before.
   CoachReport analyze(
     List<CoachExposure> history, {
     required DateTime now,
@@ -269,8 +271,12 @@ class ProgressionEngine {
     double prior = 0,
     List<DeloadWindow> deloadWeeks = const [],
     bool repsBothSides = false,
+    OwnReps? ownReps,
   }) {
     final c = config;
+    final own = ownReps == null
+        ? null
+        : RepRange.chosen(ownReps, bothSides: repsBothSides);
     double toUnit(double kg) =>
         _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg);
     double toKg(double w) => unit == 'lbs' ? w / coachLbsPerKg : w;
@@ -287,7 +293,7 @@ class ProgressionEngine {
     if (sessions.isEmpty) {
       return CoachReport(
         status: CoachStatus.noData,
-        range: _forGoal(_defaultRange(repsBothSides)),
+        range: own ?? _forGoal(_defaultRange(repsBothSides)),
         step: equipment.plateLoaded
             ? LoadGrid.learn(
                 usedWeights: const [],
@@ -317,15 +323,17 @@ class ProgressionEngine {
       );
     }
 
-    final range = _forGoal(_learnRange(sessions, bothSides: repsBothSides));
+    final usual = _learnRange(sessions, bothSides: repsBothSides);
+    final range = own ?? _forGoal(usual);
     final last = sessions.last;
     final grid = _grid(sessions, unit, equipment);
     // A logged weight as a target to load. [toUnit] is what the lifter did,
     // and what a reason quotes.
     double toLoad(double kg) => _toLoad(kg, grid);
 
-    // From the lifter's own range: a goal must not change how sets score.
-    final showsOneRepMax = (range.usualHi ?? range.hi) <= 12 * sides;
+    // From the reps the lifter does: neither a goal nor a chosen range must
+    // change how sets score.
+    final showsOneRepMax = usual.hi <= 12 * sides;
     final repCap = showsOneRepMax ? 12 : 20;
     // A one-set session of a lift normally done for 2+ sets has no fair
     // score: its single best set would beat every normal session's average.
@@ -358,6 +366,7 @@ class ProgressionEngine {
       deloadWeeks,
       grid: grid,
       repsBothSides: repsBothSides,
+      own: own,
     );
     final activeWeek = _windowOf(deloadWeeks, now);
     final calibration = _calibrate(feedback, sessions, prior);
@@ -498,11 +507,13 @@ class ProgressionEngine {
             target: c.baselineExposures,
           ),
         );
+        final next = oneMore(last.top.reps);
+        final reps = own == null ? next : next.clamp(own.lo, own.hi);
         suggestion = make(
           CoachAction.baseline,
           toLoad(last.top.weightKg),
-          oneMore(last.top.reps),
-          oneMore(last.top.reps),
+          reps,
+          reps,
         );
       }
     } else if (last.deload && last.plannedUntil != null) {
@@ -604,7 +615,8 @@ class ProgressionEngine {
       final r = base.top.reps;
       var hi = range.hi;
       final lo = range.lo;
-      if (done > 0 && grid.step / done > c.bigStepFraction) {
+      // A range the lifter chose ends where they said.
+      if (own == null && done > 0 && grid.step / done > c.bigStepFraction) {
         hi += c.bigStepExtraReps * sides;
         reasons.add(
           CoachReason(
@@ -673,9 +685,30 @@ class ProgressionEngine {
             (toUnit(prev.top.weightKg) - done).abs() < 0.01 &&
             prev.top.reps < lo;
         final under = grid.down(w, w - grid.step);
+        // A chosen range that starts above what the lifter does lately: a
+        // step at a time would take weeks, so the loadable weight nearest to
+        // what the last set is worth at its bottom.
+        final fitting = own != null && usual.hi < lo
+            ? grid.down(
+                w,
+                w * (1 + r / sides / 30) / (1 + lo / sides / 30) +
+                    grid.step / 2 -
+                    0.01,
+              )
+            : w;
         // Easing off: one miss is enough to step back, if anything lighter
         // can be loaded.
-        if ((missedBefore || easeOff) && under < w - 0.001) {
+        if (fitting < w - 0.001) {
+          reasons.add(
+            CoachReason(
+              CoachReasonCode.ownRangeLighter,
+              weight: done,
+              reps: r,
+              target: lo,
+            ),
+          );
+          suggestion = make(CoachAction.stepBack, fitting, lo, hi);
+        } else if ((missedBefore || easeOff) && under < w - 0.001) {
           reasons.add(
             missedBefore
                 ? CoachReason(CoachReasonCode.missedTwice, target: lo)
@@ -881,7 +914,8 @@ class ProgressionEngine {
   /// Null before the first working set (the session suggestion applies), on
   /// deloads, and for exercises the coach doesn't steer. It never changes
   /// what [analyze] suggests for the next session. [plannedSets] is the
-  /// workout template's set count, used instead of the lifter's usual.
+  /// workout template's set count, used instead of the lifter's usual, and
+  /// [targetRpe] the effort they aim for, instead of the one they usually log.
   NextSetAdvice? nextSet(
     CoachReport report, {
     required List<CoachSet> today,
@@ -889,6 +923,7 @@ class ProgressionEngine {
     CoachEquipment equipment = const CoachEquipment.stack(),
     CoachRating? rating,
     int? plannedSets,
+    double? targetRpe,
   }) {
     final sessions = <_Session>[];
     for (final e in [...history]..sort((a, b) => a.date.compareTo(b.date))) {
@@ -903,6 +938,7 @@ class ProgressionEngine {
       grid: _grid(sessions, report.unit, equipment),
       rating: rating,
       plannedSets: plannedSets,
+      targetRpe: targetRpe,
     );
   }
 
@@ -1324,6 +1360,7 @@ class ProgressionEngine {
     DeloadWindow week, {
     required LoadGrid grid,
     required bool repsBothSides,
+    required RepRange? own,
   }) {
     // As [analyze] builds on them: a one-off light session is left aside, two
     // in a row are the new normal.
@@ -1336,10 +1373,11 @@ class ProgressionEngine {
     if (from == null) return false;
     final weight = _toLoad(from.top.weightKg, grid);
     final asked = grid.down(weight, weight * (1 - config.deloadFraction));
-    final easy = _easyReps(
-      sessions.sublist(0, i),
-      week,
-      repsBothSides: repsBothSides,
+    // When the lifter chose their range isn't known, so what either would
+    // have asked for counts as easy.
+    final easy = math.max(
+      own?.lo ?? 0,
+      _easyReps(sessions.sublist(0, i), week, repsBothSides: repsBothSides),
     );
     final s = sessions[i];
     return _toLoad(s.top.weightKg, grid) <= asked + 0.001 &&
@@ -1347,6 +1385,19 @@ class ProgressionEngine {
             (asked < weight - 0.001
                 ? easy
                 : _easier(easy, from.top.reps, repsBothSides ? 2 : 1));
+  }
+
+  /// Whether [s] is a light session beside [before]: its top weight is well
+  /// under theirs. With a range of the lifter's [own] less weight can be what
+  /// it asks for, so there the top set must be worth less too, its reps
+  /// counted.
+  bool _isLight(_Session s, List<_Session> before, {required RepRange? own}) {
+    bool under(double Function(_Session) of) =>
+        of(s) <= config.lightSessionRatio * _median(before.map(of).toList());
+    if (!under((x) => x.top.weightKg)) return false;
+    if (own == null) return true;
+    final sides = own.bothSides ? 2 : 1;
+    return under((x) => x.top.weightKg * (1 + x.top.reps / sides / 30));
   }
 
   /// The last of [sessions] before [week]. When the lift is new this week,
@@ -1365,6 +1416,7 @@ class ProgressionEngine {
     List<DeloadWindow> deloadWeeks, {
     required LoadGrid grid,
     required bool repsBothSides,
+    required RepRange? own,
   }) {
     final c = config;
     var start = 0; // first index of the current comparison window
@@ -1403,16 +1455,14 @@ class ProgressionEngine {
       // coming back lighter is what the coach asked for, not a light session.
       final week = _windowOf(deloadWeeks, s.date);
       final from = week == null ? breakStart : 0;
-      final prevTops = <double>[
+      final before = [
         for (var j = i - 1; j >= from && (week != null || j >= i - 8); j--)
           if (week == null ||
               (!sessions[j].deload && !week.contains(sessions[j].date)))
-            sessions[j].top.weightKg,
+            sessions[j],
       ].take(4).toList();
-      final usual = prevTops.length >= 2 ? _median(prevTops) : null;
-      final top = s.top.weightKg;
-      if (usual != null &&
-          (top <= c.lightSessionRatio * usual ||
+      if (before.length >= 2 &&
+          (_isLight(s, before, own: own) ||
               // In a deload week also what the coach asked for that day. The
               // usual weight is behind a lift that has just gone up, and
               // there may be nothing lighter to load (body weight, an empty
@@ -1424,6 +1474,7 @@ class ProgressionEngine {
                     week,
                     grid: grid,
                     repsBothSides: repsBothSides,
+                    own: own,
                   ))) {
         s.light = true;
         final prev = i > 0 ? sessions[i - 1] : null;
@@ -1531,8 +1582,16 @@ class ProgressionEngine {
   /// could belong to a deload week across lifts: none of the sessions they
   /// are compared with sits behind a break, because the weeks of ramping
   /// back after a layoff are light too and are not a deload.
-  List<DateTime> lightSessionDates(List<CoachExposure> history) {
+  /// [ownReps] as in [analyze].
+  List<DateTime> lightSessionDates(
+    List<CoachExposure> history, {
+    bool repsBothSides = false,
+    OwnReps? ownReps,
+  }) {
     final c = config;
+    final own = ownReps == null
+        ? null
+        : RepRange.chosen(ownReps, bothSides: repsBothSides);
     final sessions = <_Session>[];
     final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
     for (final e in sorted) {
@@ -1545,8 +1604,9 @@ class ProgressionEngine {
           .take(4)
           .toList();
       if (compared.length < 2) continue;
-      final tops = [for (final j in compared) sessions[j].top.weightKg];
-      if (sessions[i].top.weightKg > c.lightSessionRatio * _median(tops)) {
+      if (!_isLight(sessions[i], [
+        for (final j in compared) sessions[j],
+      ], own: own)) {
         continue;
       }
       final breakDays = math.max(
@@ -1573,8 +1633,13 @@ class ProgressionEngine {
     required Map<int, WorkoutContext> contexts,
     List<DeloadWindow> deloadWeeks = const [],
     bool repsBothSides = false,
+    OwnReps? ownReps,
   }) {
-    final light = lightSessionDates(history).toSet();
+    final light = lightSessionDates(
+      history,
+      repsBothSides: repsBothSides,
+      ownReps: ownReps,
+    ).toSet();
     return [
       for (final e in history)
         if (contexts[e.workoutSessionId] case final context?)
@@ -1596,8 +1661,13 @@ class ProgressionEngine {
     required List<CoachExposure> history,
     List<DeloadWindow> deloadWeeks = const [],
     bool repsBothSides = false,
+    OwnReps? ownReps,
   }) {
-    final light = lightSessionDates(history).toSet();
+    final light = lightSessionDates(
+      history,
+      repsBothSides: repsBothSides,
+      ownReps: ownReps,
+    ).toSet();
     return [
       for (final e in history)
         if (_windowOf(deloadWeeks, e.date) == null)

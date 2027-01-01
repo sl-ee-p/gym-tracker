@@ -122,8 +122,17 @@ class CoachSuggestionRow extends StatelessWidget {
     );
     final restSeconds = live == null
         ? null
-        : suggestedRestSeconds(live.rest, compound: compound);
+        : exercise.restSeconds ??
+              suggestedRestSeconds(live.rest, compound: compound);
     final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
+    final targetText = live != null
+        ? text.nextSet(live)
+        : l10n.coachWeightTimesReps(
+            text.weight(target.weight),
+            target.repsMin == target.repsMax
+                ? '${target.repsMin}'
+                : l10n.coachRepsRange(target.repsMin, target.repsMax),
+          );
     final barKg = context.select<UserProvider, double>(
       (u) => u.barWeightFor(exercise),
     );
@@ -157,14 +166,10 @@ class CoachSuggestionRow extends StatelessWidget {
                 : workingSetsLogged == 0
                 ? l10n.coachRowTopSet
                 : l10n.coachRowSet(workingSetsLogged + 1),
-            value: live != null
-                ? text.nextSet(live)
-                : l10n.coachWeightTimesReps(
-                    text.weight(target.weight),
-                    target.repsMin == target.repsMax
-                        ? '${target.repsMin}'
-                        : l10n.coachRepsRange(target.repsMin, target.repsMax),
-                  ),
+            // A deload is easy on purpose, whatever the lifter aims for.
+            value: target.deload
+                ? targetText
+                : text.atRpe(targetText, exercise, rpeEnabled: rpeEnabled),
             plates: plateLoaded
                 ? _plates(
                     l10n,
@@ -195,6 +200,7 @@ class CoachSuggestionRow extends StatelessWidget {
               confidence: coach.confidenceFor(exercise, workoutId: workoutId),
               live: live,
               restSeconds: restSeconds,
+              ownRest: exercise.restSeconds != null,
               onReset: () => confirmCoachReset(
                 context,
                 exerciseId: id,

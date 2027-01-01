@@ -27,6 +27,7 @@ Future<void> showCoachWhySheet(
   Confidence? confidence,
   NextSetAdvice? live,
   int? restSeconds,
+  bool ownRest = false,
   VoidCallback? onReset,
   String? exerciseName,
   ContextCalibration? contextCalibration,
@@ -40,6 +41,7 @@ Future<void> showCoachWhySheet(
       confidence: confidence,
       live: live,
       restSeconds: restSeconds,
+      ownRest: ownRest,
       onReset: onReset,
       exerciseName: exerciseName,
       contextCalibration: contextCalibration,
@@ -61,6 +63,7 @@ class CoachWhySheet extends StatelessWidget {
     this.confidence,
     this.live,
     this.restSeconds,
+    this.ownRest = false,
     this.onReset,
     this.exerciseName,
     this.contextCalibration,
@@ -74,6 +77,9 @@ class CoachWhySheet extends StatelessWidget {
   final Confidence? confidence;
   final NextSetAdvice? live;
   final int? restSeconds;
+
+  /// [restSeconds] is the lifter's own, not a suggestion.
+  final bool ownRest;
 
   /// "Reset what the coach learned" for this exercise; shown when it has
   /// ratings. The sheet closes first.
@@ -189,7 +195,9 @@ class CoachWhySheet extends StatelessWidget {
               if (restSeconds != null)
                 _Line(
                   icon: Icons.timer_outlined,
-                  text: l10n.coachRestWhy(CoachText.restTime(restSeconds!)),
+                  text: ownRest
+                      ? l10n.coachRestOwnWhy(CoachText.restTime(restSeconds!))
+                      : l10n.coachRestWhy(CoachText.restTime(restSeconds!)),
                 ),
               const Divider(height: AppSpacing.xl),
             ],
@@ -310,6 +318,7 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.bigStepRepsFirst => Icons.add_circle_outline,
     CoachReasonCode.belowRange ||
     CoachReasonCode.missedTwice ||
+    CoachReasonCode.ownRangeLighter ||
     CoachReasonCode.missedEaseOff => Icons.south_east,
     CoachReasonCode.stalled ||
     CoachReasonCode.regressed => Icons.pause_circle_outline,

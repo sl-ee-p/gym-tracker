@@ -34,4 +34,4 @@ Written 2026-12-13. Everything in `docs/COACH_V2.md` (N0–N9) and `docs/FLUTTER
 - Schema changes add a new `_upgradeToVN`. Shipped migrations are never edited. Each change gets a frozen migration test and a test that an old backup still restores.
 - Coach guard: the session reports in `~/scratch/coach-feedback/base-{tune,holdout}.md` and `~/scratch/coach-v2/base-2026-12-10.md` must stay byte-identical unless a plan says on purpose that they change.
 - Personal data (backups, backtest reports) stays in `~/scratch/`, never in the repo.
-- Schema numbers: plan 4 went first and took **v15**, plan 2 took **v16** (`archivedAt`). Plan 5 took **v17** (`loadType`); v18 was plan 9, v19 plan 11; the next change is v20 (plan 13, release G).
+- Schema numbers: plan 4 went first and took **v15**, plan 2 took **v16** (`archivedAt`). Plan 5 took **v17** (`loadType`); v18 was plan 9, v19 plan 11, v20 plan 13 (G1); the next change is v21.

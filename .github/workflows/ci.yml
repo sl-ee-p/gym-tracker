@@ -63,6 +63,8 @@ jobs:
       #   dart run tool/coach_backtest.dart --context test/fixtures/synthetic_varied.json test/fixtures/synthetic_varied_context.md
       #   dart run tool/make_synthetic_history.dart --pounds /tmp/synthetic_pounds.json
       #   dart run tool/coach_backtest.dart --pounds /tmp/synthetic_pounds.json test/fixtures/synthetic_pounds.md
+      #   dart run tool/make_synthetic_history.dart --own /tmp/synthetic_own.json
+      #   dart run tool/coach_backtest.dart --own /tmp/synthetic_own.json test/fixtures/synthetic_own.md
       - name: Fixtures are repeatable
         run: |
           dart run tool/make_synthetic_history.dart test/fixtures/synthetic_history.json
@@ -104,6 +106,12 @@ jobs:
           dart run tool/make_synthetic_history.dart --pounds /tmp/synthetic_pounds.json
           dart run tool/coach_backtest.dart --pounds /tmp/synthetic_pounds.json test/fixtures/synthetic_pounds.md
           git diff --exit-code test/fixtures/synthetic_pounds.md
+      # The varied history again, with rep ranges of the lifter's own.
+      - name: Own ranges report unchanged
+        run: |
+          dart run tool/make_synthetic_history.dart --own /tmp/synthetic_own.json
+          dart run tool/coach_backtest.dart --own /tmp/synthetic_own.json test/fixtures/synthetic_own.md
+          git diff --exit-code test/fixtures/synthetic_own.md
 
   android-build:
     name: Android debug build

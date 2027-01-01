@@ -377,8 +377,8 @@ A lift done after other work for the same muscles is weaker than the same lift d
 - **How sure:** the cost is well established, the benefit less so. Few of the owner's sessions move (12 of 419), only 2 of them in the holdout. The thresholds were compared on both windows at once, so the holdout isn't fully blind. Check again with a few more months of logs.
 - **Tried and dropped** (owner's logs, tuning window): counting only hard sets (4.2 standard errors against 4.4), all earlier sets whatever they trained (2.4), and the position alone (1.4). The heavier shift at half a step made the synthetic targets too hard (fits 81% → 65%).
 
-### 20. Blocks that change by the week (plan 13, G2): a draft, nothing is built
-The numbers the owner reads before any code. A training block (§ 15) gets a style. **Steady** is today's block and stays the default, byte for byte.
+### 20. Blocks that change by the week (plan 13, G2): agreed, not built yet
+The numbers the owner read before any code (1 Jan 2027: linear as below with the new limit, no wave). A training block (§ 15) gets a style. **Steady** is today's block and stays the default, byte for byte.
 - **Where it applies:** the main lifts (§ 13) whose range ends at 12 reps or fewer, a side. Above that the 1RM formula is too rough to turn 16 reps into 8, so those lifts stay steady, and so do all the others.
 - **What a week asks:** reps, and how much easier than the lifter's best it is, in reps. 0 is as good as the best of the last 6 weeks, +1 is one rep easier, −1 one rep better. *Top* is the top of the lift's own range (§§ 1 and 15).
 
@@ -388,22 +388,28 @@ The numbers the owner reads before any code. A training block (§ 15) gets a sty
   | 5 | top + 2, +1 | top, 0 | top − 2, 0 | top − 3, −1 | | deload |
   | 6 | top + 2, +1 | top + 1, +1 | top, 0 | top − 2, 0 | top − 3, −1 | deload |
 
-  | Wave, 7 weeks | Week 1 of the wave | 2 | 3 |
-  |---|---|---|---|
-  | First round (weeks 1 to 3) | top, +1 | top − 2, +1 | top − 4, +1 |
-  | Second round (weeks 4 to 6) | top, 0 | top − 2, 0 | top − 4, −1 |
-
-  A wave needs two rounds to be one, so it lasts 7 weeks, deload included: longer than the 6 a block may have today. Never under 3 reps a side.
+  Never under 3 reps a side.
 - **The weight:** the best e1RM of the last 42 days (not of a deload or a light session) ÷ (1 + (reps + easier) ÷ 30), to the **nearest** loadable weight; then the reps that weight is worth, within 2 of the week's. Always rounding down gave "70 × 7, then 70 × 5" on a lift that moves in steps of 5 kg.
 - **The limits:** never more than one rep better than the best, and never more than 10% over the heaviest weight ever lifted (one step, where a step is more). The plan said "the best plus one step". For someone who always does 8 reps that stops the heavy weeks from being heavy: 5 reps are about 9% heavier than 8 at the same strength.
 - **With the other rules:** it takes the place of the plain target after `analyze`, then the check-in (§ 14) and the order of the workout (§ 19) act as always, at most two steps together. After a break, the "welcome back" cut wins. A week that was missed is not made up for: the calendar goes on, and the weights follow the best that was really lifted. A target missed twice in a row takes the next week one step down.
 - **What speaks for it, and how much:**
   - Periodized against not, at the same volume: a small gain in 1RM (effect size 0.31, 95% CI 0.04 to 0.57), none that can be told in muscle size (0.13, −0.10 to 0.36). [Moesgaard et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35044672/), 35 studies. So it is for strength, and the app says that.
-  - In the same paper, changing within the week beat linear for trained lifters (0.31, 0.02 to 0.61). Neither style here does that. A later [preprint](https://www.preprints.org/manuscript/202612.0109), not reviewed, says that result rests on one trial.
+  - In the same paper, changing within the week beat linear for trained lifters (0.31, 0.02 to 0.61). Linear does not do that. A later [preprint](https://www.preprints.org/manuscript/202612.0109), not reviewed, says that result rests on one trial.
   - Stopping a few reps short costs no strength that can be told ([Robinson et al. 2024](https://sportrxiv.org/index.php/server/preprint/view/295)): hence the easier first weeks.
-  - The wave is the shape of [5/3/1](https://thefitness.wiki/5-3-1-primer/) (85, 90 and 95% of 90% of the 1RM: 77, 81 and 86%). For a range that ends at 8 the first round comes to 77, 81 and 86%.
   - **The weeks themselves are a choice, not a finding:** no study compares these numbers with others. Read from abstracts and summaries, not from the full papers.
+- **Left out: the wave** (three weeks that climb, repeated a little heavier). It needs 7 weeks to go round twice, isn't shown to work better, and with steps of 5 or 10 kg it mostly repeats the same weights. The numbers it was drafted with are in the history of this file (1 Jan 2027).
 - **On lifts with coarse steps** (10 kg, or 2.5 kg on 40) a whole block holds two or three different weights, so it differs little from a steady one.
+
+### 21. The lifter's own targets (plan 13, G1)
+`exercises.restSeconds`, `repMin`, `repMax` and `targetRpe` (schema v20), set in the exercise form under **Your targets**; the rest also in the timer's sheet ("Keep 02:45 for Squat"). All optional. Empty is the coach as before, byte for byte, so the engine version stays 6.
+- **Rep range** (`OwnReps`, a side when the reps count both): takes the place of the learned one (§ 1), and the goal's limits (§ 15) don't apply. It isn't stretched by 4 reps where a step is a big part of the weight (§ 4), a first session's target stays inside it, and a bodyweight lift gets a belt at its top instead of at 15 reps (§ 16). The card and "Why?" say "set by you". Sets still **score** on the reps the lifter does, so the trend and the bests don't move with it.
+- **A range above what the lifter does** (its bottom over the learned top): a step at a time would take weeks, so the weight goes at once to the loadable one nearest to what the last set is worth at the bottom of the range (reason `ownRangeLighter`; 60 kg × 8 is worth 54 × 12). One **below** is reached by the normal rule, two steps at a time at most.
+- **Light sessions** (§ 2) with a range of one's own: less weight for more reps is what the range asks for, so a session is light only when its top set is worth less too (Epley). Without this, the first session at the new weight was set aside as light, or taken for a deload, and the coach went back up. The same in the deload-week detector, the check-in calibration and the workout context.
+- **A deload week done before the range was chosen** stays one: when it was chosen isn't known, so what either range would have asked for counts as easy.
+- **Rest:** the lifter's own beats the coach's suggestion and the last one used, in the chip under the target, the timer's sheet and "Start Rest Timer". Starting it doesn't change what the timer opens on for other exercises. The short rest inside a superset stays what it is.
+- **Target RPE:** shown beside the target ("92.5 kg × 6–8 at RPE 8") while effort is tracked, never on a deload. In the workout (§ 10) a logged RPE is compared with it instead of with the lifter's usual. The session rules don't read it (B4 failed, § 18).
+- **Merging two exercises:** the target's stay.
+- **Guard:** `--own` in the backtest tool prints, for a made-up lifter with nine ranges, every target with and without them (`synthetic_own.md`); `own_range_test.dart` follows lifters who do what they are told; `coach_replay_test.dart` holds the replay to the app with them.
 
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:

@@ -39,6 +39,7 @@ class BodyLoad {
     required double? bodyWeightKg,
     required String unit,
     required CoachConfig config,
+    OwnReps? ownReps,
   }) {
     if (type == LoadType.external || bodyWeightKg == null) return null;
     if (bodyWeightKg <= 0) return null;
@@ -49,7 +50,8 @@ class BodyLoad {
       usedAddedLoad:
           type == LoadType.bodyweight &&
           history.any((e) => e.sets.any((s) => s.weightKg >= placeholderKg)),
-      repCap: config.bodyweightRepCap,
+      // A range the lifter chose ends where they said (§ 21).
+      repCap: ownReps?.hi ?? config.bodyweightRepCap,
     );
   }
 

@@ -149,6 +149,48 @@
       }
     }
   },
+  "coachRepRangeOwn": "Rep range {min}–{max}, set by you",
+  "@coachRepRangeOwn": {
+    "description": "Coach card: the rep range the lifter chose for this exercise.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "coachRepRangeOwnBothSides": "Rep range {min}–{max}, set by you: {sideMin}–{sideMax} a side",
+  "@coachRepRangeOwnBothSides": {
+    "description": "The same when the reps count both sides.",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "sideMin": {
+        "type": "int"
+      },
+      "sideMax": {
+        "type": "int"
+      }
+    }
+  },
+  "coachTargetAtRpe": "{target} at RPE {rpe}",
+  "@coachTargetAtRpe": {
+    "description": "A target with the effort the lifter aims for, e.g. 100 kg × 6–8 at RPE 8.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "rpe": {
+        "type": "String"
+      }
+    }
+  },
   "coachRepRangeDefault": "Rep range {min}–{max} until you have 3 sessions",
   "@coachRepRangeDefault": {
     "description": "Footer while the rep range is still the default.",
@@ -323,6 +365,21 @@
   "@coachReasonBelowRange": {
     "description": "Reason.",
     "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonOwnRangeLighter": "Last time you did {weight} × {reps}. Your own range starts at {target}, so the weight goes down to one that fits it.",
+  "@coachReasonOwnRangeLighter": {
+    "description": "Coach reason: the rep range the lifter chose is above what they do lately.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
       "reps": {
         "type": "int"
       },
@@ -977,6 +1034,15 @@
     "placeholders": {
       "sets": {
         "type": "int"
+      }
+    }
+  },
+  "coachRestOwnWhy": "Your own rest for this exercise: {time}.",
+  "@coachRestOwnWhy": {
+    "description": "Why sheet: the rest the lifter set for this exercise.",
+    "placeholders": {
+      "time": {
+        "type": "String"
       }
     }
   },
@@ -2361,6 +2427,27 @@
   "commonClose": "Close",
   "@commonClose": {
     "description": "Close button."
+  },
+  "restKeepFor": "Keep {time} for {exercise}",
+  "@restKeepFor": {
+    "description": "Rest timer: saves the chosen time as the rest of this exercise.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "restOwnFor": "Your rest for {exercise}",
+  "@restOwnFor": {
+    "description": "Rest timer: the time shown is the one saved for this exercise.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
   },
   "restStart": "Start Timer",
   "@restStart": {
@@ -6108,6 +6195,47 @@
   "coachBlockEndConfirm": "End it",
   "@coachBlockEndConfirm": {
     "description": "Confirm dialog button."
+  },
+  "exerciseFormTargets": "Your targets",
+  "@exerciseFormTargets": {
+    "description": "Exercise form: heading of the rest, reps and effort the lifter chooses."
+  },
+  "exerciseFormTargetsBody": "Optional. What you leave empty is up to the coach.",
+  "@exerciseFormTargetsBody": {
+    "description": "Exercise form: under the heading of the targets."
+  },
+  "exerciseFormRest": "Rest after a set",
+  "@exerciseFormRest": {
+    "description": "Exercise form: the rest for this exercise."
+  },
+  "exerciseFormTargetNone": "Not set",
+  "@exerciseFormTargetNone": {
+    "description": "Exercise form: no rest or effort chosen."
+  },
+  "exerciseFormRepsFrom": "Reps from",
+  "@exerciseFormRepsFrom": {
+    "description": "Exercise form: bottom of the lifter’s own rep range."
+  },
+  "exerciseFormRepsTo": "Reps to",
+  "@exerciseFormRepsTo": {
+    "description": "Exercise form: top of the lifter’s own rep range."
+  },
+  "exerciseFormRepsSideHelp": "On each side",
+  "@exerciseFormRepsSideHelp": {
+    "description": "Exercise form: helper text of the rep range when reps count both sides."
+  },
+  "exerciseFormRepsInvalid": "Fill in both, from 1 to {max}, the lower one first",
+  "@exerciseFormRepsInvalid": {
+    "description": "Exercise form: the rep range is incomplete or the wrong way round.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseFormTargetRpe": "Effort to aim for (RPE)",
+  "@exerciseFormTargetRpe": {
+    "description": "Exercise form: the RPE the lifter aims for."
   },
   "exerciseFormRepsBothSides": "Reps count both sides",
   "@exerciseFormRepsBothSides": {

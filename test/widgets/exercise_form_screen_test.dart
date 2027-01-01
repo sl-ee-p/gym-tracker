@@ -247,6 +247,128 @@ void main() {
       expect(row['muscleGroups'], 'Chest,Triceps');
     });
 
+    group("the lifter's own targets (plan 13, G1)", () {
+      Future<int> stored(WidgetTester tester, Map<String, Object?> own) async =>
+          (await tester.runAsync(
+            () => db.insert('exercises', {
+              ...Exercise(name: 'Panca', categoryId: categoryId).toMap(),
+              ...own,
+            }),
+          ))!;
+      Future<Map<String, Object?>> row(WidgetTester tester, int id) async =>
+          (await tester.runAsync(
+            () => db.query('exercises', where: 'id = ?', whereArgs: [id]),
+          ))!.single;
+      Future<Exercise> open(
+        WidgetTester tester,
+        int id, {
+        Locale locale = const Locale('it'),
+      }) async {
+        final exercise = Exercise.fromMap(await row(tester, id));
+        await pumpForm(tester, exercise: exercise, locale: locale);
+        return exercise;
+      }
+
+      Future<void> type(WidgetTester tester, String label, String text) async {
+        final field = find.widgetWithText(TextFormField, label);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> save(WidgetTester tester) async {
+        await tester.tap(find.text(it.commonSave));
+        await settle(
+          tester,
+          () => find.byType(ExerciseFormScreen).evaluate().isEmpty,
+        );
+      }
+
+      testWidgets('are saved, shown again and taken back', (tester) async {
+        final id = await stored(tester, const {});
+        await open(tester, id);
+        // Nothing is asked of who rates no sets.
+        expect(find.text(it.exerciseFormTargetRpe), findsNothing);
+        final rest = find.byKey(const ValueKey('restSelector'));
+        await tester.ensureVisible(rest);
+        await tester.tap(rest);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('02:30').last);
+        await tester.pumpAndSettle();
+        await type(tester, it.exerciseFormRepsFrom, '6');
+        await type(tester, it.exerciseFormRepsTo, '10');
+        expect(tester.takeException(), isNull);
+        await save(tester);
+        var saved = await row(tester, id);
+        expect(
+          [saved['restSeconds'], saved['repMin'], saved['repMax']],
+          [150, 6, 10],
+        );
+
+        await open(tester, id);
+        expect(find.text('02:30'), findsOneWidget);
+        expect(find.widgetWithText(TextFormField, '6'), findsOneWidget);
+        await tester.ensureVisible(rest);
+        await tester.tap(rest);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(it.exerciseFormTargetNone).last);
+        await tester.pumpAndSettle();
+        await type(tester, it.exerciseFormRepsFrom, '');
+        await type(tester, it.exerciseFormRepsTo, '');
+        await save(tester);
+        saved = await row(tester, id);
+        for (final column in ['restSeconds', 'repMin', 'repMax']) {
+          expect(saved[column], isNull, reason: column);
+        }
+      });
+
+      testWidgets('a rest and an effort that are on no list stay as they are', (
+        tester,
+      ) async {
+        final id = await stored(tester, {
+          'restSeconds': 100,
+          'targetRpe': 8.25,
+          'repMin': 8,
+          'repMax': 8,
+        });
+        await open(tester, id);
+        // Set while sets were rated: it can still be seen and taken back.
+        expect(find.text(it.exerciseFormTargetRpe), findsOneWidget);
+        expect(find.text('01:40'), findsOneWidget);
+        await save(tester);
+        final saved = await row(tester, id);
+        expect(saved['restSeconds'], 100);
+        expect(saved['targetRpe'], 8.25);
+        expect([saved['repMin'], saved['repMax']], [8, 8]);
+      });
+
+      testWidgets('half a range, or one the wrong way round, is not saved', (
+        tester,
+      ) async {
+        final id = await stored(tester, const {});
+        await open(tester, id);
+        final wrong = find.text(
+          it.exerciseFormRepsInvalid(Exercise.maxOwnReps),
+        );
+        await type(tester, it.exerciseFormRepsFrom, '8');
+        // Not while the other half may still be coming.
+        expect(wrong, findsNothing);
+        await tester.tap(find.text(it.commonSave));
+        await tester.pumpAndSettle();
+        expect(find.byType(ExerciseFormScreen), findsOneWidget);
+        expect(wrong, findsOneWidget);
+        for (final top in ['6', '51', '0']) {
+          await type(tester, it.exerciseFormRepsTo, top);
+          expect(wrong, findsOneWidget, reason: top);
+        }
+        await type(tester, it.exerciseFormRepsTo, '12');
+        expect(wrong, findsNothing);
+        expect((await row(tester, id))['repMin'], isNull);
+        await save(tester);
+        expect((await row(tester, id))['repMin'], 8);
+      });
+    });
+
     testWidgets('promoting another selected muscle to Main updates stored order', (
       tester,
     ) async {

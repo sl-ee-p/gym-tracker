@@ -170,7 +170,8 @@ class CoachProvider extends ChangeNotifier {
         if (e.id == null) continue;
         final traits =
             '${e.muscleGroups.join(',')}|${e.isWeightBased}|${e.isRepsBased}'
-            '|${e.isTimeBased}|${e.repsBothSides}|${e.loadType.name}';
+            '|${e.isTimeBased}|${e.repsBothSides}|${e.loadType.name}'
+            '|${e.ownReps}';
         final before = _traits[e.id!];
         if (before != null && before != traits) traitsEdited = true;
         _traits[e.id!] = traits;
@@ -585,6 +586,7 @@ class CoachProvider extends ChangeNotifier {
       equipment: analysis.equipment,
       rating: rating,
       plannedSets: plannedSets,
+      targetRpe: exercise.targetRpe,
     );
     return advice == null || bodyLoad == null
         ? advice
@@ -907,7 +909,7 @@ class CoachProvider extends ChangeNotifier {
   String _key(Exercise e, [DateTime? asOf]) =>
       '${e.id}|${e.isWeightBased}|${e.isRepsBased}|${e.isTimeBased}'
       '|${e.usesPlateCalculator}|${e.barWeightKg}|${e.repsBothSides}'
-      '|${e.loadType.name}'
+      '|${e.loadType.name}|${e.ownReps}'
       '${asOf == null ? '' : '@${asOf.toIso8601String()}'}';
 
   bool isDismissed(int? workoutId, int exerciseId) =>

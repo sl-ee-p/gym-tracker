@@ -5,6 +5,8 @@ import '../../coach/confidence.dart';
 import '../../coach/readiness.dart';
 import '../../coach/workout_context.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/exercise.dart';
+import '../../models/exercise_set.dart' show formatRpe;
 import '../../utils/weight_format.dart';
 
 /// Turns the engine's codes and numbers into localised text. The engine
@@ -59,6 +61,13 @@ class CoachText {
         : l10n.coachRepsRange(s.repsMin, s.repsMax),
   );
 
+  /// [target] with the effort the lifter aims for on [exercise], if they set
+  /// one and rate their sets.
+  String atRpe(String target, Exercise exercise, {required bool rpeEnabled}) =>
+      rpeEnabled && exercise.targetRpe != null
+      ? l10n.coachTargetAtRpe(target, formatRpe(exercise.targetRpe!))
+      : target;
+
   String deload(DeloadAdvice d) =>
       l10n.coachDeloadAdvice(weight(d.weight), d.reps, d.sessions);
 
@@ -84,6 +93,11 @@ class CoachText {
       ),
       CoachReasonCode.belowRange => l10n.coachReasonBelowRange(reps, target),
       CoachReasonCode.missedTwice => l10n.coachReasonMissedTwice(target),
+      CoachReasonCode.ownRangeLighter => l10n.coachReasonOwnRangeLighter(
+        w,
+        reps,
+        target,
+      ),
       CoachReasonCode.missedEaseOff => l10n.coachReasonMissedEaseOff(
         reps,
         target,

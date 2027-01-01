@@ -234,6 +234,10 @@ class BackupInspector {
       'repsBothSides': _intDefault,
       'archivedAt': _textOrNull,
       'loadType': _textDefault,
+      'restSeconds': _intOrNull,
+      'repMin': _intOrNull,
+      'repMax': _intOrNull,
+      'targetRpe': _realOrNull,
     },
     'workout_sessions': {
       'id': _id,

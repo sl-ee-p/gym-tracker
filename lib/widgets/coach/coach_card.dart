@@ -9,6 +9,7 @@ import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
 import '../../screens/weight_tracking_screen.dart';
 import '../../services/coach_service.dart';
+import '../../providers/user_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/numeric_text_styles.dart';
 import '../../utils/app_spacing.dart';
@@ -276,7 +277,7 @@ class _CoachBody extends StatelessWidget {
           _DeloadBanner(report: report, text: text),
         ],
         const SizedBox(height: AppSpacing.md),
-        _NextSession(suggestion: s, text: text),
+        _NextSession(suggestion: s, text: text, exercise: exercise),
         const SizedBox(height: AppSpacing.sm),
         Row(
           children: [
@@ -526,16 +527,22 @@ class _DeloadBanner extends StatelessWidget {
 }
 
 class _NextSession extends StatelessWidget {
-  const _NextSession({required this.suggestion, required this.text});
+  const _NextSession({
+    required this.suggestion,
+    required this.text,
+    required this.exercise,
+  });
 
   final CoachSuggestion suggestion;
   final CoachText text;
+  final Exercise exercise;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = text.l10n;
+    final target = text.suggestion(suggestion);
     final reason = text.headlineReason(suggestion);
     return Container(
       width: double.infinity,
@@ -555,7 +562,15 @@ class _NextSession extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            text.suggestion(suggestion),
+            suggestion.action == CoachAction.deload
+                ? target
+                : text.atRpe(
+                    target,
+                    exercise,
+                    rpeEnabled: context.select<UserProvider, bool>(
+                      (u) => u.rpeEnabled,
+                    ),
+                  ),
             style: NumericTextStyles.title(color: scheme.primary),
           ),
           if (suggestion.secondSetReps != null)

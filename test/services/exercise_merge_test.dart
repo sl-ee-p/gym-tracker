@@ -233,6 +233,26 @@ void main() {
     expect(profile['lastProgressExerciseId'], pulldown);
   });
 
+  test("the lifter's own rest and reps are the target's", () async {
+    await db.update(
+      'exercises',
+      {'restSeconds': 60, 'repMin': 12, 'repMax': 15, 'targetRpe': 9.0},
+      where: 'id = ?',
+      whereArgs: [pulley],
+    );
+    await db.update(
+      'exercises',
+      {'restSeconds': 180},
+      where: 'id = ?',
+      whereArgs: [pulldown],
+    );
+    await repo.mergeExercises(pulley, pulldown);
+    final kept = (await repo.getExerciseById(pulldown))!;
+    expect(kept.restSeconds, 180);
+    expect(kept.ownReps, isNull);
+    expect(kept.targetRpe, isNull);
+  });
+
   test('a failure halfway changes nothing', () async {
     final w = await workout(1);
     await set(w, pulley, 1);

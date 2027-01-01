@@ -107,8 +107,9 @@ class FatigueModel {
     this.usualSets,
     this.setsLearned,
     this._config,
-    this._sides,
-  );
+    this._sides, [
+    this._targetRpe,
+  ]);
 
   /// [sides] is 2 when the logged reps are totals of both sides.
   factory FatigueModel.learn(
@@ -177,14 +178,38 @@ class FatigueModel {
   final NextSetConfig _config;
   final int _sides;
 
+  /// The effort the lifter aims for, in place of the one they usually log.
+  final double? _targetRpe;
+
   /// The lifter's usual number of working sets for the exercise.
   final int usualSets;
   final bool setsLearned;
 
   /// This model with [sets] planned (a template's set count, plan 4 T3) in
   /// place of the learned usual. Nothing else changes.
-  FatigueModel withPlannedSets(int sets) =>
-      FatigueModel._(_drops, _rpe, _overallRpe, sets, true, _config, _sides);
+  FatigueModel withPlannedSets(int sets) => FatigueModel._(
+    _drops,
+    _rpe,
+    _overallRpe,
+    sets,
+    true,
+    _config,
+    _sides,
+    _targetRpe,
+  );
+
+  /// This model for a lifter who aims for an effort of [rpe] on every set
+  /// (docs/COACH.md § 21). Nothing else changes.
+  FatigueModel withTargetRpe(double rpe) => FatigueModel._(
+    _drops,
+    _rpe,
+    _overallRpe,
+    usualSets,
+    setsLearned,
+    _config,
+    _sides,
+    rpe,
+  );
 
   /// Reps expected to be lost from set [index] (0-based) to the next one at
   /// the same weight, after a set of [reps]. A position without enough
@@ -207,8 +232,10 @@ class FatigueModel {
     return false;
   }
 
-  /// The RPE the lifter usually logs for set [index] (0-based).
+  /// The RPE the lifter usually logs for set [index] (0-based), or the one
+  /// they aim for.
   double usualRpeAt(int index) =>
+      _targetRpe ??
       (index < _rpe.length ? _rpe[index] : null) ??
       _overallRpe ??
       _config.defaultRpe;
@@ -245,6 +272,7 @@ class NextSetPlanner {
     required LoadGrid grid,
     CoachRating? rating,
     int? plannedSets,
+    double? targetRpe,
   }) {
     final s = report.suggestion;
     if (s == null || s.action == CoachAction.deload) return null;
@@ -267,7 +295,8 @@ class NextSetPlanner {
     final int side = hi ~/ sides;
     final int sideLo = math.max(1, side - math.max(2, (0.2 * side).round()));
     final lo = report.range.learned ? report.range.lo : sideLo * sides;
-    final learned = FatigueModel.learn(history, config, sides: sides);
+    var learned = FatigueModel.learn(history, config, sides: sides);
+    if (targetRpe != null) learned = learned.withTargetRpe(targetRpe);
     final session = _Session(
       config: config,
       model: plannedSets != null && plannedSets > 0

@@ -57,6 +57,32 @@ class Exercise {
   /// or the assistance taken off it.
   LoadType loadType;
 
+  /// The rest the lifter wants after a set of this exercise, in seconds
+  /// (plan 13, G1). Null = the coach's suggestion, or the last one used.
+  int? restSeconds;
+
+  /// The lifter's own rep range, which the coach then uses in place of the
+  /// learned one; a side when [repsBothSides]. Read it through [ownReps].
+  int? repMin;
+  int? repMax;
+
+  /// The effort (RPE) the lifter aims for. Null = their usual.
+  double? targetRpe;
+
+  /// The most reps a range may ask for.
+  static const int maxOwnReps = 50;
+
+  /// [repMin] to [repMax], or null without a range that makes sense: a
+  /// backup may hold half of one, or one the wrong way round.
+  ({int lo, int hi})? get ownReps =>
+      isRepsBased ? ownRepsOf(repMin, repMax) : null;
+
+  /// The same for the two values of a row.
+  static ({int lo, int hi})? ownRepsOf(int? lo, int? hi) =>
+      lo == null || hi == null || lo < 1 || hi < lo || hi > maxOwnReps
+      ? null
+      : (lo: lo, hi: hi);
+
   bool get isArchived => archivedAt != null;
 
   Exercise({
@@ -74,6 +100,10 @@ class Exercise {
     this.repsBothSides = false,
     this.archivedAt,
     this.loadType = LoadType.external,
+    this.restSeconds,
+    this.repMin,
+    this.repMax,
+    this.targetRpe,
   });
 
   /// The comparison key for "is this name already taken": trimmed and
@@ -101,6 +131,10 @@ class Exercise {
       'repsBothSides': repsBothSides ? 1 : 0,
       'archivedAt': archivedAt?.toIso8601String(),
       'loadType': loadType.storedName,
+      'restSeconds': restSeconds,
+      'repMin': repMin,
+      'repMax': repMax,
+      'targetRpe': targetRpe,
     };
   }
 
@@ -124,6 +158,10 @@ class Exercise {
           ? null
           : DateTime.tryParse(map['archivedAt'] as String),
       loadType: LoadType.fromStored(map['loadType']),
+      restSeconds: map['restSeconds']?.toInt(),
+      repMin: map['repMin']?.toInt(),
+      repMax: map['repMax']?.toInt(),
+      targetRpe: map['targetRpe']?.toDouble(),
     );
   }
 
@@ -148,6 +186,12 @@ class Exercise {
     // exercise to the global default bar has to be asked for explicitly.
     bool clearBarWeight = false,
     bool clearInstructions = false,
+    int? restSeconds,
+    bool clearRest = false,
+    ({int lo, int hi})? ownReps,
+    bool clearOwnReps = false,
+    double? targetRpe,
+    bool clearTargetRpe = false,
   }) {
     return Exercise(
       id: id ?? this.id,
@@ -166,6 +210,10 @@ class Exercise {
       archivedAt:
           clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
       loadType: loadType ?? this.loadType,
+      restSeconds: clearRest ? null : (restSeconds ?? this.restSeconds),
+      repMin: clearOwnReps ? null : (ownReps?.lo ?? repMin),
+      repMax: clearOwnReps ? null : (ownReps?.hi ?? repMax),
+      targetRpe: clearTargetRpe ? null : (targetRpe ?? this.targetRpe),
     );
   }
   

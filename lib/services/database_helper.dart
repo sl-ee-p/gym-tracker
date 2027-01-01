@@ -130,7 +130,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 19;
+  static const int _databaseVersion = 20;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -430,7 +430,23 @@ class DatabaseHelper {
     if (oldVersion < 19) {
       await _upgradeToV19(db);
     }
+    if (oldVersion < 20) {
+      await _upgradeToV20(db);
+    }
     await upgradeFaultForTesting?.call(db);
+  }
+
+  /// Plan 13, G1: the lifter's own rest, rep range and effort for an
+  /// exercise. All empty, so nothing changes until the lifter sets one.
+  Future<void> _upgradeToV20(Database db) async {
+    for (final column in const [
+      'restSeconds INTEGER',
+      'repMin INTEGER',
+      'repMax INTEGER',
+      'targetRpe REAL',
+    ]) {
+      await db.execute('ALTER TABLE exercises ADD COLUMN $column');
+    }
   }
 
   /// Plan 11: habits with targets of one's own and habits of one's own,
@@ -1100,6 +1116,10 @@ class DatabaseHelper {
         repsBothSides INTEGER NOT NULL DEFAULT 0,
         archivedAt TEXT,
         loadType TEXT NOT NULL DEFAULT 'external',
+        restSeconds INTEGER,
+        repMin INTEGER,
+        repMax INTEGER,
+        targetRpe REAL,
         FOREIGN KEY (categoryId) REFERENCES exercise_categories (id)
       )
     ''');

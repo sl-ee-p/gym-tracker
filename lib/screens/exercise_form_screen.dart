@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,14 +7,17 @@ import '../l10n/app_localizations.dart';
 import '../l10n/data_labels.dart';
 import '../l10n/enum_labels.dart';
 import '../models/exercise.dart';
+import '../models/exercise_set.dart';
 import '../providers/exercise_provider.dart';
 import '../providers/progress_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_spacing.dart';
+import '../utils/rest_duration_format.dart';
 import '../utils/weight_format.dart';
 import '../widgets/muscle_group_picker.dart';
+import '../widgets/rpe_picker_sheet.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 
 /// Opens the full-page exercise editor to add or edit an [Exercise].
@@ -50,6 +54,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   final _nameController = TextEditingController();
   final _instructionsController = TextEditingController();
   final _barWeightController = TextEditingController();
+  final _repMinController = TextEditingController();
+  final _repMaxController = TextEditingController();
 
   List<String> _selectedMuscles = [];
   int? _selectedCategoryId;
@@ -59,6 +65,11 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   bool _usesPlateCalculator = false;
   bool _repsBothSides = false;
   LoadType _loadType = LoadType.external;
+  int? _restSeconds;
+  double? _targetRpe;
+
+  /// Half a rep range is an error only once the lifter tried to save it.
+  bool _triedToSave = false;
   bool _isLoading = false;
 
   @override
@@ -79,6 +90,12 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       _usesPlateCalculator = exercise.usesPlateCalculator;
       _repsBothSides = exercise.repsBothSides;
       _loadType = exercise.loadType;
+      _restSeconds = exercise.restSeconds;
+      _targetRpe = exercise.targetRpe;
+      if (exercise.ownReps case final own?) {
+        _repMinController.text = '${own.lo}';
+        _repMaxController.text = '${own.hi}';
+      }
       // Shown in the display unit; converted back to kg on save.
       final barWeightKg = exercise.barWeightKg;
       if (barWeightKg != null) {
@@ -98,6 +115,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     _nameController.dispose();
     _instructionsController.dispose();
     _barWeightController.dispose();
+    _repMinController.dispose();
+    _repMaxController.dispose();
     super.dispose();
   }
 
@@ -371,6 +390,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                       ],
 
                       const SizedBox(height: AppSpacing.xl),
+                      ..._targets(context),
+                      const SizedBox(height: AppSpacing.xl),
 
                       FilledButton(
                         onPressed: _isLoading ? null : _saveExercise,
@@ -399,6 +420,139 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     );
   }
 
+  /// The rests on offer: what the timer's own steps reach most.
+  static const _rests = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
+
+  /// What the lifter wants for this exercise, whatever the coach would say
+  /// (plan 13, G1). All optional.
+  List<Widget> _targets(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
+    DropdownMenuItem<T?> none<T>() => DropdownMenuItem(
+      child: Text(
+        l10n.exerciseFormTargetNone,
+        style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
+    Widget reps(TextEditingController controller, String label) => TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(2),
+      ],
+      // The error of both stands under both, in one line of its own.
+      onChanged: (_) => setState(() {}),
+    );
+    final repsWrong =
+        !_ownRepsValid &&
+        (_triedToSave ||
+            (_repMinController.text.isNotEmpty &&
+                _repMaxController.text.isNotEmpty));
+    return [
+      Text(l10n.exerciseFormTargets, style: theme.textTheme.titleMedium),
+      const SizedBox(height: AppSpacing.xs),
+      Text(l10n.exerciseFormTargetsBody, style: theme.textTheme.bodySmall),
+      const SizedBox(height: AppSpacing.lg),
+      DropdownButtonFormField<int?>(
+        key: const ValueKey('restSelector'),
+        initialValue: _restSeconds,
+        decoration: InputDecoration(
+          labelText: l10n.exerciseFormRest,
+          border: const OutlineInputBorder(),
+          prefixIcon: const Icon(Icons.timer_outlined),
+        ),
+        items: [
+          none(),
+          for (final seconds in {..._rests, ?_restSeconds}.toList()..sort())
+            DropdownMenuItem(
+              value: seconds,
+              child: Text(formatRestDuration(Duration(seconds: seconds))),
+            ),
+        ],
+        onChanged: (value) => setState(() => _restSeconds = value),
+      ),
+      if (_isRepsBased) ...[
+        const SizedBox(height: AppSpacing.lg),
+        FormField<void>(
+          validator: (_) => _ownRepsValid ? null : '',
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: reps(_repMinController, l10n.exerciseFormRepsFrom),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: reps(_repMaxController, l10n.exerciseFormRepsTo),
+                  ),
+                ],
+              ),
+              if (repsWrong || _repsBothSides)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.xs,
+                    AppSpacing.md,
+                    0,
+                  ),
+                  child: Semantics(
+                    liveRegion: repsWrong,
+                    child: Text(
+                      repsWrong
+                          ? l10n.exerciseFormRepsInvalid(Exercise.maxOwnReps)
+                          : l10n.exerciseFormRepsSideHelp,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: repsWrong
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+      // Nothing to aim with when sets aren't rated, unless it was set before.
+      if (_isRepsBased && (rpeEnabled || _targetRpe != null)) ...[
+        const SizedBox(height: AppSpacing.lg),
+        DropdownButtonFormField<double?>(
+          key: const ValueKey('targetRpeSelector'),
+          initialValue: _targetRpe,
+          decoration: InputDecoration(
+            labelText: l10n.exerciseFormTargetRpe,
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.speed),
+          ),
+          items: [
+            none(),
+            for (final rpe in {...rpeValues, ?_targetRpe}.toList()..sort())
+              DropdownMenuItem(value: rpe, child: Text(formatRpe(rpe))),
+          ],
+          onChanged: (value) => setState(() => _targetRpe = value),
+        ),
+      ],
+    ];
+  }
+
+  /// The range typed, or null while it is empty, half or the wrong way round.
+  ({int lo, int hi})? get _ownReps => Exercise.ownRepsOf(
+    int.tryParse(_repMinController.text),
+    int.tryParse(_repMaxController.text),
+  );
+
+  bool get _ownRepsValid =>
+      _ownReps != null ||
+      (_repMinController.text.isEmpty && _repMaxController.text.isEmpty);
+
   Future<void> _saveExercise() async {
     // A new exercise named like an archived one: offer that one back (I5).
     if (widget.exercise == null) {
@@ -412,6 +566,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
         if (!mounted) return;
       }
     }
+    setState(() => _triedToSave = true);
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -447,6 +602,9 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       // Stored in selection order with exact text and case preserved.
       final muscleGroups = List<String>.of(_selectedMuscles);
 
+      final ownReps = _isRepsBased ? _ownReps : null;
+      final targetRpe = _isRepsBased ? _targetRpe : null;
+
       final Exercise saved;
       if (widget.exercise == null) {
         final newExercise = Exercise(
@@ -463,6 +621,10 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           barWeightKg: barWeightKg,
           repsBothSides: _isRepsBased && _repsBothSides,
           loadType: _isWeightBased ? _loadType : LoadType.external,
+          restSeconds: _restSeconds,
+          repMin: ownReps?.lo,
+          repMax: ownReps?.hi,
+          targetRpe: targetRpe,
         );
 
         saved = await exerciseProvider.addExercise(newExercise);
@@ -481,6 +643,12 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           clearBarWeight: barWeightKg == null,
           repsBothSides: _isRepsBased && _repsBothSides,
           loadType: _isWeightBased ? _loadType : LoadType.external,
+          restSeconds: _restSeconds,
+          clearRest: _restSeconds == null,
+          ownReps: ownReps,
+          clearOwnReps: ownReps == null,
+          targetRpe: targetRpe,
+          clearTargetRpe: targetRpe == null,
         );
 
         final workouts = context.read<WorkoutProvider?>();

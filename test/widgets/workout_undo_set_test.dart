@@ -356,6 +356,38 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets("the timer keeps a rest for the last set's exercise", (
+    tester,
+  ) async {
+    final l10n = await open(tester);
+    await log(tester, l10n);
+    await tapInMessage(tester, l10n.setStartRest);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('03:00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.restKeepFor('03:00', lifts.first.name)));
+    await settle(tester);
+    expect(find.text(l10n.restOwnFor(lifts.first.name)), findsOneWidget);
+    final rows = (await tester.runAsync(
+      () => db.query('exercises', where: 'restSeconds IS NOT NULL'),
+    ))!;
+    expect(rows.single['id'], lifts.first.id);
+    expect(rows.single['restSeconds'], 180);
+
+    // From then on every way to start one starts with it.
+    await tester.tap(find.byTooltip(l10n.commonClose));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.restTimerTitle));
+    await tester.pumpAndSettle();
+    expect(find.text('03:00'), findsNWidgets(2));
+    await tester.tap(find.text(l10n.restStart));
+    await tester.pump();
+    expect(rest.totalDuration, const Duration(minutes: 3));
+    expect(rest.lastUsedDuration, isNot(const Duration(minutes: 3)));
+    rest.stop();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a rest that was already running goes on', (tester) async {
     final l10n = await open(tester);
     await log(tester, l10n);

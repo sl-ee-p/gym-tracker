@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../models/exercise.dart';
 import '../providers/rest_timer_controller.dart';
 import '../theme/app_theme.dart';
 import '../theme/numeric_text_styles.dart';
@@ -21,7 +22,14 @@ class RestTimerWidget extends StatefulWidget {
   /// Closes the overlay. The timer is deliberately left running.
   final VoidCallback? onDismiss;
 
-  const RestTimerWidget({super.key, this.onDismiss});
+  /// The exercise being rested from. Its own rest, if it has one, is what the
+  /// picker opens on.
+  final Exercise? exercise;
+
+  /// Saves the time picked as [exercise]'s own rest.
+  final ValueChanged<Duration>? onKeep;
+
+  const RestTimerWidget({super.key, this.onDismiss, this.exercise, this.onKeep});
 
   @override
   State<RestTimerWidget> createState() => _RestTimerWidgetState();
@@ -45,6 +53,17 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
   /// picker's value *before* a timer exists.
   Duration _selectedDuration = RestTimerController.defaultDuration;
   bool _seededSelection = false;
+
+  Duration? get _ownRest => switch (widget.exercise?.restSeconds) {
+    null => null,
+    final seconds => Duration(seconds: seconds),
+  };
+
+  /// What the picker opens on: the exercise's own rest, or the last one used.
+  Duration _opensOn(RestTimerController controller) =>
+      RestTimerController.clampDuration(
+        _ownRest ?? controller.lastUsedDuration,
+      );
 
   /// Drives the ring. It reads the controller's wall clock rather than owning
   /// any countdown, and only runs while this widget is mounted and the timer
@@ -94,7 +113,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     if (!_seededSelection) {
       _seededSelection = true;
       _selectedDuration =
-          RestTimerController.clampDuration(controller.lastUsedDuration);
+          _opensOn(controller);
     }
     _syncToController();
   }
@@ -122,7 +141,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         controller.phase == RestTimerPhase.idle &&
         _lastPhase != RestTimerPhase.idle) {
       _selectedDuration =
-          RestTimerController.clampDuration(controller.lastUsedDuration);
+          _opensOn(controller);
     }
     _lastPhase = controller?.phase;
     _syncToController();
@@ -345,9 +364,41 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
             );
           }).toList(),
         ),
-        const SizedBox(height: AppSpacing.xl),
+        if (widget.exercise case final exercise? when widget.onKeep != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          if (_selectedDuration == _ownRest)
+            // As tall as the button, or the card jumps when it is tapped.
+            Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              alignment: Alignment.center,
+              child: Text(
+                AppLocalizations.of(context).restOwnFor(exercise.name),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            TextButton(
+              onPressed: () => widget.onKeep!(_selectedDuration),
+              child: Text(
+                AppLocalizations.of(context).restKeepFor(
+                  _formatDuration(_selectedDuration),
+                  exercise.name,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.md),
+        ] else
+          const SizedBox(height: AppSpacing.xl),
         FilledButton.icon(
-          onPressed: () => controller.start(_selectedDuration),
+          // One exercise's own rest isn't what the others should open on.
+          onPressed: () => controller.start(
+            _selectedDuration,
+            remember: _selectedDuration != _ownRest,
+          ),
           icon: const Icon(Icons.play_arrow),
           label: Text(AppLocalizations.of(context).restStart),
           style: FilledButton.styleFrom(

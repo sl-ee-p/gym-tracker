@@ -32,9 +32,19 @@ String coachBlockName(AppLocalizations l10n, CoachGoal goal) => switch (goal) {
 };
 
 /// The rep-range line of the coach card and the Why sheet: learned, the
-/// default, or moved by the training goal.
+/// default, moved by the training goal, or chosen by the lifter.
 String coachRangeText(BuildContext context, RepRange range) {
   final l10n = AppLocalizations.of(context);
+  if (range.own) {
+    return range.bothSides
+        ? l10n.coachRepRangeOwnBothSides(
+            range.lo,
+            range.hi,
+            range.lo ~/ 2,
+            range.hi ~/ 2,
+          )
+        : l10n.coachRepRangeOwn(range.lo, range.hi);
+  }
   if (range.goalAdjusted && range.bothSides) {
     return l10n.coachRepRangeGoalBothSides(
       range.lo,

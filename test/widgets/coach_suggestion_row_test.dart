@@ -253,6 +253,66 @@ void main() {
     expect(find.text('Use'), findsNothing);
   });
 
+  group("the lifter's own targets (plan 13, G1)", () {
+    final own = Exercise(
+      id: 7,
+      name: 'Chest Press',
+      categoryId: 1,
+      restSeconds: 200,
+      targetRpe: 8,
+    );
+
+    testWidgets('their rest is the one the chip starts', (tester) async {
+      final timer = RestTimerController(alerts: _SilentAlerts());
+      addTearDown(timer.dispose);
+      await _pump(
+        tester,
+        _report(),
+        sets: [_set(92.5, 8)],
+        service: _FakeService(_report(), history: _history),
+        timer: timer,
+        exercise: own,
+      );
+      await tester.tap(find.text('Rest 3:20'));
+      await tester.pump();
+      expect(timer.totalDuration, const Duration(seconds: 200));
+      timer.stop();
+
+      await tester.tap(find.text('Why?'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Your own rest for this exercise: 3:20.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Suggested rest'), findsNothing);
+    });
+
+    testWidgets('the effort stands beside the target, not on a deload', (
+      tester,
+    ) async {
+      await _pump(tester, _report(), exercise: own, user: _RpeUser());
+      expect(find.text('92.5 kg × 8 at RPE 8'), findsOneWidget);
+      await _pump(
+        tester,
+        _report(),
+        exercise: own,
+        user: _RpeUser(),
+        locale: const Locale('it'),
+      );
+      expect(find.textContaining('kg × 8 a RPE 8'), findsOneWidget);
+      await _pump(
+        tester,
+        _report(action: CoachAction.deload),
+        exercise: own,
+        user: _RpeUser(),
+      );
+      expect(find.text('92.5 kg × 8'), findsOneWidget);
+      // Nor for who rates no sets.
+      await _pump(tester, _report(), exercise: own);
+      expect(find.text('92.5 kg × 8'), findsOneWidget);
+    });
+  });
+
   testWidgets('stall: Start deload switches the target', (tester) async {
     await _pump(tester, _report(deload: _deload));
     expect(find.text('No progress for 5 sessions'), findsOneWidget);

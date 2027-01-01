@@ -158,6 +158,11 @@ enum CoachReasonCode {
   /// lean "too hard", so the coach steps back without waiting for a 2nd miss.
   missedEaseOff,
 
+  /// The lifter's own rep range is above anything they did lately: the
+  /// weight goes straight to one that fits it. weight, reps = the last top
+  /// set, target = bottom of the range.
+  ownRangeLighter,
+
   /// The lifter's ratings changed the rules. sessions = recent ratings
   /// counted, reps = how many of them pointed in [CoachReason.direction]
   /// (1 = too easy, so the coach pushes; -1 = too hard, so it eases off);
@@ -379,6 +384,10 @@ class CoachTrendPoint {
   final double averageKg;
 }
 
+/// The rep range a lifter chose for an exercise (docs/COACH.md § 21), on
+/// each side of a lift whose reps count both.
+typedef OwnReps = ({int lo, int hi});
+
 class RepRange {
   const RepRange(
     this.lo,
@@ -386,13 +395,25 @@ class RepRange {
     required this.learned,
     this.usualHi,
     this.bothSides = false,
+    this.own = false,
   });
+
+  /// The lifter's [own] range, in logged reps.
+  RepRange.chosen(OwnReps own, {required this.bothSides})
+    : lo = own.lo * (bothSides ? 2 : 1),
+      hi = own.hi * (bothSides ? 2 : 1),
+      learned = true,
+      usualHi = null,
+      own = true;
 
   final int lo;
   final int hi;
 
   /// False when there was too little history and the default was used.
   final bool learned;
+
+  /// Chosen by the lifter: neither learned nor moved by the goal.
+  final bool own;
 
   /// Set when the training goal moved the range: the top it had before.
   final int? usualHi;

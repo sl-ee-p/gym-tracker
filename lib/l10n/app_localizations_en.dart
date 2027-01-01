@@ -105,6 +105,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String coachRepRangeOwn(int min, int max) {
+    return 'Rep range $min–$max, set by you';
+  }
+
+  @override
+  String coachRepRangeOwnBothSides(int min, int max, int sideMin, int sideMax) {
+    return 'Rep range $min–$max, set by you: $sideMin–$sideMax a side';
+  }
+
+  @override
+  String coachTargetAtRpe(String target, String rpe) {
+    return '$target at RPE $rpe';
+  }
+
+  @override
   String coachRepRangeDefault(int min, int max) {
     return 'Rep range $min–$max until you have 3 sessions';
   }
@@ -222,6 +237,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String coachReasonBelowRange(int reps, int target) {
     return 'Last time you did $reps reps, below your range. Keep the weight and aim for $target.';
+  }
+
+  @override
+  String coachReasonOwnRangeLighter(String weight, int reps, int target) {
+    return 'Last time you did $weight × $reps. Your own range starts at $target, so the weight goes down to one that fits it.';
   }
 
   @override
@@ -700,6 +720,11 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'That was your usual set',
     );
     return '$_temp0; one more is optional.';
+  }
+
+  @override
+  String coachRestOwnWhy(String time) {
+    return 'Your own rest for this exercise: $time.';
   }
 
   @override
@@ -1720,6 +1745,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonClose => 'Close';
+
+  @override
+  String restKeepFor(String time, String exercise) {
+    return 'Keep $time for $exercise';
+  }
+
+  @override
+  String restOwnFor(String exercise) {
+    return 'Your rest for $exercise';
+  }
 
   @override
   String get restStart => 'Start Timer';
@@ -4576,6 +4611,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachBlockEndConfirm => 'End it';
+
+  @override
+  String get exerciseFormTargets => 'Your targets';
+
+  @override
+  String get exerciseFormTargetsBody =>
+      'Optional. What you leave empty is up to the coach.';
+
+  @override
+  String get exerciseFormRest => 'Rest after a set';
+
+  @override
+  String get exerciseFormTargetNone => 'Not set';
+
+  @override
+  String get exerciseFormRepsFrom => 'Reps from';
+
+  @override
+  String get exerciseFormRepsTo => 'Reps to';
+
+  @override
+  String get exerciseFormRepsSideHelp => 'On each side';
+
+  @override
+  String exerciseFormRepsInvalid(int max) {
+    return 'Fill in both, from 1 to $max, the lower one first';
+  }
+
+  @override
+  String get exerciseFormTargetRpe => 'Effort to aim for (RPE)';
 
   @override
   String get exerciseFormRepsBothSides => 'Reps count both sides';

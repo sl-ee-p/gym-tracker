@@ -2,7 +2,7 @@
 // and CoachToday do, because a pure-Dart tool can't import them. These run
 // the real ones on the coach guard's second fixture, cut at a few days or at
 // the start of a few workouts, and hold the replay (which sees the whole
-// backup) to the same answers.
+// backup) to the same answers. Once more with the lifter's own rep ranges.
 
 import 'dart:convert';
 import 'dart:io';
@@ -36,6 +36,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../tool/backtest_data.dart';
 import '../../tool/coach_replay.dart';
+import '../../tool/synthetic_own.dart';
 
 /// All the next set reads of a workout, RPE included.
 String _sets(CoachExposure x) => [
@@ -44,7 +45,19 @@ String _sets(CoachExposure x) => [
   for (final s in x.sets) (s.weightKg, s.reps, s.rpe),
 ].join(' ');
 
-const _fixture = 'test/fixtures/synthetic_varied.json';
+/// The backup a test replays.
+late String _fixture;
+
+/// The guard's second fixture, or the same lifter with rep ranges of their
+/// own, which the repository doesn't hold.
+void _use({required bool own}) {
+  _fixture = 'test/fixtures/synthetic_varied.json';
+  if (!own) return;
+  final dir = Directory.systemTemp.createTempSync('gym_app_replay_own');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  _fixture = p.join(dir.path, 'own.json');
+  File(_fixture).writeAsStringSync(jsonEncode(syntheticOwnBackup()));
+}
 
 /// The backup as it would have been at [now]. Only the profile's weight is
 /// from later, as in the replay.
@@ -217,15 +230,18 @@ void main() {
     expect(deloadWeeksPref, CoachReviewStore.deloadKey);
   });
 
-  for (final (what, now) in [
-    ('volume and lift nudges', DateTime(2026, 1, 8, 12)),
-    ('a detected deload week', DateTime(2026, 2, 14, 23, 59)),
-    ('two weeks off', DateTime(2026, 3, 17, 23, 59)),
-    ('a deload week advised', DateTime(2026, 5, 25, 23, 59)),
-    ('a planned deload week', DateTime(2026, 6, 6, 23, 59)),
-    ('the last day', DateTime(2026, 6, 30, 23, 59)),
+  for (final (what, now, own) in [
+    ('volume and lift nudges', DateTime(2026, 1, 8, 12), false),
+    ('a detected deload week', DateTime(2026, 2, 14, 23, 59), false),
+    ('two weeks off', DateTime(2026, 3, 17, 23, 59), false),
+    ('a deload week advised', DateTime(2026, 5, 25, 23, 59), false),
+    ('a planned deload week', DateTime(2026, 6, 6, 23, 59), false),
+    ('the last day', DateTime(2026, 6, 30, 23, 59), false),
+    ('own ranges, a detected deload week', DateTime(2026, 2, 14, 23), true),
+    ('own ranges, the last day', DateTime(2026, 6, 30, 23, 59), true),
   ]) {
     testWidgets('replays what the app shows: $what', (tester) async {
+      _use(own: own);
       final data = BacktestData.load(_fixture);
       final replay = CoachReplay(data);
       final planned = [
@@ -355,15 +371,18 @@ void main() {
     });
   }
 
-  for (final (what, workoutId, lighter) in [
-    ('without a check-in', 1, false),
-    ('the first low day', 23, true),
-    ('a low day after a deload week', 46, true),
-    ('two weeks off, not a low day', 58, false),
-    ('a planned deload week', 99, false),
-    ('a low day late in the history', 112, true),
+  for (final (what, workoutId, lighter, own) in [
+    ('without a check-in', 1, false, false),
+    ('the first low day', 23, true, false),
+    ('a low day after a deload week', 46, true, false),
+    ('two weeks off, not a low day', 58, false, false),
+    ('a planned deload week', 99, false, false),
+    ('a low day late in the history', 112, true, false),
+    ('own ranges, a low day after a deload week', 46, true, true),
+    ('own ranges, a low day late in the history', 112, true, true),
   ]) {
     test('starts a workout with the target the app shows: $what', () async {
+      _use(own: own);
       final data = BacktestData.load(_fixture);
       final replay = CoachReplay(data);
       final start = DateTime.parse(
