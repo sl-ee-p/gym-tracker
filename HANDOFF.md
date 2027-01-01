@@ -1,7 +1,9 @@
-# Handoff: PlateLog 1.45.1+92: plan 13 finished, its last checks and their fixes (2027-01-01)
+# Handoff: PlateLog 1.45.1+92, on beta: plan 13 finished (2027-01-01)
 
 ## Current state
-- **Branch** `p13/talkback`, pushed, on top of `main`. Not merged and not on Play: on the owner's word. Beta is 1.45.0+91, **production 1.44.0+89, and it stays there until the owner has tried the beta**.
+- **main** = 1.45.1+92, merged by fast-forward on the owner's word, 1 Jan 2027. Built from `8fa7e90`: `~/platelog-release/1.45.1+92/`.
+- **On Play: beta (100%)** since 1 Jan 2027, in place of 1.45.0. **Production is 1.44.0+89, and it stays there until the owner has tried the beta and says so.**
+- **Update tested** on the a11 emulator with the exact bundle, over 1.45.0 with an open workout and a rest running: every table the same, the rest through the update and a kill, Finish, the dated backup, a new set. Scripts: `~/scratch/release-1.45.1/`.
 - **Plan 13 is built**, and the checks it had left are run: TalkBack, photos of real people, a shared file that arrives, the update from v19 to v20 on a real phone, the last screens in the other language. `docs/device-checks.md` has each one.
 - **What TalkBack found, fixed:** in a superset a swipe skipped the first exercise; "Space" between the fields of a set; the message after a set went before its Undo could be reached (20 seconds now with a screen reader); the two points of a pair in the photo editor had one name; numbers read apart from their names; nameless bars; "7 g" and "90g" as grams in Italian; in Settings the names of a card all read before its buttons; the weekly goal as "50%"; in Records the month glued to its first record. Held by `screen_reader_test.dart`.
 - **Seen on the way, fixed:** the help of the weight goal and of the default bar cut off in Italian; the date and the duration touching in Workout Details. A test now holds the zip that is opened again after writing (left over from release D).
@@ -10,8 +12,7 @@
 - **TalkBack again:** `~/scratch/p13-fin/`: `talkback.apk` (built from Google's source), `rx/a2.apk` (a speech engine that logs, tag `SPOKEN`, and a share receiver, tag `RXTEST`), `finger.py` (real touches as root: TalkBack doesn't see `input tap`), `p.sh` (`walk`, `act`, `tb`). `uiautomator dump` switches TalkBack off and on.
 
 ## Next
-1. The owner: 1.45.1 to `main` and beta, in place of 1.45.0?
-2. The owner tries the beta and says when it goes to production. Model: `~/scratch/release-1.44.0/release_production.py`.
+1. The owner tries the beta and says when it goes to production. Model: `~/scratch/release-1.44.0/release_production.py`, with notes that cover all of 1.45: production comes from 1.44.0. A phone can't go back from v20, and an older app can't read a v20 backup.
 
 ## Not verified
 - Android's own move to a new phone with encrypted backups on: needs two phones.
