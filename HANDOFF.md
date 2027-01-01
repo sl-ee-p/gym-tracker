@@ -4,7 +4,7 @@
 - **Production and beta are 1.45.1+92.** Branch `fix/device-pass` (1.45.2+93), pushed, not merged: on the owner's word.
 - **The checks that plans 1 to 11 had left** were run on the spare Redmi in release builds of a separate copy, mostly IT. 38 items of `docs/device-checks.md` closed; each says what was seen. No data was lost in any of them: kills in the middle of a restore, a full phone, a failed upgrade, Clear all, merges, all undone row for row.
 - **Found, fixed, each with a test:** the last date under line charts ran over the card (`ChartDateLabel`); "… è archiviato: ripristinalo da …" under an exercise's name was cut off.
-- **Checks:** @@CHECKS@@
+- **Checks:** analyze clean, the full suite (2,453 tests), the coach guards unchanged, CI green, both fixes seen on the spare Redmi in a release build of a separate copy, since removed with its files.
 - **To run them again:** `~/scratch/devcheck/dc.py` drives the app on the phone (find, tap, load a database, compare tables), `g*.py` are the checks. Reading the screen closes an open menu: use coordinates there.
 
 ## Next
