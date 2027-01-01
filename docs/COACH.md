@@ -377,6 +377,34 @@ A lift done after other work for the same muscles is weaker than the same lift d
 - **How sure:** the cost is well established, the benefit less so. Few of the owner's sessions move (12 of 419), only 2 of them in the holdout. The thresholds were compared on both windows at once, so the holdout isn't fully blind. Check again with a few more months of logs.
 - **Tried and dropped** (owner's logs, tuning window): counting only hard sets (4.2 standard errors against 4.4), all earlier sets whatever they trained (2.4), and the position alone (1.4). The heavier shift at half a step made the synthetic targets too hard (fits 81% → 65%).
 
+### 20. Blocks that change by the week (plan 13, G2): a draft, nothing is built
+The numbers the owner reads before any code. A training block (§ 15) gets a style. **Steady** is today's block and stays the default, byte for byte.
+- **Where it applies:** the main lifts (§ 13) whose range ends at 12 reps or fewer, a side. Above that the 1RM formula is too rough to turn 16 reps into 8, so those lifts stay steady, and so do all the others.
+- **What a week asks:** reps, and how much easier than the lifter's best it is, in reps. 0 is as good as the best of the last 6 weeks, +1 is one rep easier, −1 one rep better. *Top* is the top of the lift's own range (§§ 1 and 15).
+
+  | Linear, weeks in all | 1 | 2 | 3 | 4 | 5 | Last |
+  |---|---|---|---|---|---|---|
+  | 4 | top + 2, +1 | top, 0 | top − 2, −1 | | | deload |
+  | 5 | top + 2, +1 | top, 0 | top − 2, 0 | top − 3, −1 | | deload |
+  | 6 | top + 2, +1 | top + 1, +1 | top, 0 | top − 2, 0 | top − 3, −1 | deload |
+
+  | Wave, 7 weeks | Week 1 of the wave | 2 | 3 |
+  |---|---|---|---|
+  | First round (weeks 1 to 3) | top, +1 | top − 2, +1 | top − 4, +1 |
+  | Second round (weeks 4 to 6) | top, 0 | top − 2, 0 | top − 4, −1 |
+
+  A wave needs two rounds to be one, so it lasts 7 weeks, deload included: longer than the 6 a block may have today. Never under 3 reps a side.
+- **The weight:** the best e1RM of the last 42 days (not of a deload or a light session) ÷ (1 + (reps + easier) ÷ 30), to the **nearest** loadable weight; then the reps that weight is worth, within 2 of the week's. Always rounding down gave "70 × 7, then 70 × 5" on a lift that moves in steps of 5 kg.
+- **The limits:** never more than one rep better than the best, and never more than 10% over the heaviest weight ever lifted (one step, where a step is more). The plan said "the best plus one step". For someone who always does 8 reps that stops the heavy weeks from being heavy: 5 reps are about 9% heavier than 8 at the same strength.
+- **With the other rules:** it takes the place of the plain target after `analyze`, then the check-in (§ 14) and the order of the workout (§ 19) act as always, at most two steps together. After a break, the "welcome back" cut wins. A week that was missed is not made up for: the calendar goes on, and the weights follow the best that was really lifted. A target missed twice in a row takes the next week one step down.
+- **What speaks for it, and how much:**
+  - Periodized against not, at the same volume: a small gain in 1RM (effect size 0.31, 95% CI 0.04 to 0.57), none that can be told in muscle size (0.13, −0.10 to 0.36). [Moesgaard et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35044672/), 35 studies. So it is for strength, and the app says that.
+  - In the same paper, changing within the week beat linear for trained lifters (0.31, 0.02 to 0.61). Neither style here does that. A later [preprint](https://www.preprints.org/manuscript/202612.0109), not reviewed, says that result rests on one trial.
+  - Stopping a few reps short costs no strength that can be told ([Robinson et al. 2024](https://sportrxiv.org/index.php/server/preprint/view/295)): hence the easier first weeks.
+  - The wave is the shape of [5/3/1](https://thefitness.wiki/5-3-1-primer/) (85, 90 and 95% of 90% of the 1RM: 77, 81 and 86%). For a range that ends at 8 the first round comes to 77, 81 and 86%.
+  - **The weeks themselves are a choice, not a finding:** no study compares these numbers with others. Read from abstracts and summaries, not from the full papers.
+- **On lifts with coarse steps** (10 kg, or 2.5 kg on 40) a whole block holds two or three different weights, so it differs little from a steady one.
+
 ## UX
 - **Exercise details → Coach card**, the first section above Instructions:
   - **Header:** "Coach", with a status chip: Progressing / Holding / Stalled / Deload.
