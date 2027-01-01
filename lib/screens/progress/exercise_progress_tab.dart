@@ -21,6 +21,7 @@ import '../../l10n/l10n_format.dart';
 import '../../l10n/load_format.dart';
 import '../../l10n/enum_labels.dart';
 import '../../l10n/app_locale.dart';
+import '../../widgets/chart_date_label.dart';
 import '../analytics/analytics_common.dart' show LegendChip;
 import '../progress_screen.dart';
 import 'progress_charts.dart';
@@ -1076,13 +1077,7 @@ class _ExerciseProgressTabState extends State<ExerciseProgressTab> {
 
                 final date =
                     progressData[points[index].index]['date'] as DateTime;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    '${date.day}/${date.month}',
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                );
+                return ChartDateLabel('${date.day}/${date.month}', meta: meta);
               },
             ),
           ),

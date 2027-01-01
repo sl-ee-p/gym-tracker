@@ -8,6 +8,7 @@ import '../../utils/weight_format.dart';
 import '../../widgets/chart_axis.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_format.dart';
+import '../../widgets/chart_date_label.dart';
 import 'analytics_common.dart';
 import 'week_over_week_card.dart';
 
@@ -205,13 +206,7 @@ class _TrainingTrendCardState extends State<TrainingTrendCard> {
                             index, points.length, xLabelStep)) {
                           return const SizedBox.shrink();
                         }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            _bucketLabel(points[index].periodStart),
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        );
+                        return ChartDateLabel(_bucketLabel(points[index].periodStart), meta: meta);
                       },
                     ),
                   ),

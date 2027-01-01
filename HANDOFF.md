@@ -1,3 +1,21 @@
+# Handoff: PlateLog 1.45.2+93: the old device checks (2027-01-01)
+
+## Current state
+- **Production and beta are 1.45.1+92.** Branch `fix/device-pass` (1.45.2+93), pushed, not merged: on the owner's word.
+- **The checks that plans 1 to 11 had left** were run on the spare Redmi in release builds of a separate copy, mostly IT. 38 items of `docs/device-checks.md` closed; each says what was seen. No data was lost in any of them: kills in the middle of a restore, a full phone, a failed upgrade, Clear all, merges, all undone row for row.
+- **Found, fixed, each with a test:** the last date under line charts ran over the card (`ChartDateLabel`); "… è archiviato: ripristinalo da …" under an exercise's name was cut off.
+- **Checks:** @@CHECKS@@
+- **To run them again:** `~/scratch/devcheck/dc.py` drives the app on the phone (find, tap, load a database, compare tables), `g*.py` are the checks. Reading the screen closes an open menu: use coordinates there.
+
+## Next
+1. The owner: 1.45.2 to `main` and Play? Nothing in it is urgent.
+2. A real workout recorded (P4-M1). Then the coach's engine version 7 (`COACH.md` § 18, "The reason").
+
+## Not verified
+- What is still *(pending)* in `device-checks.md`: the owner's phone (Vulkan), frame times with `perf_test`, a mail app, a move to a new phone, two real days of backups, the camera with a person, the Italian PDF, TalkBack on food and habits. So no release is tagged as verified yet.
+
+---
+
 # Handoff: PlateLog 1.45.1+92, in production: plan 13 finished (2027-01-01)
 
 ## Current state

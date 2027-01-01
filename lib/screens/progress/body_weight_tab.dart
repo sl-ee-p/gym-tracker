@@ -11,6 +11,7 @@ import '../../widgets/chart_axis.dart';
 import '../../widgets/weight_goal_card.dart';
 import '../body/weight_note.dart';
 import '../../l10n/l10n_format.dart';
+import '../../widgets/chart_date_label.dart';
 import 'progress_charts.dart';
 import '../../widgets/loading_indicator.dart';
 
@@ -365,13 +366,7 @@ class _WeightProgressTabState extends State<WeightProgressTab> {
                 }
 
                 final date = weightData[index]['date'] as DateTime;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    '${date.day}/${date.month}',
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                );
+                return ChartDateLabel('${date.day}/${date.month}', meta: meta);
               },
             ),
           ),

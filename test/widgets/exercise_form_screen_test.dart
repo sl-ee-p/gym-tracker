@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/body/body_region.dart';
 import 'package:gym_app/l10n/app_locale.dart';
@@ -479,6 +480,30 @@ void main() {
       scene().onTapRegion!(BodyRegion.lats);
       await tester.pumpAndSettle();
       expect(scene().heat[BodyRegion.lats.index], 0.5);
+    });
+
+    testWidgets('where an archived exercise is found is said in full', (
+      tester,
+    ) async {
+      final name = (await tester.runAsync(
+        () => db.query('exercises', limit: 1),
+      ))!.first['name'] as String;
+      await tester.runAsync(
+        () => db.update(
+          'exercises',
+          {'archivedAt': '2026-12-01T10:00:00'},
+          where: 'name = ?',
+          whereArgs: [name],
+        ),
+      );
+      await pumpForm(tester, locale: const Locale('it'));
+      await tester.enterText(find.byType(TextFormField).first, name);
+      await tester.tap(find.text(it.commonSave));
+      await tester.pumpAndSettle();
+      final error = tester.renderObject<RenderParagraph>(
+        find.text(it.exerciseFormNameArchived(name)),
+      );
+      expect(error.didExceedMaxLines, isFalse);
     });
 
     testWidgets('the figure and every offered muscle fit on one screen', (

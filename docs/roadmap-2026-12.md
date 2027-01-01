@@ -1136,8 +1136,8 @@ Never do these:
 | P1-M1 | Record what is released | Must | S | closed 2026-12-16 by the owner: phone presumed 1.2.1+18 (coach v1, schema v10), tracks unknown (`RELEASES.md`) |
 | P1-M2 | One authoritative branch | Must | S | done 2026-12-15 |
 | P1-M3 | Quality bar + device checklist | Must | S | done 2026-12-15 |
-| P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | code done 2026-12-15 (1.10.3+40); device pass pending |
-| P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | code done 2026-12-15 (1.10.4+41); device pass pending |
+| P1-M4 | Upgrade safety net + lifecycle gaps | Must | M | done (1.10.3+40); device pass 2027-01-01 |
+| P1-M5 | Audit carry-overs I1, I4, I5 | Should | S–M | done (1.10.4+41); device pass 2027-01-01 |
 | P1-M6 | Build provenance + release checks | Must | S | code done 2026-12-16 (1.11.0+42); About on the phone pending |
 | P1-M7 | Device verification | Must | L | emulator pass 2026-12-16 (1.11.1+43): 7 fixes; API 28 High closed by minSdk 29 (1.12.0+44); phone not used |
 | P1-M8 | Policy/listing consistency | Must | S | done in the repo 2026-12-16; publishing gh-pages and the Console re-checks are the owner's |
@@ -1146,18 +1146,18 @@ Never do these:
 | P2-M2 | One calculation module | Must | M | done 2026-12-16 (1.12.1+45): `lib/metrics/`, golden + parity, numbers identical |
 | P2-M3 | Calculation corrections | Must | S–M | done 2026-12-16 (1.13.0+46): D2, D3, D6, D8 fixed, CSV columns, the rest deliberate |
 | P2-M4 | Consistency check | Must | M | done 2026-12-16 (1.14.0+47): `DatabaseConsistency.check`, owner backup clean; D5 fixed |
-| P2-M5 | Backup inspector + counts | Must | M | done (device pass pending) |
-| P2-M6 | Verify after write | Must | M | done (device pass pending) |
-| P2-M7 | Trial restore | Must | M | done (device pass pending) |
-| P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | done (device pass pending) |
-| P2-M9 | System Health | Should | M | done (device pass pending) |
+| P2-M5 | Backup inspector + counts | Must | M | done; device pass 2027-01-01 |
+| P2-M6 | Verify after write | Must | M | done; device pass 2027-01-01 |
+| P2-M7 | Trial restore | Must | M | done; device pass 2027-01-01 |
+| P2-M8 | Interruption-safe restore/Undo/merge | Must | M–L | done; device pass 2027-01-01 |
+| P2-M9 | System Health | Should | M | done; device pass 2027-01-01 |
 | P2-M10 | Long-history + chain tests | Should | M | done (`perf_test` on the phone pending) |
 | P3-M1 | Widen the coach guard | Must | M | done |
 | P3-M2 | Outcome evaluation | Must | M | done, merged (1.19.3+55) |
 | P3-M3 | Confidence | Should | M | done, merged (1.22.0+58); exact weight orders on the real data only; device pass pending |
-| P3-M4 | Review usual without deloads | Should | S | done, merged (1.22.0+58); device pass pending |
-| P3-M5 | Deload-aware analytics | Should | M | done on its branch (1.23.0+59), not merged; device pass pending |
-| P3-M6 | Targets that know today's workout | Must | L | done on its branch (1.24.0+60), not merged; device pass done in EN and IT |
+| P3-M4 | Review usual without deloads | Should | S | done, merged (1.22.0+58); device pass 2027-01-01 |
+| P3-M5 | Deload-aware analytics | Should | M | done, merged and in production (1.23.0+59); device pass done |
+| P3-M6 | Targets that know today's workout | Must | L | done, merged and in production (1.24.0+60); device pass done in EN and IT |
 | P3-M7 | Evidence-driven rule changes | Nice | per change | conditional |
 | P3-M8 | Recommendation log (v18) | Nice | M | owner decision |
 | P4-M1 | Measure a real session | Must | S | desk part done 2026-12-23; a real workout still to record |

@@ -69,6 +69,18 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
+    // The dates at both ends stay within the chart.
+    final chart = tester.getRect(find.byType(LineChart));
+    final dates = find.descendant(
+      of: find.byType(LineChart),
+      matching: find.textContaining(RegExp(r'^\d+/\d+$')),
+    );
+    expect(dates, findsAtLeast(2));
+    for (final date in dates.evaluate()) {
+      final rect = tester.getRect(find.byWidget(date.widget));
+      expect(rect.right, lessThanOrEqualTo(chart.right + .5));
+      expect(rect.left, greaterThanOrEqualTo(chart.left - .5));
+    }
     expect(tester.takeException(), isNull);
     final rows = progress.weightProgressData;
     expect(rows.length, inInclusiveRange(29, 32));

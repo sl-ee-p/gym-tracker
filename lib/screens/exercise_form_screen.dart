@@ -158,6 +158,8 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                         controller: _nameController,
                         decoration: InputDecoration(
                           labelText: l10n.exerciseFormName,
+                          // "… è archiviato: ripristinalo da …" takes two lines.
+                          errorMaxLines: 3,
                           border: const OutlineInputBorder(),
                           prefixIcon: const Icon(Icons.fitness_center),
                         ),
