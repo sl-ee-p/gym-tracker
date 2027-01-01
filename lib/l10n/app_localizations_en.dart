@@ -5917,7 +5917,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bodyPhotosPrivate =>
-      'Photos stay in this app on this phone. They are never uploaded and no backup or export contains them, so uninstalling PlateLog deletes them.';
+      'Photos stay in this app on this phone. They are never uploaded, and no backup contains them. They leave the app only in an encrypted archive that you make yourself. Uninstalling PlateLog deletes them.';
+
+  @override
+  String get photoArchiveTitle => 'To another phone';
+
+  @override
+  String get photoArchiveBody =>
+      'Put all your photos and their points in one encrypted file, and bring it in on the other phone. Nothing that is already there is changed.';
+
+  @override
+  String get photoArchiveMake => 'Make an archive';
+
+  @override
+  String get photoArchiveBring => 'Bring one in';
+
+  @override
+  String get photoArchiveMakeBody =>
+      'You need the passphrase to open the archive on the other phone. Nobody can recover it.\n\nThe file goes to Download/PlateLog. Delete it once your photos have arrived.';
+
+  @override
+  String photoArchiveMade(String location) {
+    return 'Your photos are in an encrypted file:\n$location';
+  }
+
+  @override
+  String photoArchiveIn(int added, int known) {
+    String _temp0 = intl.Intl.pluralLogic(
+      added,
+      locale: localeName,
+      other: '$added photos added',
+      one: '1 photo added',
+      zero: 'No new photos',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      known,
+      locale: localeName,
+      other: ', $known were here already.',
+      one: ', 1 was here already.',
+      zero: '.',
+    );
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String get photoArchiveNotOurs =>
+      'This isn’t an archive of photos from PlateLog.';
+
+  @override
+  String get photoArchiveIsBackup =>
+      'This is a backup, not photos. Restore it in Settings → Restore from backup.';
+
+  @override
+  String get photoArchiveDamaged =>
+      'The archive is damaged. No photo was added.';
+
+  @override
+  String get photoArchiveNotWritten =>
+      'The archive doesn’t read back as it was written. Your photos are all still here: try again.';
 
   @override
   String get bodyPhotosTips =>
@@ -7375,7 +7432,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupsUndoRepair => 'Undo the clean-up';
 
   @override
-  String get backupsGone => 'The file is gone';
+  String get backupsGone =>
+      'The file is gone, or the app can’t read it any more';
 
   @override
   String get backupsForget => 'Remove from the list';

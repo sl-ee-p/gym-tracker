@@ -63,8 +63,7 @@ class BackupEncryption {
   @visibleForTesting
   static KeyVault vault = const AndroidKeyVault();
 
-  /// Fewer in tests.
-  @visibleForTesting
+  /// For a new passphrase, here and in `PhotoArchive`. Fewer in tests.
   static int rounds = SealKey.defaultRounds;
 
   static Future<BackupLock> state() async {

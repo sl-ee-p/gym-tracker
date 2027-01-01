@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,12 +13,16 @@ import 'package:provider/provider.dart';
 import '../../body/body_shape.dart';
 import '../../body/photo_align.dart';
 import '../../body/photo_measure.dart';
+import '../../dialogs/passphrase_dialogs.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/backup_errors.dart';
 import '../../l10n/l10n_format.dart';
 import '../../models/body_measurement.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../services/body_photo_store.dart';
+import '../../services/file_share.dart';
+import '../../services/photo_archive.dart';
 import '../../utils/app_date.dart';
 import '../../utils/app_spacing.dart';
 import '../../utils/length_format.dart';
@@ -277,6 +282,97 @@ class _PhotosPanelState extends State<PhotosPanel> {
     await _load();
   }
 
+  bool _moving = false;
+
+  /// Asks for a passphrase, writes every photo into one encrypted file, and
+  /// offers to share it.
+  Future<void> _makeArchive() async {
+    if (_moving) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _moving = true);
+    try {
+      final now = DateTime.now().toIso8601String().split('.').first;
+      final fileName = 'platelog_photos_${now.replaceAll(':', '-')}.platelog';
+      String? location;
+      final done = await showNewPassphraseDialog(
+        context,
+        title: l10n.photoArchiveMake,
+        explanation: l10n.photoArchiveMakeBody,
+        errorText: (e) => _archiveError(l10n, e),
+        onChosen: (passphrase) async =>
+            location = await PhotoArchive().make(fileName, passphrase),
+      );
+      if (!done || location == null || !mounted) return;
+      final share = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(l10n.settingsExportDone),
+          content: SelectableText(l10n.photoArchiveMade(location!)),
+          actions: [
+            if (FileShare.isAvailable)
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).pop(true),
+                icon: const Icon(Icons.share_outlined),
+                label: Text(l10n.exportShare),
+              ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.commonOk),
+            ),
+          ],
+        ),
+      );
+      if (share != true) return;
+      final shared = await FileShare.share(
+        location!.split('/').last,
+        mimeType: 'application/octet-stream',
+      );
+      if (!shared && mounted) _say(l10n.exportShareFailed);
+    } finally {
+      if (mounted) setState(() => _moving = false);
+    }
+  }
+
+  /// Adds the photos of an archive that aren't here yet.
+  Future<void> _bringInArchive() async {
+    if (_moving) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _moving = true);
+    try {
+      final file = await FilePicker.pickFile(
+        dialogTitle: l10n.photoArchiveBring,
+        type: FileType.any,
+      );
+      if (file == null) return;
+      final result = await PhotoArchive().bringIn(
+        file.readAsByteStream(),
+        ask: (opens) async =>
+            mounted && await showPassphraseDialog(context, opens),
+      );
+      if (result == null) return;
+      await _load();
+      if (mounted) _say(l10n.photoArchiveIn(result.added, result.known));
+    } catch (e) {
+      debugPrint('Could not bring in the photos: $e');
+      if (mounted) _say(_archiveError(l10n, e));
+    } finally {
+      if (mounted) setState(() => _moving = false);
+    }
+  }
+
+  static String _archiveError(AppLocalizations l10n, Object error) =>
+      switch (error) {
+        PhotoArchiveException(:final problem) => switch (problem) {
+          PhotoArchiveProblem.notArchive => l10n.photoArchiveNotOurs,
+          PhotoArchiveProblem.backup => l10n.photoArchiveIsBackup,
+          PhotoArchiveProblem.newer => l10n.backupErrorSealedNewer,
+          PhotoArchiveProblem.damaged => l10n.photoArchiveDamaged,
+          PhotoArchiveProblem.notWritten => l10n.photoArchiveNotWritten,
+        },
+        _ => l10n.passphraseFailed(dataErrorText(l10n, error)),
+      };
+
   /// The newest photo of a view.
   BodyPhoto? _latest(PhotoView view) {
     for (final photo in (_photos ?? const <BodyPhoto>[]).reversed) {
@@ -385,6 +481,30 @@ class _PhotosPanelState extends State<PhotosPanel> {
             ],
           ),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        PanelCard(
+          title: l10n.photoArchiveTitle,
+          children: [
+            PanelNote(l10n.photoArchiveBody),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                if (photos.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: _moving ? null : _makeArchive,
+                    icon: const Icon(Icons.lock_outline),
+                    label: Text(l10n.photoArchiveMake),
+                  ),
+                TextButton.icon(
+                  onPressed: _moving ? null : _bringInArchive,
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: Text(l10n.photoArchiveBring),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     );
   }

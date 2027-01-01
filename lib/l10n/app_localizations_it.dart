@@ -5947,7 +5947,64 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get bodyPhotosPrivate =>
-      'Le foto restano in questa app, su questo telefono. Non vengono mai caricate online e nessun backup o esportazione le contiene: se disinstalli PlateLog vengono eliminate.';
+      'Le foto restano in questa app, su questo telefono. Non vengono mai caricate online e nessun backup le contiene. Escono dall’app solo in un archivio cifrato che crei tu. Se disinstalli PlateLog vengono eliminate.';
+
+  @override
+  String get photoArchiveTitle => 'Su un altro telefono';
+
+  @override
+  String get photoArchiveBody =>
+      'Metti tutte le foto e i loro punti in un file cifrato, e aggiungilo sull’altro telefono. Quello che c’è già lì non cambia.';
+
+  @override
+  String get photoArchiveMake => 'Crea un archivio';
+
+  @override
+  String get photoArchiveBring => 'Aggiungi da un archivio';
+
+  @override
+  String get photoArchiveMakeBody =>
+      'La passphrase serve per aprire l’archivio sull’altro telefono. Nessuno può recuperarla.\n\nIl file va in Download/PlateLog. Eliminalo quando le foto sono arrivate.';
+
+  @override
+  String photoArchiveMade(String location) {
+    return 'Le tue foto sono in un file cifrato:\n$location';
+  }
+
+  @override
+  String photoArchiveIn(int added, int known) {
+    String _temp0 = intl.Intl.pluralLogic(
+      added,
+      locale: localeName,
+      other: '$added foto aggiunte',
+      one: '1 foto aggiunta',
+      zero: 'Nessuna foto nuova',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      known,
+      locale: localeName,
+      other: ', $known c’erano già.',
+      one: ', 1 c’era già.',
+      zero: '.',
+    );
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String get photoArchiveNotOurs =>
+      'Questo non è un archivio di foto di PlateLog.';
+
+  @override
+  String get photoArchiveIsBackup =>
+      'Questo è un backup, non foto. Ripristinalo in Impostazioni → Ripristina da backup.';
+
+  @override
+  String get photoArchiveDamaged =>
+      'L’archivio è danneggiato. Nessuna foto è stata aggiunta.';
+
+  @override
+  String get photoArchiveNotWritten =>
+      'L’archivio riletto non è uguale a quello scritto. Le tue foto sono ancora tutte qui: riprova.';
 
   @override
   String get bodyPhotosTips =>
@@ -7416,7 +7473,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get backupsUndoRepair => 'Annulla la pulizia dei dati';
 
   @override
-  String get backupsGone => 'Il file non c’è più';
+  String get backupsGone => 'Il file non c’è più, o l’app non può più leggerlo';
 
   @override
   String get backupsForget => 'Togli dall’elenco';

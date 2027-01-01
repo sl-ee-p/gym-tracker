@@ -7842,9 +7842,66 @@
   "@bodyPhotosIntro": {
     "description": "Photos tab."
   },
-  "bodyPhotosPrivate": "Photos stay in this app on this phone. They are never uploaded and no backup or export contains them, so uninstalling PlateLog deletes them.",
+  "bodyPhotosPrivate": "Photos stay in this app on this phone. They are never uploaded, and no backup contains them. They leave the app only in an encrypted archive that you make yourself. Uninstalling PlateLog deletes them.",
   "@bodyPhotosPrivate": {
     "description": "Photos tab, privacy note."
+  },
+  "photoArchiveTitle": "To another phone",
+  "@photoArchiveTitle": {
+    "description": "Photos tab: card about moving the body photos."
+  },
+  "photoArchiveBody": "Put all your photos and their points in one encrypted file, and bring it in on the other phone. Nothing that is already there is changed.",
+  "@photoArchiveBody": {
+    "description": "In that card."
+  },
+  "photoArchiveMake": "Make an archive",
+  "@photoArchiveMake": {
+    "description": "Button, and title of the dialog that asks for the passphrase."
+  },
+  "photoArchiveBring": "Bring one in",
+  "@photoArchiveBring": {
+    "description": "Button: add the photos of an archive."
+  },
+  "photoArchiveMakeBody": "You need the passphrase to open the archive on the other phone. Nobody can recover it.\n\nThe file goes to Download/PlateLog. Delete it once your photos have arrived.",
+  "@photoArchiveMakeBody": {
+    "description": "In the dialog that asks for the passphrase of an archive."
+  },
+  "photoArchiveMade": "Your photos are in an encrypted file:\n{location}",
+  "@photoArchiveMade": {
+    "description": "After an archive was made.",
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "photoArchiveIn": "{added, plural, =0{No new photos} =1{1 photo added} other{{added} photos added}}{known, plural, =0{.} =1{, 1 was here already.} other{, {known} were here already.}}",
+  "@photoArchiveIn": {
+    "description": "After an archive was brought in.",
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "known": {
+        "type": "int"
+      }
+    }
+  },
+  "photoArchiveNotOurs": "This isn’t an archive of photos from PlateLog.",
+  "@photoArchiveNotOurs": {
+    "description": "Error when bringing in an archive."
+  },
+  "photoArchiveIsBackup": "This is a backup, not photos. Restore it in Settings → Restore from backup.",
+  "@photoArchiveIsBackup": {
+    "description": "Error when bringing in an archive."
+  },
+  "photoArchiveDamaged": "The archive is damaged. No photo was added.",
+  "@photoArchiveDamaged": {
+    "description": "Error when bringing in an archive."
+  },
+  "photoArchiveNotWritten": "The archive doesn’t read back as it was written. Your photos are all still here: try again.",
+  "@photoArchiveNotWritten": {
+    "description": "Error when making an archive."
   },
   "bodyPhotosTips": "Phone at navel height, 2.5 to 3 metres away, whole body in the picture, fitted clothes, arms slightly away from your sides.",
   "@bodyPhotosTips": {
@@ -9814,7 +9871,7 @@
   "@backupsUndoRepair": {
     "description": "Title of the Undo card after a clean-up."
   },
-  "backupsGone": "The file is gone",
+  "backupsGone": "The file is gone, or the app can’t read it any more",
   "@backupsGone": {
     "description": "Under a dated copy whose file was deleted outside the app."
   },

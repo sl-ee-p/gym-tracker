@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/crypto/sealed_file.dart';
 import 'package:gym_app/body/body_math.dart';
 import 'package:gym_app/body/photo_measure.dart';
 import 'package:gym_app/body/body_region.dart';
@@ -42,8 +43,11 @@ import 'package:gym_app/screens/body/shape_edit.dart';
 import 'package:gym_app/screens/body/shape_panel.dart';
 import 'package:gym_app/screens/body/today_panel.dart';
 import 'package:gym_app/screens/body/weight_note.dart';
+import 'package:gym_app/services/backup_encryption.dart';
 import 'package:gym_app/services/body_photo_store.dart';
 import 'package:gym_app/services/database_helper.dart';
+import 'package:gym_app/services/export_service.dart';
+import 'package:gym_app/services/photo_archive.dart';
 import 'package:gym_app/services/habit_repository.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/utils/app_date.dart';
@@ -399,6 +403,61 @@ void main() {
     // The thighs were measured five weeks apart.
     final body = tester.element(find.byType(ShapePanel)).read<BodyProvider>();
     expect(sidesOf(body, BodyGirth.thigh), isNull);
+  });
+
+  testWidgets('photos go into an encrypted archive, never under 18', (
+    tester,
+  ) async {
+    BackupEncryption.rounds = 10;
+    final made = <String>[];
+    PhotoArchive.save = ({required fileName, required file}) async {
+      made.add(fileName);
+      await file.copy(p.join(dir.path, 'made'));
+      return 'Downloads/PlateLog/$fileName';
+    };
+    PhotoArchive.readBack = (_, check) => check(File(p.join(dir.path, 'made')));
+    addTearDown(() {
+      BackupEncryption.rounds = SealKey.defaultRounds;
+      PhotoArchive.save = ExportService.exportFileToDownloads;
+      PhotoArchive.readBack = ExportService.withDownloaded<bool>;
+    });
+    final l10n = await open(tester, 'it');
+    await openTab(tester, l10n.bodyTabPhotos);
+    final make = find.text(l10n.photoArchiveMake, skipOffstage: false);
+    await waitFor(tester, () => make.evaluate().isNotEmpty);
+    await tester.ensureVisible(make);
+    await settle(tester);
+    expect(find.text(l10n.photoArchiveBring), findsOneWidget);
+    await tester.tap(make);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    for (var i = 0; i < 2; i++) {
+      await tester.enterText(find.byType(TextField).at(i), 'panca piana 2026');
+    }
+    await tester.tap(find.text(l10n.passphraseEncrypt));
+    final done = find.textContaining('platelog_photos_');
+    await waitFor(tester, () => done.evaluate().isNotEmpty);
+    expect(made.single, endsWith('.platelog'));
+    expect(
+      SealedHeader.isStartOf(
+        File(p.join(dir.path, 'made')).readAsBytesSync(),
+      ),
+      isTrue,
+    );
+    await tester.tap(find.text(l10n.commonOk));
+    await settle(tester);
+
+    final user = tester.element(find.byType(BodyScreen)).read<UserProvider>();
+    await tester.runAsync(
+      () => user.updateBody(
+        (b) => b.copyWith(birthYear: () => DateTime.now().year - 16),
+      ),
+    );
+    await settle(tester);
+    expect(
+      find.text(l10n.photoArchiveTitle, skipOffstage: false),
+      findsNothing,
+    );
   });
 
   testWidgets('no fat, lean mass or pace under 18', (tester) async {

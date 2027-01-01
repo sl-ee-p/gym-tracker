@@ -5,13 +5,14 @@ import '../services/backup_encryption.dart';
 
 /// Asks for a new passphrase, twice, and hands it to [onChosen], which may
 /// take seconds: the dialog waits with it. Returns whether that went well; an
-/// error is shown and leaves the dialog open. [explanation] says what the
-/// passphrase is for.
+/// error is shown, in the words of [errorText], and leaves the dialog open.
+/// [explanation] says what the passphrase is for.
 Future<bool> showNewPassphraseDialog(
   BuildContext context, {
   required String title,
   required String explanation,
   required Future<void> Function(String passphrase) onChosen,
+  String Function(Object error)? errorText,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -20,6 +21,7 @@ Future<bool> showNewPassphraseDialog(
         title: title,
         explanation: explanation,
         isNew: true,
+        errorText: errorText,
         onChosen: (passphrase) async {
           await onChosen(passphrase);
           return true;
@@ -55,12 +57,14 @@ class _PassphraseDialog extends StatefulWidget {
     required this.explanation,
     required this.isNew,
     required this.onChosen,
+    this.errorText,
   });
 
   final String title;
   final String explanation;
   final bool isNew;
   final Future<bool> Function(String passphrase) onChosen;
+  final String Function(Object error)? errorText;
 
   @override
   State<_PassphraseDialog> createState() => _PassphraseDialogState();
@@ -111,7 +115,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
       }
       error = l10n.passphraseWrong;
     } catch (e) {
-      error = l10n.passphraseFailed('$e');
+      error = widget.errorText?.call(e) ?? l10n.passphraseFailed('$e');
     }
     if (!mounted) return;
     setState(() {

@@ -172,6 +172,49 @@ class ExportService {
     );
   }
 
+  /// The same for a [file] that is there already, however large: it is moved,
+  /// not read.
+  static Future<String> exportFileToDownloads({
+    required String fileName,
+    required File file,
+  }) {
+    return _write(
+      fileName: fileName,
+      subfolder: null,
+      writeTempFile: (temp) async {
+        await file.copy(temp.path);
+        await file.delete();
+      },
+    );
+  }
+
+  /// Hands [check] a copy of a file this app wrote to `Download/PlateLog/`,
+  /// for one too large to read into memory ([readFromDownloads]); null when it
+  /// is gone.
+  static Future<T?> withDownloaded<T>(
+    String fileName,
+    Future<T> Function(File copy) check,
+  ) async {
+    if (!Platform.isAndroid) {
+      final file = await _documentsFile(fileName, null);
+      return await file.exists() ? await check(file) : null;
+    }
+    return _withTempFolder((folder) async {
+      final copy = File('${folder.path}${Platform.pathSeparator}$fileName');
+      await MediaStore.ensureInitialized();
+      MediaStore.appFolder = _appFolder;
+      final found = await MediaStore()
+          .readFile(
+            fileName: fileName,
+            tempFilePath: copy.path,
+            dirType: DirType.download,
+            dirName: DirName.download,
+          )
+          .timeout(storageTimeout);
+      return found && await copy.exists() ? await check(copy) : null;
+    });
+  }
+
   static Future<String> _write({
     required String fileName,
     required String? subfolder,

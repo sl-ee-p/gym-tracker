@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
@@ -49,8 +50,8 @@ typedef _Pixels = ({int width, int height, ByteData rgba});
 ///
 /// They are kept out of the database on purpose, so no backup or export can
 /// carry them, and out of Android's cloud backup (`backup_rules.xml`,
-/// `data_extraction_rules.xml`): the Photos tab promises that they never
-/// leave the phone.
+/// `data_extraction_rules.xml`): the Photos tab promises that they leave the
+/// app only in an encrypted archive the lifter makes (`PhotoArchive`).
 class BodyPhotoStore {
   /// Where they are; the rules above name the same folder.
   static const folder = 'body_photos';
@@ -127,31 +128,103 @@ class BodyPhotoStore {
     }
     final photos = <BodyPhoto>[];
     for (final entry in decoded is List ? decoded : const <Object?>[]) {
-      if (entry is! Map<String, dynamic>) continue;
-      final name = entry['file'], date = entry['date'];
-      final view = PhotoView.values.asNameMap()[entry['view']];
-      final width = entry['width'], height = entry['height'];
-      final at = date is String ? DateTime.tryParse(date) : null;
-      if (name is! String || view == null || at == null) continue;
-      if (width is! int || height is! int || width < 1 || height < 1) continue;
-      final file = File(p.join(directory.path, p.basename(name)));
-      if (!await file.exists()) continue;
-      final points = entry['points'];
-      photos.add(
-        BodyPhoto(
-          file: file,
-          view: view,
-          date: at,
-          width: width,
-          height: height,
-          points: points is Map<String, dynamic>
-              ? PhotoPoints.fromJson(view, points)
-              : PhotoPoints.initial(view),
-        ),
-      );
+      final photo = fromEntry(entry, directory);
+      if (photo != null && await photo.file.exists()) photos.add(photo);
     }
     photos.sort((a, b) => a.date.compareTo(b.date));
     return photos;
+  }
+
+  /// The photo an [entry] of the index stands for, in [directory] whatever
+  /// path it names; null when it makes no sense.
+  static BodyPhoto? fromEntry(Object? entry, Directory directory) {
+    if (entry is! Map<String, dynamic>) return null;
+    final name = entry['file'], date = entry['date'];
+    final view = PhotoView.values.asNameMap()[entry['view']];
+    final width = entry['width'], height = entry['height'];
+    final at = date is String ? DateTime.tryParse(date) : null;
+    if (name is! String || view == null || at == null) return null;
+    if (width is! int || height is! int || width < 1 || height < 1) return null;
+    final points = entry['points'];
+    return BodyPhoto(
+      file: File(p.join(directory.path, p.basename(name))),
+      view: view,
+      date: at,
+      width: width,
+      height: height,
+      points: points is Map<String, dynamic>
+          ? PhotoPoints.fromJson(view, points)
+          : PhotoPoints.initial(view),
+    );
+  }
+
+  static Map<String, Object?> toEntry(BodyPhoto photo) => {
+    'file': p.basename(photo.file.path),
+    'view': photo.view.name,
+    'date': photo.date.toIso8601String(),
+    'width': photo.width,
+    'height': photo.height,
+    'points': photo.points.toJson(),
+  };
+
+  static const _work = 'work';
+
+  /// Runs [work] on the photos while nothing else can change them, with an
+  /// empty folder for what is in the making. It is as private as they are, and
+  /// gone afterwards; one a killed app left is emptied by the next.
+  Future<T> withPhotos<T>(
+    Future<T> Function(List<BodyPhoto> photos, Directory folder) work,
+  ) => _inTurn(() async {
+    final folder = Directory(p.join((await _directory()).path, _work));
+    if (await folder.exists()) await folder.delete(recursive: true);
+    await folder.create();
+    try {
+      return await work(await _read(), folder);
+    } finally {
+      await folder.delete(recursive: true);
+    }
+  });
+
+  /// Adds those of [incoming] that aren't here yet, told by the picture, its
+  /// view and its date, and returns how many. None replaces or changes one that is here.
+  /// Their files are moved from where they are. All of them arrive or none.
+  /// Call it inside [withPhotos], with the photos it hands over as [known].
+  Future<int> takeIn(List<BodyPhoto> incoming, List<BodyPhoto> known) async {
+    final directory = await _directory();
+    Future<(Digest, PhotoView, DateTime)> print(BodyPhoto photo) async => (
+      await sha256.bind(photo.file.openRead()).first,
+      photo.view,
+      photo.date,
+    );
+    final here = {for (final photo in known) await print(photo)};
+    final added = <BodyPhoto>[];
+    try {
+      for (final photo in incoming) {
+        if (!here.add(await print(photo))) continue;
+        final file = await _unused(
+          directory,
+          '${photo.date.microsecondsSinceEpoch}',
+        );
+        added.add(
+          BodyPhoto(
+            file: await photo.file.rename(file.path),
+            view: photo.view,
+            date: photo.date,
+            width: photo.width,
+            height: photo.height,
+            points: photo.points,
+          ),
+        );
+      }
+      if (added.isNotEmpty) await _write([...known, ...added]);
+    } catch (_) {
+      // Not in the index, so nothing would ever show or delete them.
+      for (final photo in added) {
+        if (await photo.file.exists()) await photo.file.delete();
+      }
+      rethrow;
+    }
+    return added.length;
   }
 
   /// Copies the picture at [path] in: upright, smaller, and without its
@@ -272,17 +345,7 @@ class BodyPhotoStore {
     final directory = await _directory();
     final temp = File(p.join(directory.path, '$_index.part'));
     await temp.writeAsString(
-      jsonEncode([
-        for (final photo in photos)
-          {
-            'file': p.basename(photo.file.path),
-            'view': photo.view.name,
-            'date': photo.date.toIso8601String(),
-            'width': photo.width,
-            'height': photo.height,
-            'points': photo.points.toJson(),
-          },
-      ]),
+      jsonEncode([for (final photo in photos) toEntry(photo)]),
       flush: true,
     );
     await temp.rename(p.join(directory.path, _index));

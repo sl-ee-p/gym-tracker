@@ -8668,8 +8668,74 @@ abstract class AppLocalizations {
   /// Photos tab, privacy note.
   ///
   /// In en, this message translates to:
-  /// **'Photos stay in this app on this phone. They are never uploaded and no backup or export contains them, so uninstalling PlateLog deletes them.'**
+  /// **'Photos stay in this app on this phone. They are never uploaded, and no backup contains them. They leave the app only in an encrypted archive that you make yourself. Uninstalling PlateLog deletes them.'**
   String get bodyPhotosPrivate;
+
+  /// Photos tab: card about moving the body photos.
+  ///
+  /// In en, this message translates to:
+  /// **'To another phone'**
+  String get photoArchiveTitle;
+
+  /// In that card.
+  ///
+  /// In en, this message translates to:
+  /// **'Put all your photos and their points in one encrypted file, and bring it in on the other phone. Nothing that is already there is changed.'**
+  String get photoArchiveBody;
+
+  /// Button, and title of the dialog that asks for the passphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an archive'**
+  String get photoArchiveMake;
+
+  /// Button: add the photos of an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring one in'**
+  String get photoArchiveBring;
+
+  /// In the dialog that asks for the passphrase of an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'You need the passphrase to open the archive on the other phone. Nobody can recover it.\n\nThe file goes to Download/PlateLog. Delete it once your photos have arrived.'**
+  String get photoArchiveMakeBody;
+
+  /// After an archive was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photos are in an encrypted file:\n{location}'**
+  String photoArchiveMade(String location);
+
+  /// After an archive was brought in.
+  ///
+  /// In en, this message translates to:
+  /// **'{added, plural, =0{No new photos} =1{1 photo added} other{{added} photos added}}{known, plural, =0{.} =1{, 1 was here already.} other{, {known} were here already.}}'**
+  String photoArchiveIn(int added, int known);
+
+  /// Error when bringing in an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn’t an archive of photos from PlateLog.'**
+  String get photoArchiveNotOurs;
+
+  /// Error when bringing in an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a backup, not photos. Restore it in Settings → Restore from backup.'**
+  String get photoArchiveIsBackup;
+
+  /// Error when bringing in an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive is damaged. No photo was added.'**
+  String get photoArchiveDamaged;
+
+  /// Error when making an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive doesn’t read back as it was written. Your photos are all still here: try again.'**
+  String get photoArchiveNotWritten;
 
   /// Photos tab: how to take them.
   ///
@@ -10761,7 +10827,7 @@ abstract class AppLocalizations {
   /// Under a dated copy whose file was deleted outside the app.
   ///
   /// In en, this message translates to:
-  /// **'The file is gone'**
+  /// **'The file is gone, or the app can’t read it any more'**
   String get backupsGone;
 
   /// Button for a dated copy whose file is gone.
