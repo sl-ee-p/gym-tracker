@@ -6,13 +6,15 @@ import '../services/backup_encryption.dart';
 /// Asks for a new passphrase, twice, and hands it to [onChosen], which may
 /// take seconds: the dialog waits with it. Returns whether that went well; an
 /// error is shown, in the words of [errorText], and leaves the dialog open.
-/// [explanation] says what the passphrase is for.
+/// [explanation] says what the passphrase is for, [working] what is going on
+/// when it is more than making a key.
 Future<bool> showNewPassphraseDialog(
   BuildContext context, {
   required String title,
   required String explanation,
   required Future<void> Function(String passphrase) onChosen,
   String Function(Object error)? errorText,
+  String? working,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -22,6 +24,7 @@ Future<bool> showNewPassphraseDialog(
         explanation: explanation,
         isNew: true,
         errorText: errorText,
+        working: working,
         onChosen: (passphrase) async {
           await onChosen(passphrase);
           return true;
@@ -34,8 +37,9 @@ Future<bool> showNewPassphraseDialog(
 /// False when the lifter gives up (`AskPassphrase`).
 Future<bool> showPassphraseDialog(
   BuildContext context,
-  Future<bool> Function(String passphrase) opens,
-) async =>
+  Future<bool> Function(String passphrase) opens, {
+  String? working,
+}) async =>
     await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -46,6 +50,7 @@ Future<bool> showPassphraseDialog(
           explanation: l10n.passphraseAskBody,
           isNew: false,
           onChosen: opens,
+          working: working,
         );
       },
     ) ??
@@ -58,6 +63,7 @@ class _PassphraseDialog extends StatefulWidget {
     required this.isNew,
     required this.onChosen,
     this.errorText,
+    this.working,
   });
 
   final String title;
@@ -65,6 +71,7 @@ class _PassphraseDialog extends StatefulWidget {
   final bool isNew;
   final Future<bool> Function(String passphrase) onChosen;
   final String Function(Object error)? errorText;
+  final String? working;
 
   @override
   State<_PassphraseDialog> createState() => _PassphraseDialogState();
@@ -201,7 +208,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
               const LinearProgressIndicator(),
               const SizedBox(height: 8),
               Text(
-                l10n.passphraseWorking,
+                widget.working ?? l10n.passphraseWorking,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

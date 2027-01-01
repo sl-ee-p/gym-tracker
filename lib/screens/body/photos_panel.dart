@@ -72,6 +72,16 @@ Future<bool> confirmPhotoDelete(
   return confirmed ?? false;
 }
 
+/// Deletes the copy the file picker leaves in the cache: as large as the
+/// archive.
+Future<void> forgetPicked() async {
+  try {
+    await FilePicker.clearTemporaryFiles();
+  } catch (e) {
+    debugPrint('The picked copy is still there: $e');
+  }
+}
+
 /// Flutter keeps the pictures it has shown in memory; a deleted photo has to
 /// go from there too. In every size, so not one by one.
 void forgetShownPhotos() => PaintingBinding.instance.imageCache.clear();
@@ -299,6 +309,7 @@ class _PhotosPanelState extends State<PhotosPanel> {
         title: l10n.photoArchiveMake,
         explanation: l10n.photoArchiveMakeBody,
         errorText: (e) => _archiveError(l10n, e),
+        working: l10n.passphraseWorkingLong,
         onChosen: (passphrase) async =>
             location = await PhotoArchive().make(fileName, passphrase),
       );
@@ -348,7 +359,12 @@ class _PhotosPanelState extends State<PhotosPanel> {
       final result = await PhotoArchive().bringIn(
         file.readAsByteStream(),
         ask: (opens) async =>
-            mounted && await showPassphraseDialog(context, opens),
+            mounted &&
+            await showPassphraseDialog(
+              context,
+              opens,
+              working: l10n.passphraseWorkingLong,
+            ),
       );
       if (result == null) return;
       await _load();
@@ -357,6 +373,7 @@ class _PhotosPanelState extends State<PhotosPanel> {
       debugPrint('Could not bring in the photos: $e');
       if (mounted) _say(_archiveError(l10n, e));
     } finally {
+      await forgetPicked();
       if (mounted) setState(() => _moving = false);
     }
   }

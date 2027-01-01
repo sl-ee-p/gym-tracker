@@ -534,6 +534,7 @@
   "passphraseShort": "Almeno {count} caratteri.",
   "passphraseDiffers": "Le due non sono uguali.",
   "passphraseWorking": "Ci vuole qualche secondo, apposta: rallenta chi prova a indovinare.",
+  "passphraseWorkingLong": "Con tante foto può volerci un minuto. Tieni l’app aperta.",
   "passphraseEncrypt": "Cifra",
   "passphraseOpen": "Apri",
   "passphraseAskTitle": "Questo file è cifrato",

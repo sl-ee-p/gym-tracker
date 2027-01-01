@@ -2402,6 +2402,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Ci vuole qualche secondo, apposta: rallenta chi prova a indovinare.';
 
   @override
+  String get passphraseWorkingLong =>
+      'Con tante foto può volerci un minuto. Tieni l’app aperta.';
+
+  @override
   String get passphraseEncrypt => 'Cifra';
 
   @override

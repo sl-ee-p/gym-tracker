@@ -2298,7 +2298,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupLockOff =>
-      'Lock the backup files with a passphrase. Without it, any app that can read your Downloads can read them.';
+      'Lock the backup files with a passphrase. Without one, any app that can read your Downloads can read them.';
 
   @override
   String get backupLockOn =>
@@ -2384,6 +2384,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passphraseWorking =>
       'This takes a few seconds, on purpose: it slows down anyone who tries to guess.';
+
+  @override
+  String get passphraseWorkingLong =>
+      'This can take a minute with many photos. Keep the app open.';
 
   @override
   String get passphraseEncrypt => 'Encrypt';
@@ -5930,7 +5934,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoArchiveMake => 'Make an archive';
 
   @override
-  String get photoArchiveBring => 'Bring one in';
+  String get photoArchiveBring => 'Add from an archive';
 
   @override
   String get photoArchiveMakeBody =>

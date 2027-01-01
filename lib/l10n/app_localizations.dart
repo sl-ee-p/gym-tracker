@@ -3176,7 +3176,7 @@ abstract class AppLocalizations {
   /// The card while backups are not encrypted.
   ///
   /// In en, this message translates to:
-  /// **'Lock the backup files with a passphrase. Without it, any app that can read your Downloads can read them.'**
+  /// **'Lock the backup files with a passphrase. Without one, any app that can read your Downloads can read them.'**
   String get backupLockOff;
 
   /// The card while backups are encrypted.
@@ -3298,6 +3298,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This takes a few seconds, on purpose: it slows down anyone who tries to guess.'**
   String get passphraseWorking;
+
+  /// While an archive of photos is made or opened.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a minute with many photos. Keep the app open.'**
+  String get passphraseWorkingLong;
 
   /// Button that sets a new passphrase.
   ///
@@ -8692,7 +8698,7 @@ abstract class AppLocalizations {
   /// Button: add the photos of an archive.
   ///
   /// In en, this message translates to:
-  /// **'Bring one in'**
+  /// **'Add from an archive'**
   String get photoArchiveBring;
 
   /// In the dialog that asks for the passphrase of an archive.
