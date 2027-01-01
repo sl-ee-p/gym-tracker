@@ -149,6 +149,10 @@
       }
     }
   },
+  "coachRepRangeBlock": "This week’s reps come from your linear block",
+  "@coachRepRangeBlock": {
+    "description": "Coach card: in place of the rep range while a linear block runs."
+  },
   "coachRepRangeOwn": "Rep range {min}–{max}, set by you",
   "@coachRepRangeOwn": {
     "description": "Coach card: the rep range the lifter chose for this exercise.",
@@ -385,6 +389,55 @@
       },
       "target": {
         "type": "int"
+      }
+    }
+  },
+  "coachReasonBlockLight": "Week {week} of {weeks} of your linear block: a light one, with a rep to spare.",
+  "@coachReasonBlockLight": {
+    "description": "Coach reason: a light week of a linear training block.",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonBlockBest": "Week {week} of {weeks} of your linear block: as good as your best of late.",
+  "@coachReasonBlockBest": {
+    "description": "Coach reason: a week of a linear block that asks for the lifter’s recent best.",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonBlockPeak": "Week {week} of {weeks} of your linear block: the heavy one. Try for a rep more than your best.",
+  "@coachReasonBlockPeak": {
+    "description": "Coach reason: the last heavy week of a linear block.",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "coachReasonBlockShort": "Two sessions in a row fell short, so the rest of the block is a step lighter.",
+  "@coachReasonBlockShort": {
+    "description": "Coach reason: two sessions in a row of a linear block missed their target."
+  },
+  "coachReasonBlockDone": "Your linear block is over, after {weight} for a few reps. At your usual reps, this is what that strength is worth.",
+  "@coachReasonBlockDone": {
+    "description": "Coach reason: first target after a linear block.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
       }
     }
   },
@@ -6124,6 +6177,94 @@
         "type": "int"
       },
       "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockStyleLabel": "Kind of weeks",
+  "@coachBlockStyleLabel": {
+    "description": "Training block sheet: label of the choice between steady and linear weeks."
+  },
+  "coachBlockStyleSteady": "Steady",
+  "@coachBlockStyleSteady": {
+    "description": "Training block style: every week is normal training."
+  },
+  "coachBlockStyleLinear": "Linear",
+  "@coachBlockStyleLinear": {
+    "description": "Training block style: fewer reps and more weight by the week."
+  },
+  "coachBlockLinearBody": "Fewer reps and more weight by the week. It is for strength: studies see a small gain over steady training there, and none in muscle size.",
+  "@coachBlockLinearBody": {
+    "description": "Training block sheet: what linear weeks are for."
+  },
+  "coachBlockLinearLifts": "Your main lifts follow it: {lifts}. The others go on as usual.",
+  "@coachBlockLinearLifts": {
+    "description": "Training block: which lifts a linear block changes.",
+    "placeholders": {
+      "lifts": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockLinearNone": "Linear weeks need a main lift done for 12 reps or fewer, with 3 sessions or more.",
+  "@coachBlockLinearNone": {
+    "description": "Training block sheet: why linear can’t be chosen."
+  },
+  "coachBlockLinearNew": "New: its numbers come from studies and common practice, not from your own training yet.",
+  "@coachBlockLinearNew": {
+    "description": "Training block sheet: shown until the lifter has done a whole linear block."
+  },
+  "coachBlockWeekLine": "Week {week}: {what}",
+  "@coachBlockWeekLine": {
+    "description": "Training block sheet: one week of a linear block, e.g. Week 1: more reps, lighter.",
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockWeekLight": "more reps, lighter",
+  "@coachBlockWeekLight": {
+    "description": "A week of a linear block, after \"Week 1:\" or \"This week:\"."
+  },
+  "coachBlockWeekUsual": "your usual reps, close to your best",
+  "@coachBlockWeekUsual": {
+    "description": "A week of a linear block, after \"Week 2:\" or \"This week:\"."
+  },
+  "coachBlockWeekHeavy": "fewer reps, heavier",
+  "@coachBlockWeekHeavy": {
+    "description": "A week of a linear block, after \"Week 3:\" or \"This week:\"."
+  },
+  "coachBlockWeekPeak": "the heaviest, for a rep more than your best",
+  "@coachBlockWeekPeak": {
+    "description": "A week of a linear block, after \"Week 4:\" or \"This week:\"."
+  },
+  "coachBlockWeekDeload": "deload, from {date}",
+  "@coachBlockWeekDeload": {
+    "description": "The last week of a linear block, after \"Week 5:\".",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockThisWeek": "This week: {what}.",
+  "@coachBlockThisWeek": {
+    "description": "Running linear block: what the week is.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBlockNextWeek": "Next week: {what}.",
+  "@coachBlockNextWeek": {
+    "description": "Running linear block: what the next week is.",
+    "placeholders": {
+      "what": {
         "type": "String"
       }
     }

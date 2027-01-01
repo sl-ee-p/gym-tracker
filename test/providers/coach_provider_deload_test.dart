@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
+import 'package:gym_app/coach/training_block.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/services/coach_review_store.dart';
@@ -115,6 +116,87 @@ void main() {
     expect(coach.trainingBlock, isNull);
   });
 
+  group('a linear block (plan 13, G2)', () {
+    final from = DateTime(2026, 12, 11);
+    Future<(CoachProvider, _FakeService)> started({int weeks = 5}) async {
+      final service = _FakeService(const []);
+      final coach = CoachProvider(service: service)
+        ..update(unit: 'kg', defaultBarWeightKg: 20);
+      await coach.startTrainingBlock(weeks, now: today, linear: true);
+      return (coach, service);
+    }
+
+    Future<void> load(CoachProvider coach) async {
+      coach.reportFor(exercise);
+      for (var i = 0; i < 5; i++) {
+        await _settle();
+      }
+    }
+
+    test('is there before the first report is made', () async {
+      final (coach, service) = await started();
+      final block = TrainingBlock(from, 5, linear: true);
+      expect(await CoachReviewStore().trainingBlock(), block);
+      await load(coach);
+      expect(service.linearBlocks, [LinearBlock.of(block)]);
+      expect(coach.trainingBlock, block);
+      // As 1.44.0 and older read it: a steady block, not none.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(CoachReviewStore.blockKey), '2026-12-11|5');
+    });
+
+    test('ended early, its weeks so far stay known', () async {
+      final (coach, service) = await started();
+      await coach.endTrainingBlock(now: DateTime(2026, 12, 21, 9));
+      await load(coach);
+      expect(coach.trainingBlock, isNull);
+      expect(service.linearBlocks, [
+        LinearBlock(from, 5, DateTime(2026, 12, 21)),
+      ]);
+      expect(coach.didLinearBlock(DateTime(2027, 2, 1)), isFalse);
+    });
+
+    test('ended on its first day, it never was', () async {
+      final (coach, service) = await started();
+      await coach.endTrainingBlock(now: DateTime(2026, 12, 11, 23));
+      await load(coach);
+      expect(service.linearBlocks, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList(CoachReviewStore.linearKey), isEmpty);
+    });
+
+    test('ended in its deload week, its weeks are whole', () async {
+      final (coach, service) = await started(weeks: 4);
+      await coach.endTrainingBlock(now: DateTime(2027, 1, 3));
+      await load(coach);
+      expect(service.linearBlocks.single.end, DateTime(2027, 1, 1));
+      expect(coach.didLinearBlock(DateTime(2027, 1, 3)), isTrue);
+    });
+
+    test('a new one takes its place, and both are known', () async {
+      final (coach, service) = await started();
+      await coach.startTrainingBlock(4, now: DateTime(2026, 12, 20));
+      await load(coach);
+      expect(coach.trainingBlock!.linear, isFalse);
+      expect(service.linearBlocks.single.end, DateTime(2026, 12, 20));
+    });
+
+    test('what makes no sense is no block', () async {
+      SharedPreferences.setMockInitialValues({
+        CoachReviewStore.linearKey: [
+          '2026-12-11|5',
+          '2026-12-11|9|2027-01-08',
+          '2026-12-11|5|2026-12-11',
+          'x|5|2027-01-08',
+          '2026-12-11|5|2027-01-08',
+        ],
+      });
+      expect(await CoachReviewStore().linearBlocks(), [
+        LinearBlock(from, 5, DateTime(2027, 1, 8)),
+      ]);
+    });
+  });
+
   test('the store forgets weeks older than half a year', () async {
     final store = CoachReviewStore();
     await store.saveDeloadWeek(old, now: today);
@@ -122,5 +204,11 @@ void main() {
     final next = DeloadWindow(DateTime(2027, 5, 25), DateTime(2027, 6, 1));
     await store.saveDeloadWeek(next, now: later);
     expect(await store.plannedDeloadWeeks(), [next]);
+
+    final block = LinearBlock(DateTime(2026, 9, 7), 4, DateTime(2026, 9, 28));
+    final recent = LinearBlock(DateTime(2027, 5, 3), 4, DateTime(2027, 5, 24));
+    await store.saveLinearBlock(block, now: today);
+    await store.saveLinearBlock(recent, now: later);
+    expect(await store.linearBlocks(), [recent]);
   });
 }

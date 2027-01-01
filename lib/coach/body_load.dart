@@ -266,6 +266,7 @@ class BodyLoad {
       loadType: type,
       basisWorkoutId: report.basisWorkoutId,
       setAside: report.setAside,
+      blocks: report.blocks,
     );
   }
 

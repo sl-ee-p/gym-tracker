@@ -93,6 +93,13 @@ class CoachText {
       ),
       CoachReasonCode.belowRange => l10n.coachReasonBelowRange(reps, target),
       CoachReasonCode.missedTwice => l10n.coachReasonMissedTwice(target),
+      CoachReasonCode.blockWeek => switch (r.direction ?? 0) {
+        < 0 => l10n.coachReasonBlockLight(r.sessions ?? 0, target),
+        0 => l10n.coachReasonBlockBest(r.sessions ?? 0, target),
+        _ => l10n.coachReasonBlockPeak(r.sessions ?? 0, target),
+      },
+      CoachReasonCode.blockShort => l10n.coachReasonBlockShort,
+      CoachReasonCode.blockDone => l10n.coachReasonBlockDone(w),
       CoachReasonCode.ownRangeLighter => l10n.coachReasonOwnRangeLighter(
         w,
         reps,

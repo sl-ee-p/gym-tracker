@@ -1,18 +1,21 @@
-# Handoff: PlateLog 1.45.0+90: plan 13, release G, G1 (2027-01-01)
+# Handoff: PlateLog 1.45.0+91: plan 13, release G finished (2027-01-01)
 
 ## Current state
 - **main** and **Play** (beta and production): 1.44.0+89, see below. Nothing of release G is merged or released: only on the owner's word.
-- **Branch** `p13/release-g`, pushed, on top of `main`.
-- **The owner's answers of 1 Jan 2027:** nobody logs on two phones, so **G3 and G4 are dropped** and v20 is four columns only. G2's numbers were left to Claude Code: linear as drafted, with its limit on strength, **no wave** (`docs/COACH.md` § 20).
-- **In it: G1**, the lifter's own rest, rep range and RPE for an exercise (schema v20, all empty by default; `docs/COACH.md` § 21, `CLAUDE.md` for the rules). Exercise form → Your targets, and "Keep … for …" in the rest timer. Without them every coach report is byte-identical (CI's and the real-data guard), so the engine version stays 6. New guard: `--own`, `synthetic_own.md`.
-- **Checks:** analyze clean, the full suite (2,403 tests), the new rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) on a separate copy, since removed with its files: a v19 database upgraded with every old column the same, the form, the coach card and "Why?" before and after, the timer, a both-sides lift.
+- **Branch** `p13/release-g`, pushed, on top of `main`. It is the last release of plan 13.
+- **The owner's answers of 1 Jan 2027:** nobody logs on two phones, so **G3 and G4 are dropped** and v20 is four columns only. G2's numbers were left to Claude Code: linear as drafted, with its limit on strength, **no wave**.
+- **G1**, the lifter's own rest, rep range and RPE for an exercise (schema v20, all empty by default; `docs/COACH.md` § 21). Exercise form → Your targets, and "Keep … for …" in the rest timer.
+- **G2**, linear training blocks (`docs/COACH.md` § 20): Coach tab → Plan a block → Linear. Done blocks are kept for 180 days in `coach_linear_blocks`, as their weeks would otherwise be taken for deloads. To see one week by week on a real backup: `~/scratch/p13-g/linear.dart <backup> <weeks> <gain a week>`.
+- Without either, every coach report is byte-identical (CI's and the real-data guard), so the engine version stays 6. New guard: `--own`, `synthetic_own.md`. `CLAUDE.md` has the rules for whoever goes on.
+- **Checks:** analyze clean, the full suite (2,441 tests), the new rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) on a separate copy, since removed with its files.
 
 ## Next
-1. G2, linear blocks: `docs/COACH.md` § 20 has every number. The style goes in a preference of its own, not into `coach_block`: 1.44.0 and older read a third field there as no block at all.
-2. Then release G (1.45) to the owner for `main` and beta. An older app can't read a v20 backup and says so; an update can't be taken back.
+1. The owner: release G (1.45) to `main` and beta? An older app can't read a v20 backup and says so, and a phone can't go back from v20.
+2. Plan 13 is then done. Left over in it: body photos with real pictures, TalkBack, the full `device-checks.md`.
 
 ## Not verified
 - The update from 1.44.0 with the release bundle and a workout open: at release time, on the a11 emulator.
+- A whole linear block by a real lifter: only followed by simulated ones, on the owner's history.
 - TalkBack on the new fields, the owner's phone.
 
 ---

@@ -25,6 +25,7 @@ void main() {
     CoachReviewStore.prefsKey: ['2026-12-07|volume:Chest'],
     CoachReviewStore.deloadKey: ['2026-12-07|2026-12-13'],
     CoachReviewStore.blockKey: '2026-11-16|5',
+    CoachReviewStore.linearKey: ['2026-11-16|5|2026-12-14'],
   };
 
   setUp(() async {

@@ -9,6 +9,7 @@ import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
 import '../coach/readiness.dart';
 import '../coach/today_plan.dart';
+import '../coach/training_block.dart';
 import '../coach/weekly_review.dart';
 import '../coach/workout_context.dart';
 import '../models/exercise.dart';
@@ -42,6 +43,10 @@ class CoachService {
   double? profileBodyWeightKg;
   final ReadinessModel model;
 
+  /// The linear training blocks, running and done (docs/COACH.md § 20). Set
+  /// by [CoachProvider] before it asks for anything else.
+  List<LinearBlock> linearBlocks = const [];
+
   /// Counts the changes to what the coach reads. Set by [CoachProvider]: the
   /// whole history, the ratings and the weigh-ins are then read once per
   /// change and not once per question. Null (tools, tests) reads them every
@@ -51,6 +56,7 @@ class CoachService {
   final _ratings =
       _PerGeneration<List<({int exerciseId, CoachFeedback feedback})>>();
   final _lifts = _PerGeneration<Map<int, SteeredLift>>();
+  final _blocks = _PerGeneration<Map<int, List<LinearBlock>>>();
   final _weighIns = _PerGeneration<List<BodyWeightEntry>>();
 
   /// True for exercises the coach can steer: weight × reps, not timed.
@@ -116,6 +122,12 @@ class CoachService {
     }
 
     final history = bodyLoad?.historyToEngine(logged) ?? logged;
+    // Body weight alone can't get lighter or heavier by the week.
+    final blocks =
+        linearBlocks.isEmpty ||
+            exercise.loadType == LoadType.bodyweight && !bodyLoad!.usedAddedLoad
+        ? const <LinearBlock>[]
+        : (await _blocksByLift())[exercise.id] ?? const <LinearBlock>[];
     final equipment =
         bodyLoad?.equipment ??
         (exercise.usesPlateCalculator
@@ -131,6 +143,7 @@ class CoachService {
       equipment: equipment,
       repsBothSides: exercise.repsBothSides,
       ownReps: exercise.ownReps,
+      blocks: blocks,
       feedback: ratings,
       prior: priorFrom(others, engine.config),
       deloadWeeks: deloadWeeks,
@@ -279,6 +292,45 @@ class CoachService {
     },
   );
 
+  /// The linear blocks each lift went through: the main lifts of the eight
+  /// weeks before one started follow it (docs/COACH.md § 20), the same ones to
+  /// its end whatever is trained meanwhile.
+  Future<Map<int, List<LinearBlock>>> _blocksByLift() =>
+      _blocks.of(generation, () async {
+        final byLift = <int, List<LinearBlock>>{};
+        if (linearBlocks.isEmpty) return byLift;
+        final lifts = await _loggedLifts();
+        for (final block in linearBlocks) {
+          final from = DateTime(
+            block.start.year,
+            block.start.month,
+            block.start.day - todayWindowDays,
+          );
+          final sessions = <int, TrainedSession>{};
+          for (final MapEntry(key: id, value: lift) in lifts.entries) {
+            for (final x in lift.history) {
+              if (x.date.isBefore(from) || !x.date.isBefore(block.start)) {
+                continue;
+              }
+              (sessions[x.workoutSessionId!] ??= TrainedSession(
+                date: x.date,
+                name: null,
+                workingSets: {},
+                workoutId: x.workoutSessionId!,
+              )).workingSets[id] = x.sets.length;
+            }
+          }
+          final main = const DeloadWeekPlanner().mainLifts(
+            sessions.values.toList(),
+            (_) => true,
+          );
+          for (final id in main) {
+            (byLift[id] ??= []).add(block);
+          }
+        }
+        return byLift;
+      });
+
   /// Every steered lift's whole history, on effective load for a bodyweight
   /// or assisted one ([BodyLoad.acrossLifts]; left out without a body
   /// weight), by exercise id.
@@ -288,6 +340,7 @@ class CoachService {
   Future<Map<int, SteeredLift>> _readSteeredLifts() async {
     final lifts = await _loggedLifts();
     final bodyWeights = await _bodyWeights();
+    final blocks = await _blocksByLift();
     return {
       for (final MapEntry(key: id, value: lift) in lifts.entries)
         if (BodyLoad.acrossLifts(
@@ -301,6 +354,7 @@ class CoachService {
             history: history,
             repsBothSides: lift.repsBothSides,
             ownReps: lift.ownReps,
+            blocks: blocks[id] ?? const <LinearBlock>[],
           ),
     };
   }
@@ -316,6 +370,7 @@ class CoachService {
         lift.history,
         repsBothSides: lift.repsBothSides,
         ownReps: lift.ownReps,
+        blocks: lift.blocks,
       );
     }
     return const DeloadWeekPlanner().detect(
@@ -363,6 +418,7 @@ class CoachService {
           deloadWeeks: deloadWeeks,
           repsBothSides: lift.repsBothSides,
           ownReps: lift.ownReps,
+          blocks: lift.blocks,
         ),
       );
     }
@@ -403,6 +459,7 @@ class CoachService {
           deloadWeeks: deloadWeeks,
           repsBothSides: lift.repsBothSides,
           ownReps: lift.ownReps,
+          blocks: lift.blocks,
         ),
       );
     }
@@ -496,6 +553,7 @@ typedef SteeredLift = ({
   List<CoachExposure> history,
   bool repsBothSides,
   OwnReps? ownReps,
+  List<LinearBlock> blocks,
 });
 
 /// The same as it was logged.

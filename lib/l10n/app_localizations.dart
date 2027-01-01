@@ -221,6 +221,12 @@ abstract class AppLocalizations {
   /// **'Rep range {min}–{max}, learned from your sessions'**
   String coachRepRangeLearned(int min, int max);
 
+  /// Coach card: in place of the rep range while a linear block runs.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s reps come from your linear block'**
+  String get coachRepRangeBlock;
+
   /// Coach card: the rep range the lifter chose for this exercise.
   ///
   /// In en, this message translates to:
@@ -388,6 +394,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last time you did {weight} × {reps}. Your own range starts at {target}, so the weight goes down to one that fits it.'**
   String coachReasonOwnRangeLighter(String weight, int reps, int target);
+
+  /// Coach reason: a light week of a linear training block.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} of {weeks} of your linear block: a light one, with a rep to spare.'**
+  String coachReasonBlockLight(int week, int weeks);
+
+  /// Coach reason: a week of a linear block that asks for the lifter’s recent best.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} of {weeks} of your linear block: as good as your best of late.'**
+  String coachReasonBlockBest(int week, int weeks);
+
+  /// Coach reason: the last heavy week of a linear block.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} of {weeks} of your linear block: the heavy one. Try for a rep more than your best.'**
+  String coachReasonBlockPeak(int week, int weeks);
+
+  /// Coach reason: two sessions in a row of a linear block missed their target.
+  ///
+  /// In en, this message translates to:
+  /// **'Two sessions in a row fell short, so the rest of the block is a step lighter.'**
+  String get coachReasonBlockShort;
+
+  /// Coach reason: first target after a linear block.
+  ///
+  /// In en, this message translates to:
+  /// **'Your linear block is over, after {weight} for a few reps. At your usual reps, this is what that strength is worth.'**
+  String coachReasonBlockDone(String weight);
 
   /// Reason.
   ///
@@ -6635,6 +6671,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weeks 1–{last}: normal training. Week {weeks}: deload, from {date}.'**
   String coachBlockSummary(int last, int weeks, String date);
+
+  /// Training block sheet: label of the choice between steady and linear weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of weeks'**
+  String get coachBlockStyleLabel;
+
+  /// Training block style: every week is normal training.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get coachBlockStyleSteady;
+
+  /// Training block style: fewer reps and more weight by the week.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear'**
+  String get coachBlockStyleLinear;
+
+  /// Training block sheet: what linear weeks are for.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer reps and more weight by the week. It is for strength: studies see a small gain over steady training there, and none in muscle size.'**
+  String get coachBlockLinearBody;
+
+  /// Training block: which lifts a linear block changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your main lifts follow it: {lifts}. The others go on as usual.'**
+  String coachBlockLinearLifts(String lifts);
+
+  /// Training block sheet: why linear can’t be chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear weeks need a main lift done for 12 reps or fewer, with 3 sessions or more.'**
+  String get coachBlockLinearNone;
+
+  /// Training block sheet: shown until the lifter has done a whole linear block.
+  ///
+  /// In en, this message translates to:
+  /// **'New: its numbers come from studies and common practice, not from your own training yet.'**
+  String get coachBlockLinearNew;
+
+  /// Training block sheet: one week of a linear block, e.g. Week 1: more reps, lighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week}: {what}'**
+  String coachBlockWeekLine(int week, String what);
+
+  /// A week of a linear block, after "Week 1:" or "This week:".
+  ///
+  /// In en, this message translates to:
+  /// **'more reps, lighter'**
+  String get coachBlockWeekLight;
+
+  /// A week of a linear block, after "Week 2:" or "This week:".
+  ///
+  /// In en, this message translates to:
+  /// **'your usual reps, close to your best'**
+  String get coachBlockWeekUsual;
+
+  /// A week of a linear block, after "Week 3:" or "This week:".
+  ///
+  /// In en, this message translates to:
+  /// **'fewer reps, heavier'**
+  String get coachBlockWeekHeavy;
+
+  /// A week of a linear block, after "Week 4:" or "This week:".
+  ///
+  /// In en, this message translates to:
+  /// **'the heaviest, for a rep more than your best'**
+  String get coachBlockWeekPeak;
+
+  /// The last week of a linear block, after "Week 5:".
+  ///
+  /// In en, this message translates to:
+  /// **'deload, from {date}'**
+  String coachBlockWeekDeload(String date);
+
+  /// Running linear block: what the week is.
+  ///
+  /// In en, this message translates to:
+  /// **'This week: {what}.'**
+  String coachBlockThisWeek(String what);
+
+  /// Running linear block: what the next week is.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week: {what}.'**
+  String coachBlockNextWeek(String what);
 
   /// Block sheet button.
   ///

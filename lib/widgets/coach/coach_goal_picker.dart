@@ -35,6 +35,7 @@ String coachBlockName(AppLocalizations l10n, CoachGoal goal) => switch (goal) {
 /// default, moved by the training goal, or chosen by the lifter.
 String coachRangeText(BuildContext context, RepRange range) {
   final l10n = AppLocalizations.of(context);
+  if (range.blockWeek) return l10n.coachRepRangeBlock;
   if (range.own) {
     return range.bothSides
         ? l10n.coachRepRangeOwnBothSides(

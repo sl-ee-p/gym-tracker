@@ -105,6 +105,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get coachRepRangeBlock =>
+      'This week’s reps come from your linear block';
+
+  @override
   String coachRepRangeOwn(int min, int max) {
     return 'Rep range $min–$max, set by you';
   }
@@ -242,6 +246,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String coachReasonOwnRangeLighter(String weight, int reps, int target) {
     return 'Last time you did $weight × $reps. Your own range starts at $target, so the weight goes down to one that fits it.';
+  }
+
+  @override
+  String coachReasonBlockLight(int week, int weeks) {
+    return 'Week $week of $weeks of your linear block: a light one, with a rep to spare.';
+  }
+
+  @override
+  String coachReasonBlockBest(int week, int weeks) {
+    return 'Week $week of $weeks of your linear block: as good as your best of late.';
+  }
+
+  @override
+  String coachReasonBlockPeak(int week, int weeks) {
+    return 'Week $week of $weeks of your linear block: the heavy one. Try for a rep more than your best.';
+  }
+
+  @override
+  String get coachReasonBlockShort =>
+      'Two sessions in a row fell short, so the rest of the block is a step lighter.';
+
+  @override
+  String coachReasonBlockDone(String weight) {
+    return 'Your linear block is over, after $weight for a few reps. At your usual reps, this is what that strength is worth.';
   }
 
   @override
@@ -4566,6 +4594,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String coachBlockSummary(int last, int weeks, String date) {
     return 'Weeks 1–$last: normal training. Week $weeks: deload, from $date.';
+  }
+
+  @override
+  String get coachBlockStyleLabel => 'Kind of weeks';
+
+  @override
+  String get coachBlockStyleSteady => 'Steady';
+
+  @override
+  String get coachBlockStyleLinear => 'Linear';
+
+  @override
+  String get coachBlockLinearBody =>
+      'Fewer reps and more weight by the week. It is for strength: studies see a small gain over steady training there, and none in muscle size.';
+
+  @override
+  String coachBlockLinearLifts(String lifts) {
+    return 'Your main lifts follow it: $lifts. The others go on as usual.';
+  }
+
+  @override
+  String get coachBlockLinearNone =>
+      'Linear weeks need a main lift done for 12 reps or fewer, with 3 sessions or more.';
+
+  @override
+  String get coachBlockLinearNew =>
+      'New: its numbers come from studies and common practice, not from your own training yet.';
+
+  @override
+  String coachBlockWeekLine(int week, String what) {
+    return 'Week $week: $what';
+  }
+
+  @override
+  String get coachBlockWeekLight => 'more reps, lighter';
+
+  @override
+  String get coachBlockWeekUsual => 'your usual reps, close to your best';
+
+  @override
+  String get coachBlockWeekHeavy => 'fewer reps, heavier';
+
+  @override
+  String get coachBlockWeekPeak =>
+      'the heaviest, for a rep more than your best';
+
+  @override
+  String coachBlockWeekDeload(String date) {
+    return 'deload, from $date';
+  }
+
+  @override
+  String coachBlockThisWeek(String what) {
+    return 'This week: $what.';
+  }
+
+  @override
+  String coachBlockNextWeek(String what) {
+    return 'Next week: $what.';
   }
 
   @override

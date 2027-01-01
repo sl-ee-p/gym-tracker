@@ -328,6 +328,9 @@ class CoachWhySheet extends StatelessWidget {
     CoachReasonCode.deloadWeekDone => Icons.battery_charging_full,
     CoachReasonCode.welcomeBack => Icons.waving_hand_outlined,
     CoachReasonCode.lightSessionIgnored => Icons.filter_alt_outlined,
+    CoachReasonCode.blockWeek ||
+    CoachReasonCode.blockShort ||
+    CoachReasonCode.blockDone ||
     CoachReasonCode.baselineSessions => Icons.flag_outlined,
     CoachReasonCode.feedbackAdjusted ||
     CoachReasonCode.lastRating => Icons.tune,

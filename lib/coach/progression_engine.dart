@@ -9,6 +9,7 @@ import 'load_grid.dart';
 import 'next_set.dart';
 import 'readiness.dart';
 import 'today_plan.dart' show calendarDaysBetween;
+import 'training_block.dart';
 import 'workout_context.dart';
 
 export 'coach_goal.dart';
@@ -237,6 +238,10 @@ class _Session {
   bool plannedAfterFlag = false;
   bool newBest = false;
   bool flagged = false;
+
+  /// Done in the weeks of a linear block: light or heavy, and with other reps
+  /// than usual, on purpose.
+  bool inBlock = false;
   bool stalled = false;
   bool regressed = false;
   double regressionPercent = 0;
@@ -262,6 +267,8 @@ class ProgressionEngine {
   /// are even and one more rep means one more on each. [ownReps] is the rep
   /// range the lifter chose (§ 21): it takes the place of the learned one and
   /// of the goal's limits. Without it the result is exactly as before.
+  /// [blocks] are the linear blocks this lift went through (§ 20), the one
+  /// running included; without any, likewise.
   CoachReport analyze(
     List<CoachExposure> history, {
     required DateTime now,
@@ -272,6 +279,7 @@ class ProgressionEngine {
     List<DeloadWindow> deloadWeeks = const [],
     bool repsBothSides = false,
     OwnReps? ownReps,
+    List<LinearBlock> blocks = const [],
   }) {
     final c = config;
     final own = ownReps == null
@@ -289,6 +297,7 @@ class ProgressionEngine {
       final s = _summarise(e);
       if (s != null) sessions.add(s);
     }
+    _markBlocks(sessions, blocks);
 
     if (sessions.isEmpty) {
       return CoachReport(
@@ -846,6 +855,85 @@ class ProgressionEngine {
       status = CoachStatus.deloading;
     }
 
+    // ----- Linear block -----
+    var weekRange = range;
+    if (blocks.isNotEmpty &&
+        activeWeek == null &&
+        status != CoachStatus.baseline) {
+      final block = blocks.where((b) => b.contains(now)).firstOrNull;
+      final best = _recentBest(sessions, now);
+      final anchor = toLoad(last.top.weightKg);
+      if (block != null && best != null && range.hi <= 12 * sides) {
+        final target = _linearTarget(
+          block,
+          now: now,
+          sessions: sessions,
+          best: unit == 'lbs' ? best * coachLbsPerKg : best,
+          top: range.hi ~/ sides,
+          sides: sides,
+          grid: grid,
+          anchor: anchor,
+          toUnit: toUnit,
+        );
+        final step = block.stepAt(now)!;
+        reasons
+          ..clear()
+          ..add(
+            CoachReason(
+              CoachReasonCode.blockWeek,
+              sessions: block.weekAt(now),
+              target: block.weeks,
+              direction: -step.easier,
+            ),
+          );
+        if (target.short) {
+          reasons.add(const CoachReason(CoachReasonCode.blockShort));
+        }
+        final reps = target.reps * sides;
+        suggestion = make(CoachAction.repeat, target.weight, reps, reps);
+        weekRange = RepRange(
+          _bottomOf(target.reps) * sides,
+          reps,
+          learned: true,
+          bothSides: repsBothSides,
+          blockWeek: true,
+        );
+        // The block ends in a deload week of its own, and weeks that are
+        // light on purpose are no stall.
+        deload = null;
+        if (status != CoachStatus.progressing) status = CoachStatus.holding;
+      } else if (block == null &&
+          best != null &&
+          suggestion.action != CoachAction.deload) {
+        final from = _lastNonLight(sessions, sessions.length);
+        if (from != null && from.inBlock) {
+          // Its last weights were for a few reps: at the lift's own, what
+          // they are worth, never more than was last lifted.
+          final worth = unit == 'lbs' ? best * coachLbsPerKg : best;
+          final was = toLoad(from.top.weightKg);
+          reasons
+            ..clear()
+            ..add(
+              CoachReason(
+                CoachReasonCode.blockDone,
+                weight: toUnit(from.top.weightKg),
+              ),
+            );
+          suggestion = make(
+            CoachAction.resume,
+            math.min(
+              was,
+              _nearest(grid, was, worth / (1 + range.hi / sides / 30)),
+            ),
+            range.lo,
+            range.hi,
+          );
+          deload = null;
+          status = CoachStatus.holding;
+        }
+      }
+    }
+
     // ----- Layoffs -----
     final usualGap = _usualGap(sessions);
     final shortBreak = math.max(c.shortBreakDays, 2 * usualGap);
@@ -883,7 +971,7 @@ class ProgressionEngine {
       status: status,
       suggestion: suggestion,
       deload: deload,
-      range: range,
+      range: weekRange,
       step: grid.step,
       unit: unit,
       exposures: sessions.length,
@@ -896,6 +984,7 @@ class ProgressionEngine {
       calibration: calibration.value,
       feedbackCount: calibration.counted,
       basisWorkoutId: basis?.workoutSessionId,
+      blocks: blocks,
       setAside: {
         for (final (i, s) in sessions.indexed)
           if (s.deload ||
@@ -905,6 +994,124 @@ class ProgressionEngine {
             s.date,
       },
     );
+  }
+
+  static void _markBlocks(List<_Session> sessions, List<LinearBlock> blocks) {
+    if (blocks.isEmpty) return;
+    for (final s in sessions) {
+      s.inBlock = blocks.any((b) => b.contains(s.date));
+    }
+  }
+
+  /// The best e1RM of the last [CoachConfig.regressionWindowDays] days, in
+  /// kg, light sessions and deloads left out.
+  double? _recentBest(List<_Session> sessions, DateTime now) {
+    double? best;
+    for (final s in sessions.reversed) {
+      if (calendarDaysBetween(s.date, now) > config.regressionWindowDays) break;
+      if (s.light || s.deload || s.value == null) continue;
+      if (best == null || s.value! > best) best = s.value;
+    }
+    return best;
+  }
+
+  /// The loadable weight nearest to [target], measured from the working
+  /// weight [from].
+  static double _nearest(LoadGrid grid, double from, double target) {
+    final (:under, :over) = _around(grid, from, target);
+    return target - under <= over - target ? under : over;
+  }
+
+  /// The loadable weights on both sides of [target]: the same one twice where
+  /// the grid ends.
+  static ({double under, double over}) _around(
+    LoadGrid grid,
+    double from,
+    double target,
+  ) {
+    var under = target < from ? grid.down(from, target) : from;
+    while (true) {
+      final next = grid.up(under);
+      if (next <= under + 0.001) return (under: under, over: under);
+      if (next > target) return (under: under, over: next);
+      under = next;
+    }
+  }
+
+  /// What this week of [block] asks for (docs/COACH.md § 20), with [best] and
+  /// every weight in the grid's unit and the reps a side: the loadable weight
+  /// nearest to the week's reps, then the reps that weight is worth. Never
+  /// more than a rep better than [best], nor more than 10% (or a step) over
+  /// the heaviest weight lifted before the block.
+  ({double weight, int reps, bool short}) _linearTarget(
+    LinearBlock block, {
+    required DateTime now,
+    required List<_Session> sessions,
+    required double best,
+    required int top,
+    required int sides,
+    required LoadGrid grid,
+    required double anchor,
+    required double Function(double) toUnit,
+  }) {
+    // The reps [weight] is worth on the best day.
+    double worth(double weight) => 30 * (best / weight - 1);
+    int asked(LinearWeek week, double weight, {double? of}) {
+      final reps = math.max(3, top + week.reps);
+      final fits = 30 * ((of ?? best) / weight - 1) - week.easier + 0.3;
+      return math.max(3, fits.floor().clamp(reps - 2, reps + 2));
+    }
+
+    final week = block.stepAt(now)!;
+    final reps = math.max(3, top + week.reps);
+    final before = sessions.where((s) => s.date.isBefore(block.start));
+    final heaviest = toUnit(
+      (before.isEmpty ? sessions : before)
+          .map((s) => s.top.weightKg)
+          .reduce(math.max),
+    );
+    final most = math.max(heaviest * 1.10, grid.up(heaviest)) + 0.01;
+    final raw = math.min(best / (1 + (reps + week.easier) / 30), most);
+    final (:under, :over) = _around(grid, anchor, raw);
+    bool allowed(double weight) =>
+        weight <= most &&
+        asked(week, weight) <= worth(weight) - week.easier + 0.3;
+    var weight = over - raw < raw - under && allowed(over) ? over : under;
+    while (!allowed(weight)) {
+      final lighter = grid.down(weight, weight - grid.step);
+      if (lighter >= weight - 0.001) break;
+      weight = lighter;
+    }
+
+    // Short of what the block asked for twice running: a step lighter from
+    // then on, and another for the next two. Each by the best there was before
+    // it, or a good session makes the one before look bad.
+    bool missed(int i) {
+      final s = sessions[i];
+      if (!block.contains(s.date)) return false;
+      final before = _recentBest(sessions.sublist(0, i), s.date);
+      return before != null &&
+          s.top.reps / sides <
+              asked(
+                block.stepAt(s.date)!,
+                toUnit(s.top.weightKg),
+                of: toUnit(before),
+              );
+    }
+
+    var steps = 0, running = 0;
+    for (var i = 0; i < sessions.length; i++) {
+      running = missed(i) ? running + 1 : 0;
+      if (running == 2) {
+        steps++;
+        running = 0;
+      }
+    }
+    final target = asked(week, weight);
+    for (var i = 0; i < steps; i++) {
+      weight = grid.down(weight, weight - grid.step);
+    }
+    return (weight: weight, reps: target, short: steps > 0);
   }
 
   /// Re-plans the next working set from today's sets (docs/COACH.md § 10).
@@ -931,6 +1138,7 @@ class ProgressionEngine {
       if (s != null) sessions.add(s);
     }
     if (sessions.isEmpty) return null;
+    _markBlocks(sessions, report.blocks);
     return NextSetPlanner(config.nextSet).plan(
       report: report,
       today: today,
@@ -981,6 +1189,7 @@ class ProgressionEngine {
       if (x != null) sessions.add(x);
     }
     if (sessions.isEmpty) return report;
+    _markBlocks(sessions, report.blocks);
     final grid = _grid(sessions, report.unit, equipment).including([s.weight]);
     final lighter = grid.down(s.weight, s.weight - grid.step);
     if (lighter <= 0 || lighter >= s.weight - 0.001) return report;
@@ -1050,6 +1259,7 @@ class ProgressionEngine {
       if (x != null) sessions.add(x);
     }
     if (sessions.isEmpty) return report;
+    _markBlocks(sessions, report.blocks);
     if (more < 0 &&
         (s.reasons.any((r) => _asksForLess.contains(r.code)) ||
             _hasNothingToAdd(s, sessions, equipment))) {
@@ -1107,6 +1317,8 @@ class ProgressionEngine {
 
   /// After one of these the day isn't one to add weight for coming earlier.
   static const _asksForLess = {
+    // The block has its own say on how heavy the week is.
+    CoachReasonCode.blockWeek,
     CoachReasonCode.belowRange,
     CoachReasonCode.missedTwice,
     CoachReasonCode.missedEaseOff,
@@ -1132,6 +1344,8 @@ class ProgressionEngine {
 
   /// The load grid of the weights used in the last
   /// [CoachConfig.ladderWindowDays] before the latest of [sessions] (sorted).
+  /// Those of a linear block are left out, as if it weren't there: it goes up
+  /// several steps at a time, and the step is learned from the gaps.
   LoadGrid _grid(
     List<_Session> sessions,
     String unit,
@@ -1139,9 +1353,11 @@ class ProgressionEngine {
   ) {
     double toUnit(double kg) =>
         _round2(unit == 'lbs' ? kg * coachLbsPerKg : kg);
+    final own = sessions.where((s) => !s.inBlock).toList();
+    final usual = own.isEmpty ? sessions : own;
     final used = [
-      for (final s in sessions)
-        if (calendarDaysBetween(s.date, sessions.last.date) <=
+      for (final s in usual)
+        if (calendarDaysBetween(s.date, usual.last.date) <=
             config.ladderWindowDays)
           for (final set in s.working) set.weightKg,
     ];
@@ -1303,9 +1519,14 @@ class ProgressionEngine {
   RepRange _learnRange(List<_Session> sessions, {required bool bothSides}) {
     final c = config;
     if (sessions.length < c.baselineExposures) return _defaultRange(bothSides);
-    final recent = sessions.length > c.rangeWindow
-        ? sessions.sublist(sessions.length - c.rangeWindow)
+    // The reps of a linear block are the block's, not the lifter's.
+    final own = sessions.any((s) => s.inBlock)
+        ? sessions.where((s) => !s.inBlock).toList()
         : sessions;
+    if (own.length < c.baselineExposures) return _defaultRange(bothSides);
+    final recent = own.length > c.rangeWindow
+        ? own.sublist(own.length - c.rangeWindow)
+        : own;
     final reps = [
       for (final s in recent)
         math.max(1, repsPerSide(s.top.reps, bothSides: bothSides)),
@@ -1388,15 +1609,19 @@ class ProgressionEngine {
   }
 
   /// Whether [s] is a light session beside [before]: its top weight is well
-  /// under theirs. With a range of the lifter's [own] less weight can be what
-  /// it asks for, so there the top set must be worth less too, its reps
-  /// counted.
-  bool _isLight(_Session s, List<_Session> before, {required RepRange? own}) {
+  /// under theirs. With a range of the lifter's [own], and around a linear
+  /// block, less weight can be what was asked for, so there the top set must
+  /// be worth less too, its reps counted ([sides] is 2 when they count both).
+  bool _isLight(
+    _Session s,
+    List<_Session> before, {
+    required RepRange? own,
+    required int sides,
+  }) {
     bool under(double Function(_Session) of) =>
         of(s) <= config.lightSessionRatio * _median(before.map(of).toList());
     if (!under((x) => x.top.weightKg)) return false;
-    if (own == null) return true;
-    final sides = own.bothSides ? 2 : 1;
+    if (own == null && !s.inBlock && !before.any((x) => x.inBlock)) return true;
     return under((x) => x.top.weightKg * (1 + x.top.reps / sides / 30));
   }
 
@@ -1462,7 +1687,7 @@ class ProgressionEngine {
             sessions[j],
       ].take(4).toList();
       if (before.length >= 2 &&
-          (_isLight(s, before, own: own) ||
+          (_isLight(s, before, own: own, sides: repsBothSides ? 2 : 1) ||
               // In a deload week also what the coach asked for that day. The
               // usual weight is behind a lift that has just gone up, and
               // there may be nothing lighter to load (body weight, an empty
@@ -1582,11 +1807,12 @@ class ProgressionEngine {
   /// could belong to a deload week across lifts: none of the sessions they
   /// are compared with sits behind a break, because the weeks of ramping
   /// back after a layoff are light too and are not a deload.
-  /// [ownReps] as in [analyze].
+  /// [ownReps] and [blocks] as in [analyze].
   List<DateTime> lightSessionDates(
     List<CoachExposure> history, {
     bool repsBothSides = false,
     OwnReps? ownReps,
+    List<LinearBlock> blocks = const [],
   }) {
     final c = config;
     final own = ownReps == null
@@ -1598,15 +1824,19 @@ class ProgressionEngine {
       final s = _summarise(e);
       if (s != null) sessions.add(s);
     }
+    _markBlocks(sessions, blocks);
     final dates = <DateTime>[];
     for (var i = 1; i < sessions.length; i++) {
       final compared = [for (var j = i - 1; j >= 0 && j >= i - 8; j--) j]
           .take(4)
           .toList();
       if (compared.length < 2) continue;
-      if (!_isLight(sessions[i], [
-        for (final j in compared) sessions[j],
-      ], own: own)) {
+      if (!_isLight(
+        sessions[i],
+        [for (final j in compared) sessions[j]],
+        own: own,
+        sides: repsBothSides ? 2 : 1,
+      )) {
         continue;
       }
       final breakDays = math.max(
@@ -1634,11 +1864,13 @@ class ProgressionEngine {
     List<DeloadWindow> deloadWeeks = const [],
     bool repsBothSides = false,
     OwnReps? ownReps,
+    List<LinearBlock> blocks = const [],
   }) {
     final light = lightSessionDates(
       history,
       repsBothSides: repsBothSides,
       ownReps: ownReps,
+      blocks: blocks,
     ).toSet();
     return [
       for (final e in history)
@@ -1662,11 +1894,13 @@ class ProgressionEngine {
     List<DeloadWindow> deloadWeeks = const [],
     bool repsBothSides = false,
     OwnReps? ownReps,
+    List<LinearBlock> blocks = const [],
   }) {
     final light = lightSessionDates(
       history,
       repsBothSides: repsBothSides,
       ownReps: ownReps,
+      blocks: blocks,
     ).toSet();
     return [
       for (final e in history)

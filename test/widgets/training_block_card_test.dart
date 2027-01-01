@@ -29,6 +29,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 final _now = DateTime(2026, 12, 11, 18);
 
 class _FakeService extends CoachService {
+  _FakeService([this.range = const RepRange(6, 8, learned: true)]);
+
+  final RepRange range;
 
   @override
   Future<CoachAnalysis> analyse(
@@ -48,7 +51,7 @@ class _FakeService extends CoachService {
             : stalled
             ? CoachStatus.stalled
             : CoachStatus.holding,
-        range: const RepRange(6, 8, learned: true),
+        range: range,
         step: 2.5,
         unit: 'kg',
         exposures: 8,
@@ -132,9 +135,14 @@ class _User extends UserProvider {
   }
 }
 
-Future<_User> _pump(WidgetTester tester, {Locale? locale}) async {
+Future<_User> _pump(
+  WidgetTester tester, {
+  Locale? locale,
+  double width = 400,
+  RepRange range = const RepRange(6, 8, learned: true),
+}) async {
   tester.view.physicalSize = const Size(1080, 6000);
-  tester.view.devicePixelRatio = 2.7;
+  tester.view.devicePixelRatio = 1080 / width;
   addTearDown(tester.view.reset);
   final user = _User();
   await tester.pumpWidget(
@@ -144,7 +152,7 @@ Future<_User> _pump(WidgetTester tester, {Locale? locale}) async {
         ChangeNotifierProvider<WorkoutProvider>(create: (_) => _Workouts()),
         ChangeNotifierProvider<ExerciseProvider>(create: (_) => _Exercises()),
         ChangeNotifierProxyProvider<UserProvider, CoachProvider>(
-          create: (_) => CoachProvider(service: _FakeService()),
+          create: (_) => CoachProvider(service: _FakeService(range)),
           update: (_, user, coach) => coach!
             ..update(unit: 'kg', defaultBarWeightKg: 20, goal: user.coachGoal),
         ),
@@ -243,6 +251,87 @@ void main() {
     expect(find.text('Plan a block'), findsNothing);
     // Every report re-planned as a deload.
     expect(find.text('45 kg × 6'), findsWidgets);
+  });
+
+  testWidgets('linear weeks: in words before they start and while they run', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.text('Plan a block'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Week 1:'), findsNothing);
+    await tester.tap(find.text('Linear'));
+    await tester.pumpAndSettle();
+    for (final line in [
+      'Week 1: more reps, lighter',
+      'Week 2: your usual reps, close to your best',
+      'Week 3: fewer reps, heavier',
+      'Week 4: the heaviest, for a rep more than your best',
+      'Week 5: deload, from Fri, Jan 8',
+    ]) {
+      expect(find.text(line), findsOneWidget, reason: line);
+    }
+    expect(find.textContaining('normal training'), findsNothing);
+    expect(
+      find.textContaining('Your main lifts follow it: Chest Press, Low Row,'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('New: its numbers'), findsOneWidget);
+    await tester.tap(find.text('Start block'));
+    await tester.pumpAndSettle();
+
+    final block = TrainingBlock(DateTime(2026, 12, 11), 5, linear: true);
+    expect(await CoachReviewStore().trainingBlock(), block);
+    expect(await CoachReviewStore().linearBlocks(), [LinearBlock.of(block)]);
+    expect(find.text('Training block · week 1 of 5'), findsOneWidget);
+    expect(find.text('This week: more reps, lighter.'), findsOneWidget);
+    expect(
+      find.text('Next week: your usual reps, close to your best.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a steady block says nothing of it', (tester) async {
+    await CoachReviewStore().saveTrainingBlock(
+      TrainingBlock(DateTime(2026, 12, 1), 5),
+    );
+    await _pump(tester);
+    expect(find.text('Training block · week 2 of 5'), findsOneWidget);
+    expect(find.textContaining('This week:'), findsNothing);
+  });
+
+  testWidgets('not offered when every main lift is done for many reps', (
+    tester,
+  ) async {
+    await _pump(tester, range: const RepRange(14, 18, learned: true));
+    await tester.tap(find.text('Plan a block'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Linear weeks need'), findsOneWidget);
+    await tester.tap(find.text('Linear'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('normal training'), findsOneWidget);
+  });
+
+  testWidgets('linear weeks in Italian on a 360 dp phone', (tester) async {
+    await _pump(tester, locale: const Locale('it'), width: 360);
+    await tester.tap(find.text('Pianifica un blocco'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Lineari'));
+    await tester.tap(find.text('6 settimane'));
+    await tester.tap(find.text('Lineari'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Settimana 4: meno ripetizioni, carico più pesante'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Inizia il blocco'));
+    await tester.tap(find.text('Inizia il blocco'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Questa settimana: più ripetizioni, carico più leggero.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Italian', (tester) async {

@@ -245,9 +245,11 @@ class CoachSuggestionRow extends StatelessWidget {
     );
   }
 
-  /// What today changed in the plan: the check-in, the sets done before.
+  /// What makes this plan another than usual: the week of a linear block, the
+  /// check-in, the sets done before.
   static String? _todayLine(CoachText text, CoachSuggestion s) {
     final reasons = [
+      ...s.reasons.where((r) => r.code == CoachReasonCode.blockWeek),
       ?CoachText.readinessReason(s),
       ...s.reasons.where(CoachText.isContextShift),
     ];
@@ -534,12 +536,14 @@ class CoachRatingRow extends StatelessWidget {
         ? coach.sessionReportFor(exercise, workoutId)
         : null;
     final s = report?.suggestion;
-    // Deloads are meant to feel easy, so they are never rated.
+    // Deloads are meant to feel easy and a block's weeks easy or hard, so they
+    // are never rated.
     if (report == null ||
         s == null ||
         report.status == CoachStatus.unsupported ||
         coach.isDismissed(workoutId, id) ||
         s.action == CoachAction.deload ||
+        s.reasons.any((r) => r.code == CoachReasonCode.blockWeek) ||
         (report.deload != null && coach.isDeloadStarted(workoutId, id))) {
       return const SizedBox.shrink();
     }

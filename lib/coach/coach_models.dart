@@ -6,6 +6,7 @@
 /// and the UI turns them into localised strings. See docs/COACH.md.
 library;
 
+import 'training_block.dart';
 import '../models/exercise.dart' show LoadType;
 
 export '../models/exercise.dart' show LoadType;
@@ -162,6 +163,19 @@ enum CoachReasonCode {
   /// weight goes straight to one that fits it. weight, reps = the last top
   /// set, target = bottom of the range.
   ownRangeLighter,
+
+  /// A week of a linear training block (docs/COACH.md § 20): sessions = the
+  /// week, target = the weeks in all, direction = -1 a light week, 0 as good
+  /// as the lifter's best, 1 a rep better.
+  blockWeek,
+
+  /// Two sessions of the block in a row fell short, so its weights are a step
+  /// lighter from then on.
+  blockShort,
+
+  /// A linear block is over: weight = its last top weight; the target is what
+  /// the strength of the last weeks is worth at the lift's own reps.
+  blockDone,
 
   /// The lifter's ratings changed the rules. sessions = recent ratings
   /// counted, reps = how many of them pointed in [CoachReason.direction]
@@ -396,6 +410,7 @@ class RepRange {
     this.usualHi,
     this.bothSides = false,
     this.own = false,
+    this.blockWeek = false,
   });
 
   /// The lifter's [own] range, in logged reps.
@@ -404,7 +419,8 @@ class RepRange {
       hi = own.hi * (bothSides ? 2 : 1),
       learned = true,
       usualHi = null,
-      own = true;
+      own = true,
+      blockWeek = false;
 
   final int lo;
   final int hi;
@@ -414,6 +430,9 @@ class RepRange {
 
   /// Chosen by the lifter: neither learned nor moved by the goal.
   final bool own;
+
+  /// This week's, from a linear training block (docs/COACH.md § 20).
+  final bool blockWeek;
 
   /// Set when the training goal moved the range: the top it had before.
   final int? usualHi;
@@ -448,6 +467,7 @@ class CoachReport {
     this.loadType = LoadType.external,
     this.basisWorkoutId,
     this.setAside = const {},
+    this.blocks = const [],
   });
 
   final CoachStatus status;
@@ -500,6 +520,10 @@ class CoachReport {
   double? get latestValueKg => trend.isEmpty ? null : trend.last.valueKg;
 
   /// This report with [suggestion] in place of its own (the readiness and
+  /// The linear blocks of this lift ([ProgressionEngine.analyze]), for what
+  /// shifts the plan afterwards and reads the history again.
+  final List<LinearBlock> blocks;
+
   /// context shifts, docs/COACH.md §§ 14 and 19).
   CoachReport withSuggestion(CoachSuggestion suggestion) => CoachReport(
     status: status,
@@ -520,6 +544,7 @@ class CoachReport {
     loadType: loadType,
     basisWorkoutId: basisWorkoutId,
     setAside: setAside,
+    blocks: blocks,
   );
 }
 

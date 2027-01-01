@@ -661,6 +661,16 @@ class CoachProvider extends ChangeNotifier {
       TrainingBlock? block;
       var whole = true;
       try {
+        // Before anything is read from the history: what was lifted in them
+        // is not what it looks like.
+        _service.linearBlocks = await _reviewStore.linearBlocks().timeout(
+          const Duration(seconds: 2),
+        );
+      } catch (e) {
+        whole = false;
+        debugPrint('Coach: could not read the linear blocks: $e');
+      }
+      try {
         block = await _reviewStore.trainingBlock().timeout(
           const Duration(seconds: 2),
         );
@@ -750,15 +760,33 @@ class CoachProvider extends ChangeNotifier {
   /// with [deloadWeeks], which reads it).
   TrainingBlock? get trainingBlock => _enabled ? _block : null;
 
+  /// Whether the lifter has been through the weeks of a linear block, to
+  /// their end, of late.
+  bool didLinearBlock(DateTime now) => _service.linearBlocks.any(
+    (b) =>
+        !now.isBefore(b.end) &&
+        calendarDaysBetween(b.start, b.end) == 7 * (b.weeks - 1),
+  );
+
   /// Starts a training block of [weeks] today, with its deload week
-  /// planned as the last one.
-  Future<void> startTrainingBlock(int weeks, {DateTime? now}) async {
-    final block = TrainingBlock.startingOn(now ?? DateTime.now(), weeks);
+  /// planned as the last one. [linear]: fewer reps and more weight by the
+  /// week on the main lifts.
+  Future<void> startTrainingBlock(
+    int weeks, {
+    DateTime? now,
+    bool linear = false,
+  }) async {
+    final block = TrainingBlock.startingOn(
+      now ?? DateTime.now(),
+      weeks,
+      linear: linear,
+    );
     try {
       final old = await _reviewStore.trainingBlock();
       if (old != null) await _forgetBlockDeload(old, now ?? DateTime.now());
       await _reviewStore.saveTrainingBlock(block);
       await _reviewStore.saveDeloadWeek(block.deloadWeek);
+      if (linear) await _reviewStore.saveLinearBlock(LinearBlock.of(block));
     } catch (e) {
       debugPrint('Coach: could not start a training block: $e');
       return;
@@ -783,6 +811,16 @@ class CoachProvider extends ChangeNotifier {
   Future<void> _forgetBlockDeload(TrainingBlock block, DateTime now) async {
     final week = block.deloadWeek;
     final today = startOfDay(now);
+    if (block.linear) {
+      // The weeks done stay known: their sessions stay in the history.
+      if (!today.isAfter(block.start)) {
+        await _reviewStore.removeLinearBlock(block.start);
+      } else if (today.isBefore(week.start)) {
+        await _reviewStore.saveLinearBlock(
+          LinearBlock(block.start, block.weeks, today),
+        );
+      }
+    }
     if (!today.isAfter(week.start)) {
       await _reviewStore.removeDeloadWeek(week.start);
     } else if (now.isBefore(week.end)) {

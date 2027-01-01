@@ -194,6 +194,7 @@ class BackupService {
     CoachReviewStore.prefsKey,
     CoachReviewStore.deloadKey,
     CoachReviewStore.blockKey,
+    CoachReviewStore.linearKey,
     KeyLiftsStore.prefsKey,
   ];
 

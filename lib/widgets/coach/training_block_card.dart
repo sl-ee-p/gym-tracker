@@ -3,8 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../coach/coach_goal.dart';
+import '../../coach/coach_models.dart';
+import '../../coach/deload_week.dart';
 import '../../coach/training_block.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/exercise.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../utils/app_spacing.dart';
@@ -13,8 +16,8 @@ import 'coach_today.dart';
 import '../app_sheet.dart';
 
 /// The Coach tab's training block (docs/COACH.md § 15). While a block is
-/// building: its week, a strip of its weeks with the deload week last, and
-/// End block. With none: a short card with "Plan a block". Nothing while a
+/// building: its week, a strip of its weeks with the deload week last, for a
+/// linear one what this week and the next are, and End block. With none: a short card with "Plan a block". Nothing while a
 /// deload week runs (the deload planner shows it, the block's own included).
 class TrainingBlockCard extends StatelessWidget {
   const TrainingBlockCard({super.key});
@@ -28,8 +31,12 @@ class TrainingBlockCard extends StatelessWidget {
     final now = CoachToday.now();
     final block = today.trainingBlock;
     final child = block != null && block.buildingAt(now)
-        ? _Running(block: block, now: now)
-        : const _Idle();
+        ? _Running(
+            block: block,
+            now: now,
+            lifts: block.linear ? _followers(context, today) : const [],
+          )
+        : _Idle(today: today);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: child,
@@ -37,8 +44,56 @@ class TrainingBlockCard extends StatelessWidget {
   }
 }
 
+/// The lifts a running linear block changes.
+List<Exercise> _followers(BuildContext context, CoachToday today) {
+  final coach = context.read<CoachProvider>();
+  return [
+    for (final e in today.trainedLifts.keys)
+      if (coach.reportFor(e)?.range.blockWeek ?? false) e,
+  ]..sort((a, b) => a.name.compareTo(b.name));
+}
+
+/// The main lifts a linear block started today would change, as
+/// `CoachService` and the engine will have it (docs/COACH.md § 20): done for
+/// 12 reps or fewer a side, and not with the body alone.
+List<Exercise> _candidates(BuildContext context, CoachToday today) {
+  final coach = context.read<CoachProvider>();
+  final lifts = {for (final e in today.trainedLifts.keys) e.id!: e};
+  bool follows(Exercise e) {
+    final report = coach.reportFor(e);
+    if (report == null ||
+        report.suggestion == null ||
+        report.status == CoachStatus.unsupported ||
+        report.status == CoachStatus.baseline) {
+      return false;
+    }
+    final bodyOnly =
+        e.loadType == LoadType.bodyweight &&
+        (report.lastTopSet?.weightKg ?? 0) < 1;
+    return !bodyOnly && report.range.hi <= (report.range.bothSides ? 24 : 12);
+  }
+
+  return [
+    for (final id in const DeloadWeekPlanner().mainLifts(
+      today.sessions ?? const [],
+      lifts.containsKey,
+    ))
+      if (follows(lifts[id]!)) lifts[id]!,
+  ];
+}
+
+/// What a week of a linear block is, in words.
+String linearWeekText(AppLocalizations l10n, LinearWeek week) => switch (week) {
+  (easier: < 0, reps: _) => l10n.coachBlockWeekPeak,
+  (easier: > 0, reps: _) => l10n.coachBlockWeekLight,
+  (easier: _, reps: < 0) => l10n.coachBlockWeekHeavy,
+  _ => l10n.coachBlockWeekUsual,
+};
+
 class _Idle extends StatelessWidget {
-  const _Idle();
+  const _Idle({required this.today});
+
+  final CoachToday today;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +132,10 @@ class _Idle extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => showTrainingBlockSheet(context),
+                onPressed: () => showTrainingBlockSheet(
+                  context,
+                  linearLifts: _candidates(context, today),
+                ),
                 child: Text(l10n.coachBlockPlan),
               ),
             ),
@@ -89,10 +147,13 @@ class _Idle extends StatelessWidget {
 }
 
 class _Running extends StatelessWidget {
-  const _Running({required this.block, required this.now});
+  const _Running({required this.block, required this.now, required this.lifts});
 
   final TrainingBlock block;
   final DateTime now;
+
+  /// What a linear block changes; empty for a steady one.
+  final List<Exercise> lifts;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +163,10 @@ class _Running extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final goal = context.select<CoachProvider, CoachGoal>((c) => c.goal);
     final week = block.weekAt(now)!;
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final plan = block.linear ? LinearBlock.plan[block.weeks] : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -130,13 +195,34 @@ class _Running extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
+            if (plan != null) ...[
+              Text(
+                l10n.coachBlockThisWeek(linearWeekText(l10n, plan[week - 1])),
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              if (week < plan.length) ...[
+                Text(
+                  l10n.coachBlockNextWeek(linearWeekText(l10n, plan[week])),
+                  style: muted,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+              if (lifts.isNotEmpty) ...[
+                Text(
+                  l10n.coachBlockLinearLifts(
+                    lifts.map((e) => e.name).join(', '),
+                  ),
+                  style: muted,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+            ],
             Text(
               l10n.coachBlockDeloadFrom(
                 DateFormat.MMMEd(locale).format(block.deloadWeek.start),
               ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: muted,
             ),
             const SizedBox(height: AppSpacing.md),
             BlockWeekStrip(weeks: block.weeks, current: week),
@@ -243,16 +329,22 @@ class BlockWeekStrip extends StatelessWidget {
 }
 
 /// "Plan a training block": goal, length, a preview, Start block. Saves the
-/// goal if it changed, then starts the block today.
-Future<void> showTrainingBlockSheet(BuildContext context) {
+/// goal if it changed, then starts the block today. [linearLifts] are those
+/// that linear weeks would change; without any they can't be chosen.
+Future<void> showTrainingBlockSheet(
+  BuildContext context, {
+  List<Exercise> linearLifts = const [],
+}) {
   return showAppSheet<void>(
     context: context,
-    builder: (_) => const _PlanSheet(),
+    builder: (_) => _PlanSheet(linearLifts: linearLifts),
   );
 }
 
 class _PlanSheet extends StatefulWidget {
-  const _PlanSheet();
+  const _PlanSheet({required this.linearLifts});
+
+  final List<Exercise> linearLifts;
 
   @override
   State<_PlanSheet> createState() => _PlanSheetState();
@@ -261,6 +353,7 @@ class _PlanSheet extends StatefulWidget {
 class _PlanSheetState extends State<_PlanSheet> {
   late CoachGoal _goal = context.read<UserProvider>().coachGoal;
   int _weeks = TrainingBlock.defaultWeeks;
+  bool _linear = false;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +361,11 @@ class _PlanSheetState extends State<_PlanSheet> {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final preview = TrainingBlock.startingOn(CoachToday.now(), _weeks);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final deloadFrom = DateFormat.MMMEd(locale)
+        .format(preview.deloadWeek.start);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -302,18 +400,70 @@ class _PlanSheetState extends State<_PlanSheet> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          BlockWeekStrip(weeks: _weeks),
+          Text(l10n.coachBlockStyleLabel, style: theme.textTheme.titleSmall),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            l10n.coachBlockSummary(
-              _weeks - 1,
-              _weeks,
-              DateFormat.MMMEd(locale).format(preview.deloadWeek.start),
-            ),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l10n.coachBlockStyleSteady),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l10n.coachBlockStyleLinear),
+                  enabled: widget.linearLifts.isNotEmpty,
+                ),
+              ],
+              selected: {_linear},
+              onSelectionChanged: (s) => setState(() => _linear = s.single),
             ),
           ),
+          if (widget.linearLifts.isEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(l10n.coachBlockLinearNone, style: muted),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          BlockWeekStrip(weeks: _weeks),
+          const SizedBox(height: AppSpacing.sm),
+          if (_linear) ...[
+            for (final (i, week) in LinearBlock.plan[_weeks]!.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Text(
+                  l10n.coachBlockWeekLine(i + 1, linearWeekText(l10n, week)),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            Text(
+              l10n.coachBlockWeekLine(
+                _weeks,
+                l10n.coachBlockWeekDeload(deloadFrom),
+              ),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.coachBlockLinearLifts(
+                widget.linearLifts.map((e) => e.name).join(', '),
+              ),
+              style: muted,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(l10n.coachBlockLinearBody, style: muted),
+            if (!context.read<CoachProvider>().didLinearBlock(
+              CoachToday.now(),
+            )) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(l10n.coachBlockLinearNew, style: muted),
+            ],
+          ] else
+            Text(
+              l10n.coachBlockSummary(_weeks - 1, _weeks, deloadFrom),
+              style: muted,
+            ),
           const SizedBox(height: AppSpacing.lg),
           SizedBox(
             width: double.infinity,
@@ -334,7 +484,11 @@ class _PlanSheetState extends State<_PlanSheet> {
     final user = context.read<UserProvider>();
     final coach = context.read<CoachProvider>();
     if (_goal != user.coachGoal) await user.updateCoachGoal(_goal);
-    await coach.startTrainingBlock(_weeks, now: CoachToday.now());
+    await coach.startTrainingBlock(
+      _weeks,
+      now: CoachToday.now(),
+      linear: _linear,
+    );
     // Dismissed meanwhile, there is only the page under it left to close.
     if (mounted) Navigator.of(context).pop();
   }
