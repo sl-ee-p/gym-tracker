@@ -1,28 +1,20 @@
-# Handoff: PlateLog 1.44.0+89: plan 13, release E (2027-01-01)
+# Handoff: PlateLog 1.44.0+89, in production: plan 13, releases A to E (2027-01-01)
 
 ## Current state
-- **main** = release D and its release notes; **Play:** beta 1.43.0+88, production 1.39.0+80.
-- **Branch** `p13/release-e`, pushed, on top of `main`. Not merged or released: only on the owner's word, and only once they have approved the words below.
-- **In it:** E1 (shortcuts on the app's icon, the widget opens its page), E2 (a habits widget; both widgets turn dark with the phone), E3 (encrypted backups, off by default), E4 (body photos to another phone in an encrypted archive). `docs/DATA_SAFETY.md` has E3 and E4, `CLAUDE.md` the rules for whoever goes on. No schema change, no coach change.
-- **New dependency:** `cryptography` 2.9.0, pinned. No new permission.
-- **Checks:** analyze clean, the full suite (2,367 tests), the coach guard unchanged, the new rules taken out one by one to see a test fail, the encrypted format against published vectors and a second implementation in Python (`tool/sealed_file.py`), a pass on the spare Redmi in IT and EN on a separate copy, since removed with its files.
-
-## Words for the owner to approve
-They change a promise of the app, so nothing goes to `main`, Play or the privacy page before.
-- **Photos tab, EN** (in the branch): "Photos stay in this app on this phone. They are never uploaded, and no backup contains them. They leave the app only in an encrypted archive that you make yourself. Uninstalling PlateLog deletes them."
-- **Photos tab, IT** (in the branch): "Le foto restano in questa app, su questo telefono. Non vengono mai caricate online e nessun backup le contiene. Escono dall’app solo in un archivio cifrato che crei tu. Se disinstalli PlateLog vengono eliminate."
-- **Privacy page, "Body photos"** (`privacy.html` on `gh-pages`, not touched yet), third point: "The photos are looked at only on your phone. They are in no PlateLog backup, and they are left out of Android's cloud backup. From version 1.44.0 you can put them in an encrypted archive yourself, to move them to another phone: it is saved to *Downloads/PlateLog*, and can only be opened with the passphrase you choose. If you move to a new phone with Android's direct transfer, they may be copied to it."
-- **Privacy page, "Exports and backups"**, added after the sentence on the JSON files: "From version 1.44.0 you can encrypt backups with a passphrase of your own. PlateLog doesn't keep it and can't recover it."
+- **main** = release E, merged by fast-forward on the owner's word, 1 Jan 2027. Built from `bc6fde6`: `~/platelog-release/1.44.0+89/`.
+- **On Play: beta and production (100%)** since 1 Jan 2027, on the owner's word. Production went from 1.39.0 to 1.44.0 in one step, so it got releases A to E at once, with release notes of its own.
+- **Privacy page** (`privacy.html` on `gh-pages`): published before the release, with the words the owner approved on 1 Jan 2027, like those of the Photos tab.
+- **In E:** E1 (shortcuts on the app's icon, the widget opens its page), E2 (a habits widget; both widgets turn dark with the phone), E3 (encrypted backups, off by default), E4 (body photos to another phone in an encrypted archive). `docs/DATA_SAFETY.md` has E3 and E4, `CLAUDE.md` the rules for whoever goes on. No schema change, no coach change.
+- **Update tested** on the a11 emulator with the exact bundle, over 1.39.0 and over 1.43.0, each with an open workout: every table the same row by row, the rest timer through the update and through a kill, Finish, the dated backup. Then, in the same release build: a backup encrypted, opened by the Python implementation, tried and restored; a shortcut cold and warm; the habits widget placed; a body photo (a drawing) archived, deleted and brought back byte for byte. Scripts: `~/scratch/release-1.44.0/`.
+- **Don't run the emulator and the full suite together** on the dev box: on 1 Jan memory ran out, tests timed out and the container restarted.
 
 ## Next
-1. The owner: the words above; then E to `main` and beta, with the privacy page published first.
-2. The beta (1.43.0) to production, when they have tried it.
-3. Release G (database v20): G2 needs the owner's reading of its numbers first, G3 and G4 are asked again.
+1. Release G (database v20), on the owner's word: G1 first. G2 waits for their reading of its numbers, G3 and G4 are asked again.
 
 ## Not verified
 - Real photos in an archive (drawings only). Android's own move to a new phone with encrypted backups on: the app should say that the key is missing.
-- The release build, a real phone with another launcher, the owner's phone, TalkBack.
-- Whether the Play Console asks about encryption at the next upload.
+- The release build on a real phone, one with another launcher, the owner's phone, TalkBack.
+- Whether the Play Console asks about encryption: the API accepted the release without a question.
 
 ---
 
