@@ -141,6 +141,13 @@ void main() {
       );
       expect(find.textContaining(l10n.achievementWorkouts(25)), findsOneWidget);
       expectButtonsArePressable(tester);
+      // The month is a heading of its own, not the first record's first words.
+      expect(
+        tester
+            .getSemantics(find.text(L10nFormat.monthYear(DateTime(2026, 12))))
+            .label,
+        L10nFormat.monthYear(DateTime(2026, 12)),
+      );
       final last = find.textContaining('64\u00A0kg\u00A0×\u00A010');
       expect(last, findsOneWidget);
       await tester.scrollUntilVisible(find.text(l10n.recordsNote), 400);

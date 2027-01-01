@@ -49,9 +49,14 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                             const Icon(Icons.straighten),
                             const SizedBox(width: 16),
                             Expanded(
-                              child: Text(
-                                l10n.settingsWeightUnit,
-                                style: Theme.of(context).textTheme.bodyLarge,
+                              // On its own for a screen reader, right before its choices.
+                              child: Semantics(
+                                container: true,
+                                header: true,
+                                child: Text(
+                                  l10n.settingsWeightUnit,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                ),
                               ),
                             ),
                           ],
@@ -83,19 +88,23 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                 Consumer<UserProvider>(
                   builder: (context, userProvider, child) {
                     final unit = userProvider.weightUnit;
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.fitness_center),
-                      title: Text(AppLocalizations.of(context).settingsDefaultBar),
-                      subtitle: Text(
-                        AppLocalizations.of(context).settingsDefaultBarBody,
+                    // Its own button, or the card's title is read as part of it.
+                    return Semantics(
+                      container: true,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.fitness_center),
+                        title: Text(AppLocalizations.of(context).settingsDefaultBar),
+                        subtitle: Text(
+                          AppLocalizations.of(context).settingsDefaultBarBody,
+                        ),
+                        trailing: Text(
+                          formatWeight(userProvider.defaultBarWeightKg,
+                              unit: unit),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        onTap: () => _editDefaultBarWeight(userProvider),
                       ),
-                      trailing: Text(
-                        formatWeight(userProvider.defaultBarWeightKg,
-                            unit: unit),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      onTap: () => _editDefaultBarWeight(userProvider),
                     );
                   },
                 ),
@@ -145,6 +154,10 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                           max: 7,
                           divisions: 6,
                           label: '$goal',
+                          // Not "50%".
+                          semanticFormatterCallback: (value) =>
+                              AppLocalizations.of(context)
+                                  .settingsGoalPerWeek(value.round()),
                           onChanged: (value) => userProvider
                               .updateWeeklyWorkoutGoal(value.round()),
                         ),

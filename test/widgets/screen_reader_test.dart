@@ -6,8 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/dialogs/target_weight_dialog.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/providers/coach_provider.dart';
+import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/screens/body/panel_parts.dart';
+import 'package:gym_app/screens/settings/appearance_section.dart';
+import 'package:gym_app/screens/settings/workout_section.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/body/stage_pills.dart';
 import 'package:gym_app/widgets/set_input_form.dart';
@@ -26,8 +30,12 @@ void main() {
           data: MediaQuery.of(context).copyWith(accessibleNavigation: reader),
           child: child!,
         ),
-        home: ChangeNotifierProvider(
-          create: (_) => UserProvider(),
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => UserProvider()),
+            ChangeNotifierProvider(create: (_) => ExerciseProvider()),
+            ChangeNotifierProvider(create: (_) => CoachProvider()),
+          ],
           child: Scaffold(body: child),
         ),
       );
@@ -35,7 +43,8 @@ void main() {
   /// What a finger moving on from item to item comes across.
   List<String> walk(WidgetTester tester) => [
     for (final node in tester.semantics.simulatedAccessibilityTraversal())
-      node.label.isEmpty ? node.tooltip : node.label,
+      if (node.getSemanticsData() case final data)
+        data.label.isEmpty ? data.tooltip : data.label,
   ];
 
   SetInputForm form() => SetInputForm(
@@ -148,6 +157,35 @@ void main() {
       ),
     );
     expect(walk(tester), ['Oggi', '7 giorni']);
+  });
+
+  testWidgets('in Settings each name comes right before its choices', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      host(
+        const SingleChildScrollView(
+          child: Column(children: [AppearanceSection(), WorkoutSection()]),
+        ),
+      ),
+    );
+    final read = walk(tester);
+    expect(
+      read,
+      containsAllInOrder(['Theme', 'Light', 'Dark', 'Language', 'English']),
+    );
+    expect(read.indexOf('Light'), read.indexOf('Theme') + 1);
+    final unit = read.indexOf('Weight Unit');
+    expect(read[unit + 1], startsWith('Kilograms'));
+    expect(read[unit + 3], startsWith('Default bar weight'));
+    // Not "50%".
+    expect([
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        node.getSemanticsData().value,
+    ], contains(matches(RegExp(r'^\d / week$'))));
   });
 
   testWidgets('the help in the weight goal dialog isn’t cut off', (

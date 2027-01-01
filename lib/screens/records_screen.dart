@@ -206,7 +206,9 @@ class _RecordsScreenState extends State<RecordsScreen> {
                   top: i == 0 ? 0 : AppSpacing.lg,
                   bottom: AppSpacing.xs,
                 ),
+                // On its own, or it is read as part of the month's first.
                 child: Semantics(
+                  container: true,
                   header: true,
                   child: Text(
                     L10nFormat.monthYear(each.date),

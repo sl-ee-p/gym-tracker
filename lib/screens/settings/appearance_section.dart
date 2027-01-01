@@ -35,9 +35,14 @@ class AppearanceSection extends StatelessWidget {
                         const Icon(Icons.brightness_6),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: Text(
-                            AppLocalizations.of(context).settingsTheme,
-                            style: Theme.of(context).textTheme.bodyLarge,
+                          // On its own for a screen reader, right before its choices.
+                          child: Semantics(
+                            container: true,
+                            header: true,
+                            child: Text(
+                              AppLocalizations.of(context).settingsTheme,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
                           ),
                         ),
                       ],
@@ -86,9 +91,14 @@ class AppearanceSection extends StatelessWidget {
                         const Icon(Icons.language),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: Text(
-                            l10n.settingsLanguage,
-                            style: Theme.of(context).textTheme.bodyLarge,
+                          // On its own for a screen reader, right before its choices.
+                          child: Semantics(
+                            container: true,
+                            header: true,
+                            child: Text(
+                              l10n.settingsLanguage,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
                           ),
                         ),
                       ],
