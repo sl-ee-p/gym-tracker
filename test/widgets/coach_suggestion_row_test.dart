@@ -13,12 +13,15 @@ import 'package:gym_app/coach/workout_context.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/models/exercise_set.dart';
+import 'package:gym_app/models/feature_settings.dart';
+import 'package:gym_app/models/user_profile.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/services/coach_service.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_suggestion_row.dart';
+import 'package:gym_app/widgets/rest_chip.dart';
 import 'package:gym_app/widgets/set_input_form.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -683,6 +686,144 @@ void main() {
     testWidgets('not offered without a handler', (tester) async {
       await _pump(tester, _report());
       expect(find.text('Warm-up sets'), findsNothing);
+    });
+  });
+
+  group('the lifter’s own row (plan 14, M2)', () {
+    final bench = Exercise(
+      id: 7,
+      name: 'Bench Press',
+      categoryId: 1,
+      usesPlateCalculator: true,
+    );
+
+    UserProvider having(Map<Setting<Object?>, Object?> changes) {
+      var settings = const FeatureSettings();
+      changes.forEach((setting, value) {
+        settings = settings.withValue<Object?>(setting, value);
+      });
+      return UserProvider()..setProfileForTesting(
+        UserProfile(name: 'Sam', createdDate: DateTime(2026)),
+        settings: settings,
+      );
+    }
+
+    final plates = find.textContaining('per side');
+    final warmup = find.text('Warm-up sets');
+    final rest = find.byType(RestChip);
+    final target = find.textContaining('92.5 kg × 8');
+    final offer = find.text('No progress for 5 sessions');
+    final question = find.textContaining('feel?');
+
+    /// Before the first set, then after one: what shows only then.
+    Future<void> before(
+      WidgetTester tester,
+      Map<Setting<Object?>, Object?> changes, {
+      DeloadAdvice? deload,
+    }) => _pump(
+      tester,
+      _report(deload: deload),
+      service: _FakeService(_report(deload: deload), history: _history),
+      exercise: bench,
+      onWarmup: (_) {},
+      user: having(changes),
+    );
+    Future<void> after(
+      WidgetTester tester,
+      Map<Setting<Object?>, Object?> changes,
+    ) async {
+      final timer = RestTimerController(alerts: _SilentAlerts());
+      addTearDown(timer.dispose);
+      await _pump(
+        tester,
+        _report(),
+        logged: 1,
+        service: _FakeService(_report(), history: _history),
+        exercise: bench,
+        timer: timer,
+        user: having(changes),
+      );
+    }
+
+    /// The reason under the live target: the row's text after the plates.
+    List<String> lines(WidgetTester tester) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(
+          of: find.descendant(
+            of: find.byType(CoachSuggestionRow),
+            matching: find.byType(AnimatedSwitcher),
+          ),
+          matching: find.byType(Text),
+        ),
+      ))
+        text.data!,
+    ];
+
+    testWidgets('each part can go alone', (tester) async {
+      await before(tester, {});
+      expect(plates, findsOneWidget);
+      expect(warmup, findsOneWidget);
+      await before(tester, {WorkoutSettings.coachPlates: false});
+      expect(plates, findsNothing);
+      expect(warmup, findsOneWidget);
+      await before(tester, {WorkoutSettings.coachWarmup: false});
+      expect(plates, findsOneWidget);
+      expect(warmup, findsNothing);
+
+      await after(tester, {});
+      final all = lines(tester);
+      expect(all, hasLength(4));
+      expect(rest, findsOneWidget);
+      expect(question, findsOneWidget);
+      await after(tester, {WorkoutSettings.coachReason: false});
+      expect(lines(tester), all.take(3));
+      expect(rest, findsOneWidget);
+      await after(tester, {WorkoutSettings.coachRest: false});
+      expect(lines(tester), all);
+      expect(rest, findsNothing);
+      await after(tester, {WorkoutSettings.coachRating: false});
+      expect(question, findsNothing);
+      expect(rest, findsOneWidget);
+    });
+
+    testWidgets('the target alone still fills the form', (tester) async {
+      final only = {WorkoutSettings.coachRow: CoachRow.target};
+      await before(tester, only);
+      expect(target, findsOneWidget);
+      expect(plates, findsNothing);
+      expect(warmup, findsNothing);
+      await tester.tap(find.text('Use'));
+      await tester.pump();
+      expect(_field(tester, 0), '92.5');
+
+      await after(tester, only);
+      expect(lines(tester), hasLength(2));
+      expect(rest, findsNothing);
+      // A question, not a detail: it has a switch of its own.
+      expect(question, findsOneWidget);
+    });
+
+    testWidgets('without the offer a stall keeps the normal target', (
+      tester,
+    ) async {
+      await before(tester, {}, deload: _deload);
+      expect(offer, findsOneWidget);
+      await before(tester, {
+        WorkoutSettings.deloadOffer: false,
+      }, deload: _deload);
+      expect(offer, findsNothing);
+      expect(target, findsOneWidget);
+    });
+
+    testWidgets('off: no target, no offer, no question', (tester) async {
+      const off = {WorkoutSettings.coachRow: CoachRow.off};
+      await before(tester, off, deload: _deload);
+      expect(offer, findsNothing);
+      expect(target, findsNothing);
+      expect(find.text('Use'), findsNothing);
+      await after(tester, off);
+      expect(question, findsNothing);
+      expect(find.text('Use'), findsNothing);
     });
   });
 }

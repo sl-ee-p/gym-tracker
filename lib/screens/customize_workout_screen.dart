@@ -9,7 +9,8 @@ import '../utils/weight_format.dart';
 import '../widgets/setting_tiles.dart';
 import '../widgets/system_nav_bar_spacer.dart';
 
-/// What the workout screen shows and how its set form works (plan 14, M1).
+/// What the workout screen shows and how its set form works (plan 14, M1),
+/// with the coach's row in it (M2).
 /// Opened from Settings and from the workout screen's own menu. Every change
 /// applies at once, like those of Customise Home.
 class CustomizeWorkoutScreen extends StatelessWidget {
@@ -22,10 +23,16 @@ class CustomizeWorkoutScreen extends StatelessWidget {
     final isDefault = context.select<UserProvider, bool>(
       (user) => user.settings.isDefault(WorkoutSettings.all),
     );
-    final (unit, partials, rpe) = context
-        .select<UserProvider, (String, bool, bool)>(
-          (user) => (user.weightUnit, user.partialRepsEnabled, user.rpeEnabled),
+    final (unit, partials, rpe, coach) = context
+        .select<UserProvider, (String, bool, bool, bool)>(
+          (user) => (
+            user.weightUnit,
+            user.partialRepsEnabled,
+            user.rpeEnabled,
+            user.coachEnabled,
+          ),
         );
+    final coachRow = context.setting(WorkoutSettings.coachRow);
     final steps = context.setting(WorkoutSettings.stepButtons);
     final weightStep = WorkoutSettings.weightStep(unit);
 
@@ -194,6 +201,81 @@ class CustomizeWorkoutScreen extends StatelessWidget {
                 icon: Icons.help_outline,
                 title: l10n.settingOddSet,
                 subtitle: l10n.settingOddSetBody,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _Group(
+            title: l10n.customiseWorkoutCoach,
+            children: [
+              if (coach) ...[
+                SettingChoice(
+                  WorkoutSettings.coachRow,
+                  icon: Icons.auto_graph,
+                  title: l10n.settingCoachRow,
+                  options: [
+                    for (final value in CoachRow.values)
+                      (
+                        value: value,
+                        label: switch (value) {
+                          CoachRow.all => l10n.settingCoachRowAll,
+                          CoachRow.target => l10n.settingCoachRowTarget,
+                          CoachRow.off => l10n.commonOff,
+                        },
+                        body: value == CoachRow.off
+                            ? l10n.settingCoachRowOff
+                            : null,
+                      ),
+                  ],
+                ),
+                if (coachRow == CoachRow.all) ...[
+                  SettingSwitch(
+                    WorkoutSettings.coachPlates,
+                    icon: Icons.album_outlined,
+                    title: l10n.settingCoachPlates,
+                  ),
+                  SettingSwitch(
+                    WorkoutSettings.coachReason,
+                    icon: Icons.short_text,
+                    title: l10n.settingCoachReason,
+                    subtitle: l10n.settingCoachReasonBody,
+                  ),
+                  SettingSwitch(
+                    WorkoutSettings.coachWarmup,
+                    icon: Icons.whatshot_outlined,
+                    title: l10n.settingCoachWarmup,
+                  ),
+                  SettingSwitch(
+                    WorkoutSettings.coachRest,
+                    icon: Icons.timer_outlined,
+                    title: l10n.settingCoachRest,
+                  ),
+                ],
+                if (coachRow != CoachRow.off) ...[
+                  SettingSwitch(
+                    WorkoutSettings.coachRating,
+                    icon: Icons.thumbs_up_down_outlined,
+                    title: l10n.settingCoachRating,
+                    subtitle: l10n.settingCoachRatingBody,
+                  ),
+                  SettingSwitch(
+                    WorkoutSettings.deloadOffer,
+                    icon: Icons.pause_circle_outline,
+                    title: l10n.settingDeloadOffer,
+                    subtitle: l10n.settingDeloadOfferBody,
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              // On its own for a screen reader, like the title.
+              Semantics(
+                container: true,
+                child: Text(
+                  l10n.customiseWorkoutCoachBody,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
           ),

@@ -92,13 +92,20 @@ class SettingChoice<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = context.setting(setting);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(options.firstWhere((option) => option.value == now).label),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => _choose(context),
+    // A row of its own for a screen reader: as the only one in its card that
+    // isn't a switch it took the whole card, and a double tap hit its middle.
+    return Semantics(
+      container: true,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(
+          options.firstWhere((option) => option.value == now).label,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _choose(context),
+      ),
     );
   }
 }

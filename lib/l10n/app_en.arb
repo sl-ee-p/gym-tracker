@@ -5852,6 +5852,66 @@
   "@settingElseInMenu": {
     "description": "Under settingRestButton and settingSupersetButton."
   },
+  "customiseWorkoutCoach": "Coach",
+  "@customiseWorkoutCoach": {
+    "description": "Heading on the page that sets the workout screen: the coach’s row in the set form."
+  },
+  "customiseWorkoutCoachBody": "The coach itself, your goal and the check-in are in Settings, under Workout.",
+  "@customiseWorkoutCoachBody": {
+    "description": "Under customiseWorkoutCoach: where the rest of the coach is set."
+  },
+  "settingCoachRow": "Coach’s target",
+  "@settingCoachRow": {
+    "description": "Setting: how much of the coach’s row shows in a workout."
+  },
+  "settingCoachRowAll": "With details",
+  "@settingCoachRowAll": {
+    "description": "Choice of settingCoachRow: the target with the parts chosen below it."
+  },
+  "settingCoachRowTarget": "Target only",
+  "@settingCoachRowTarget": {
+    "description": "Choice of settingCoachRow: weight and reps, without plates, reason, warm-up and rest."
+  },
+  "settingCoachRowOff": "The Coach tab stays as it is",
+  "@settingCoachRowOff": {
+    "description": "Under the choice Off of settingCoachRow."
+  },
+  "settingCoachPlates": "Plates per side",
+  "@settingCoachPlates": {
+    "description": "Setting: the plates under the coach’s target."
+  },
+  "settingCoachReason": "Reason",
+  "@settingCoachReason": {
+    "description": "Setting: the short reason under the coach’s target."
+  },
+  "settingCoachReasonBody": "“Why?” always has all of it",
+  "@settingCoachReasonBody": {
+    "description": "Under settingCoachReason. Quotes coachWhy."
+  },
+  "settingCoachWarmup": "Warm-up sets button",
+  "@settingCoachWarmup": {
+    "description": "Setting: the coach’s button that plans warm-up sets. Quotes coachWarmupChip."
+  },
+  "settingCoachRest": "Suggested rest",
+  "@settingCoachRest": {
+    "description": "Setting: the coach’s button that starts a rest."
+  },
+  "settingCoachRating": "Ask how it felt",
+  "@settingCoachRating": {
+    "description": "Setting: the question after the first working set."
+  },
+  "settingCoachRatingBody": "If off, the coach learns from your sets alone",
+  "@settingCoachRatingBody": {
+    "description": "Under settingCoachRating."
+  },
+  "settingDeloadOffer": "Offer a deload",
+  "@settingDeloadOffer": {
+    "description": "Setting: the banner that offers a deload on a stalled lift."
+  },
+  "settingDeloadOfferBody": "When a lift stalls. The Coach tab shows the stall either way",
+  "@settingDeloadOfferBody": {
+    "description": "Under settingDeloadOffer."
+  },
   "customiseTitle": "Customise Home",
   "@customiseTitle": {
     "description": "Screen title."

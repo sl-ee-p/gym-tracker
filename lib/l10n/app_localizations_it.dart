@@ -4377,6 +4377,54 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingElseInMenu => 'Se spento, è nel menu in alto';
 
   @override
+  String get customiseWorkoutCoach => 'Coach';
+
+  @override
+  String get customiseWorkoutCoachBody =>
+      'Il coach, il tuo obiettivo e la domanda su come ti senti sono nelle Impostazioni, sotto Allenamento.';
+
+  @override
+  String get settingCoachRow => 'Proposta del coach';
+
+  @override
+  String get settingCoachRowAll => 'Con i dettagli';
+
+  @override
+  String get settingCoachRowTarget => 'Solo peso e ripetizioni';
+
+  @override
+  String get settingCoachRowOff => 'La scheda Coach resta com’è';
+
+  @override
+  String get settingCoachPlates => 'Dischi per lato';
+
+  @override
+  String get settingCoachReason => 'Motivo';
+
+  @override
+  String get settingCoachReasonBody => '“Perché?” lo spiega sempre per intero';
+
+  @override
+  String get settingCoachWarmup => 'Pulsante Serie di riscaldamento';
+
+  @override
+  String get settingCoachRest => 'Recupero consigliato';
+
+  @override
+  String get settingCoachRating => 'Chiedi com’è andata';
+
+  @override
+  String get settingCoachRatingBody =>
+      'Se spento, il coach impara solo dalle tue serie';
+
+  @override
+  String get settingDeloadOffer => 'Proponi lo scarico';
+
+  @override
+  String get settingDeloadOfferBody =>
+      'Quando un esercizio è in stallo. La scheda Coach lo mostra comunque';
+
+  @override
   String get customiseTitle => 'Personalizza la home';
 
   @override

@@ -147,7 +147,10 @@ enum CopyLast { weight, weightAndReps, off }
 /// Where a set's note is typed.
 enum NoteField { chip, open, off }
 
-/// The workout screen (plan 14, M1).
+/// How much of the coach's row shows in the set form.
+enum CoachRow { all, target, off }
+
+/// The workout screen (plan 14, M1), and the coach's row in it (M2).
 abstract final class WorkoutSettings {
   static const stepButtons = ChoiceSetting(
     'workout.stepButtons',
@@ -200,6 +203,23 @@ abstract final class WorkoutSettings {
   static const restButton = FlagSetting('workout.restButton', true);
   static const supersetButton = FlagSetting('workout.supersetButton', true);
 
+  static const coachRow = ChoiceSetting(
+    'workout.coachRow',
+    CoachRow.all,
+    CoachRow.values,
+  );
+
+  /// These four are parts of the row, with [CoachRow.all] only.
+  static const coachPlates = FlagSetting('workout.coachPlates', true);
+  static const coachReason = FlagSetting('workout.coachReason', true);
+  static const coachWarmup = FlagSetting('workout.coachWarmup', true);
+  static const coachRest = FlagSetting('workout.coachRest', true);
+
+  /// "How did it feel?" and the deload banner: not without the row, whose
+  /// target they are about.
+  static const coachRating = FlagSetting('workout.coachRating', true);
+  static const deloadOffer = FlagSetting('workout.deloadOffer', true);
+
   static const List<Setting<Object?>> all = [
     stepButtons,
     weightStepKg,
@@ -215,5 +235,12 @@ abstract final class WorkoutSettings {
     muscles,
     restButton,
     supersetButton,
+    coachRow,
+    coachPlates,
+    coachReason,
+    coachWarmup,
+    coachRest,
+    coachRating,
+    deloadOffer,
   ];
 }

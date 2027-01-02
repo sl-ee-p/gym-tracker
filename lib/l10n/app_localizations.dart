@@ -6300,6 +6300,96 @@ abstract class AppLocalizations {
   /// **'If off, it’s in the menu at the top'**
   String get settingElseInMenu;
 
+  /// Heading on the page that sets the workout screen: the coach’s row in the set form.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get customiseWorkoutCoach;
+
+  /// Under customiseWorkoutCoach: where the rest of the coach is set.
+  ///
+  /// In en, this message translates to:
+  /// **'The coach itself, your goal and the check-in are in Settings, under Workout.'**
+  String get customiseWorkoutCoachBody;
+
+  /// Setting: how much of the coach’s row shows in a workout.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach’s target'**
+  String get settingCoachRow;
+
+  /// Choice of settingCoachRow: the target with the parts chosen below it.
+  ///
+  /// In en, this message translates to:
+  /// **'With details'**
+  String get settingCoachRowAll;
+
+  /// Choice of settingCoachRow: weight and reps, without plates, reason, warm-up and rest.
+  ///
+  /// In en, this message translates to:
+  /// **'Target only'**
+  String get settingCoachRowTarget;
+
+  /// Under the choice Off of settingCoachRow.
+  ///
+  /// In en, this message translates to:
+  /// **'The Coach tab stays as it is'**
+  String get settingCoachRowOff;
+
+  /// Setting: the plates under the coach’s target.
+  ///
+  /// In en, this message translates to:
+  /// **'Plates per side'**
+  String get settingCoachPlates;
+
+  /// Setting: the short reason under the coach’s target.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get settingCoachReason;
+
+  /// Under settingCoachReason. Quotes coachWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'“Why?” always has all of it'**
+  String get settingCoachReasonBody;
+
+  /// Setting: the coach’s button that plans warm-up sets. Quotes coachWarmupChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up sets button'**
+  String get settingCoachWarmup;
+
+  /// Setting: the coach’s button that starts a rest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested rest'**
+  String get settingCoachRest;
+
+  /// Setting: the question after the first working set.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask how it felt'**
+  String get settingCoachRating;
+
+  /// Under settingCoachRating.
+  ///
+  /// In en, this message translates to:
+  /// **'If off, the coach learns from your sets alone'**
+  String get settingCoachRatingBody;
+
+  /// Setting: the banner that offers a deload on a stalled lift.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer a deload'**
+  String get settingDeloadOffer;
+
+  /// Under settingDeloadOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'When a lift stalls. The Coach tab shows the stall either way'**
+  String get settingDeloadOfferBody;
+
   /// Screen title.
   ///
   /// In en, this message translates to:

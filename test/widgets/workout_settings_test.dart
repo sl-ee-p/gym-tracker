@@ -200,6 +200,60 @@ void main() {
       }
     });
 
+    testWidgets('the coach’s parts show only while they do something', (
+      tester,
+    ) async {
+      await show(tester, const CustomizeWorkoutScreen());
+      final parts = find.text(en.settingCoachPlates);
+      final question = find.text(en.settingCoachRating);
+      await scrollTo(tester, find.text(en.customiseWorkoutCoachBody));
+      // The row is a row for a screen reader, not the whole card.
+      expect(
+        tester.getSemantics(find.text(en.settingCoachRow)).rect.height,
+        lessThan(100),
+      );
+      // Not read as part of the card's first row.
+      expect(
+        tester
+            .getSemantics(find.text(en.customiseWorkoutCoachBody))
+            .getSemanticsData()
+            .label,
+        en.customiseWorkoutCoachBody,
+      );
+      expect(parts, findsOneWidget);
+      expect(question, findsOneWidget);
+      for (final (row, hasParts, hasQuestion) in [
+        (en.settingCoachRowTarget, false, true),
+        (en.commonOff, false, false),
+        (en.settingCoachRowAll, true, true),
+      ]) {
+        await tester.ensureVisible(find.text(en.settingCoachRow));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(en.settingCoachRow));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(RadioListTile<int>, row));
+        await tester.pumpAndSettle();
+        expect(parts, hasParts ? findsOneWidget : findsNothing, reason: row);
+        expect(
+          question,
+          hasQuestion ? findsOneWidget : findsNothing,
+          reason: row,
+        );
+      }
+
+      user.setProfileForTesting(
+        UserProfile(
+          name: 'Sam',
+          createdDate: DateTime(2026),
+          coachEnabled: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(en.settingCoachRow), findsNothing);
+      expect(question, findsNothing);
+      expect(find.text(en.customiseWorkoutCoachBody), findsOneWidget);
+    });
+
     testWidgets('pounds have steps of their own', (tester) async {
       await show(tester, const CustomizeWorkoutScreen(), unit: 'lbs');
       await choose(tester, en.settingWeightStep, '10 lbs');
@@ -215,6 +269,12 @@ void main() {
         (en.settingWarmupButton, WorkoutSettings.warmupButton),
         (en.settingPlateCalculator, WorkoutSettings.plateCalculator),
         (en.settingOddSet, WorkoutSettings.oddSetQuestion),
+        (en.settingCoachPlates, WorkoutSettings.coachPlates),
+        (en.settingCoachReason, WorkoutSettings.coachReason),
+        (en.settingCoachWarmup, WorkoutSettings.coachWarmup),
+        (en.settingCoachRest, WorkoutSettings.coachRest),
+        (en.settingCoachRating, WorkoutSettings.coachRating),
+        (en.settingDeloadOffer, WorkoutSettings.deloadOffer),
         (en.settingCounts, WorkoutSettings.counts),
         (en.settingMuscles, WorkoutSettings.muscles),
         (en.settingRestButton, WorkoutSettings.restButton),

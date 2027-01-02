@@ -243,6 +243,7 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light,
 - Weight step 1.25 kg, reps step 2: the buttons say so and count so; Automatic brings the learned step back; pounds have steps of their own. *(Redmi, 2 Jan 2027)*
 - Rest Timer and superset button off: both are in ⋮, and work. *(Redmi, 2 Jan 2027)*
 - The settings survive a kill, and Reset brings today's screen back. *(Redmi, 2 Jan 2027)*
+- The card Coach: with details, weight and reps only, off; the coach's row, the question after a set and the page follow. **IT** and EN, dark. *(Redmi, 2 Jan 2027)*
 - A backup carries them to another phone. *(pending: tests only)*
 
 ## TalkBack (plan 13)

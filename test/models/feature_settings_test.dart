@@ -69,6 +69,13 @@ void main() {
         'workout.muscles',
         'workout.restButton',
         'workout.supersetButton',
+        'workout.coachRow',
+        'workout.coachPlates',
+        'workout.coachReason',
+        'workout.coachWarmup',
+        'workout.coachRest',
+        'workout.coachRating',
+        'workout.deloadOffer',
       ],
     );
   });

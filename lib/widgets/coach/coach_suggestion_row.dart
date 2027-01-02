@@ -6,6 +6,7 @@ import '../../coach/rest.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
 import '../../models/exercise_set.dart';
+import '../../models/feature_settings.dart';
 import '../../providers/coach_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../services/coach_service.dart';
@@ -31,6 +32,8 @@ import 'coach_why_sheet.dart';
 /// reason, a suggested rest that starts the timer, and an RPE chip for the
 /// set just logged. Before the first set a chip offers a warm-up for the
 /// target, and a plate-loaded lift shows the plates per side.
+///
+/// The lifter can leave parts of it out, or all of it ([WorkoutSettings]).
 class CoachSuggestionRow extends StatelessWidget {
   const CoachSuggestionRow({
     super.key,
@@ -75,8 +78,12 @@ class CoachSuggestionRow extends StatelessWidget {
     if (!CoachService.supports(exercise) || exercise.id == null) {
       return const SizedBox.shrink();
     }
+    final view = context.setting(WorkoutSettings.coachRow);
+    if (view == CoachRow.off) return const SizedBox.shrink();
     final coach = context.watch<CoachProvider>();
     if (!coach.enabled) return const SizedBox.shrink();
+    bool shows(FlagSetting part) =>
+        view == CoachRow.all && context.setting(part);
     final id = exercise.id!;
     // Today's readiness check-in may start the session a step lighter.
     final report = coach.sessionReportFor(exercise, workoutId);
@@ -92,6 +99,7 @@ class CoachSuggestionRow extends StatelessWidget {
     final text = CoachText.forReport(l10n, report);
     final deloadStarted = coach.isDeloadStarted(workoutId, id);
     final offerDeload =
+        context.setting(WorkoutSettings.deloadOffer) &&
         report.deload != null &&
         !deloadStarted &&
         !coach.isDeloadDeclined(workoutId, id) &&
@@ -170,7 +178,7 @@ class CoachSuggestionRow extends StatelessWidget {
             value: target.deload
                 ? targetText
                 : text.atRpe(targetText, exercise, rpeEnabled: rpeEnabled),
-            plates: plateLoaded
+            plates: plateLoaded && shows(WorkoutSettings.coachPlates)
                 ? _plates(
                     l10n,
                     live?.weight ?? target.weight,
@@ -178,7 +186,9 @@ class CoachSuggestionRow extends StatelessWidget {
                     barKg,
                   )
                 : null,
-            reason: live != null
+            reason: !shows(WorkoutSettings.coachReason)
+                ? null
+                : live != null
                 ? text.setHeadline(live)
                 : workingSetsLogged == 0 && !target.deload
                 ? _todayLine(text, s)
@@ -209,7 +219,8 @@ class CoachSuggestionRow extends StatelessWidget {
             ),
             onDismiss: () => coach.dismiss(workoutId, id),
             extras: [
-              if (onWarmup != null &&
+              if (shows(WorkoutSettings.coachWarmup) &&
+                  onWarmup != null &&
                   workingSetsLogged == 0 &&
                   !target.deload &&
                   // Nothing to warm up with below an empty bar.
@@ -224,7 +235,9 @@ class CoachSuggestionRow extends StatelessWidget {
                   label: Text(l10n.coachWarmupChip),
                   onPressed: () => onWarmup!(targetKg),
                 ),
-              if (showRest && restSeconds != null)
+              if (shows(WorkoutSettings.coachRest) &&
+                  showRest &&
+                  restSeconds != null)
                 RestChip(
                   duration: Duration(seconds: restSeconds),
                   label: l10n.coachRestButton(CoachText.restTime(restSeconds)),
@@ -528,7 +541,9 @@ class CoachRatingRow extends StatelessWidget {
     if (id == null ||
         workoutId == null ||
         workingSetsLogged == 0 ||
-        !CoachService.supports(exercise)) {
+        !CoachService.supports(exercise) ||
+        context.setting(WorkoutSettings.coachRow) == CoachRow.off ||
+        !context.setting(WorkoutSettings.coachRating)) {
       return const SizedBox.shrink();
     }
     final coach = context.watch<CoachProvider>();

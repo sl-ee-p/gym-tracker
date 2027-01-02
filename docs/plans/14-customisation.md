@@ -1,6 +1,6 @@
 # Plan 14: features the lifter can shape
 
-**Status:** written 2027-01-02. M1 built on `p14/m1-workout-screen` (1.46.0+94), not merged. Nothing goes to `main` or Play without the owner's word.
+**Status:** written 2027-01-02. M1 merged into `main` (1.46.0+94) on the owner's word, M2 built on `p14/m2-coach-in-workout` (1.47.0+95), not merged. Nothing goes to `main` or Play without the owner's word.
 **Asked for (2 Jan 2027):** the newer features, such as the "±2.5 kg" and "±1 rep" buttons in a workout, get settings. Not only on and off: each one gets the kind of setting that fits it, for as many features as possible.
 **Baseline:** `fix/device-pass` 1.45.2+93 (on top of `main` 1.45.1+92, which is in production), schema v20, coach engine 6.
 
@@ -168,8 +168,8 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 ## 6. Questions, each with the default that is used
 
 1. **Keep the weight in the form after a set?** Today the form empties on purpose: it was too easy to log a set that was never typed. *Default: not offered. "Same as last: weight and reps" gives the same with one tap.*
-2. **Start the rest by itself (M3)?** New behaviour, not only a setting. *Default: built, and off.*
-3. **M9 and schema v21?** *Default: not built until the owner says so.*
+2. **Start the rest by itself (M3)?** New behaviour, not only a setting. *Default: built, and off.* **Confirmed by the owner, 2 Jan 2027: as an option, off.**
+3. **M9 and schema v21?** *Default: not built until the owner says so.* Explained to the owner on 2 Jan 2027; no answer yet.
 
 **Ideas, not in the plan:** ready-made sets ("Simple", "Everything") that fill in many settings at once; a search in Settings; keeping the screen on during a workout (the app can't today).
 
@@ -179,8 +179,9 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 
 | Milestone | State |
 |---|---|
-| M1 | **built, 1.46.0+94**, `p14/m1-workout-screen`, not merged. Checked on the spare Redmi, IT (light, kg) and EN (dark, lbs) |
-| M2 to M9 | not started |
+| M1 | **built, 1.46.0+94**, on `main` since 2 Jan 2027. Checked on the spare Redmi, IT (light, kg) and EN (dark, lbs) |
+| M2 | **built, 1.47.0+95**, `p14/m2-coach-in-workout`, not merged. Checked on the spare Redmi, IT (light, kg) and EN (dark) |
+| M3 to M9 | not started |
 
 **M1, what came out different**
 - Reset is an icon: the word cut the Italian title off.
@@ -188,3 +189,9 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 - "Weight and reps" also gives the copy button to lifts without a weight ("Same as last: 20 reps").
 - One step button alone stays under its own field.
 - A note or a warm-up mark entered before its field was switched off isn't saved, as with RPE.
+
+**M2, what came out different**
+- It has no page of its own: it is the card "Coach" on the page "Workout screen". With the coach off the card only says where the coach is set.
+- The RPE chip of the last set stays with "Target only": it has a switch already (RPE).
+- "How did it feel?" and the deload offer go with the row: both are about its target. With the row shown, each has its switch.
+- Found on the phone: a choice that is the only row of its card that isn't a switch was the whole card to a screen reader. `SettingChoice` is a row of its own now.

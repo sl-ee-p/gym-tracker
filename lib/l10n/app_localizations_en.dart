@@ -4351,6 +4351,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingElseInMenu => 'If off, it’s in the menu at the top';
 
   @override
+  String get customiseWorkoutCoach => 'Coach';
+
+  @override
+  String get customiseWorkoutCoachBody =>
+      'The coach itself, your goal and the check-in are in Settings, under Workout.';
+
+  @override
+  String get settingCoachRow => 'Coach’s target';
+
+  @override
+  String get settingCoachRowAll => 'With details';
+
+  @override
+  String get settingCoachRowTarget => 'Target only';
+
+  @override
+  String get settingCoachRowOff => 'The Coach tab stays as it is';
+
+  @override
+  String get settingCoachPlates => 'Plates per side';
+
+  @override
+  String get settingCoachReason => 'Reason';
+
+  @override
+  String get settingCoachReasonBody => '“Why?” always has all of it';
+
+  @override
+  String get settingCoachWarmup => 'Warm-up sets button';
+
+  @override
+  String get settingCoachRest => 'Suggested rest';
+
+  @override
+  String get settingCoachRating => 'Ask how it felt';
+
+  @override
+  String get settingCoachRatingBody =>
+      'If off, the coach learns from your sets alone';
+
+  @override
+  String get settingDeloadOffer => 'Offer a deload';
+
+  @override
+  String get settingDeloadOfferBody =>
+      'When a lift stalls. The Coach tab shows the stall either way';
+
+  @override
   String get customiseTitle => 'Customise Home';
 
   @override
