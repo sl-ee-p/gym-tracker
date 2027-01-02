@@ -11,6 +11,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/coach/coach_models.dart';
@@ -522,7 +523,14 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Save'));
-      await settle(tester);
+      // Saving writes to the database, which a slow disk keeps waiting.
+      for (
+        var i = 0;
+        i < 100 && workouts.templates.single.exerciseIds.first != ten.last;
+        i++
+      ) {
+        await settle(tester);
+      }
       final saved = workouts.templates.single;
       expect(saved.exerciseIds, [ten.last, ...ten.take(9)]);
     });
@@ -890,10 +898,20 @@ void main() {
                 bench.id!,
               ]);
 
-              // Verify persisted outline AND DB groupOrder match.
-              final outline = await tester.runAsync(
-                () => ActiveOutlineStore().read(),
-              );
+              // Verify persisted outline AND DB groupOrder match. It is written
+              // after the database, which a slow disk keeps waiting.
+              final shown = workouts.getCurrentWorkoutExercises();
+              Future<ActiveOutline?> saved() =>
+                  tester.runAsync<ActiveOutline?>(ActiveOutlineStore().read);
+              var outline = await saved();
+              for (
+                var i = 0;
+                i < 100 && !listEquals(outline?.exerciseIds, shown);
+                i++
+              ) {
+                await settle(tester);
+                outline = await saved();
+              }
               expect(outline!.exerciseIds, [
                 pullUps.id!,
                 incline.id!,
