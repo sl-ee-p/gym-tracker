@@ -20,6 +20,7 @@ import 'package:gym_app/providers/progress_provider.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
 import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/providers/workout_provider.dart';
+import 'package:gym_app/screens/customize_workout_screen.dart';
 import 'package:gym_app/screens/backups_screen.dart';
 import 'package:gym_app/screens/body/body_screen.dart';
 import 'package:gym_app/screens/body/food_screen.dart';
@@ -251,6 +252,7 @@ void main() {
     // The pushed screens, each to its end.
     for (final (name, screen) in <(String, Widget)>[
       ('Settings', const SettingsScreen()),
+      ('Workout settings', const CustomizeWorkoutScreen()),
       ('Body', const BodyScreen()),
       ('Macros', const MacrosScreen()),
       ('Food', FoodScreen(day: DateTime.now())),

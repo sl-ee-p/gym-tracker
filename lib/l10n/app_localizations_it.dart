@@ -4277,6 +4277,106 @@ class AppLocalizationsIt extends AppLocalizations {
   String get diagramBack => 'Retro';
 
   @override
+  String get customiseWorkoutTitle => 'Schermata di allenamento';
+
+  @override
+  String get customiseWorkoutTile =>
+      'Pulsanti − e +, ultima volta, note e cos’altro vedi mentre ti alleni';
+
+  @override
+  String get customiseWorkoutMenu => 'Personalizza la schermata';
+
+  @override
+  String get customiseWorkoutBody =>
+      'Ciò che spegni viene solo nascosto: niente di ciò che hai registrato va perso.';
+
+  @override
+  String get customiseWorkoutForm => 'Aggiungere una serie';
+
+  @override
+  String get customiseWorkoutScreen => 'Sulla schermata';
+
+  @override
+  String get settingStepButtons => 'Pulsanti − e +';
+
+  @override
+  String get settingStepBoth => 'Peso e ripetizioni';
+
+  @override
+  String get settingStepWeight => 'Solo peso';
+
+  @override
+  String get settingStepReps => 'Solo ripetizioni';
+
+  @override
+  String get settingWeightStep => 'Passo del peso';
+
+  @override
+  String get settingAutomatic => 'Automatico';
+
+  @override
+  String get settingWeightStepAuto =>
+      'Il passo che usi di solito in ogni esercizio';
+
+  @override
+  String get settingRepsStep => 'Passo delle ripetizioni';
+
+  @override
+  String get settingLastTime => 'Ultima volta, sopra i campi';
+
+  @override
+  String get settingLastTimeSets => 'Tutte le serie';
+
+  @override
+  String get settingLastTimeLine => 'Una riga';
+
+  @override
+  String get settingCopyLast => 'Pulsante “Come l’ultima”';
+
+  @override
+  String get settingCopyWeight => 'Copia il peso';
+
+  @override
+  String get settingCopyBoth => 'Copia peso e ripetizioni';
+
+  @override
+  String get settingNoteChip => 'Dietro un pulsante';
+
+  @override
+  String get settingNoteOpen => 'Sempre aperta';
+
+  @override
+  String get settingWarmupButton => 'Pulsante Riscaldamento';
+
+  @override
+  String get settingPlateCalculator => 'Pulsante Calcolo dischi';
+
+  @override
+  String get settingPlateCalculatorBody => 'Negli esercizi con i dischi';
+
+  @override
+  String get settingOddSet => 'Chiedi conferma per le serie insolite';
+
+  @override
+  String get settingOddSetBody =>
+      'Quando peso o ripetizioni superano di molto il tuo massimo';
+
+  @override
+  String get settingCounts => 'Numero di esercizi e serie';
+
+  @override
+  String get settingMuscles => 'Muscoli sotto il nome dell’esercizio';
+
+  @override
+  String get settingRestButton => 'Pulsante Recupero in basso';
+
+  @override
+  String get settingSupersetButton => 'Pulsante superserie';
+
+  @override
+  String get settingElseInMenu => 'Se spento, è nel menu in alto';
+
+  @override
   String get customiseTitle => 'Personalizza la home';
 
   @override

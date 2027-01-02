@@ -7,6 +7,7 @@ import '../dialogs/save_as_template_dialog.dart';
 import '../dialogs/edit_set_dialog.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
+import '../models/feature_settings.dart';
 import '../providers/coach_provider.dart';
 import '../providers/workout_provider.dart';
 import '../providers/exercise_provider.dart';
@@ -18,6 +19,7 @@ import '../services/coach_service.dart';
 import '../services/home_widget_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/rest_duration_format.dart';
+import 'customize_workout_screen.dart';
 import 'templates_screen.dart';
 
 import '../widgets/coach/coach_suggestion_row.dart';
@@ -76,6 +78,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final showCounts = context.setting(WorkoutSettings.counts);
+    final showRestButton = context.setting(WorkoutSettings.restButton);
+    final showSuperset = context.setting(WorkoutSettings.supersetButton);
     return Scaffold(
       // Zero as a tab, where the shell's bar has taken the inset.
       bottomNavigationBar: const SystemNavBarSpacer(),
@@ -103,6 +108,28 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         icon: Icons.reorder,
                         onSelected: _showReorderExercisesSheet,
                       ),
+                    // What the lifter took off the screen is still here.
+                    if (!showSuperset)
+                      AppMenuItem(
+                        label: AppLocalizations.of(context).workoutAddSuperset,
+                        icon: Icons.link,
+                        onSelected: _showAddSupersetDialog,
+                      ),
+                    if (!showRestButton && !workoutProvider.isBackfill)
+                      AppMenuItem(
+                        label: AppLocalizations.of(context).restTimerTitle,
+                        icon: Icons.timer_outlined,
+                        onSelected: _openRestTimer,
+                      ),
+                    AppMenuItem(
+                      label: AppLocalizations.of(context).customiseWorkoutMenu,
+                      icon: Icons.tune,
+                      onSelected: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CustomizeWorkoutScreen(),
+                        ),
+                      ),
+                    ),
                     AppMenuItem(
                       label: AppLocalizations.of(context).workoutComplete,
                       icon: Icons.check_circle_outline,
@@ -249,48 +276,52 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                             icon: const Icon(Icons.add, size: 18),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: IconButton.filledTonal(
-                            onPressed: _showAddSupersetDialog,
-                            tooltip: AppLocalizations.of(context).workoutAddSupersetTooltip,
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(Icons.link, size: 18),
+                        if (showSuperset) ...[
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: IconButton.filledTonal(
+                              onPressed: _showAddSupersetDialog,
+                              tooltip: AppLocalizations.of(context).workoutAddSupersetTooltip,
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.link, size: 18),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.fitness_center,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          AppLocalizations.of(context).workoutExerciseCount(currentWorkoutExercises.length),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(width: 16),
-                        Icon(
-                          Icons.repeat,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Selector<WorkoutProvider, int>(
-                          selector: (_, workout) => workout.currentSets.length,
-                          builder: (context, count, _) => Text(
-                            AppLocalizations.of(context).workoutSetCount(count),
+                    if (showCounts) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.fitness_center,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            AppLocalizations.of(context).workoutExerciseCount(currentWorkoutExercises.length),
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 16),
+                          Icon(
+                            Icons.repeat,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Selector<WorkoutProvider, int>(
+                            selector: (_, workout) => workout.currentSets.length,
+                            builder: (context, count, _) => Text(
+                              AppLocalizations.of(context).workoutSetCount(count),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -480,7 +511,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           // status display and the way back into the sheet, and two competing
           // affordances would disagree about state. Hidden under the
           // keyboard too: it floats up with it, over the field being typed in.
-          if (!workoutProvider.hasActiveWorkout ||
+          if (!showRestButton ||
+              !workoutProvider.hasActiveWorkout ||
               workoutProvider.isBackfill ||
               _restTimerOpen.value ||
               keyboardOpen ||
@@ -1304,7 +1336,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     workingSetsLogged: sets.where((set) => !set.isWarmup).length,
                   ),
                   // The floating Rest Timer button, as in the list's padding.
-                  bottomClearance: workoutProvider.isBackfill ? 0 : 80,
+                  // Read, not selected: this is another widget's build, and
+                  // the whole screen is built again when it changes.
+                  bottomClearance: workoutProvider.isBackfill ||
+                          !context
+                              .read<UserProvider>()
+                              .settings(WorkoutSettings.restButton)
+                      ? 0
+                      : 80,
                   revealOnOpen: _goingTo == exerciseId
                       ? () => context.mounted ? context.findRenderObject() : null
                       : null,

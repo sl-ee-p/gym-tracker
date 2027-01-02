@@ -11,6 +11,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../app_version.dart';
 import '../crypto/sealed_file.dart';
+import '../models/feature_settings.dart';
 import 'active_outline_store.dart';
 import 'backup_encryption.dart';
 import 'backup_inspector.dart';
@@ -188,7 +189,8 @@ class BackupService {
 
   /// The SharedPreferences keys a backup carries, under `"prefs"` (plan 2,
   /// S5): the coach's per-device state, so a restore onto a new phone keeps
-  /// the training block and the deload weeks. A whitelist, so nothing else
+  /// the training block and the deload weeks; and what the lifter set about
+  /// the app's features (plan 14). A whitelist, so nothing else
   /// (a purchase entitlement above all, docs/MONETIZATION.md) ever leaves.
   static const backedUpPrefs = [
     CoachReviewStore.prefsKey,
@@ -196,6 +198,7 @@ class BackupService {
     CoachReviewStore.blockKey,
     CoachReviewStore.linearKey,
     KeyLiftsStore.prefsKey,
+    FeatureSettings.prefsKey,
   ];
 
   /// Every table plus [backedUpPrefs] and the `"integrity"` block

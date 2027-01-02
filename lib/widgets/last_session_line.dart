@@ -7,6 +7,7 @@ import '../l10n/l10n_format.dart';
 import '../l10n/load_format.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
+import '../models/feature_settings.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/workout_repository.dart' show PastSession;
@@ -67,7 +68,8 @@ class _LastSessionsState extends State<LastSessions> {
 /// What the lifter did the last time, above the fields they are filling in
 /// (roadmap P4-M2): the working sets, with the one that matches the next set
 /// standing out. A tap on one hands it to [onUse], a tap beside them shows
-/// the last three sessions. Nothing for an exercise that was never done.
+/// the last three sessions. Nothing for an exercise that was never done. As
+/// [LastTimeView.line] it is that one set beside the date.
 class LastSessionLine extends StatelessWidget {
   const LastSessionLine({
     super.key,
@@ -92,11 +94,16 @@ class LastSessionLine extends StatelessWidget {
     final backfill = context.select<WorkoutProvider, bool>(
       (workouts) => workouts.backfillStart != null,
     );
-    if (sessions.isEmpty) return const SizedBox.shrink();
+    final view = context.setting(WorkoutSettings.lastTime);
+    if (sessions.isEmpty || view == LastTimeView.off) {
+      return const SizedBox.shrink();
+    }
 
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
     final last = sessions.first;
+    final unit = context.select<UserProvider, String>((u) => u.weightUnit);
+    final matching = last.sets.elementAtOrNull(nextSet - 1) ?? last.sets.lastOrNull;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Semantics(
@@ -134,21 +141,28 @@ class LastSessionLine extends StatelessWidget {
                             ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ),
+                    if (view == LastTimeView.line && matching != null)
+                      Text(
+                        _setText(matching, exercise, unit, l10n),
+                        style: NumericTextStyles.body(color: scheme.onSurface)
+                            .copyWith(fontSize: 14),
+                      ),
                     Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
                   ],
                 ),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  children: [
-                    for (final (i, set) in last.sets.indexed)
-                      _SetChip(
-                        exercise: exercise,
-                        set: set,
-                        next: nextSet == i + 1,
-                        onUse: () => onUse(set),
-                      ),
-                  ],
-                ),
+                if (view == LastTimeView.sets)
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    children: [
+                      for (final (i, set) in last.sets.indexed)
+                        _SetChip(
+                          exercise: exercise,
+                          set: set,
+                          next: nextSet == i + 1,
+                          onUse: () => onUse(set),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),

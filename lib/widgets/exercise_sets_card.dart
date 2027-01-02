@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
+import '../models/feature_settings.dart';
 import '../providers/user_provider.dart';
 import '../screens/progress_screen.dart';
 import '../theme/app_theme.dart';
@@ -125,6 +126,9 @@ class ExerciseSetsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final weightUnit =
         context.select<UserProvider, String>((user) => user.weightUnit);
+    // The setting is the workout screen's: a past workout shows them always.
+    final showMuscles =
+        !isActiveWorkout || context.setting(WorkoutSettings.muscles);
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: isSelected
@@ -159,7 +163,7 @@ class ExerciseSetsCard extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      if (exercise.muscleGroups.isNotEmpty) ...[
+                      if (exercise.muscleGroups.isNotEmpty && showMuscles) ...[
                         const SizedBox(height: 4),
                         Text(
                           muscleGroupsLabel(AppLocalizations.of(context), exercise.muscleGroups),

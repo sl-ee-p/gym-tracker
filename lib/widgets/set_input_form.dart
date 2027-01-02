@@ -9,6 +9,7 @@ import '../coach/load_grid.dart' show LoadGrid;
 import '../dialogs/odd_set_dialog.dart';
 import '../models/exercise.dart';
 import '../models/exercise_set.dart';
+import '../models/feature_settings.dart';
 import '../providers/user_provider.dart';
 import '../utils/app_spacing.dart';
 import '../utils/weight_format.dart';
@@ -77,7 +78,7 @@ class SetInputForm extends StatefulWidget {
   /// that calls [fill]: see the note on [_SetInputFormState].
   final Widget Function(FillSet fill)? suggestionBuilder;
 
-  /// The last working set of today. "Same as last" writes its weight, and
+  /// The last working set of today. "Same as last" copies from it, and
   /// the steppers count from it while a field is empty.
   final ExerciseSet? lastSet;
 
@@ -165,9 +166,14 @@ class _SetInputFormState extends State<SetInputForm>
   // actually re-entered. The previous sets stay visible in the exercise's
   // sets card.
 
-  /// The weight only: the reps are nearly always others (roadmap P4-M1).
-  void _applyLastWeight(double weightKg, String unit) =>
+  /// The weight, and [reps] for who wants them: they are nearly always others
+  /// (roadmap P4-M1).
+  void _copyLast(double? weightKg, int? reps, String unit) {
+    if (weightKg != null) {
       _weightController.text = formatWeightValue(weightKg, unit: unit);
+    }
+    if (reps != null) _repsController.text = '$reps';
+  }
 
   /// [text] moved by [by], counting from [fallback] while the field is
   /// empty; null where there is nothing to count from or it would go under
@@ -317,6 +323,9 @@ class _SetInputFormState extends State<SetInputForm>
       (user) => (user.weightUnit, user.partialRepsEnabled, user.rpeEnabled),
     );
     final showPartials = partialsEnabled && widget.exercise.isRepsBased;
+    final note = context.setting(WorkoutSettings.note);
+    final showPlates = widget.exercise.usesPlateCalculator &&
+        context.setting(WorkoutSettings.plateCalculator);
     // Weight gets the wider share when a third field joins the row: it
     // carries the unit suffix and the plate-calculator button.
     final weightFlex = showPartials ? 3 : 2;
@@ -355,11 +364,12 @@ class _SetInputFormState extends State<SetInputForm>
                     ),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  FilterChip(
-                    label: Text(AppLocalizations.of(context).setWarmup),
-                    selected: _isWarmup,
-                    onSelected: (value) => setState(() => _isWarmup = value),
-                  ),
+                  if (context.setting(WorkoutSettings.warmupButton))
+                    FilterChip(
+                      label: Text(AppLocalizations.of(context).setWarmup),
+                      selected: _isWarmup,
+                      onSelected: (value) => setState(() => _isWarmup = value),
+                    ),
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -389,7 +399,7 @@ class _SetInputFormState extends State<SetInputForm>
                           suffixText: unit,
                           // Only offered for movements actually loaded with
                           // plates on a bar — see Exercise.usesPlateCalculator.
-                          suffixIcon: widget.exercise.usesPlateCalculator
+                          suffixIcon: showPlates
                               ? IconButton(
                                   icon: const Icon(Icons.calculate_outlined,
                                       size: 20),
@@ -531,11 +541,11 @@ class _SetInputFormState extends State<SetInputForm>
                 ),
               ],
 
-              if (widget.exercise.isWeightBased || widget.exercise.isRepsBased)
-                Builder(builder: (context) => _steppers(context, unit)),
+              Builder(builder: (context) => _steppers(context, unit)),
               const SizedBox(height: AppSpacing.xs),
-              _shortcuts(unit),
-              if (_notesOpen) ...[
+              _shortcuts(unit, note),
+              if (note == NoteField.open ||
+                  note == NoteField.chip && _notesOpen) ...[
                 const SizedBox(height: AppSpacing.sm),
                 TextFormField(
                   controller: _notesController,
@@ -620,8 +630,15 @@ class _SetInputFormState extends State<SetInputForm>
   Widget _steppers(BuildContext context, String unit) {
     final l10n = AppLocalizations.of(context);
     final exercise = widget.exercise;
-    final weightStep =
-        widget.weightStep?.call(context, unit) ?? LoadGrid.defaultStep(unit);
+    final buttons = context.setting(WorkoutSettings.stepButtons);
+    final onWeight = exercise.isWeightBased && buttons.hasWeight;
+    final onReps = exercise.isRepsBased && buttons.hasReps;
+    if (!onWeight && !onReps) return const SizedBox.shrink();
+    // The lifter's own, else the one learned for the lift.
+    final weightStep = context.setting(WorkoutSettings.weightStep(unit)) ??
+        widget.weightStep?.call(context, unit) ??
+        LoadGrid.defaultStep(unit);
+    final repsStep = context.setting(WorkoutSettings.repsStep);
     final lastKg = widget.lastSet?.weight;
     final lastWeight = lastKg == null ? null : kgToUnit(lastKg, unit);
 
@@ -654,9 +671,12 @@ class _SetInputFormState extends State<SetInputForm>
           ),
         );
 
+    // One alone stays under its own field.
+    const noButtons = Expanded(child: SizedBox.shrink());
     return Row(
       children: [
-        if (exercise.isWeightBased)
+        if (exercise.isWeightBased && !onWeight) noButtons,
+        if (onWeight)
           stepper(
             controller: _weightController,
             field: exercise.loadType.weightFieldLabel(l10n),
@@ -668,12 +688,15 @@ class _SetInputFormState extends State<SetInputForm>
           ),
         if (exercise.isWeightBased && exercise.isRepsBased)
           const SizedBox(width: AppSpacing.sm),
-        if (exercise.isRepsBased)
+        if (exercise.isRepsBased && !onReps) noButtons,
+        if (onReps)
           stepper(
             controller: _repsController,
             field: l10n.setReps,
-            amount: l10n.setStepOneRep,
-            by: 1,
+            amount: repsStep == 1
+                ? l10n.setStepOneRep
+                : l10n.commonRepCount(repsStep.round()),
+            by: repsStep,
             fallback: widget.lastSet?.reps?.toDouble(),
             min: 1,
           ),
@@ -681,13 +704,17 @@ class _SetInputFormState extends State<SetInputForm>
     );
   }
 
-  /// The weight of the last set, or of last time before the first one; the
-  /// notes; the short rest of a superset. One tap each.
-  Widget _shortcuts(String unit) {
+  /// The weight (and reps) of the last set, or of last time before the first
+  /// one; the notes; the short rest of a superset. One tap each.
+  Widget _shortcuts(String unit, NoteField note) {
     final l10n = AppLocalizations.of(context);
+    final copy = context.setting(WorkoutSettings.copyLast);
     final first = widget.lastSet == null;
-    final lastKg = widget.exercise.isWeightBased
-        ? (widget.lastSet ?? widget.lastTime)?.weight
+    final last = copy == CopyLast.off ? null : widget.lastSet ?? widget.lastTime;
+    final lastKg = widget.exercise.isWeightBased ? last?.weight : null;
+    final lastReps =
+        copy == CopyLast.weightAndReps && widget.exercise.isRepsBased
+        ? last?.reps
         : null;
     final load = lastKg == null
         ? null
@@ -697,17 +724,25 @@ class _SetInputFormState extends State<SetInputForm>
             type: widget.exercise.loadType,
             l10n: l10n,
           );
+    final copied = switch ((load, lastReps)) {
+      (final load?, final reps?) => l10n.coachWeightTimesReps(load, '$reps'),
+      (final load?, null) => load,
+      (null, final reps?) => l10n.commonRepCount(reps),
+      (null, null) => null,
+    };
     final quickRest = widget.quickRest;
     return Wrap(
       spacing: AppSpacing.sm,
       children: [
-        if (lastKg != null && load != null)
+        if (copied != null)
           ActionChip(
             avatar: Icon(first ? Icons.history : Icons.replay, size: 18),
-            label: Text(first ? l10n.setLastTime(load) : l10n.setSameAsLast(load)),
-            onPressed: () => _applyLastWeight(lastKg, unit),
+            label: Text(
+              first ? l10n.setLastTime(copied) : l10n.setSameAsLast(copied),
+            ),
+            onPressed: () => _copyLast(lastKg, lastReps, unit),
           ),
-        if (!_notesOpen)
+        if (note == NoteField.chip && !_notesOpen)
           ActionChip(
             avatar: const Icon(Icons.edit_note, size: 18),
             label: Text(l10n.setNoteChip),
@@ -826,12 +861,15 @@ class _SetInputFormState extends State<SetInputForm>
       }
     }
 
-    final notesText = _notesController.text.trim();
-    final notes = notesText.isEmpty ? null : notesText;
-
-    // Read the settings again rather than trusting the controller: a value
+    // Read the settings again rather than trusting the controllers: a value
     // typed before the switch was turned off must not be logged.
     final userProvider = context.read<UserProvider>();
+    final settings = userProvider.settings;
+    final notesText = settings(WorkoutSettings.note) == NoteField.off
+        ? ''
+        : _notesController.text.trim();
+    final notes = notesText.isEmpty ? null : notesText;
+    final isWarmup = _isWarmup && settings(WorkoutSettings.warmupButton);
     final typedPartials = int.tryParse(_partialRepsController.text);
     final partialReps = userProvider.partialRepsEnabled &&
             widget.exercise.isRepsBased &&
@@ -857,7 +895,7 @@ class _SetInputFormState extends State<SetInputForm>
         reps,
         duration,
         notes,
-        _isWarmup,
+        isWarmup,
         partialReps,
         rpe,
       );

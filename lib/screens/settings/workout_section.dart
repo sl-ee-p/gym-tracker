@@ -9,6 +9,7 @@ import '../../widgets/coach/coach_goal_picker.dart';
 import '../../widgets/coach/coach_reset.dart';
 import '../../widgets/reminder_setting.dart';
 import '../categories_screen.dart';
+import '../customize_workout_screen.dart';
 
 /// Settings: units, the training goal, workout logging, reminders and the
 /// exercise library.
@@ -200,29 +201,25 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
-                // These only switch the extra inputs on or off. Anything
-                // already logged keeps showing either way.
                 Consumer<UserProvider>(
                   builder: (context, userProvider, child) {
                     return Column(
                       children: [
-                        SwitchListTile(
+                        ListTile(
                           contentPadding: EdgeInsets.zero,
-                          secondary: const Icon(Icons.add_circle_outline),
-                          title: Text(AppLocalizations.of(context).settingsPartials),
-                          subtitle: Text(
-                            AppLocalizations.of(context).settingsPartialsBody,
+                          leading: const Icon(Icons.tune),
+                          title: Text(
+                            AppLocalizations.of(context).customiseWorkoutTitle,
                           ),
-                          value: userProvider.partialRepsEnabled,
-                          onChanged: userProvider.updatePartialRepsEnabled,
-                        ),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          secondary: const Icon(Icons.speed),
-                          title: Text(AppLocalizations.of(context).settingsRpe),
-                          subtitle: Text(AppLocalizations.of(context).settingsRpeBody),
-                          value: userProvider.rpeEnabled,
-                          onChanged: userProvider.updateRpeEnabled,
+                          subtitle: Text(
+                            AppLocalizations.of(context).customiseWorkoutTile,
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CustomizeWorkoutScreen(),
+                            ),
+                          ),
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,

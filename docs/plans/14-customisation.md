@@ -1,6 +1,6 @@
 # Plan 14: features the lifter can shape
 
-**Status:** written 2027-01-02. M1 under way on `p14/m1-workout-screen`. Nothing goes to `main` or Play without the owner's word.
+**Status:** written 2027-01-02. M1 built on `p14/m1-workout-screen` (1.46.0+94), not merged. Nothing goes to `main` or Play without the owner's word.
 **Asked for (2 Jan 2027):** the newer features, such as the "±2.5 kg" and "±1 rep" buttons in a workout, get settings. Not only on and off: each one gets the kind of setting that fits it, for as many features as possible.
 **Baseline:** `fix/device-pass` 1.45.2+93 (on top of `main` 1.45.1+92, which is in production), schema v20, coach engine 6.
 
@@ -179,5 +179,12 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 
 | Milestone | State |
 |---|---|
-| M1 | under way |
+| M1 | **built, 1.46.0+94**, `p14/m1-workout-screen`, not merged. Checked on the spare Redmi, IT (light, kg) and EN (dark, lbs) |
 | M2 to M9 | not started |
+
+**M1, what came out different**
+- Reset is an icon: the word cut the Italian title off.
+- "One line" shows the set that matches the next one, or the last when there are more today.
+- "Weight and reps" also gives the copy button to lifts without a weight ("Same as last: 20 reps").
+- One step button alone stays under its own field.
+- A note or a warm-up mark entered before its field was switched off isn't saved, as with RPE.

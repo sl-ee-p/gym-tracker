@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/models/feature_settings.dart';
+import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/services/backup_inspector.dart';
 import 'package:gym_app/services/backup_service.dart';
 import 'package:gym_app/services/coach_review_store.dart';
@@ -97,6 +99,45 @@ void main() {
 
     await BackupService.undo((await DbSnapshots.pendingUndo())!);
     expect(await BackupService.currentPrefs(), coachState);
+  });
+
+  test('what the lifter set about the features is kept, backed up, restored '
+      'and undone (plan 14)', () async {
+    final user = UserProvider();
+    await user.initialize();
+    // Not waited for one by one: neither may undo the other.
+    await Future.wait([
+      user.changeSetting(WorkoutSettings.repsStep, 2),
+      user.updateRpeEnabled(true),
+      user.changeSetting(WorkoutSettings.counts, false),
+    ]);
+    expect(user.rpeEnabled, isTrue);
+
+    final again = UserProvider();
+    await again.initialize();
+    expect(again.settings(WorkoutSettings.repsStep), 2);
+    expect(again.settings(WorkoutSettings.counts), isFalse);
+
+    final backup = jsonDecode(
+      await BackupService.exportAllAsJson(),
+    ) as Map<String, dynamic>;
+    await BackupService.clearUndoable();
+    await again.initialize();
+    expect(again.settings.isDefault(WorkoutSettings.all), isTrue);
+
+    await BackupService.undo((await DbSnapshots.pendingUndo())!);
+    await again.initialize();
+    expect(again.settings(WorkoutSettings.repsStep), 2);
+
+    await again.resetSettings(WorkoutSettings.all);
+    expect(
+      (await SharedPreferences.getInstance()).get(FeatureSettings.prefsKey),
+      isNull,
+    );
+    await BackupService.restore(backup);
+    await again.initialize();
+    expect(again.settings(WorkoutSettings.repsStep), 2);
+    expect(again.settings(WorkoutSettings.counts), isFalse);
   });
 
   test('a restore keeps when this phone last made a backup', () async {

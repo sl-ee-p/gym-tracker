@@ -4252,6 +4252,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagramBack => 'Back';
 
   @override
+  String get customiseWorkoutTitle => 'Workout screen';
+
+  @override
+  String get customiseWorkoutTile =>
+      'Step buttons, last time, notes and what else shows while you train';
+
+  @override
+  String get customiseWorkoutMenu => 'Customise this screen';
+
+  @override
+  String get customiseWorkoutBody =>
+      'What you switch off is only hidden: nothing you logged is lost.';
+
+  @override
+  String get customiseWorkoutForm => 'Adding a set';
+
+  @override
+  String get customiseWorkoutScreen => 'On the screen';
+
+  @override
+  String get settingStepButtons => '− and + buttons';
+
+  @override
+  String get settingStepBoth => 'Weight and reps';
+
+  @override
+  String get settingStepWeight => 'Weight only';
+
+  @override
+  String get settingStepReps => 'Reps only';
+
+  @override
+  String get settingWeightStep => 'Weight step';
+
+  @override
+  String get settingAutomatic => 'Automatic';
+
+  @override
+  String get settingWeightStepAuto =>
+      'The step you usually take on each exercise';
+
+  @override
+  String get settingRepsStep => 'Reps step';
+
+  @override
+  String get settingLastTime => 'Last time, above the fields';
+
+  @override
+  String get settingLastTimeSets => 'Every set';
+
+  @override
+  String get settingLastTimeLine => 'One line';
+
+  @override
+  String get settingCopyLast => '“Same as last” button';
+
+  @override
+  String get settingCopyWeight => 'Copies the weight';
+
+  @override
+  String get settingCopyBoth => 'Copies weight and reps';
+
+  @override
+  String get settingNoteChip => 'Behind a button';
+
+  @override
+  String get settingNoteOpen => 'Always open';
+
+  @override
+  String get settingWarmupButton => 'Warm-up button';
+
+  @override
+  String get settingPlateCalculator => 'Plate calculator button';
+
+  @override
+  String get settingPlateCalculatorBody => 'On exercises loaded with plates';
+
+  @override
+  String get settingOddSet => 'Ask about unusual sets';
+
+  @override
+  String get settingOddSetBody => 'When weight or reps are far over your best';
+
+  @override
+  String get settingCounts => 'Exercise and set count';
+
+  @override
+  String get settingMuscles => 'Muscles under the exercise’s name';
+
+  @override
+  String get settingRestButton => 'Floating Rest Timer button';
+
+  @override
+  String get settingSupersetButton => 'Superset button';
+
+  @override
+  String get settingElseInMenu => 'If off, it’s in the menu at the top';
+
+  @override
   String get customiseTitle => 'Customise Home';
 
   @override

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/load_format.dart';
 import '../models/exercise.dart';
+import '../models/feature_settings.dart';
 import '../providers/user_provider.dart';
 import '../providers/workout_provider.dart';
 import '../utils/app_spacing.dart';
@@ -11,8 +12,9 @@ import '../utils/odd_set.dart';
 
 /// Asks "Is that right?" before a set whose weight or reps are far over
 /// anything logged of [exercise] so far (`odd_set.dart`); answers whether to
-/// save it. True without asking for every other set, and when the history
-/// can't be read: this must never keep a set from being logged.
+/// save it. True without asking for every other set, when the lifter doesn't
+/// want the question, and when the history can't be read: this must never
+/// keep a set from being logged.
 ///
 /// [except] is the set being edited, which is no measure of itself.
 Future<bool> confirmOddSet(
@@ -26,6 +28,9 @@ Future<bool> confirmOddSet(
   final workouts = context.read<WorkoutProvider?>();
   final id = exercise.id;
   if (workouts == null || id == null) return true;
+  if (!context.read<UserProvider>().settings(WorkoutSettings.oddSetQuestion)) {
+    return true;
+  }
   final ({double? weight, int? reps}) best;
   try {
     best = await workouts.mostLoggedOf(id, except: except);

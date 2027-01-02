@@ -5724,6 +5724,134 @@
   "@diagramBack": {
     "description": "Body view."
   },
+  "customiseWorkoutTitle": "Workout screen",
+  "@customiseWorkoutTitle": {
+    "description": "Title of the page that sets what the workout screen shows, and its row in Settings."
+  },
+  "customiseWorkoutTile": "Step buttons, last time, notes and what else shows while you train",
+  "@customiseWorkoutTile": {
+    "description": "Subtitle of customiseWorkoutTitle in Settings."
+  },
+  "customiseWorkoutMenu": "Customise this screen",
+  "@customiseWorkoutMenu": {
+    "description": "Workout screen's menu: opens customiseWorkoutTitle."
+  },
+  "customiseWorkoutBody": "What you switch off is only hidden: nothing you logged is lost.",
+  "@customiseWorkoutBody": {
+    "description": "Help at the top of customiseWorkoutTitle."
+  },
+  "customiseWorkoutForm": "Adding a set",
+  "@customiseWorkoutForm": {
+    "description": "Heading over the settings of the set form."
+  },
+  "customiseWorkoutScreen": "On the screen",
+  "@customiseWorkoutScreen": {
+    "description": "Heading over the settings of the rest of the workout screen."
+  },
+  "settingStepButtons": "− and + buttons",
+  "@settingStepButtons": {
+    "description": "Setting: which fields get step buttons."
+  },
+  "settingStepBoth": "Weight and reps",
+  "@settingStepBoth": {
+    "description": "Choice of settingStepButtons."
+  },
+  "settingStepWeight": "Weight only",
+  "@settingStepWeight": {
+    "description": "Choice of settingStepButtons."
+  },
+  "settingStepReps": "Reps only",
+  "@settingStepReps": {
+    "description": "Choice of settingStepButtons."
+  },
+  "settingWeightStep": "Weight step",
+  "@settingWeightStep": {
+    "description": "Setting: how much one tap on − or + changes the weight."
+  },
+  "settingAutomatic": "Automatic",
+  "@settingAutomatic": {
+    "description": "Choice: the app works the value out."
+  },
+  "settingWeightStepAuto": "The step you usually take on each exercise",
+  "@settingWeightStepAuto": {
+    "description": "Under settingAutomatic, for settingWeightStep."
+  },
+  "settingRepsStep": "Reps step",
+  "@settingRepsStep": {
+    "description": "Setting: how much one tap on − or + changes the reps."
+  },
+  "settingLastTime": "Last time, above the fields",
+  "@settingLastTime": {
+    "description": "Setting: how much of the last session shows in the set form."
+  },
+  "settingLastTimeSets": "Every set",
+  "@settingLastTimeSets": {
+    "description": "Choice of settingLastTime."
+  },
+  "settingLastTimeLine": "One line",
+  "@settingLastTimeLine": {
+    "description": "Choice of settingLastTime."
+  },
+  "settingCopyLast": "“Same as last” button",
+  "@settingCopyLast": {
+    "description": "Setting: what the setSameAsLast chip copies."
+  },
+  "settingCopyWeight": "Copies the weight",
+  "@settingCopyWeight": {
+    "description": "Choice of settingCopyLast."
+  },
+  "settingCopyBoth": "Copies weight and reps",
+  "@settingCopyBoth": {
+    "description": "Choice of settingCopyLast."
+  },
+  "settingNoteChip": "Behind a button",
+  "@settingNoteChip": {
+    "description": "Choice for the note of a set."
+  },
+  "settingNoteOpen": "Always open",
+  "@settingNoteOpen": {
+    "description": "Choice for the note of a set."
+  },
+  "settingWarmupButton": "Warm-up button",
+  "@settingWarmupButton": {
+    "description": "Setting: the setWarmup chip in the set form."
+  },
+  "settingPlateCalculator": "Plate calculator button",
+  "@settingPlateCalculator": {
+    "description": "Setting: the button in the weight field."
+  },
+  "settingPlateCalculatorBody": "On exercises loaded with plates",
+  "@settingPlateCalculatorBody": {
+    "description": "Under settingPlateCalculator."
+  },
+  "settingOddSet": "Ask about unusual sets",
+  "@settingOddSet": {
+    "description": "Setting: the oddSetTitle question."
+  },
+  "settingOddSetBody": "When weight or reps are far over your best",
+  "@settingOddSetBody": {
+    "description": "Under settingOddSet."
+  },
+  "settingCounts": "Exercise and set count",
+  "@settingCounts": {
+    "description": "Setting: the line in the workout screen's header."
+  },
+  "settingMuscles": "Muscles under the exercise’s name",
+  "@settingMuscles": {
+    "description": "Setting."
+  },
+  "settingRestButton": "Floating Rest Timer button",
+  "@settingRestButton": {
+    "description": "Setting: the button over the list of exercises."
+  },
+  "settingSupersetButton": "Superset button",
+  "@settingSupersetButton": {
+    "description": "Setting: the button in the workout screen's header."
+  },
+  "settingElseInMenu": "If off, it’s in the menu at the top",
+  "@settingElseInMenu": {
+    "description": "Under settingRestButton and settingSupersetButton."
+  },
   "customiseTitle": "Customise Home",
   "@customiseTitle": {
     "description": "Screen title."

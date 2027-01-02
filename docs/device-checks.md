@@ -237,6 +237,14 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light,
 - A linear block: planned on the Coach tab, its weeks in words, the card, a main lift and another one, "Why?", the first two sets in a workout; ended early and planned again. *(linear_block, training_block_card; done, the heavy week with its dates moved by hand)*
 - The update from 1.44.0 (v19 to v20) with a workout open. *(database_migration; done on 1 Jan 2027 on the a11 emulator with the release bundle, an open workout and a rest running, and on the spare Redmi with release builds of a separate copy, an open workout and a body photo)*
 
+## Plan 14: settings of features
+
+- Workout screen's ⋮ → Customise this screen, and Settings → Workout → Workout screen: the same page. **IT**: no title or choice cut off, also with Reset showing. *(Redmi, 2 Jan 2027)*
+- Weight step 1.25 kg, reps step 2: the buttons say so and count so; Automatic brings the learned step back; pounds have steps of their own. *(Redmi, 2 Jan 2027)*
+- Rest Timer and superset button off: both are in ⋮, and work. *(Redmi, 2 Jan 2027)*
+- The settings survive a kill, and Reset brings today's screen back. *(Redmi, 2 Jan 2027)*
+- A backup carries them to another phone. *(pending: tests only)*
+
 ## TalkBack (plan 13)
 
 On the spare Redmi, 1 Jan 2027, IT, in a release build. It has no TalkBack: Google's own was built from source (github.com/google/talkback), with a small speech engine that writes what it is told to say to the log. Every screen gone through by swiping on from item to item.

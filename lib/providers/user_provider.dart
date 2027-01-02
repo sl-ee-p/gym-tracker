@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../coach/coach_goal.dart';
 import '../models/exercise.dart';
 import '../models/reminder_schedule.dart';
 import '../models/body_settings.dart';
+import '../models/feature_settings.dart';
 import '../models/user_profile.dart';
 import '../models/weight_goal.dart';
 import '../services/notification_service.dart';
@@ -13,6 +16,7 @@ class UserProvider extends ChangeNotifier {
   final WeightRepository _weightRepository = WeightRepository();
   
   UserProfile? _userProfile;
+  FeatureSettings _settings = const FeatureSettings();
   bool _isLoading = false;
   Future<void>? _writing;
   int _weighInVersion = 0;
@@ -23,11 +27,19 @@ class UserProvider extends ChangeNotifier {
   /// Swaps in [profile] without touching the database, so widget tests can
   /// render against specific settings. Not for use by app code.
   @visibleForTesting
-  void setProfileForTesting(UserProfile profile) {
+  void setProfileForTesting(
+    UserProfile profile, {
+    FeatureSettings settings = const FeatureSettings(),
+  }) {
     _userProfile = profile;
+    _settings = settings;
     notifyListeners();
   }
   
+  /// What the lifter set about the app's features (plan 14). A widget selects
+  /// the ones it shows: `context.setting(WorkoutSettings.stepButtons)`.
+  FeatureSettings get settings => _settings;
+
   String get weightUnit => _userProfile?.weightUnit ?? 'kg';
   double? get currentWeight => _userProfile?.currentWeight;
 
@@ -136,6 +148,14 @@ class UserProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Error loading user profile: $e');
+    }
+    try {
+      _settings = FeatureSettings.parse(
+        (await SharedPreferences.getInstance())
+            .getString(FeatureSettings.prefsKey),
+      );
+    } catch (e) {
+      debugPrint('Error loading the feature settings: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -205,6 +225,35 @@ class UserProvider extends ChangeNotifier {
         notifyListeners();
       } catch (e) {
         debugPrint('Error updating $what: $e');
+      }
+    }();
+  }
+
+  Future<void> changeSetting<T>(Setting<T> setting, T value) =>
+      _changeSettings((settings) => settings.withValue(setting, value));
+
+  /// Back to how [settings] were before the lifter changed them.
+  Future<void> resetSettings(Iterable<Setting<Object?>> settings) =>
+      _changeSettings((now) => now.withDefaults(settings));
+
+  /// In the same queue as [_change], for the same reason.
+  Future<void> _changeSettings(
+    FeatureSettings Function(FeatureSettings) change,
+  ) {
+    final previous = _writing;
+    return _writing = () async {
+      await previous;
+      try {
+        final updated = change(_settings);
+        final prefs = await SharedPreferences.getInstance();
+        final text = updated.encode();
+        text == null
+            ? await prefs.remove(FeatureSettings.prefsKey)
+            : await prefs.setString(FeatureSettings.prefsKey, text);
+        _settings = updated;
+        notifyListeners();
+      } catch (e) {
+        debugPrint('Error updating the feature settings: $e');
       }
     }();
   }
@@ -464,4 +513,10 @@ class UserProvider extends ChangeNotifier {
   Future<void> initialize() async {
     await loadUserProfile();
   }
+}
+
+extension SettingOf on BuildContext {
+  /// What [setting] is now, building again only when it changes.
+  T setting<T>(Setting<T> setting) =>
+      select<UserProvider, T>((user) => user.settings(setting));
 }

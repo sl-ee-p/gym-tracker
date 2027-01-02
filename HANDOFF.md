@@ -1,3 +1,23 @@
+# Handoff: PlateLog 1.46.0+94: plan 14, M1 (2027-01-02)
+
+## Current state
+- **Production and beta are 1.45.1+92.** Branch `p14/m1-workout-screen` (1.46.0+94), pushed, not merged, on top of `fix/device-pass` (1.45.2+93, not merged either): both on the owner's word.
+- **Plan 14** (`docs/plans/14-customisation.md`): settings for the newer features, each with the kind that fits it. Nine milestones, three releases, every feature and its choices in section 4.
+- **M1 built:** the foundation (`lib/models/feature_settings.dart`, one key in SharedPreferences, in every backup) and the page "Workout screen", from Settings and from the workout's ⋮ menu: 14 settings, and the RPE and partial-reps switches, which moved there from Settings. With nothing changed the app is as before.
+- No schema change, no coach change.
+- **Checks:** analyze clean, the full suite (2,474 tests), the coach guards unchanged, 19 rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) with a debug build of a separate copy, since removed.
+
+## Next
+1. M2, the coach inside a workout (effort: medium). Then M3, the rest timer (high).
+2. The owner: 1.45.2 and this to `main`? The three questions in section 6 of the plan have defaults.
+3. A real workout recorded (P4-M1). Then the coach's engine version 7 (`COACH.md` § 18, "The reason").
+
+## Not verified
+- The settings in a backup taken to another phone: only in tests.
+- TalkBack on the new page: only the pressable-buttons check. The owner's phone.
+
+---
+
 # Handoff: PlateLog 1.45.2+93: the old device checks (2027-01-01)
 
 ## Current state

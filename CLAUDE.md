@@ -40,6 +40,14 @@ UI (`screens/`, `widgets/`, `dialogs/`) → Provider (`ChangeNotifier` state) �
 - `BodyProvider` reads in parts (`_Part`): an edit reloads the part it changed, and only opening, a new day or a restore reads everything. From a build use `keepDiaryOf`, never `reachBack`: every read ends in a build.
 - App startup (`lib/main.dart`): `AppInitializer` awaits `UserProvider.initialize()` first (the other providers need its persisted date range/settings), then loads `ExerciseProvider`/`WorkoutProvider`/`ProgressProvider` in parallel, refreshes the home widget unawaited, then removes the native splash screen. Notification init waits for the first frame: it decodes the time zones.
 
+### Settings of features (plan 14, `docs/plans/14-customisation.md`)
+
+- How a feature looks or behaves is a `Setting` in `lib/models/feature_settings.dart` (pure Dart), one line with its key and default, added to its list (`WorkoutSettings.all`). Not a field of `UserProfile` and not a column: they are one JSON text in SharedPreferences (`feature_settings`), loaded, written and reset by `UserProvider`, and in every backup. Never rename a key; a new one goes at the end of the list in `feature_settings_test.dart`.
+- The default is the app without the setting. A value equal to it isn't stored, so a better default reaches those who never chose.
+- Read one with `context.setting(WorkoutSettings.counts)`, in the widget's own build (it is a `select`); in a callback or another widget's builder, `context.read<UserProvider>().settings(...)`.
+- Off only hides: what was logged always shows, and a button that was the only way to something moves to the screen's menu. What was typed into a field that is now hidden isn't saved (`_submitSetBody`).
+- A page is a list of `SettingSwitch` and `SettingChoice` (`lib/widgets/setting_tiles.dart`), opened from Settings and from the screen it changes.
+
 ### Database migrations (`lib/services/database_helper.dart`)
 
 Schema is versioned (`_databaseVersion`); `_onUpgrade` uses a chain of non-exclusive `if (oldVersion < N)` blocks so a device several versions behind replays every intermediate `_upgradeToVN`. Each `_upgradeToVN` is append-only and must never be edited after shipping — `_createTables` always reflects the current fresh-install schema. Foreign keys are never enforced (`PRAGMA foreign_keys` stays off), so cascading deletes are handled explicitly in the repository layer. `test/database_migration_test.dart` freezes each prior schema version as literal SQL and must never be edited to match later schema changes — see the doc comment at the top of `database_helper.dart` for the exact checklist to follow when bumping the schema version. The same goes for `test/fixtures/schema_v8.sql` and `schema_v10.sql`, the shipped schemas that `test/upgrade_chain_test.dart` fills with a whole history and upgrades to the current one.

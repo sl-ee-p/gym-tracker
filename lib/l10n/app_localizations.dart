@@ -6108,6 +6108,198 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get diagramBack;
 
+  /// Title of the page that sets what the workout screen shows, and its row in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout screen'**
+  String get customiseWorkoutTitle;
+
+  /// Subtitle of customiseWorkoutTitle in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Step buttons, last time, notes and what else shows while you train'**
+  String get customiseWorkoutTile;
+
+  /// Workout screen's menu: opens customiseWorkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customise this screen'**
+  String get customiseWorkoutMenu;
+
+  /// Help at the top of customiseWorkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you switch off is only hidden: nothing you logged is lost.'**
+  String get customiseWorkoutBody;
+
+  /// Heading over the settings of the set form.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a set'**
+  String get customiseWorkoutForm;
+
+  /// Heading over the settings of the rest of the workout screen.
+  ///
+  /// In en, this message translates to:
+  /// **'On the screen'**
+  String get customiseWorkoutScreen;
+
+  /// Setting: which fields get step buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'− and + buttons'**
+  String get settingStepButtons;
+
+  /// Choice of settingStepButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight and reps'**
+  String get settingStepBoth;
+
+  /// Choice of settingStepButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight only'**
+  String get settingStepWeight;
+
+  /// Choice of settingStepButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps only'**
+  String get settingStepReps;
+
+  /// Setting: how much one tap on − or + changes the weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight step'**
+  String get settingWeightStep;
+
+  /// Choice: the app works the value out.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get settingAutomatic;
+
+  /// Under settingAutomatic, for settingWeightStep.
+  ///
+  /// In en, this message translates to:
+  /// **'The step you usually take on each exercise'**
+  String get settingWeightStepAuto;
+
+  /// Setting: how much one tap on − or + changes the reps.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps step'**
+  String get settingRepsStep;
+
+  /// Setting: how much of the last session shows in the set form.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time, above the fields'**
+  String get settingLastTime;
+
+  /// Choice of settingLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Every set'**
+  String get settingLastTimeSets;
+
+  /// Choice of settingLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One line'**
+  String get settingLastTimeLine;
+
+  /// Setting: what the setSameAsLast chip copies.
+  ///
+  /// In en, this message translates to:
+  /// **'“Same as last” button'**
+  String get settingCopyLast;
+
+  /// Choice of settingCopyLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies the weight'**
+  String get settingCopyWeight;
+
+  /// Choice of settingCopyLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies weight and reps'**
+  String get settingCopyBoth;
+
+  /// Choice for the note of a set.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind a button'**
+  String get settingNoteChip;
+
+  /// Choice for the note of a set.
+  ///
+  /// In en, this message translates to:
+  /// **'Always open'**
+  String get settingNoteOpen;
+
+  /// Setting: the setWarmup chip in the set form.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up button'**
+  String get settingWarmupButton;
+
+  /// Setting: the button in the weight field.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate calculator button'**
+  String get settingPlateCalculator;
+
+  /// Under settingPlateCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'On exercises loaded with plates'**
+  String get settingPlateCalculatorBody;
+
+  /// Setting: the oddSetTitle question.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about unusual sets'**
+  String get settingOddSet;
+
+  /// Under settingOddSet.
+  ///
+  /// In en, this message translates to:
+  /// **'When weight or reps are far over your best'**
+  String get settingOddSetBody;
+
+  /// Setting: the line in the workout screen's header.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise and set count'**
+  String get settingCounts;
+
+  /// Setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles under the exercise’s name'**
+  String get settingMuscles;
+
+  /// Setting: the button over the list of exercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating Rest Timer button'**
+  String get settingRestButton;
+
+  /// Setting: the button in the workout screen's header.
+  ///
+  /// In en, this message translates to:
+  /// **'Superset button'**
+  String get settingSupersetButton;
+
+  /// Under settingRestButton and settingSupersetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'If off, it’s in the menu at the top'**
+  String get settingElseInMenu;
+
   /// Screen title.
   ///
   /// In en, this message translates to:
