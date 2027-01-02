@@ -244,6 +244,8 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light,
 - Rest Timer and superset button off: both are in ⋮, and work. *(Redmi, 2 Jan 2027)*
 - The settings survive a kill, and Reset brings today's screen back. *(Redmi, 2 Jan 2027)*
 - The card Coach: with details, weight and reps only, off; the coach's row, the question after a set and the page follow. **IT** and EN, dark. *(Redmi, 2 Jan 2027)*
+- Rest timer, from Settings and from the sheet: start by itself after a set, over a rest still running; preset times out and in; − and + of 5 and 15 s. **IT** and EN, dark. *(Redmi, 2 Jan 2027)*
+- In the background: the notification's "-5s" moves the end by 5 seconds; the end comes on the channel without vibration, and on the one without either; no countdown when it is off. *(Redmi, 2 Jan 2027; seen in the system's records, not heard: Do Not Disturb was on)*
 - A backup carries them to another phone. *(pending: tests only)*
 
 ## Plan 15: a set that completes the one before it

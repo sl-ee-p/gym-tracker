@@ -11,6 +11,7 @@ import 'package:gym_app/coach/coach_models.dart';
 import 'package:gym_app/l10n/app_locale.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
+import 'package:gym_app/models/feature_settings.dart';
 import 'package:gym_app/providers/coach_provider.dart';
 import 'package:gym_app/providers/exercise_provider.dart';
 import 'package:gym_app/providers/progress_provider.dart';
@@ -22,6 +23,7 @@ import 'package:gym_app/services/database_helper.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/coach/coach_suggestion_row.dart';
 import 'package:gym_app/widgets/exercise_sets_card.dart';
+import 'package:gym_app/widgets/rest_chip.dart';
 import 'package:gym_app/widgets/set_input_form.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -140,6 +142,9 @@ void main() {
     bool doneBefore = true,
     double height = 800,
     String? secondName,
+    RestAfterSet afterSet = RestAfterSet.ask,
+    double quickRest = 20,
+    int? ownRest,
   }) async {
     tester.view.physicalSize = Size(1080, 3 * height);
     tester.view.devicePixelRatio = 3;
@@ -154,6 +159,8 @@ void main() {
       await user.initialize();
       // Finishing would start one, still under way as the test ends.
       await user.updateAutoBackupEnabled(false);
+      await user.changeSetting(RestSettings.afterSet, afterSet);
+      await user.changeSetting(RestSettings.superset, quickRest);
       await exercises.initialize();
       lifts = exercises.exercises
           .where(
@@ -166,6 +173,11 @@ void main() {
           .toList();
       if (secondName != null) {
         await exercises.updateExercise(lifts.last.copyWith(name: secondName));
+      }
+      if (ownRest != null) {
+        await exercises.updateExercise(
+          lifts.first.copyWith(restSeconds: ownRest),
+        );
       }
       for (var n = 1; doneBefore && n <= 6; n++) {
         final date = DateTime.now().subtract(Duration(days: 4 * n));
@@ -474,7 +486,7 @@ void main() {
       // In the message, in the form, and the short rest beside it.
       expect(next, findsOneWidget);
       expect(
-        find.widgetWithText(ActionChip, l10n.setQuickRest),
+        find.widgetWithText(ActionChip, l10n.setQuickRest(20)),
         findsOneWidget,
       );
       await tapInMessage(
@@ -494,7 +506,7 @@ void main() {
       await log(tester, l10n);
       // The round is over: the rest is up.
       expect(find.text(l10n.setStartRest), findsOneWidget);
-      expect(find.text(l10n.setQuickRest), findsNothing);
+      expect(find.text(l10n.setQuickRest(20)), findsNothing);
       await messageGone(tester);
       await tester.ensureVisible(again);
       await settle(tester);
@@ -756,5 +768,144 @@ void main() {
     expect(workouts.hasActiveWorkout, isFalse);
     expect(find.text(l10n.backupsUndo), findsNothing);
     await tester.pumpAndSettle();
+  });
+
+  group('what a set does about the rest (plan 14, M3)', () {
+    /// What the coach's row offers after the set just logged.
+    Duration suggested(WidgetTester tester) =>
+        tester.widget<RestChip>(find.byType(RestChip)).duration;
+
+    testWidgets('starts it: the coach’s, again after every set, and Undo '
+        'stops it', (tester) async {
+      final l10n = await open(tester, afterSet: RestAfterSet.start);
+      final opensOn = rest.lastUsedDuration;
+      await log(tester, l10n);
+      expect(rest.isRunning, isTrue);
+      expect(rest.totalDuration, suggested(tester));
+      expect(rest.totalDuration, isNot(opensOn));
+      // One of the lifter's own choosing is what the timer opens on.
+      expect(rest.lastUsedDuration, opensOn);
+      expect(find.text(l10n.setStartRest), findsNothing);
+
+      // The first rest is still running: it was for the set before.
+      await log(tester, l10n);
+      expect(rest.isRunning, isTrue);
+      expect(rest.startedSince(workouts.currentSets.last.timestamp), isTrue);
+
+      await tapInMessage(tester, l10n.backupsUndo);
+      await settle(tester);
+      expect(workouts.currentSets, hasLength(1));
+      expect(rest.isActive, isFalse);
+    });
+
+    testWidgets('the exercise’s own, also where the coach has none', (
+      tester,
+    ) async {
+      final l10n = await open(
+        tester,
+        afterSet: RestAfterSet.start,
+        ownRest: 200,
+        doneBefore: false,
+      );
+      expect(find.byType(RestChip), findsNothing);
+      await log(tester, l10n);
+      expect(rest.totalDuration, const Duration(seconds: 200));
+      rest.stop();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the last one used where the coach knows nothing', (
+      tester,
+    ) async {
+      final l10n = await open(
+        tester,
+        afterSet: RestAfterSet.start,
+        doneBefore: false,
+      );
+      await log(tester, l10n);
+      expect(find.byType(RestChip), findsNothing);
+      expect(rest.totalDuration, rest.lastUsedDuration);
+      rest.stop();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('not after a warm-up', (tester) async {
+      final l10n = await open(tester, afterSet: RestAfterSet.start);
+      final warmup = find.widgetWithText(FilterChip, l10n.setWarmup);
+      await tester.ensureVisible(warmup);
+      await settle(tester);
+      await tester.tap(warmup);
+      await log(tester, l10n);
+      expect(workouts.currentSets.single.isWarmup, isTrue);
+      expect(rest.isActive, isFalse);
+    });
+
+    testWidgets('not in a past workout', (tester) async {
+      final l10n = await open(
+        tester,
+        afterSet: RestAfterSet.start,
+        backfill: true,
+      );
+      await log(tester, l10n);
+      expect(workouts.currentSets, hasLength(1));
+      expect(rest.isActive, isFalse);
+    });
+
+    testWidgets('in a superset only once the round is over; the short rest '
+        'is as long as asked', (tester) async {
+      final l10n = await open(
+        tester,
+        superset: true,
+        afterSet: RestAfterSet.start,
+        quickRest: 10,
+      );
+      await log(tester, l10n);
+      expect(rest.isActive, isFalse);
+      final quick = find.widgetWithText(ActionChip, l10n.setQuickRest(10));
+      await tester.ensureVisible(quick);
+      await settle(tester);
+      await tester.tap(quick);
+      await tester.pump();
+      expect(rest.totalDuration, const Duration(seconds: 10));
+      rest.stop();
+      await settle(tester);
+
+      await tapInMessage(tester, l10n.setNextExercise(lifts.last.name));
+      await settle(tester);
+      await log(tester, l10n);
+      expect(rest.isRunning, isTrue);
+      expect(rest.totalDuration, greaterThan(const Duration(seconds: 10)));
+      rest.stop();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('no short rest at 0', (tester) async {
+      final l10n = await open(tester, superset: true, quickRest: 0);
+      await log(tester, l10n);
+      expect(
+        find.widgetWithText(
+          FilledButton,
+          l10n.setNextExercise(lifts.last.name),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Quick Rest'), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('nothing: Undo alone in the message', (tester) async {
+      final l10n = await open(tester, afterSet: RestAfterSet.nothing);
+      await log(tester, l10n);
+      expect(find.text(l10n.setStartRest), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(l10n.backupsUndo),
+        ),
+        findsOneWidget,
+      );
+      expect(rest.isActive, isFalse);
+      await tester.pumpAndSettle();
+    });
   });
 }

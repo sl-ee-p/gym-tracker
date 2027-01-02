@@ -47,7 +47,7 @@ void restNotificationActionCallback(NotificationResponse response) {
 ///
 /// **The ongoing notification** is a control surface, not an alert: while the
 /// app is backgrounded and a rest is running or paused, it counts down live
-/// and carries -15s / Pause·Resume / +15s buttons that drive the real timer.
+/// and carries less / Pause·Resume / more buttons that drive the real timer.
 /// It stays down while the app is foregrounded, where the in-app modal/header
 /// pill already fills that role. It is tied to the live app — deliberately,
 /// since there is no foreground service — so if the process is killed its
@@ -78,6 +78,12 @@ class NotificationService {
   static const String _silentChannelId = 'rest_timer_silent';
   static String get _silentChannelName => AppLocale.l10n.notifChannelRestSilent;
 
+  // The same for vibration. These two come into being with the first alert
+  // that needs them: few lifters ever will, and every channel is one more line
+  // in the system's settings.
+  static const String _noVibrationChannelId = 'rest_timer_no_vibration';
+  static const String _quietChannelId = 'rest_timer_quiet';
+
   static const String _ongoingChannelId = 'rest_timer_ongoing';
   static String get _ongoingChannelName => AppLocale.l10n.notifChannelOngoing;
   static String get _ongoingChannelDescription =>
@@ -102,10 +108,11 @@ class NotificationService {
   /// contract rather than an implementation detail: they cross a broadcast
   /// receiver and an isolate boundary as bare strings, and the app's wiring
   /// maps them back onto timer controls.
-  static const String restMinus15ActionId = 'rest_minus_15';
+  /// Less and more say nothing of how much: that is the lifter's to set.
+  static const String restLessActionId = 'rest_less';
   static const String restPauseActionId = 'rest_pause';
   static const String restResumeActionId = 'rest_resume';
-  static const String restPlus15ActionId = 'rest_plus_15';
+  static const String restMoreActionId = 'rest_more';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -118,7 +125,7 @@ class NotificationService {
   /// immediately with the *old* value.
   bool _exactAlarmsAllowed = false;
 
-  /// Whether alerts scheduled from now on make a sound. Kept current by
+  /// Whether reminders scheduled from now on make a sound. Kept current by
   /// UserProvider, since this service knows nothing about the profile.
   bool soundEnabled = true;
 
@@ -211,7 +218,7 @@ class NotificationService {
       );
 
       // Low, silent, and separate from the alert channel above. This one is
-      // re-posted on every pause, resume and ±15 s; on a max-importance
+      // re-posted on every pause, resume, less and more; on a max-importance
       // channel each of those would be a heads-up banner with an alarm sound.
       await _android?.createNotificationChannel(
         AndroidNotificationChannel(
@@ -466,7 +473,11 @@ class NotificationService {
     return _exactAlarmsAllowed;
   }
 
-  Future<void> scheduleRestComplete(DateTime at) async {
+  Future<void> scheduleRestComplete(
+    DateTime at, {
+    required bool sound,
+    required bool vibration,
+  }) async {
     final request = ++_restAlarmRequest;
     if (!_initialized) await initialize();
 
@@ -481,6 +492,13 @@ class NotificationService {
     final delay = at.difference(DateTime.now());
     if (delay <= Duration.zero) return;
 
+    final l10n = AppLocale.l10n;
+    final (channelId, channelName) = switch ((sound, vibration)) {
+      (true, true) => (_channelId, _channelName),
+      (false, true) => (_silentChannelId, _silentChannelName),
+      (true, false) => (_noVibrationChannelId, l10n.notifChannelRestNoVibration),
+      (false, false) => (_quietChannelId, l10n.notifChannelRestQuiet),
+    };
     try {
       await _plugin.zonedSchedule(
         id: _restTimerId,
@@ -494,24 +512,24 @@ class NotificationService {
         scheduledDate: tz.TZDateTime.now(tz.local).add(delay),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            soundEnabled ? _channelId : _silentChannelId,
-            soundEnabled ? _channelName : _silentChannelName,
+            channelId,
+            channelName,
             channelDescription: _channelDescription,
             importance: Importance.max,
             priority: Priority.high,
             category: AndroidNotificationCategory.alarm,
-            sound: soundEnabled
+            sound: sound
                 ? const RawResourceAndroidNotificationSound('timer_complete')
                 : null,
-            playSound: soundEnabled,
-            enableVibration: true,
+            playSound: sound,
+            enableVibration: vibration,
             autoCancel: true,
             visibility: NotificationVisibility.public,
           ),
           iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: false,
-            presentSound: soundEnabled,
+            presentSound: sound,
             interruptionLevel: InterruptionLevel.timeSensitive,
           ),
         ),
@@ -559,6 +577,7 @@ class NotificationService {
     required bool running,
     required DateTime? endTime,
     required Duration remaining,
+    required int step,
   }) async {
     final request = ++_restOngoingRequest;
     if (!_initialized) await initialize();
@@ -625,7 +644,7 @@ class NotificationService {
             timeoutAfter: running
                 ? remaining.inMilliseconds
                 : const Duration(hours: 1).inMilliseconds,
-            actions: _restActions(running: running),
+            actions: _restActions(running: running, step: step),
           ),
         ),
       );
@@ -635,20 +654,25 @@ class NotificationService {
   }
 
   /// The three buttons, mirroring the modal's controls. Three is the practical
-  /// Android limit, so the modal's "change time" and its ±30 s pair are left
+  /// Android limit, so the modal's "change time" and its larger pair are left
   /// out; pause/resume is one slot that swaps label with the phase, exactly as
   /// the modal's toggle does.
   ///
   /// `cancelNotification: false` on all of them is load-bearing — it defaults
   /// to true, which would tear the notification down on the first tap.
-  /// `showsUserInterface: false` is what keeps a ±15 s tap from hauling the app
+  /// `showsUserInterface: false` is what keeps a tap from hauling the app
   /// into the foreground; it is also what routes the tap to
   /// [restNotificationActionCallback] rather than to the running app.
-  List<AndroidNotificationAction> _restActions({required bool running}) =>
+  ///
+  /// [step] is in seconds.
+  List<AndroidNotificationAction> _restActions({
+    required bool running,
+    required int step,
+  }) =>
       <AndroidNotificationAction>[
-        const AndroidNotificationAction(
-          restMinus15ActionId,
-          '-15s',
+        AndroidNotificationAction(
+          restLessActionId,
+          '-${step}s',
           showsUserInterface: false,
           cancelNotification: false,
         ),
@@ -666,9 +690,9 @@ class NotificationService {
             showsUserInterface: false,
             cancelNotification: false,
           ),
-        const AndroidNotificationAction(
-          restPlus15ActionId,
-          '+15s',
+        AndroidNotificationAction(
+          restMoreActionId,
+          '+${step}s',
           showsUserInterface: false,
           cancelNotification: false,
         ),

@@ -49,6 +49,9 @@ class _FakeSettings implements RestTimerSettings {
 
   @override
   bool soundEnabled = true;
+
+  @override
+  bool vibrationEnabled = true;
 }
 
 class _FakeScheduler implements RestTimerScheduler {
@@ -191,6 +194,13 @@ void main() {
 
       expect(controller.remaining, Duration.zero);
       expect(controller.progress, 1.0);
+    });
+
+    test('the short rest of a superset can be under the picker’s least', () {
+      controller.start(const Duration(seconds: 10), remember: false);
+      expect(controller.totalDuration, const Duration(seconds: 10));
+      controller.start(const Duration(seconds: 1), remember: false);
+      expect(controller.totalDuration, const Duration(seconds: 10));
     });
 
     test('clamps the requested duration to the allowed range', () {
@@ -348,6 +358,15 @@ void main() {
       controller.adjust(const Duration(seconds: -60));
       await pumpEventQueue();
       expect(controller.isCompleted, isTrue);
+    });
+
+    test('with vibration off it chimes but does not buzz', () {
+      settings.vibrationEnabled = false;
+      controller.start(const Duration(seconds: 30));
+      controller.adjust(const Duration(seconds: -60));
+
+      expect(alerts.haptics, 0);
+      expect(alerts.chimes, 1);
     });
 
     test('with sound off a finished rest buzzes but does not chime', () {

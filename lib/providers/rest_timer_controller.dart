@@ -41,9 +41,9 @@ abstract class RestTimerSettings {
   Duration read();
   Future<void> write(Duration duration);
 
-  /// Whether a finished rest may chime. The haptic is not covered: the switch
-  /// is about sound.
+  /// Whether a finished rest may chime, and whether it may be felt.
   bool get soundEnabled;
+  bool get vibrationEnabled;
 }
 
 /// The controller's two OS-notification outputs.
@@ -158,6 +158,8 @@ class _NoRestTimerSettings implements RestTimerSettings {
   Future<void> write(Duration duration) async {}
   @override
   bool get soundEnabled => true;
+  @override
+  bool get vibrationEnabled => true;
 }
 
 class _NoRestTimerScheduler implements RestTimerScheduler {
@@ -203,11 +205,9 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   static const Duration maxDuration = Duration(minutes: 15);
   static const Duration defaultDuration = Duration(seconds: 90);
 
-  /// The shortened rest offered between two exercises in the same
-  /// superset/circuit — everywhere but after the group's last exercise,
-  /// which still gets [defaultDuration] (or whatever the user last picked).
-  /// Just `start(quickRestDuration)`; nothing else about the timer changes.
-  static const Duration quickRestDuration = Duration(seconds: 20);
+  /// The least for a rest that isn't picked in the sheet: the short one
+  /// inside a superset can be under [minDuration].
+  static const Duration shortestDuration = Duration(seconds: 10);
 
   /// How often the wall clock is checked. Not the rebuild rate — see
   /// [_onTick]. 200 ms rather than a full second so that a timer started
@@ -379,7 +379,9 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   /// With [remember] false (the coach's suggested rest), the duration the
   /// picker opens on stays what the user last chose.
   void start(Duration duration, {bool remember = true}) {
-    final clamped = clampDuration(duration);
+    final clamped = !remember && duration < minDuration
+        ? (duration < shortestDuration ? shortestDuration : duration)
+        : clampDuration(duration);
     if (remember) {
       _lastUsed = clamped;
       unawaited(_settings.write(clamped));
@@ -414,7 +416,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void resume() {
     if (_phase != RestTimerPhase.paused) return;
-    // −15 s can use up a paused rest. Running it again would arm an alarm
+    // "−" can use up a paused rest. Running it again would arm an alarm
     // for this very moment when resumed from the notification.
     if (_pausedRemaining <= Duration.zero) {
       _complete(silent: !_isForeground);
@@ -426,7 +428,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
     _afterMutation();
   }
 
-  /// The ±15/30 s buttons. Growing past the original total stretches the ring
+  /// The − and + buttons. Growing past the original total stretches the ring
   /// rather than overfilling it, matching what the widget did before.
   void adjust(Duration delta) {
     if (_phase != RestTimerPhase.running && _phase != RestTimerPhase.paused) {
@@ -537,7 +539,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
     if (!_alertsFired && !silent) {
       _alertsFired = true;
-      _alerts.haptic();
+      if (_settings.vibrationEnabled) _alerts.haptic();
       if (_settings.soundEnabled) {
         unawaited(
           _alerts.chime().catchError(
@@ -572,7 +574,7 @@ class RestTimerController extends ChangeNotifier with WidgetsBindingObserver {
   /// The **completion alarm** is still the background announcement channel,
   /// paired with the in-app chime as the foreground one, and exactly one of
   /// them is ever armed — which is why there is no "did it already fire"
-  /// bookkeeping. Note that ±15 s *does* now need the reschedule below: it
+  /// bookkeeping. Note that − and + *do* now need the reschedule below: it
   /// used to be reachable only from the open modal, i.e. foregrounded, i.e.
   /// with no alarm armed, but the notification's buttons reach it while
   /// backgrounded. Re-arming under the same id replaces the pending alarm, so

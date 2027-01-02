@@ -1695,7 +1695,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClear => 'Clear';
 
   @override
-  String get setQuickRest => 'Quick Rest (20s)';
+  String setQuickRest(int seconds) {
+    return 'Quick Rest (${seconds}s)';
+  }
 
   @override
   String get setAdded => 'Set added successfully!';
@@ -1991,7 +1993,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotificationSoundBody =>
-      'Rest timer chime and reminders. Vibration stays on.';
+      'Reminders, and the rest timer unless it has an alert of its own. Vibration stays on.';
 
   @override
   String get settingsExerciseLibrary => 'Exercise Library';
@@ -4377,6 +4379,114 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingContinuesBody =>
       'To finish a failed set with less weight, or for drop sets';
+
+  @override
+  String get customiseRestTile =>
+      'Preset times, what happens after a set, sound and vibration';
+
+  @override
+  String get customiseRestMenu => 'Customise the timer';
+
+  @override
+  String get customiseRestAfter => 'Starting';
+
+  @override
+  String get customiseRestTimer => 'In the timer';
+
+  @override
+  String get customiseRestEnd => 'Alerts';
+
+  @override
+  String get settingRestAfterSet => 'After a set';
+
+  @override
+  String get settingRestAsk => 'Offer a rest';
+
+  @override
+  String get settingRestStart => 'Start it by itself';
+
+  @override
+  String get settingRestStartBody =>
+      'For the exercise’s own time, else the coach’s, else the last one used. Not after a warm-up or between the exercises of a superset';
+
+  @override
+  String get settingRestNothing => 'Do nothing';
+
+  @override
+  String get settingRestSuperset => 'Rest inside a superset';
+
+  @override
+  String get settingRestPresets => 'Preset times';
+
+  @override
+  String get settingRestPresetsBody =>
+      'From three to eight. Tap one to take it out.';
+
+  @override
+  String settingRestPresetAdd(String time) {
+    return 'Add $time';
+  }
+
+  @override
+  String settingRestPresetRemove(String time) {
+    return 'Take out $time';
+  }
+
+  @override
+  String settingRestStepsValue(int less, int more) {
+    return '$less and $more s';
+  }
+
+  @override
+  String settingSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get settingRestEnd => 'At the end of a rest';
+
+  @override
+  String get settingRestEndAuto =>
+      'Vibrates, and sounds if “Notification sound” is on';
+
+  @override
+  String get settingRestEndBoth => 'Sound and vibration';
+
+  @override
+  String get settingRestEndSound => 'Sound only';
+
+  @override
+  String get settingRestEndVibration => 'Vibration only';
+
+  @override
+  String get settingRestEndSilent => 'Silent';
+
+  @override
+  String get settingRestEndSilentBody => 'You still see that it is over';
+
+  @override
+  String get settingRestOngoing => 'Countdown among the notifications';
+
+  @override
+  String get settingRestOngoingBody => 'While you use other apps';
+
+  @override
+  String get settingMessageTime => 'Message after a set';
+
+  @override
+  String get settingMessageShort => 'Short';
+
+  @override
+  String get settingMessageNormal => 'Normal';
+
+  @override
+  String get settingMessageLong => 'Long';
+
+  @override
+  String get notifChannelRestNoVibration => 'Rest timer (no vibration)';
+
+  @override
+  String get notifChannelRestQuiet => 'Rest timer (no sound or vibration)';
 
   @override
   String get customiseWorkoutCoach => 'Coach';

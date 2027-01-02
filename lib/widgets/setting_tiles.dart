@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/feature_settings.dart';
 import '../providers/user_provider.dart';
+import '../utils/app_spacing.dart';
+import 'system_nav_bar_spacer.dart';
 
 /// A [FlagSetting] as a switch.
 class SettingSwitch extends StatelessWidget {
@@ -108,4 +110,93 @@ class SettingChoice<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A page that sets one part of the app: every change applies at once, and
+/// Reset brings [settings] back to how they were.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({
+    super.key,
+    required this.title,
+    required this.settings,
+    this.body,
+    required this.children,
+  });
+
+  final String title;
+  final List<Setting<Object?>> settings;
+
+  /// Said once, above everything.
+  final String? body;
+
+  /// [SettingGroup]s, and spaces between them.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isDefault = context.select<UserProvider, bool>(
+      (user) => user.settings.isDefault(settings),
+    );
+    return Scaffold(
+      bottomNavigationBar: const SystemNavBarSpacer(),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          if (!isDefault)
+            // An icon: beside the word, the Italian title was cut off.
+            IconButton(
+              onPressed: () =>
+                  context.read<UserProvider>().resetSettings(settings),
+              icon: const Icon(Icons.restart_alt),
+              tooltip: l10n.commonReset,
+            ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          if (body case final body?) ...[
+            Text(
+              body,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// A card of a [SettingsPage].
+class SettingGroup extends StatelessWidget {
+  const SettingGroup({super.key, required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // On its own for a screen reader, or it is read as part of the
+          // first row.
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ...children,
+        ],
+      ),
+    ),
+  );
 }

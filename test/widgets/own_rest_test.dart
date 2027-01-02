@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/l10n/app_localizations.dart';
 import 'package:gym_app/models/exercise.dart';
 import 'package:gym_app/providers/rest_timer_controller.dart';
+import 'package:gym_app/providers/user_provider.dart';
 import 'package:gym_app/theme/app_theme.dart';
 import 'package:gym_app/widgets/rest_timer_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,8 +48,11 @@ void main() {
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ChangeNotifierProvider.value(
-          value: timer,
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: timer),
+            ChangeNotifierProvider(create: (_) => UserProvider()),
+          ],
           child: Scaffold(
             body: Padding(
               padding: const EdgeInsets.all(24),

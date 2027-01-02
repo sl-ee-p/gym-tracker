@@ -1,6 +1,6 @@
 # Plan 15: a set that completes the one before it
 
-**Status:** written and built 2027-01-02, 1.48.0+96, branch `p15/joined-sets` on top of `p14/m2-coach-in-workout` (1.47.0+95). Not merged: it holds **schema v21**.
+**Status:** written and built 2027-01-02, 1.48.0+96, branch `p15/joined-sets` on top of `p14/m2-coach-in-workout` (1.47.0+95). Merged into `main` on the owner's word, 2 Jan 2027, with **schema v21**.
 **Asked for (2 Jan 2027):** "Say I fail 100 kg × 6 and I do 3. I want the next 3 with a lower weight to count as an integration to the first set instead of an independent set."
 
 ## What it is

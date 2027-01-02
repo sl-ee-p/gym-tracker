@@ -176,8 +176,11 @@ void main() {
       addTearDown(timer.dispose);
       await tester.pumpWidget(
         _app(
-          ChangeNotifierProvider.value(
-            value: timer,
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider.value(value: timer),
+              ChangeNotifierProvider(create: (_) => UserProvider()),
+            ],
             child: const Padding(
               padding: EdgeInsets.all(24),
               child: SingleChildScrollView(

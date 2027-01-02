@@ -2362,9 +2362,14 @@
   "@commonClear": {
     "description": "Clears a form or value."
   },
-  "setQuickRest": "Quick Rest (20s)",
+  "setQuickRest": "Quick Rest ({seconds}s)",
   "@setQuickRest": {
-    "description": "In a superset, after a set: chip that starts a short rest."
+    "description": "In a superset, after a set: chip that starts a short rest.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "setAdded": "Set added successfully!",
   "@setAdded": {
@@ -2770,7 +2775,7 @@
   "@settingsNotificationSound": {
     "description": "Setting."
   },
-  "settingsNotificationSoundBody": "Rest timer chime and reminders. Vibration stays on.",
+  "settingsNotificationSoundBody": "Reminders, and the rest timer unless it has an alert of its own. Vibration stays on.",
   "@settingsNotificationSoundBody": {
     "description": "Setting subtitle."
   },
@@ -5897,6 +5902,157 @@
   "settingContinuesBody": "To finish a failed set with less weight, or for drop sets",
   "@settingContinuesBody": {
     "description": "Under settingContinues."
+  },
+  "customiseRestTile": "Preset times, what happens after a set, sound and vibration",
+  "@customiseRestTile": {
+    "description": "Under \"Rest Timer\" in Settings: what its page sets."
+  },
+  "customiseRestMenu": "Customise the timer",
+  "@customiseRestMenu": {
+    "description": "Button in the rest timer’s sheet that opens the page that sets it."
+  },
+  "customiseRestAfter": "Starting",
+  "@customiseRestAfter": {
+    "description": "Heading on the rest timer’s page: when a rest starts."
+  },
+  "customiseRestTimer": "In the timer",
+  "@customiseRestTimer": {
+    "description": "Heading on the rest timer’s page: its times and buttons."
+  },
+  "customiseRestEnd": "Alerts",
+  "@customiseRestEnd": {
+    "description": "Heading on the rest timer’s page: sound, vibration, notification."
+  },
+  "settingRestAfterSet": "After a set",
+  "@settingRestAfterSet": {
+    "description": "Setting: what a set that was just added does about the rest."
+  },
+  "settingRestAsk": "Offer a rest",
+  "@settingRestAsk": {
+    "description": "Choice of settingRestAfterSet: a button in the message after the set."
+  },
+  "settingRestStart": "Start it by itself",
+  "@settingRestStart": {
+    "description": "Choice of settingRestAfterSet: the rest starts without a tap."
+  },
+  "settingRestStartBody": "For the exercise’s own time, else the coach’s, else the last one used. Not after a warm-up or between the exercises of a superset",
+  "@settingRestStartBody": {
+    "description": "Under settingRestStart."
+  },
+  "settingRestNothing": "Do nothing",
+  "@settingRestNothing": {
+    "description": "Choice of settingRestAfterSet."
+  },
+  "settingRestSuperset": "Rest inside a superset",
+  "@settingRestSuperset": {
+    "description": "Setting: the short rest offered between two exercises of a superset."
+  },
+  "settingRestPresets": "Preset times",
+  "@settingRestPresets": {
+    "description": "Setting: the times to pick from in the rest timer."
+  },
+  "settingRestPresetsBody": "From three to eight. Tap one to take it out.",
+  "@settingRestPresetsBody": {
+    "description": "In the dialog of settingRestPresets."
+  },
+  "settingRestPresetAdd": "Add {time}",
+  "@settingRestPresetAdd": {
+    "description": "Button in the dialog of settingRestPresets. {time} is like 01:30.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingRestPresetRemove": "Take out {time}",
+  "@settingRestPresetRemove": {
+    "description": "Screen reader: what a tap on a preset time does.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingRestStepsValue": "{less} and {more} s",
+  "@settingRestStepsValue": {
+    "description": "Choice of the timer’s − and + buttons: two amounts of seconds.",
+    "placeholders": {
+      "less": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "settingSeconds": "{seconds} s",
+  "@settingSeconds": {
+    "description": "A short time in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingRestEnd": "At the end of a rest",
+  "@settingRestEnd": {
+    "description": "Setting: sound and vibration."
+  },
+  "settingRestEndAuto": "Vibrates, and sounds if “Notification sound” is on",
+  "@settingRestEndAuto": {
+    "description": "Under settingAutomatic for settingRestEnd. Quotes settingsNotificationSound."
+  },
+  "settingRestEndBoth": "Sound and vibration",
+  "@settingRestEndBoth": {
+    "description": "Choice of settingRestEnd."
+  },
+  "settingRestEndSound": "Sound only",
+  "@settingRestEndSound": {
+    "description": "Choice of settingRestEnd."
+  },
+  "settingRestEndVibration": "Vibration only",
+  "@settingRestEndVibration": {
+    "description": "Choice of settingRestEnd."
+  },
+  "settingRestEndSilent": "Silent",
+  "@settingRestEndSilent": {
+    "description": "Choice of settingRestEnd."
+  },
+  "settingRestEndSilentBody": "You still see that it is over",
+  "@settingRestEndSilentBody": {
+    "description": "Under settingRestEndSilent."
+  },
+  "settingRestOngoing": "Countdown among the notifications",
+  "@settingRestOngoing": {
+    "description": "Setting: the notification with Pause, − and +."
+  },
+  "settingRestOngoingBody": "While you use other apps",
+  "@settingRestOngoingBody": {
+    "description": "Under settingRestOngoing."
+  },
+  "settingMessageTime": "Message after a set",
+  "@settingMessageTime": {
+    "description": "Setting: how long the message with Undo stays."
+  },
+  "settingMessageShort": "Short",
+  "@settingMessageShort": {
+    "description": "Choice of settingMessageTime."
+  },
+  "settingMessageNormal": "Normal",
+  "@settingMessageNormal": {
+    "description": "Choice of settingMessageTime."
+  },
+  "settingMessageLong": "Long",
+  "@settingMessageLong": {
+    "description": "Choice of settingMessageTime."
+  },
+  "notifChannelRestNoVibration": "Rest timer (no vibration)",
+  "@notifChannelRestNoVibration": {
+    "description": "Name of an Android notification channel."
+  },
+  "notifChannelRestQuiet": "Rest timer (no sound or vibration)",
+  "@notifChannelRestQuiet": {
+    "description": "Name of an Android notification channel."
   },
   "customiseWorkoutCoach": "Coach",
   "@customiseWorkoutCoach": {

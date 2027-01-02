@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../coach/coach_models.dart';
-import '../../coach/rest.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/exercise.dart';
 import '../../models/exercise_set.dart';
@@ -109,29 +108,16 @@ class CoachSuggestionRow extends StatelessWidget {
         ? null
         : coach.nextSetFor(
             exercise,
-            today: [
-              for (final set in workingSets)
-                CoachSet(
-                  weightKg: set.weight ?? 0,
-                  reps: set.reps ?? 0,
-                  rpe: set.rpe,
-                ),
-            ],
+            today: CoachProvider.coachSetsOf(workingSets),
             rating: workingSetsLogged >= 1
                 ? coach.ratingFor(workoutId!, id)
                 : null,
             workoutId: workoutId,
             plannedSets: plannedSets,
           );
-    final compound = isCompoundLift(
-      name: exercise.name,
-      muscleGroups: exercise.muscleGroups,
-      plateLoaded: exercise.usesPlateCalculator,
-    );
     final restSeconds = live == null
         ? null
-        : exercise.restSeconds ??
-              suggestedRestSeconds(live.rest, compound: compound);
+        : CoachProvider.restSecondsBefore(live, exercise);
     final rpeEnabled = context.select<UserProvider, bool>((u) => u.rpeEnabled);
     final targetText = live != null
         ? text.nextSet(live)

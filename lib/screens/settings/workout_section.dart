@@ -9,6 +9,7 @@ import '../../widgets/coach/coach_goal_picker.dart';
 import '../../widgets/coach/coach_reset.dart';
 import '../../widgets/reminder_setting.dart';
 import '../categories_screen.dart';
+import '../customize_rest_screen.dart';
 import '../customize_workout_screen.dart';
 
 /// Settings: units, the training goal, workout logging, reminders and the
@@ -218,6 +219,22 @@ class _WorkoutSectionState extends State<WorkoutSection> {
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => const CustomizeWorkoutScreen(),
+                            ),
+                          ),
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.timer_outlined),
+                          title: Text(
+                            AppLocalizations.of(context).restTimerTitle,
+                          ),
+                          subtitle: Text(
+                            AppLocalizations.of(context).customiseRestTile,
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CustomizeRestScreen(),
                             ),
                           ),
                         ),

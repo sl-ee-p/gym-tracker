@@ -7,6 +7,7 @@ import '../coach/confidence.dart';
 import '../coach/deload_week.dart';
 import '../coach/progression_engine.dart';
 import '../coach/readiness.dart';
+import '../coach/rest.dart';
 import '../coach/today_plan.dart';
 import '../coach/training_block.dart';
 import '../coach/weekly_review.dart';
@@ -592,6 +593,59 @@ class CoachProvider extends ChangeNotifier {
         ? advice
         : bodyLoad.adviceToLogged(advice, step: plan.step);
   }
+
+  /// The rest to take before [advice], in seconds: the exercise's own, or what
+  /// the coach suggests.
+  static int restSecondsBefore(NextSetAdvice advice, Exercise exercise) =>
+      exercise.restSeconds ??
+      suggestedRestSeconds(
+        advice.rest,
+        compound: isCompoundLift(
+          name: exercise.name,
+          muscleGroups: exercise.muscleGroups,
+          plateLoaded: exercise.usesPlateCalculator,
+        ),
+      );
+
+  /// The rest the coach suggests after [sets], today's of [exercise], or null
+  /// where its row in the workout has none: a deload, a lift it doesn't know,
+  /// "Not now".
+  int? suggestedRestAfter(
+    Exercise exercise, {
+    required List<ExerciseSet> sets,
+    required int workoutId,
+    int? plannedSets,
+  }) {
+    final id = exercise.id;
+    if (id == null ||
+        !CoachService.supports(exercise) ||
+        isDismissed(workoutId, id) ||
+        isDeloadStarted(workoutId, id) ||
+        sessionReportFor(exercise, workoutId)?.suggestion?.action ==
+            CoachAction.deload) {
+      return null;
+    }
+    final advice = nextSetFor(
+      exercise,
+      today: coachSetsOf(sets),
+      rating: ratingFor(workoutId, id),
+      workoutId: workoutId,
+      plannedSets: plannedSets,
+    );
+    return advice == null ? null : restSecondsBefore(advice, exercise);
+  }
+
+  /// [sets] as the coach takes them: without warm-ups, and without what only
+  /// completes another.
+  static List<CoachSet> coachSetsOf(List<ExerciseSet> sets) => [
+    for (final set in sets)
+      if (set.countsAsSet)
+        CoachSet(
+          weightKg: set.weight ?? 0,
+          reps: set.reps ?? 0,
+          rpe: set.rpe,
+        ),
+  ];
 
   /// The completed workouts of the last [todayWindowDays] days, or null
   /// while the first load runs. Reloads (keeping the stale list on screen)

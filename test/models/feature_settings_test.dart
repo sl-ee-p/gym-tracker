@@ -12,10 +12,15 @@ List<Object?> valuesOf(Setting<Object?> setting) => switch (setting) {
   ChoiceSetting(:final values) => values,
   NumberSetting(:final values) => values,
   AutoNumberSetting(:final values) => [null, ...values],
+  NumbersSetting(:final fallback) => [
+    fallback,
+    [15, 45, 900],
+    [15, 30, 45, 60, 75, 90, 105, 120],
+  ],
 };
 
 void main() {
-  const all = WorkoutSettings.all;
+  const all = [...WorkoutSettings.all, ...RestSettings.all];
 
   test('each has a key of its own, and its default among its values', () {
     expect({for (final setting in all) setting.key}, hasLength(all.length));
@@ -45,7 +50,11 @@ void main() {
           reason: '${setting.key} = $value',
         );
         // A default isn't stored: a better one must reach the lifter.
-        expect(text == null, value == setting.fallback, reason: setting.key);
+        expect(
+          text == null,
+          '$value' == '${setting.fallback}',
+          reason: setting.key,
+        );
       }
     }
   });
@@ -77,6 +86,13 @@ void main() {
         'workout.coachRating',
         'workout.deloadOffer',
         'workout.continuesSet',
+        'workout.messageTime',
+        'rest.afterSet',
+        'rest.superset',
+        'rest.presets',
+        'rest.steps',
+        'rest.end',
+        'rest.ongoing',
       ],
     );
   });
@@ -95,6 +111,24 @@ void main() {
     );
     for (final setting in all) {
       expect(odd(setting), setting.fallback, reason: setting.key);
+    }
+  });
+
+  test('times are few, different, in order and within the timer’s', () {
+    List<int> read(Object? raw) => FeatureSettings.parse(
+      jsonEncode({RestSettings.presets.key: raw}),
+    )(RestSettings.presets);
+    expect(read([120, 45, 60]), [45, 60, 120]);
+    for (final odd in [
+      [45, 60],
+      [45, 60, 90, 90],
+      [45, 60, 1.5],
+      [5, 45, 60],
+      [45, 60, 901],
+      [for (var i = 1; i < 10; i++) i * 15],
+      '45,60,120',
+    ]) {
+      expect(read(odd), RestSettings.presets.fallback, reason: '$odd');
     }
   });
 

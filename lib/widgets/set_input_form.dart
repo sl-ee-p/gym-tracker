@@ -771,7 +771,7 @@ class _SetInputFormState extends State<SetInputForm>
             },
           ),
         if (quickRest != null && widget.offerNext && !widget.isLastInGroup)
-          RestChip(duration: quickRest, label: l10n.setQuickRest),
+          RestChip(duration: quickRest, label: l10n.setQuickRest(quickRest.inSeconds)),
       ],
     );
   }
@@ -984,16 +984,17 @@ class _SetInputFormState extends State<SetInputForm>
                   ],
                 )
               : text,
-          duration: Duration(
-            // With a screen reader the buttons are a few swipes away.
-            seconds: MediaQuery.accessibleNavigationOf(context)
-                ? 20
-                : undoAction != null
-                ? 4
-                : goOn != null
-                    ? 3
-                    : 1,
-          ),
+          // With a screen reader the buttons are a few swipes away.
+          duration: MediaQuery.accessibleNavigationOf(context)
+              ? const Duration(seconds: 20)
+              : Duration(
+                    seconds: undoAction != null
+                        ? 4
+                        : goOn != null
+                        ? 3
+                        : 1,
+                  ) *
+                  settings(WorkoutSettings.messageTime).factor,
           // With an action, Flutter otherwise keeps it up until dismissed,
           // across screens.
           persist: false,

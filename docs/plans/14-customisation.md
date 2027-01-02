@@ -1,6 +1,6 @@
 # Plan 14: features the lifter can shape
 
-**Status:** written 2027-01-02. M1 merged into `main` (1.46.0+94) on the owner's word, M2 built on `p14/m2-coach-in-workout` (1.47.0+95), not merged. Nothing goes to `main` or Play without the owner's word.
+**Status:** written 2027-01-02. M1 merged into `main` (1.46.0+94) on the owner's word, M2 merged too (1.47.0+95, 2 Jan 2027), M3 built on `p14/m3-rest-timer` (1.49.0+97), not merged. Nothing goes to `main` or Play without the owner's word.
 **Asked for (2 Jan 2027):** the newer features, such as the "±2.5 kg" and "±1 rep" buttons in a workout, get settings. Not only on and off: each one gets the kind of setting that fits it, for as many features as possible.
 **Baseline:** `fix/device-pass` 1.45.2+93 (on top of `main` 1.45.1+92, which is in production), schema v20, coach engine 6.
 
@@ -180,8 +180,9 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 | Milestone | State |
 |---|---|
 | M1 | **built, 1.46.0+94**, on `main` since 2 Jan 2027. Checked on the spare Redmi, IT (light, kg) and EN (dark, lbs) |
-| M2 | **built, 1.47.0+95**, `p14/m2-coach-in-workout`, not merged. Checked on the spare Redmi, IT (light, kg) and EN (dark) |
-| M3 to M9 | not started |
+| M2 | **built, 1.47.0+95**, on `main` since 2 Jan 2027. Checked on the spare Redmi, IT (light, kg) and EN (dark) |
+| M3 | **built, 1.49.0+97**, `p14/m3-rest-timer`, not merged. Checked on the spare Redmi, IT (light) and EN (dark), with the app in the background |
+| M4 to M9 | not started |
 
 **M1, what came out different**
 - Reset is an icon: the word cut the Italian title off.
@@ -195,3 +196,11 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 - The RPE chip of the last set stays with "Target only": it has a switch already (RPE).
 - "How did it feel?" and the deload offer go with the row: both are about its target. With the row shown, each has its switch.
 - Found on the phone: a choice that is the only row of its card that isn't a switch was the whole card to a screen reader. `SettingChoice` is a row of its own now.
+
+**M3, what came out different**
+- **"Automatic" is the default at the end of a rest**, and there are five choices, not four: it is how things were, with the sound following the switch for all notifications. So nobody's rest starts to ring because of the update, and the switch says so.
+- Started by itself, a rest **also takes the place of one still running**: that one was for the set before. Not after a warm-up, not between two exercises of a superset, not in a past workout. Its length is never what the timer opens on next time.
+- The short rest of a superset can be 10 s, under the least of the timer's own picker (15 s).
+- The two new notification channels (without vibration, without either) come into being with the first alert that needs them.
+- The ids of the notification's buttons are neutral now. The old ones needn't be understood: every start of the app takes down what an older version left.
+- "Message after a set" is on the page "Workout screen", beside the set form it belongs to. With a screen reader it stays 20 seconds, whatever is chosen.

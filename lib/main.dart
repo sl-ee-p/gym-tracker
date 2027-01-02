@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
+import 'models/feature_settings.dart';
 import 'providers/body_provider.dart';
 import 'providers/coach_provider.dart';
 import 'providers/user_provider.dart';
@@ -105,10 +106,11 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (context) {
             final workouts = context.read<WorkoutProvider>();
+            final user = context.read<UserProvider>();
             final controller = RestTimerController(
               settings:
-                  UserProfileRestTimerSettings(context.read<UserProvider>()),
-              scheduler: const NotificationRestTimerScheduler(),
+                  UserProfileRestTimerSettings(user),
+              scheduler: NotificationRestTimerScheduler(user),
               store: PrefsRestTimerStore(
                 () => workouts.activeWorkout,
               ),
@@ -118,7 +120,11 @@ class MyApp extends StatelessWidget {
             // controller to land on. Bound at construction because this
             // provider is the only thing that ever owns one.
             NotificationService.instance.onRestAction =
-                (actionId) => _applyRestNotificationAction(controller, actionId);
+                (actionId) => applyRestNotificationAction(
+                      controller,
+                      actionId,
+                      step: user.settings(RestSettings.steps).less,
+                    );
             return controller;
           },
         ),
@@ -518,16 +524,26 @@ class UserProfileRestTimerSettings implements RestTimerSettings {
       _userProvider.updateRestTimerDuration(duration);
 
   @override
-  bool get soundEnabled => _userProvider.notificationSoundEnabled;
+  bool get soundEnabled => _userProvider.restSounds;
+
+  @override
+  bool get vibrationEnabled => _userProvider.restVibrates;
 }
 
-/// Hands the controller's notification decisions to the OS.
+/// Hands the controller's notification decisions to the OS, the way the lifter
+/// wants them (`RestSettings`).
 class NotificationRestTimerScheduler implements RestTimerScheduler {
-  const NotificationRestTimerScheduler();
+  const NotificationRestTimerScheduler(this._user);
+
+  final UserProvider _user;
 
   @override
   Future<void> schedule(DateTime at) =>
-      NotificationService.instance.scheduleRestComplete(at);
+      NotificationService.instance.scheduleRestComplete(
+        at,
+        sound: _user.restSounds,
+        vibration: _user.restVibrates,
+      );
 
   @override
   Future<void> cancel() => NotificationService.instance.cancelRestComplete();
@@ -542,11 +558,14 @@ class NotificationRestTimerScheduler implements RestTimerScheduler {
     required DateTime? endTime,
     required Duration remaining,
   }) =>
-      NotificationService.instance.showRestOngoing(
-        running: running,
-        endTime: endTime,
-        remaining: remaining,
-      );
+      _user.settings(RestSettings.ongoing)
+          ? NotificationService.instance.showRestOngoing(
+              running: running,
+              endTime: endTime,
+              remaining: remaining,
+              step: _user.settings(RestSettings.steps).less,
+            )
+          : hideOngoing();
 
   @override
   Future<void> hideOngoing() =>
@@ -581,21 +600,22 @@ class NotificationRestTimerScheduler implements RestTimerScheduler {
 /// [RestTimerController] is kept free of notification imports so it stays
 /// constructible in a plain unit test.
 ///
-/// -15 s deliberately inherits [RestTimerController.adjust]'s behaviour of
+/// "−" deliberately inherits [RestTimerController.adjust]'s behaviour of
 /// ending a rest that it would take below zero, because that is exactly what
-/// the modal's own -15 s button does.
-void _applyRestNotificationAction(
+/// the modal's own button does.
+void applyRestNotificationAction(
   RestTimerController controller,
-  String actionId,
-) {
+  String actionId, {
+  required int step,
+}) {
   switch (actionId) {
     case NotificationService.restPauseActionId:
       controller.pause();
     case NotificationService.restResumeActionId:
       controller.resume();
-    case NotificationService.restMinus15ActionId:
-      controller.adjust(const Duration(seconds: -15));
-    case NotificationService.restPlus15ActionId:
-      controller.adjust(const Duration(seconds: 15));
+    case NotificationService.restLessActionId:
+      controller.adjust(Duration(seconds: -step));
+    case NotificationService.restMoreActionId:
+      controller.adjust(Duration(seconds: step));
   }
 }

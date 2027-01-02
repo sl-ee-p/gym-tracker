@@ -1705,7 +1705,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonClear => 'Cancella';
 
   @override
-  String get setQuickRest => 'Recupero breve (20 s)';
+  String setQuickRest(int seconds) {
+    return 'Recupero breve ($seconds s)';
+  }
 
   @override
   String get setAdded => 'Serie aggiunta!';
@@ -2002,7 +2004,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsNotificationSoundBody =>
-      'Suono del recupero e dei promemoria. La vibrazione resta attiva.';
+      'Promemoria, e timer di recupero se non ha un avviso suo. La vibrazione resta attiva.';
 
   @override
   String get settingsExerciseLibrary => 'Libreria esercizi';
@@ -4403,6 +4405,116 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get settingContinuesBody =>
       'Per finire una serie fallita con meno peso, o per i drop set';
+
+  @override
+  String get customiseRestTile =>
+      'Tempi pronti, cosa succede dopo una serie, suono e vibrazione';
+
+  @override
+  String get customiseRestMenu => 'Personalizza il timer';
+
+  @override
+  String get customiseRestAfter => 'Avvio';
+
+  @override
+  String get customiseRestTimer => 'Nel timer';
+
+  @override
+  String get customiseRestEnd => 'Avvisi';
+
+  @override
+  String get settingRestAfterSet => 'Dopo una serie';
+
+  @override
+  String get settingRestAsk => 'Proponi il recupero';
+
+  @override
+  String get settingRestStart => 'Avvialo da solo';
+
+  @override
+  String get settingRestStartBody =>
+      'Con il tempo dell’esercizio, oppure quello del coach, oppure l’ultimo usato. Non dopo un riscaldamento né tra gli esercizi di una superserie';
+
+  @override
+  String get settingRestNothing => 'Non fare niente';
+
+  @override
+  String get settingRestSuperset => 'Recupero nelle superserie';
+
+  @override
+  String get settingRestPresets => 'Tempi pronti';
+
+  @override
+  String get settingRestPresetsBody =>
+      'Da tre a otto. Toccane uno per toglierlo.';
+
+  @override
+  String settingRestPresetAdd(String time) {
+    return 'Aggiungi $time';
+  }
+
+  @override
+  String settingRestPresetRemove(String time) {
+    return 'Togli $time';
+  }
+
+  @override
+  String settingRestStepsValue(int less, int more) {
+    return '$less e $more s';
+  }
+
+  @override
+  String settingSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get settingRestEnd => 'Alla fine del recupero';
+
+  @override
+  String get settingRestEndAuto =>
+      'Vibra, e suona se “Suono delle notifiche” è attivo';
+
+  @override
+  String get settingRestEndBoth => 'Suono e vibrazione';
+
+  @override
+  String get settingRestEndSound => 'Solo suono';
+
+  @override
+  String get settingRestEndVibration => 'Solo vibrazione';
+
+  @override
+  String get settingRestEndSilent => 'Silenzioso';
+
+  @override
+  String get settingRestEndSilentBody => 'Vedi comunque che è finito';
+
+  @override
+  String get settingRestOngoing => 'Conto alla rovescia tra le notifiche';
+
+  @override
+  String get settingRestOngoingBody => 'Mentre usi altre app';
+
+  @override
+  String get settingMessageTime => 'Messaggio dopo una serie';
+
+  @override
+  String get settingMessageShort => 'Breve';
+
+  @override
+  String get settingMessageNormal => 'Normale';
+
+  @override
+  String get settingMessageLong => 'Lungo';
+
+  @override
+  String get notifChannelRestNoVibration =>
+      'Timer di recupero (senza vibrazione)';
+
+  @override
+  String get notifChannelRestQuiet =>
+      'Timer di recupero (senza suono né vibrazione)';
 
   @override
   String get customiseWorkoutCoach => 'Coach';

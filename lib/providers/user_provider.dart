@@ -82,6 +82,12 @@ class UserProvider extends ChangeNotifier {
   bool get rpeEnabled => _userProfile?.rpeEnabled ?? false;
   bool get notificationSoundEnabled =>
       _userProfile?.notificationSoundEnabled ?? true;
+
+  /// What the end of a rest does (`RestSettings.end`).
+  bool get restSounds => settings(RestSettings.end)
+      .sounds(notificationSound: notificationSoundEnabled);
+  bool get restVibrates => settings(RestSettings.end).vibrates;
+
   bool get coachEnabled => _userProfile?.coachEnabled ?? true;
   bool get readinessPrompt => _userProfile?.readinessPrompt ?? false;
   CoachGoal get coachGoal => _userProfile?.coachGoal ?? CoachGoal.balanced;

@@ -1,3 +1,25 @@
+# Handoff: PlateLog 1.49.0+97: plan 14, M3, the rest timer (2027-01-02)
+
+## Current state
+- **`main` is 1.48.0+96, schema v21**: plan 14 M1 and M2, plan 15, merged on the owner's word, 2 Jan 2027. **Production and beta are still 1.45.1+92.**
+- **Not merged:** `p14/m3-rest-timer` (1.49.0+97), no schema change.
+- **M3 built:** the page "Rest Timer", from Settings and from the timer's sheet: after a set (offer, **start by itself**, nothing), the rest inside a superset, preset times, the − and + buttons, sound and vibration at the end, the countdown among the notifications. And how long the message after a set stays, on the page "Workout screen". With nothing changed the app is as before. What came out different is at the end of `docs/plans/14-customisation.md`.
+- No coach change: engine 6, the guards identical.
+- **Checks:** analyze clean, the full suite (2,532 tests), 28 rules taken out one by one to see a test fail, a pass on the spare Redmi in IT (light) and EN (dark) with a debug build of a separate copy, since removed, with rests that ended in the background.
+
+## Next
+1. The owner: `p14/m3-rest-timer` to `main`? That ends plan 14's Release 1. Then Play, on their word: the update takes phones to schema v21.
+2. Plan 14, M4, cards in your order (effort: medium).
+3. M9 (a weight step for one exercise): explained to the owner, no answer yet; it would be schema v22.
+4. A real workout recorded (P4-M1). Then the coach's engine version 7 (`COACH.md` § 18, "The reason").
+
+## Not verified
+- The end of a rest **heard and felt**: the spare phone was on Do Not Disturb, so only the channel each alert came on was read. The owner's phone.
+- The settings, and a set that completes another, in a backup taken to another phone: only in tests.
+- TalkBack on the new pages: only the pressable-buttons check. The PDF with a set that completes another, seen.
+
+---
+
 # Handoff: PlateLog 1.48.0+96: a set that completes the one before it, schema v21 (2027-01-02)
 
 ## Current state

@@ -16,6 +16,9 @@ sealed class Setting<T> {
 
   /// A JSON value, or null for what can only be the [fallback].
   Object? encode(T value);
+
+  /// Not of type [T], for the reason at [NumberSetting.encode].
+  bool isFallback(Object? value) => value == fallback;
 }
 
 /// On or off.
@@ -73,6 +76,46 @@ class AutoNumberSetting extends Setting<double?> {
   Object? encode(num? value) => value?.toDouble();
 }
 
+/// From [fewest] to [most] different whole numbers between [low] and [high],
+/// smallest first.
+class NumbersSetting extends Setting<List<int>> {
+  const NumbersSetting(
+    super.key,
+    super.fallback, {
+    required this.fewest,
+    required this.most,
+    required this.low,
+    required this.high,
+  });
+
+  final int fewest;
+  final int most;
+  final int low;
+  final int high;
+
+  @override
+  List<int> decode(Object? raw) {
+    if (raw is! List) return fallback;
+    final numbers = {
+      for (final number in raw)
+        if (number is int && number >= low && number <= high) number,
+    }.toList()..sort();
+    return numbers.length == raw.length &&
+            numbers.length >= fewest &&
+            numbers.length <= most
+        ? numbers
+        : fallback;
+  }
+
+  @override
+  Object? encode(List<int> value) => value;
+
+  /// Two lists with the same numbers are two objects.
+  @override
+  bool isFallback(Object? value) =>
+      value is List && value.join(',') == fallback.join(',');
+}
+
 /// Everything the lifter set, by [Setting]. Holds only what differs from the
 /// defaults, so that a better default reaches those who never chose; and
 /// keeps what it doesn't know, which a newer version may have written.
@@ -108,7 +151,7 @@ class FeatureSettings {
       FeatureSettings._({
         for (final entry in _values.entries)
           if (entry.key != setting.key) entry.key: entry.value,
-        if (value != setting.fallback) setting.key: ?setting.encode(value),
+        if (!setting.isFallback(value)) setting.key: ?setting.encode(value),
       });
 
   /// [settings] as they were before the lifter changed them.
@@ -149,6 +192,17 @@ enum NoteField { chip, open, off }
 
 /// How much of the coach's row shows in the set form.
 enum CoachRow { all, target, off }
+
+/// How long the message after a set stays. It holds Undo, so there is no off.
+enum MessageTime {
+  short(0.5),
+  normal(1),
+  long(2);
+
+  const MessageTime(this.factor);
+
+  final double factor;
+}
 
 /// The workout screen (plan 14, M1), and the coach's row in it (M2).
 abstract final class WorkoutSettings {
@@ -223,6 +277,12 @@ abstract final class WorkoutSettings {
   /// "Completes last set" (plan 15), once there is a set to complete.
   static const continuesSet = FlagSetting('workout.continuesSet', true);
 
+  static const messageTime = ChoiceSetting(
+    'workout.messageTime',
+    MessageTime.normal,
+    MessageTime.values,
+  );
+
   static const List<Setting<Object?>> all = [
     stepButtons,
     weightStepKg,
@@ -246,5 +306,91 @@ abstract final class WorkoutSettings {
     coachRating,
     deloadOffer,
     continuesSet,
+    messageTime,
+  ];
+}
+
+/// What a set that was just added does about the rest after it.
+enum RestAfterSet { ask, start, nothing }
+
+/// The two − and + of a rest, in seconds. The notification has room for one.
+enum RestSteps {
+  s15and30(15, 30),
+  s5and15(5, 15),
+  s10and30(10, 30),
+  s30and60(30, 60);
+
+  const RestSteps(this.less, this.more);
+
+  final int less;
+  final int more;
+}
+
+/// What the end of a rest does besides showing. [automatic] is how it was
+/// before there was a choice: the sound follows the switch for all
+/// notifications.
+enum RestEnd {
+  automatic,
+  both,
+  sound,
+  vibration,
+  silent;
+
+  bool sounds({required bool notificationSound}) => switch (this) {
+    automatic => notificationSound,
+    both || sound => true,
+    vibration || silent => false,
+  };
+
+  bool get vibrates => this != sound && this != silent;
+}
+
+/// The rest timer (plan 14, M3).
+abstract final class RestSettings {
+  static const afterSet = ChoiceSetting(
+    'rest.afterSet',
+    RestAfterSet.ask,
+    RestAfterSet.values,
+  );
+
+  /// Seconds, offered between two exercises of a superset; 0 offers none.
+  static const superset = NumberSetting('rest.superset', 20, [
+    0,
+    10,
+    15,
+    20,
+    30,
+    45,
+    60,
+  ]);
+
+  /// Seconds.
+  static const presets = NumbersSetting(
+    'rest.presets',
+    [30, 60, 90, 120, 180, 300],
+    fewest: 3,
+    most: 8,
+    low: 15,
+    high: 900,
+  );
+  static const steps = ChoiceSetting(
+    'rest.steps',
+    RestSteps.s15and30,
+    RestSteps.values,
+  );
+  static const end = ChoiceSetting(
+    'rest.end',
+    RestEnd.automatic,
+    RestEnd.values,
+  );
+  static const ongoing = FlagSetting('rest.ongoing', true);
+
+  static const List<Setting<Object?>> all = [
+    afterSet,
+    superset,
+    presets,
+    steps,
+    end,
+    ongoing,
   ];
 }

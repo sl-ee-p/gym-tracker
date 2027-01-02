@@ -2228,8 +2228,8 @@ abstract class AppLocalizations {
   /// In a superset, after a set: chip that starts a short rest.
   ///
   /// In en, this message translates to:
-  /// **'Quick Rest (20s)'**
-  String get setQuickRest;
+  /// **'Quick Rest ({seconds}s)'**
+  String setQuickRest(int seconds);
 
   /// Snackbar.
   ///
@@ -2744,7 +2744,7 @@ abstract class AppLocalizations {
   /// Setting subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Rest timer chime and reminders. Vibration stays on.'**
+  /// **'Reminders, and the rest timer unless it has an alert of its own. Vibration stays on.'**
   String get settingsNotificationSoundBody;
 
   /// Settings section.
@@ -6341,6 +6341,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To finish a failed set with less weight, or for drop sets'**
   String get settingContinuesBody;
+
+  /// Under "Rest Timer" in Settings: what its page sets.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset times, what happens after a set, sound and vibration'**
+  String get customiseRestTile;
+
+  /// Button in the rest timer’s sheet that opens the page that sets it.
+  ///
+  /// In en, this message translates to:
+  /// **'Customise the timer'**
+  String get customiseRestMenu;
+
+  /// Heading on the rest timer’s page: when a rest starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get customiseRestAfter;
+
+  /// Heading on the rest timer’s page: its times and buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'In the timer'**
+  String get customiseRestTimer;
+
+  /// Heading on the rest timer’s page: sound, vibration, notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get customiseRestEnd;
+
+  /// Setting: what a set that was just added does about the rest.
+  ///
+  /// In en, this message translates to:
+  /// **'After a set'**
+  String get settingRestAfterSet;
+
+  /// Choice of settingRestAfterSet: a button in the message after the set.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer a rest'**
+  String get settingRestAsk;
+
+  /// Choice of settingRestAfterSet: the rest starts without a tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it by itself'**
+  String get settingRestStart;
+
+  /// Under settingRestStart.
+  ///
+  /// In en, this message translates to:
+  /// **'For the exercise’s own time, else the coach’s, else the last one used. Not after a warm-up or between the exercises of a superset'**
+  String get settingRestStartBody;
+
+  /// Choice of settingRestAfterSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Do nothing'**
+  String get settingRestNothing;
+
+  /// Setting: the short rest offered between two exercises of a superset.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest inside a superset'**
+  String get settingRestSuperset;
+
+  /// Setting: the times to pick from in the rest timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset times'**
+  String get settingRestPresets;
+
+  /// In the dialog of settingRestPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'From three to eight. Tap one to take it out.'**
+  String get settingRestPresetsBody;
+
+  /// Button in the dialog of settingRestPresets. {time} is like 01:30.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {time}'**
+  String settingRestPresetAdd(String time);
+
+  /// Screen reader: what a tap on a preset time does.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out {time}'**
+  String settingRestPresetRemove(String time);
+
+  /// Choice of the timer’s − and + buttons: two amounts of seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{less} and {more} s'**
+  String settingRestStepsValue(int less, int more);
+
+  /// A short time in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String settingSeconds(int seconds);
+
+  /// Setting: sound and vibration.
+  ///
+  /// In en, this message translates to:
+  /// **'At the end of a rest'**
+  String get settingRestEnd;
+
+  /// Under settingAutomatic for settingRestEnd. Quotes settingsNotificationSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrates, and sounds if “Notification sound” is on'**
+  String get settingRestEndAuto;
+
+  /// Choice of settingRestEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound and vibration'**
+  String get settingRestEndBoth;
+
+  /// Choice of settingRestEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound only'**
+  String get settingRestEndSound;
+
+  /// Choice of settingRestEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration only'**
+  String get settingRestEndVibration;
+
+  /// Choice of settingRestEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get settingRestEndSilent;
+
+  /// Under settingRestEndSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'You still see that it is over'**
+  String get settingRestEndSilentBody;
+
+  /// Setting: the notification with Pause, − and +.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown among the notifications'**
+  String get settingRestOngoing;
+
+  /// Under settingRestOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'While you use other apps'**
+  String get settingRestOngoingBody;
+
+  /// Setting: how long the message with Undo stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Message after a set'**
+  String get settingMessageTime;
+
+  /// Choice of settingMessageTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get settingMessageShort;
+
+  /// Choice of settingMessageTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get settingMessageNormal;
+
+  /// Choice of settingMessageTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get settingMessageLong;
+
+  /// Name of an Android notification channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer (no vibration)'**
+  String get notifChannelRestNoVibration;
+
+  /// Name of an Android notification channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest timer (no sound or vibration)'**
+  String get notifChannelRestQuiet;
 
   /// Heading on the page that sets the workout screen: the coach’s row in the set form.
   ///

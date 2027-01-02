@@ -80,6 +80,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   Widget build(BuildContext context) {
     final showCounts = context.setting(WorkoutSettings.counts);
     final showRestButton = context.setting(WorkoutSettings.restButton);
+    // For the set form, which only reads them.
+    context.setting(RestSettings.superset);
+    context.setting(RestSettings.afterSet);
     final showSuperset = context.setting(WorkoutSettings.supersetButton);
     return Scaffold(
       // Zero as a tab, where the shell's bar has taken the inset.
@@ -576,6 +579,38 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         SnackBar(content: Text(l10n.commonErrorDetail('$e'))),
       );
     }
+  }
+
+  /// The rest after [set] starts by itself, for who wants it to
+  /// ([RestAfterSet.start]). Also over one that is still running: that one was
+  /// for the set before. Not after a warm-up, not between two exercises of a
+  /// superset, and there is nothing to time in a past workout.
+  void _startRestAfter(Exercise exercise, ExerciseSet set) {
+    final workouts = context.read<WorkoutProvider>();
+    final workoutId = workouts.activeWorkout?.id;
+    if (context.read<UserProvider>().settings(RestSettings.afterSet) !=
+            RestAfterSet.start ||
+        set.isWarmup ||
+        workoutId == null ||
+        workouts.isBackfill ||
+        !workouts.isLastInGroup(set.exerciseId)) {
+      return;
+    }
+    final restTimer = context.read<RestTimerController>();
+    final seconds =
+        exercise.restSeconds ??
+        context.read<CoachProvider>().suggestedRestAfter(
+          exercise,
+          sets: workouts.getSetsForExercise(set.exerciseId),
+          workoutId: workoutId,
+          plannedSets: workouts.plannedSetsFor(set.exerciseId),
+        );
+    restTimer.start(
+      seconds == null
+          ? restTimer.lastUsedDuration
+          : Duration(seconds: seconds),
+      remember: false,
+    );
   }
 
   /// "Start rest" in the message after a set. The message outlives this
@@ -1244,7 +1279,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     // The record flag is persisted on the set itself, so
                     // there is nothing to hold onto here — the provider's
                     // notifyListeners repaints the badge.
-                    await workoutProvider.addSet(
+                    final added = await workoutProvider.addSet(
                       exerciseId: exerciseId,
                       weight: weight,
                       reps: reps,
@@ -1259,6 +1294,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     // saw that the rest ended". No-op in any other phase.
                     if (!context.mounted) return;
                     context.read<RestTimerController>().acknowledgeCompletion();
+                    _startRestAfter(exercise, added);
                   },
                   undoLastSet: () {
                     final added = workoutProvider.undoableSet;
@@ -1266,7 +1302,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   },
                   // No rest offers for a past workout.
                   onRestTimerRequested:
-                      workoutProvider.isBackfill
+                      workoutProvider.isBackfill ||
+                              context
+                                      .read<UserProvider>()
+                                      .settings(RestSettings.afterSet) ==
+                                  RestAfterSet.nothing
                           ? null
                           : _restAfterSet(exercise),
                   isLastInGroup: workoutProvider.isLastInGroup(exerciseId),
@@ -1279,7 +1319,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   offerNext: workoutProvider.lastLoggedExerciseId == exerciseId,
                   quickRest: workoutProvider.isBackfill
                       ? null
-                      : RestTimerController.quickRestDuration,
+                      : switch (context
+                          .read<UserProvider>()
+                          .settings(RestSettings.superset)
+                          .round()) {
+                          0 => null,
+                          final seconds => Duration(seconds: seconds),
+                        },
                   isRestTimerActive: () =>
                       restTimer.isRunning || restTimer.isPaused,
                   suggestionBuilder: (fill) => Column(

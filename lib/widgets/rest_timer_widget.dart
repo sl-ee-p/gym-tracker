@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/exercise.dart';
+import '../models/feature_settings.dart';
 import '../providers/rest_timer_controller.dart';
+import '../providers/user_provider.dart';
+import '../screens/customize_rest_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/numeric_text_styles.dart';
 import '../utils/app_spacing.dart';
@@ -39,15 +42,6 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
     with TickerProviderStateMixin {
   static const _ringSize = 220.0;
   static const _ringStroke = 12.0;
-
-  static const _presets = [
-    Duration(seconds: 30),
-    Duration(seconds: 60),
-    Duration(seconds: 90),
-    Duration(minutes: 2),
-    Duration(minutes: 3),
-    Duration(minutes: 5),
-  ];
 
   /// The only countdown-ish state left here, and it is genuinely local: the
   /// picker's value *before* a timer exists.
@@ -305,6 +299,15 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
           ),
         ),
         IconButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const CustomizeRestScreen(),
+            ),
+          ),
+          icon: const Icon(Icons.tune, size: 20),
+          tooltip: AppLocalizations.of(context).customiseRestMenu,
+        ),
+        IconButton(
           onPressed: _dismiss,
           icon: const Icon(Icons.close, size: 20),
           tooltip: closeTooltip ?? AppLocalizations.of(context).commonClose,
@@ -315,6 +318,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
 
   Widget _buildSetup(BuildContext context, RestTimerController controller) {
     final colorScheme = Theme.of(context).colorScheme;
+    final step = context.setting(RestSettings.steps).less;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,8 +329,8 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _StepperButton(
-              icon: Icons.remove,
-              onTap: () => _adjustSetupDuration(-15),
+              seconds: -step,
+              onTap: () => _adjustSetupDuration(-step),
             ),
             const SizedBox(width: AppSpacing.xl),
             // Flexible: the card has less than 140 to spare on a 360 dp phone.
@@ -345,8 +349,8 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
             ),
             const SizedBox(width: AppSpacing.xl),
             _StepperButton(
-              icon: Icons.add,
-              onTap: () => _adjustSetupDuration(15),
+              seconds: step,
+              onTap: () => _adjustSetupDuration(step),
             ),
           ],
         ),
@@ -355,7 +359,8 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
           alignment: WrapAlignment.center,
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
-          children: _presets.map((preset) {
+          children: context.setting(RestSettings.presets).map((seconds) {
+            final preset = Duration(seconds: seconds);
             final selected = preset == _selectedDuration;
             return ChoiceChip(
               label: Text(_formatDuration(preset)),
@@ -412,6 +417,7 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
   Widget _buildRunning(BuildContext context, RestTimerController controller) {
     final colorScheme = Theme.of(context).colorScheme;
     final isRunning = controller.isRunning;
+    final steps = context.setting(RestSettings.steps);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -516,14 +522,16 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _buildTimeAdjustButton(
-                '-30s', () => controller.adjust(const Duration(seconds: -30))),
-            _buildTimeAdjustButton(
-                '-15s', () => controller.adjust(const Duration(seconds: -15))),
-            _buildTimeAdjustButton(
-                '+15s', () => controller.adjust(const Duration(seconds: 15))),
-            _buildTimeAdjustButton(
-                '+30s', () => controller.adjust(const Duration(seconds: 30))),
+            for (final seconds in [
+              -steps.more,
+              -steps.less,
+              steps.less,
+              steps.more,
+            ])
+              _buildTimeAdjustButton(
+                _signed(seconds),
+                () => controller.adjust(Duration(seconds: seconds)),
+              ),
           ],
         ),
       ],
@@ -643,18 +651,22 @@ class _RestTimerWidgetState extends State<RestTimerWidget>
       formatRestDuration(duration, roundUp: roundUp);
 }
 
+/// "-15s", "+30s".
+String _signed(int seconds) => '${seconds > 0 ? '+' : ''}${seconds}s';
+
 class _StepperButton extends StatelessWidget {
-  final IconData icon;
+  /// What a tap adds, or takes away under 0.
+  final int seconds;
   final VoidCallback onTap;
 
-  const _StepperButton({required this.icon, required this.onTap});
+  const _StepperButton({required this.seconds, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return IconButton.outlined(
       onPressed: onTap,
-      icon: Icon(icon),
-      tooltip: icon == Icons.add ? '+15s' : '-15s',
+      icon: Icon(seconds > 0 ? Icons.add : Icons.remove),
+      tooltip: _signed(seconds),
       style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
     );
   }
