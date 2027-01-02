@@ -16,6 +16,7 @@ Written 2026-12-13. Everything in `docs/COACH_V2.md` (N0–N9) and `docs/FLUTTER
 | 11 | [Body and habits, expanded](11-body-and-habits-expansion.md) | **H1–H7 built and checked on the spare Redmi (1.35.1+76, `feature/body-habits`, merged and in production); H8 parked by the owner.** Checked first: section 0 lists what was wrong in it. H8 (Health Connect) waits for the owner | 8 milestones, medium–high | v19 |
 | 12 | [Third whole-app audit, 2026-12-30](12-audit-2026-12-30.md) | **W1 to W3 done, merged and in production, 1.39.0+80.** W4 (features) and W5 (coach rules, schema) became plan 13 | 5 waves | none (v20 only for F21, F22) |
 | 13 | [Every feature of the third audit, F1 to F22](13-features-2026-12-31.md) | **Releases A to E on `main` and in production on Play (1.44.0+89) since 1 Jan 2027; release G (1.45.1+92) too, since the same day: finished** ([review](13-review-2026-12-31.md)). Six releases, A to E and G; section 2 lists what was wrong in plan 12's text | 31 milestones, low–high | v20 (release G only) |
+| 14 | [Features the lifter can shape](14-customisation.md) | **M1 under way (2027-01-02).** Settings for the newer features, each with the kind that fits: choices, numbers, order, not only on and off | 9 milestones in 3 releases, small–high | none (v21 only for M9) |
 | — | [Roadmap, 2026-12-15](../roadmap-2026-12.md) | **Plan of record from now on.** Four phases (trust and release, data integrity, coach evaluation, daily tracking), 34 milestones, current-state assessment | 4 phases | none planned (v18 only if P3-M8) |
 
 ## Recommended order
