@@ -40,6 +40,17 @@ double setVolume(LoadType type, double? weight, int? reps) =>
 /// warm-up. [isWarmup] as stored (0/1) or as a bool.
 bool isWorkingSet(Object? isWarmup) => isWarmup != 1 && isWarmup != true;
 
+/// Whether a working set is one more in a count of sets: not when it only
+/// completes the one before it (`exercise_sets.continuesSet`, schema v21,
+/// CALCULATIONS.md § 0.7). Everything else about it counts. Both as stored
+/// (0/1) or as bools.
+bool isCountedSet(Object? isWarmup, Object? continuesSet) =>
+    isWorkingSet(isWarmup) && continuesSet != 1 && continuesSet != true;
+
+/// [isCountedSet] of `exercise_sets es` in SQL, and a count of them.
+const String countedSetSql = '(es.isWarmup = 0 AND es.continuesSet = 0)';
+const String setCountSql = 'COUNT(CASE WHEN $countedSetSql THEN es.id END)';
+
 /// Reps on one side of a both-sides lift (`Exercise.repsBothSides`: 16
 /// logged = 8 a side; an odd total floors), the logged reps otherwise.
 /// What e1RM and the rep-range bands count (CALCULATIONS.md § 0.5).

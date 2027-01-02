@@ -103,7 +103,8 @@ class LastSessionLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final last = sessions.first;
     final unit = context.select<UserProvider, String>((u) => u.weightUnit);
-    final matching = last.sets.elementAtOrNull(nextSet - 1) ?? last.sets.lastOrNull;
+    final sets = last.sets.joined;
+    final matching = sets.elementAtOrNull(nextSet - 1) ?? sets.lastOrNull;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Semantics(
@@ -143,7 +144,7 @@ class LastSessionLine extends StatelessWidget {
                     ),
                     if (view == LastTimeView.line && matching != null)
                       Text(
-                        _setText(matching, exercise, unit, l10n),
+                        _joinedText(matching, exercise, unit, l10n),
                         style: NumericTextStyles.body(color: scheme.onSurface)
                             .copyWith(fontSize: 14),
                       ),
@@ -154,12 +155,12 @@ class LastSessionLine extends StatelessWidget {
                   Wrap(
                     spacing: AppSpacing.xs,
                     children: [
-                      for (final (i, set) in last.sets.indexed)
+                      for (final (i, set) in sets.indexed)
                         _SetChip(
                           exercise: exercise,
                           set: set,
                           next: nextSet == i + 1,
-                          onUse: () => onUse(set),
+                          onUse: () => onUse(set.first),
                         ),
                     ],
                   ),
@@ -217,7 +218,8 @@ class LastSessionLine extends StatelessWidget {
   }
 }
 
-/// One set of last time, "95 kg × 8 +2". The [next] one stands out.
+/// One set of last time, "95 kg × 8 +2", with what completed it after it. The
+/// [next] one stands out.
 class _SetChip extends StatelessWidget {
   const _SetChip({
     required this.exercise,
@@ -227,7 +229,7 @@ class _SetChip extends StatelessWidget {
   });
 
   final Exercise exercise;
-  final ExerciseSet set;
+  final List<ExerciseSet> set;
   final bool next;
   final VoidCallback onUse;
 
@@ -242,7 +244,7 @@ class _SetChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       label: Text(
-        _setText(set, exercise, unit, l10n),
+        _joinedText(set, exercise, unit, l10n),
         style:
             NumericTextStyles.body(
               color: next ? scheme.onSecondaryContainer : scheme.onSurface,
@@ -272,9 +274,9 @@ class _SetList extends StatelessWidget {
       spacing: AppSpacing.md,
       runSpacing: 2,
       children: [
-        for (final set in sets)
+        for (final set in sets.joined)
           Text(
-            _setText(set, exercise, unit, l10n, rpe: true),
+            _joinedText(set, exercise, unit, l10n, rpe: true),
             style: NumericTextStyles.body(color: scheme.onSurface)
                 .copyWith(fontSize: 14, fontWeight: FontWeight.w400),
           ),
@@ -282,6 +284,17 @@ class _SetList extends StatelessWidget {
     );
   }
 }
+
+/// "100 kg × 3 + 80 kg × 3".
+String _joinedText(
+  List<ExerciseSet> parts,
+  Exercise exercise,
+  String unit,
+  AppLocalizations l10n, {
+  bool rpe = false,
+}) =>
+    [for (final part in parts) _setText(part, exercise, unit, l10n, rpe: rpe)]
+        .join(' + ');
 
 String _setText(
   ExerciseSet set,

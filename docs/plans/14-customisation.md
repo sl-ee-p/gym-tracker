@@ -23,7 +23,7 @@ About 50 new settings in nine milestones and three releases. **Until the lifter 
 | **Release 3 · Numbers** (1.48) | | | | |
 | M7 | Your plates and your warm-up | plates in the gym, the ramp's sets | M | **high** |
 | M8 | The coach's rules | deload weeks, double steps, length of the suggested rest | M | **high** |
-| M9 | A weight step for one exercise | needs schema v21: **only on the owner's word** | S | **high** |
+| M9 | A weight step for one exercise | needs a schema change (v22, since plan 15 took v21): **only on the owner's word** | S | **high** |
 
 **Why this order:** M1 is what was asked for by name, and it builds what the others stand on. M2 and M3 finish the screen used most. M7 and M8 reach the coach's calculations, so they come last and alone.
 
@@ -149,8 +149,8 @@ About 50 new settings in nine milestones and three releases. **Until the lifter 
 
 All three are in `CoachConfig` or outside the engine already: no new rule, and the reports with the defaults are the proof that nothing moved.
 
-### M9 · A step for one exercise (schema v21)
-Exercise form → Your targets → Weight step, **empty** by default. It wins over M1's. It can wait: "Automatic" already learns each lift's step, and v21 can't be taken back.
+### M9 · A step for one exercise (schema v22)
+Exercise form → Your targets → Weight step, **empty** by default. It wins over M1's. It can wait: "Automatic" already learns each lift's step, and a schema change can't be taken back.
 
 ---
 
@@ -169,7 +169,7 @@ Exercise form → Your targets → Weight step, **empty** by default. It wins ov
 
 1. **Keep the weight in the form after a set?** Today the form empties on purpose: it was too easy to log a set that was never typed. *Default: not offered. "Same as last: weight and reps" gives the same with one tap.*
 2. **Start the rest by itself (M3)?** New behaviour, not only a setting. *Default: built, and off.* **Confirmed by the owner, 2 Jan 2027: as an option, off.**
-3. **M9 and schema v21?** *Default: not built until the owner says so.* Explained to the owner on 2 Jan 2027; no answer yet.
+3. **M9 and its schema change?** *Default: not built until the owner says so.* Explained to the owner on 2 Jan 2027; no answer yet.
 
 **Ideas, not in the plan:** ready-made sets ("Simple", "Everything") that fill in many settings at once; a search in Settings; keeping the screen on during a workout (the app can't today).
 

@@ -78,6 +78,7 @@ class DeletedPastSet {
     required this.priorSetNumbers,
     required this.deletedFeedback,
     required this.priorGroupRows,
+    this.promotedSetId,
   });
 
   /// When the workout was, as stored: it can be moved before Undo.
@@ -94,6 +95,9 @@ class DeletedPastSet {
 
   /// Every `workout_exercise_groups` row of the affected group before removal.
   final List<Map<String, Object?>> priorGroupRows;
+
+  /// The set that completed the deleted one, and became a set of its own.
+  final int? promotedSetId;
 
   int get setId => (setRow['id'] as num).toInt();
   int get workoutSessionId => (setRow['workoutSessionId'] as num).toInt();
@@ -352,6 +356,7 @@ class WorkoutRepository {
           where: 'id = ?',
           whereArgs: [setId],
         );
+        final promotedSetId = await _promotePartOf(txn, setRow);
 
         final remaining = await txn.query(
           'exercise_sets',
@@ -462,6 +467,7 @@ class WorkoutRepository {
           priorSetNumbers: priorSetNumbers,
           deletedFeedback: deletedFeedback,
           priorGroupRows: priorGroupRows,
+          promotedSetId: promotedSetId,
         );
       });
 
@@ -500,6 +506,10 @@ class WorkoutRepository {
         );
       }
       await txn.insert('exercise_sets', shifted(deleted.setRow, 'timestamp'));
+      if (deleted.promotedSetId case final id?) {
+        await txn.update('exercise_sets', {'continuesSet': 1},
+            where: 'id = ?', whereArgs: [id]);
+      }
       for (final row in deleted.deletedFeedback) {
         await txn.insert('coach_feedback', shifted(row, 'date'));
       }
@@ -1013,6 +1023,50 @@ class WorkoutRepository {
     );
   }
 
+  /// Saves an edited set. Returns the id of the one that completed it, if the
+  /// edit made it a warm-up: that one is a set of its own now.
+  Future<int?> saveEditedSet(ExerciseSet set) =>
+      _dbHelper.transaction((txn) async {
+        final before = await txn.query(
+          'exercise_sets',
+          where: 'id = ?',
+          whereArgs: [set.id],
+        );
+        await txn.update(
+          'exercise_sets',
+          set.toMap(),
+          where: 'id = ?',
+          whereArgs: [set.id],
+        );
+        return before.isEmpty || !set.isWarmup
+            ? null
+            : _promotePartOf(txn, before.single);
+      });
+
+  /// After [row], a stored set, is gone or no working set any more: what
+  /// completed it would complete the set before it, or none. So it becomes a
+  /// set of its own, with whatever completes it in turn. Returns its id.
+  static Future<int?> _promotePartOf(
+    DatabaseExecutor db,
+    Map<String, Object?> row,
+  ) async {
+    if (!isCountedSet(row['isWarmup'], row['continuesSet'])) return null;
+    final next = await db.query(
+      'exercise_sets',
+      columns: ['id', 'continuesSet'],
+      where: 'workoutSessionId = ? AND exerciseId = ? '
+          'AND setNumber > ? AND isWarmup = 0',
+      whereArgs: [row['workoutSessionId'], row['exerciseId'], row['setNumber']],
+      orderBy: 'setNumber ASC, id ASC',
+      limit: 1,
+    );
+    if (next.isEmpty || next.single['continuesSet'] != 1) return null;
+    final id = next.single['id'] as int;
+    await db.update('exercise_sets', {'continuesSet': 0},
+        where: 'id = ?', whereArgs: [id]);
+    return id;
+  }
+
   Future<LoadType> _loadType(DatabaseExecutor db, int exerciseId) async {
     final rows = await db.rawQuery(
       'SELECT loadType FROM exercises WHERE id = ?',
@@ -1158,13 +1212,18 @@ class WorkoutRepository {
     });
   }
 
-  Future<int> deleteSet(int id) async {
-    return await _dbHelper.delete(
-      'exercise_sets',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
+  /// Deletes a set of the running workout. Returns the id of the one that
+  /// completed it, if any: that one is a set of its own now.
+  Future<int?> deleteSet(int id) => _dbHelper.transaction((txn) async {
+        final row = await txn.query(
+          'exercise_sets',
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        if (row.isEmpty) return null;
+        await txn.delete('exercise_sets', where: 'id = ?', whereArgs: [id]);
+        return _promotePartOf(txn, row.single);
+      });
 
   /// The working sets of the last [limit] finished workouts that have any of
   /// [exerciseId], newest workout first; only those before [before] if given.
@@ -1287,7 +1346,7 @@ class WorkoutRepository {
   /// kilos they moved ([volumeWeightSql]): what round totals are counted from.
   Future<List<WorkoutWork>> getWorkoutWork() async {
     final rows = await _dbHelper.rawQuery('''
-      SELECT ws.date, COUNT(es.id) as sets,
+      SELECT ws.date, $setCountSql as sets,
         COALESCE(SUM($volumeWeightSql * COALESCE(es.reps, 0)), 0) as volumeKg
       FROM workout_sessions ws
       LEFT JOIN exercise_sets es
@@ -1312,7 +1371,7 @@ class WorkoutRepository {
   Future<List<TrainedSession>> getTrainedSessionsSince(DateTime start) async {
     final rows = await _dbHelper.rawQuery('''
       SELECT ws.id as workoutId, ws.date, ws.name, ws.templateId,
-        es.exerciseId, COUNT(*) as sets
+        es.exerciseId, $setCountSql as sets
       FROM workout_sessions ws
       INNER JOIN exercise_sets es ON es.workoutSessionId = ws.id
       WHERE ws.isCompleted = 1 AND ws.date >= ? AND es.isWarmup = 0
@@ -1338,7 +1397,9 @@ class WorkoutRepository {
     return sessions.values.toList();
   }
 
-  /// Every working set (no warm-ups) of completed workouts, for the
+  /// Every working set (no warm-ups) of completed workouts, without those that
+  /// complete another (lighter, and after a failure: they would read as its
+  /// next set), for the
   /// exercises the coach steers (weight x reps, not timed), oldest first.
   /// Feeds every report, the deload-week detector (docs/COACH.md § 13) and
   /// the check-in calibration (§ 14).
@@ -1350,7 +1411,7 @@ class WorkoutRepository {
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       INNER JOIN exercises e ON es.exerciseId = e.id
-      WHERE ws.isCompleted = 1 AND es.isWarmup = 0
+      WHERE ws.isCompleted = 1 AND $countedSetSql
         AND e.isWeightBased = 1 AND e.isRepsBased = 1 AND e.isTimeBased = 0
       ORDER BY ws.date ASC, es.setNumber ASC, es.id ASC
     ''');
@@ -1364,7 +1425,7 @@ class WorkoutRepository {
       SELECT es.workoutSessionId AS workoutId, es.exerciseId
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
-      WHERE ws.isCompleted = 1 AND es.isWarmup = 0
+      WHERE ws.isCompleted = 1 AND $countedSetSql
       ORDER BY ws.date ASC, es.timestamp ASC, es.id ASC
     '''))
       (
@@ -1576,6 +1637,7 @@ class WorkoutRepository {
         e.id AS exerciseId,
         NULL AS weight,
         NULL AS reps,
+        NULL AS continuesSet,
         e.name AS exerciseName,
         e.loadType,
         e.repsBothSides,
@@ -1595,6 +1657,7 @@ class WorkoutRepository {
         NULL AS exerciseId,
         NULL AS weight,
         NULL AS reps,
+        NULL AS continuesSet,
         NULL AS exerciseName,
         NULL AS loadType,
         NULL AS repsBothSides,
@@ -1612,6 +1675,7 @@ class WorkoutRepository {
         es.exerciseId,
         es.weight,
         es.reps,
+        es.continuesSet,
         e.name AS exerciseName,
         e.loadType,
         e.repsBothSides,
@@ -1673,6 +1737,7 @@ class WorkoutRepository {
         KeyLiftSet(
           weightKg: (row['weight'] as num?)?.toDouble(),
           reps: (row['reps'] as num?)?.toInt(),
+          continuesSet: row['continuesSet'] == 1,
         ),
       );
     }

@@ -174,8 +174,8 @@ void main() {
     await set(await workout(0), id, 0, 9);
     final csv = await DatabaseHelper().exportAllSetsAsCsv();
     final lines = csv.trim().split('\n');
-    expect(lines.first.endsWith(',loadType'), isTrue);
-    expect(lines.last.endsWith(',bodyweight'), isTrue);
+    expect(lines.first.endsWith(',loadType,continuesSet'), isTrue);
+    expect(lines.last.endsWith(',bodyweight,false'), isTrue);
   });
 
   test('formatLoad', () {

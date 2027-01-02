@@ -12,6 +12,7 @@ import '../coach/today_plan.dart';
 import '../coach/training_block.dart';
 import '../coach/weekly_review.dart';
 import '../coach/workout_context.dart';
+import '../metrics/metrics.dart' show isCountedSet;
 import '../models/exercise.dart';
 import 'backup_service.dart';
 import 'weight_repository.dart';
@@ -524,7 +525,7 @@ class CoachService {
     final byWorkout = <int, List<CoachSet>>{};
     final dates = <int, DateTime>{};
     for (final row in rows) {
-      if (row['isWarmup'] == 1) continue;
+      if (!isCountedSet(row['isWarmup'], row['continuesSet'])) continue;
       final workoutId = row['workoutId'] as int;
       dates[workoutId] ??= DateTime.parse(row['workoutDate'] as String);
       byWorkout

@@ -767,6 +767,7 @@ class WorkoutProvider extends ChangeNotifier {
     bool isWarmup = false,
     int? partialReps,
     double? rpe,
+    bool continuesSet = false,
   }) async {
     try {
       if (_activeWorkout == null) {
@@ -817,6 +818,10 @@ class WorkoutProvider extends ChangeNotifier {
         // 0 partials is "none", stored as null like every other absent value.
         partialReps: partialReps != null && partialReps > 0 ? partialReps : null,
         rpe: rpe,
+        // Nothing to complete without a working set before it.
+        continuesSet: continuesSet &&
+            !isWarmup &&
+            existingSets.any((set) => !set.isWarmup),
       );
 
       final id = await _repository.insertSet(set);
@@ -868,7 +873,8 @@ class WorkoutProvider extends ChangeNotifier {
   /// set it now matches, and lowering one can do the reverse.
   Future<ExerciseSet> updateSet(ExerciseSet set) async {
     try {
-      await _repository.updateSet(set);
+      final promotedId = await _repository.saveEditedSet(set);
+      _applyPromotion(promotedId);
       final recordIds =
           await _repository.recalculatePersonalRecords(set.exerciseId);
       final updated = set.copyWith(
@@ -893,6 +899,16 @@ class WorkoutProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error updating set: $e');
       rethrow;
+    }
+  }
+
+  /// The set [id] completed one that is gone: it is a set of its own now, in
+  /// the database already.
+  void _applyPromotion(int? id) {
+    if (id == null) return;
+    for (final sets in [_currentSets, ..._workoutSets.values]) {
+      final at = sets.indexWhere((set) => set.id == id);
+      if (at != -1) sets[at] = sets[at].copyWith(continuesSet: false);
     }
   }
 
@@ -923,8 +939,9 @@ class WorkoutProvider extends ChangeNotifier {
   Future<void> deleteSet(int setId) async {
     try {
       final deleted = _currentSets.where((set) => set.id == setId).firstOrNull;
-      await _repository.deleteSet(setId);
+      final promotedId = await _repository.deleteSet(setId);
       _currentSets.removeWhere((set) => set.id == setId);
+      _applyPromotion(promotedId);
 
       // Personal records depend on everything logged earlier, so removing a
       // set can promote or demote every later set of that exercise —

@@ -5852,6 +5852,52 @@
   "@settingElseInMenu": {
     "description": "Under settingRestButton and settingSupersetButton."
   },
+  "setContinues": "Completes last set",
+  "@setContinues": {
+    "description": "Chip in the set form: the set being added finishes the one before it (a failed set finished with less weight, a drop set) and is not one more set."
+  },
+  "setContinuesBefore": "Completes the set before",
+  "@setContinuesBefore": {
+    "description": "Chip in the dialog that edits a set: it finishes the one before it and is not one more set."
+  },
+  "setPartOf": "Completes set {number}",
+  "@setPartOf": {
+    "description": "Under a logged set that finishes the one before it. {number} is that set.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "setPartOfReps": "Completes set {number} · {reps} reps in all",
+  "@setPartOfReps": {
+    "description": "As setPartOf, with the reps of the set and of what completes it up to here. Always two or more.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "setsDeletePartBody": "Delete what completes set {number}? The set itself stays.",
+  "@setsDeletePartBody": {
+    "description": "Confirmation before deleting a set that finishes the one before it.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "settingContinues": "“Completes last set” button",
+  "@settingContinues": {
+    "description": "Setting: shows the chip setContinues, which it quotes."
+  },
+  "settingContinuesBody": "To finish a failed set with less weight, or for drop sets",
+  "@settingContinuesBody": {
+    "description": "Under settingContinues."
+  },
   "customiseWorkoutCoach": "Coach",
   "@customiseWorkoutCoach": {
     "description": "Heading on the page that sets the workout screen: the coach’s row in the set form."

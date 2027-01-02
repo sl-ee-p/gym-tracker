@@ -15,13 +15,22 @@ import '../l10n/app_locale.dart';
 import '../l10n/data_labels.dart';
 
 /// Asks before [set] is deleted.
-Future<bool> confirmSetDeletion(BuildContext context, ExerciseSet set) async {
+/// [among] are the exercise's sets in this workout, [set] included.
+Future<bool> confirmSetDeletion(
+  BuildContext context,
+  ExerciseSet set,
+  List<ExerciseSet> among,
+) async {
   final l10n = AppLocalizations.of(context);
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(l10n.setsDeleteTitle),
-      content: Text(l10n.setsDeleteBody(set.setNumber)),
+      content: Text(
+        set.continuesSet
+            ? l10n.setsDeletePartBody(among.numberOf(set))
+            : l10n.setsDeleteBody(among.numberOf(set)),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
@@ -339,10 +348,12 @@ class ExerciseSetsCard extends StatelessWidget {
       child: Text(
         plannedSets != null
             ? AppLocalizations.of(context).setsPlannedProgress(
-                sets.where((set) => !set.isWarmup).length,
+                sets.where((set) => set.countsAsSet).length,
                 plannedSets!,
               )
-            : AppLocalizations.of(context).workoutSetCount(sets.length),
+            : AppLocalizations.of(context).workoutSetCount(
+                sets.where((set) => !set.continuesSet).length,
+              ),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: Theme.of(context).colorScheme.onPrimaryContainer,
           fontWeight: FontWeight.w500,
@@ -391,11 +402,15 @@ class ExerciseSetsCard extends StatelessWidget {
             children: [
               // Set number, or a W for warm-ups — they still occupy a set
               // number in the data, but showing it invites reading them as
-              // working sets.
+              // working sets. What completes a set is no set of its own.
               SizedBox(
                 width: 30,
                 child: Text(
-                  set.isWarmup ? 'W' : '${set.setNumber}',
+                  set.isWarmup
+                      ? 'W'
+                      : set.continuesSet
+                      ? '+'
+                      : '${sets.numberOf(set)}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                     color: set.isWarmup ? colorScheme.tertiary : null,
@@ -534,7 +549,10 @@ class ExerciseSetsCard extends StatelessWidget {
             ),
           ],
 
-          if (set.isWarmup || set.isPersonalRecord || set.rpe != null) ...[
+          if (set.isWarmup ||
+              set.continuesSet ||
+              set.isPersonalRecord ||
+              set.rpe != null) ...[
             const SizedBox(height: 4),
             // Wrap, not Row: three tags can outgrow a narrow card.
             Wrap(
@@ -546,6 +564,12 @@ class ExerciseSetsCard extends StatelessWidget {
                     icon: Icons.whatshot_outlined,
                     label: AppLocalizations.of(context).setWarmup,
                     color: colorScheme.tertiary,
+                  ),
+                if (set.continuesSet)
+                  _Tag(
+                    icon: Icons.subdirectory_arrow_right,
+                    label: _partOf(AppLocalizations.of(context), set),
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 // Neutral colour: effort is information, not an achievement.
                 if (set.rpe != null)
@@ -578,10 +602,22 @@ class ExerciseSetsCard extends StatelessWidget {
     );
   }
 
+  /// "Completes set 1 · 6 reps in all": with what was done of it until [set].
+  String _partOf(AppLocalizations l10n, ExerciseSet set) {
+    final number = sets.numberOf(set);
+    final whole = sets.joined.firstWhere((parts) => parts.contains(set));
+    final reps = [
+      for (final part in whole.take(whole.indexOf(set) + 1)) part.reps,
+    ];
+    return whole.first == set || reps.contains(null)
+        ? l10n.setPartOf(number)
+        : l10n.setPartOfReps(number, reps.nonNulls.reduce((a, b) => a + b));
+  }
+
   bool get _hasSetActions => onEditSet != null || onDeleteSet != null;
 
   Future<void> _confirmDeleteSet(BuildContext context, ExerciseSet set) async {
-    if (await confirmSetDeletion(context, set)) onDeleteSet?.call(set);
+    if (await confirmSetDeletion(context, set, sets)) onDeleteSet?.call(set);
   }
 
   void _openStats(BuildContext context) {

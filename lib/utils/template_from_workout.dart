@@ -79,7 +79,7 @@ TemplateDraft templateDraftFromWorkout({
   final working = <int, int>{};
   final setsByCategory = <int, int>{};
   for (final set in sets) {
-    if (set.isWarmup) continue;
+    if (!set.countsAsSet) continue;
     final category = categoryOfExercise[set.exerciseId];
     if (category == null) continue;
     working[set.exerciseId] = (working[set.exerciseId] ?? 0) + 1;

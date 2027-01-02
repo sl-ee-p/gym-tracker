@@ -34,7 +34,7 @@ class AnalyticsService {
     final rows = await _dbHelper.rawQuery('''
       SELECT
         COUNT(DISTINCT ws.id) as workouts,
-        COUNT(es.id) as sets,
+        $setCountSql as sets,
         COALESCE(SUM($_volumeWeight * COALESCE(es.reps, 0)), 0) as volume,
         COALESCE(SUM(COALESCE(es.reps, 0)), 0) as reps
       FROM workout_sessions ws
@@ -299,7 +299,7 @@ class AnalyticsService {
     final rows = await _dbHelper.rawQuery('''
       SELECT
         ws.date as date,
-        COUNT(CASE WHEN es.isWarmup = 0 THEN es.id END) as sets,
+        $setCountSql as sets,
         COALESCE(SUM(CASE WHEN es.isWarmup = 0
           THEN $_volumeWeight * COALESCE(es.reps, 0) ELSE 0 END), 0) as volume,
         COALESCE(SUM(CASE WHEN es.isWarmup = 0
@@ -357,7 +357,7 @@ class AnalyticsService {
     // A bodyweight or timed-hold set (no weight logged) still counts as a
     // set of work toward the group; it just adds nothing to the volume.
     final rows = await _dbHelper.rawQuery('''
-      SELECT e.muscleGroups, COUNT(es.id) as sets,
+      SELECT e.muscleGroups, $setCountSql as sets,
         COALESCE(SUM($_volumeWeight * COALESCE(es.reps, 0)), 0) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
@@ -487,7 +487,7 @@ class AnalyticsService {
           WHEN $repsPerSideSql <= 12 THEN 'hypertrophy'
           ELSE 'endurance'
         END as band,
-        COUNT(es.id) as sets,
+        $setCountSql as sets,
         COALESCE(SUM($_volumeWeight * es.reps), 0) as volume
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id

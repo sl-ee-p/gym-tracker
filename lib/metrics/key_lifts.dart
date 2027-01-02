@@ -83,11 +83,15 @@ class KeyLiftSet {
     required this.weightKg,
     required this.reps,
     this.isWarmup = false,
+    this.continuesSet = false,
   });
 
   final double? weightKg;
   final int? reps;
   final bool isWarmup;
+
+  /// Completes the set before it: not one more in a count of sets.
+  final bool continuesSet;
 }
 
 /// One completed workout's sets for a single exercise.
@@ -416,7 +420,7 @@ KeyLiftPeriodAvailability keyLiftPeriodAvailability(
         if (day > todayDay) continue;
         if (recentOnly && day < recentCutoffDay) continue;
         final workingCount = session.sets
-            .where((s) => isWorkingSet(s.isWarmup))
+            .where((s) => isCountedSet(s.isWarmup, s.continuesSet))
             .length;
         if (workingCount == 0) continue;
         final bucket = byWorkout.putIfAbsent(

@@ -195,7 +195,7 @@ Future<void> _pump(
                 ReadinessCheckInCard(workoutId: 1, hasSets: hasSets),
                 SetInputForm(
                   exercise: _exercise,
-                  onSetAdded: (_, _, _, _, _, _, _) {},
+                  onSetAdded: (_, _, _, _, _, _, _, _) {},
                   suggestionBuilder: (apply) => CoachSuggestionRow(
                     exercise: _exercise,
                     workoutId: 1,

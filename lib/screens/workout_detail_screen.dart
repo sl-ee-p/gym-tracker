@@ -684,7 +684,10 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       return;
     }
 
-    if (!await confirmSetDeletion(context, set) || !mounted) return;
+    if (!await confirmSetDeletion(context, set, _setsOf(set.exerciseId)) ||
+        !mounted) {
+      return;
+    }
 
     final messenger = ScaffoldMessenger.of(context);
     final workouts = context.read<WorkoutProvider>();
@@ -725,9 +728,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       ));
   }
 
+  List<ExerciseSet> _setsOf(int exerciseId) => [
+        for (final set in _workoutSets)
+          if (set.exerciseId == exerciseId) set,
+      ]..sort((a, b) => a.setNumber.compareTo(b.setNumber));
+
   Future<void> _editSet(Exercise exercise, ExerciseSet set) async {
-    final edited =
-        await showEditSetDialog(context, exercise: exercise, set: set);
+    final edited = await showEditSetDialog(
+      context,
+      exercise: exercise,
+      set: set,
+      among: _setsOf(set.exerciseId),
+    );
     if (edited == null || !mounted) return;
 
     final progressProvider = context.read<ProgressProvider>();
@@ -771,7 +783,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return {
       'exercises': exerciseIds.length,
       // Working sets, as Analytics counts them (P2-M3, D2).
-      'sets': _workoutSets.where((s) => !s.isWarmup).length,
+      'sets': _workoutSets.where((s) => s.countsAsSet).length,
       'volume': totalVolume,
     };
   }

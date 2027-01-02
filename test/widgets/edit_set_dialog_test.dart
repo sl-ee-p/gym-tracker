@@ -32,8 +32,10 @@ void main() {
 
   Future<ExerciseSet?> edit(
     WidgetTester tester,
-    Future<void> Function() change,
-  ) async {
+    Future<void> Function() change, {
+    ExerciseSet? of,
+    List<ExerciseSet>? among,
+  }) async {
     ExerciseSet? edited;
     await tester.pumpWidget(
       ChangeNotifierProvider<UserProvider>.value(
@@ -48,7 +50,8 @@ void main() {
               onPressed: () async => edited = await showEditSetDialog(
                 context,
                 exercise: exercise,
-                set: set,
+                set: of ?? set,
+                among: among ?? [set],
               ),
               child: const Text('open'),
             ),
@@ -80,5 +83,55 @@ void main() {
   testWidgets('a typed weight is read in pounds', (tester) async {
     final edited = await edit(tester, () => tester.enterText(weight, '225'));
     expect(edited!.weight, closeTo(102.06, .01));
+  });
+
+  group('completing the set before (plan 15)', () {
+    final second = set.copyWith(id: 6, setNumber: 2, weight: 80, reps: 3);
+    final chip = find.widgetWithText(FilterChip, en.setContinuesBefore);
+
+    testWidgets('can be said afterwards, and never of a warm-up', (
+      tester,
+    ) async {
+      final edited = await edit(tester, () async {
+        await tester.ensureVisible(chip);
+        await tester.tap(find.widgetWithText(FilterChip, en.setWarmup));
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+      }, of: second, among: [set, second]);
+      expect(edited!.continuesSet, isTrue);
+      expect(edited.isWarmup, isFalse);
+
+      final warmup = await edit(tester, () async {
+        await tester.ensureVisible(chip);
+        await tester.tap(find.widgetWithText(FilterChip, en.setWarmup));
+        await tester.pumpAndSettle();
+      }, of: edited, among: [set, edited]);
+      expect(warmup!.isWarmup, isTrue);
+      expect(warmup.continuesSet, isFalse);
+    });
+
+    testWidgets('kept when something else is changed', (tester) async {
+      final part = second.copyWith(continuesSet: true);
+      final edited = await edit(tester, () async {
+        // It has the number of the set it completes.
+        expect(find.text(en.editSetTitle(1)), findsOneWidget);
+        await tester.enterText(find.byType(TextFormField).at(1), '4');
+      }, of: part, among: [set, part]);
+      expect(edited!.reps, 4);
+      expect(edited.continuesSet, isTrue);
+    });
+
+    testWidgets('not offered to the first set, or after warm-ups only', (
+      tester,
+    ) async {
+      await edit(tester, () async => expect(chip, findsNothing));
+      await edit(
+        tester,
+        () async => expect(chip, findsNothing),
+        of: second,
+        among: [set.copyWith(isWarmup: true), second],
+      );
+    });
   });
 }

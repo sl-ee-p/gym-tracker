@@ -267,6 +267,7 @@ void main() {
       await show(tester, const CustomizeWorkoutScreen());
       for (final (title, setting) in [
         (en.settingWarmupButton, WorkoutSettings.warmupButton),
+        (en.settingContinues, WorkoutSettings.continuesSet),
         (en.settingPlateCalculator, WorkoutSettings.plateCalculator),
         (en.settingOddSet, WorkoutSettings.oddSetQuestion),
         (en.settingCoachPlates, WorkoutSettings.coachPlates),
@@ -317,7 +318,7 @@ void main() {
             lastSet: last ?? _set(80, 8),
             // What the coach learned for the lift.
             weightStep: (_, _) => 7.5,
-            onSetAdded: (kg, reps, _, notes, warmup, _, _) =>
+            onSetAdded: (kg, reps, _, notes, warmup, _, _, _) =>
                 logged.add((kg: kg, reps: reps, notes: notes, warmup: warmup)),
           ),
         ),
@@ -659,6 +660,39 @@ void main() {
       for (final each in [counts, muscles, superset]) {
         expect(each, findsOneWidget);
       }
+
+      // Plan 15, from the form to the counts: 100 kg × 3, completed with 80.
+      Future<void> log(String kg, String reps) async {
+        final add = find.widgetWithText(FilledButton, en.setAdd);
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(0), kg);
+        await tester.enterText(find.byType(TextFormField).at(1), reps);
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        await tester.tap(add);
+        await settle(tester);
+      }
+
+      // The timer's sheet is still over the form.
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byType(RestTimerWidget), findsNothing);
+      await log('100', '3');
+      expect(find.text(en.setSameAsLast('100 kg')), findsOneWidget);
+      final completes = find.widgetWithText(FilterChip, en.setContinues);
+      await tester.ensureVisible(completes);
+      await tester.pumpAndSettle();
+      await tester.tap(completes);
+      await log('80', '3');
+      expect(
+        [for (final set in running.currentSets) set.continuesSet],
+        [false, true],
+      );
+      expect(find.text(en.workoutSetCount(1)), findsWidgets);
+      expect(find.text(en.workoutSetCount(2)), findsNothing);
+      // The next set is a whole one again, and starts from the 100 kg.
+      expect(find.text(en.setSameAsLast('100 kg')), findsOneWidget);
     });
   });
 }

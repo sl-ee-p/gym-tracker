@@ -243,7 +243,7 @@ class PdfReportService {
     for (final workout in workouts) {
       final sets = setsByWorkout[workout.id] ?? const [];
       // Working sets, as Analytics counts them (P2-M3, D2).
-      totalSets += sets.where((set) => !set.isWarmup).length;
+      totalSets += sets.where((set) => set.countsAsSet).length;
       for (final set in sets) {
         // Warm-ups are excluded from volume everywhere else in the app; the
         // report has to agree or the numbers won't reconcile.
@@ -400,6 +400,7 @@ class PdfReportService {
                           AppLocale.l10n.commonDeletedExercise)
                       : '',
                   set: entry.value[i],
+                  number: entry.value.numberOf(entry.value[i]),
                   weightUnit: weightUnit,
                   loadType: exercisesById[entry.key]?.loadType ??
                       LoadType.external,
@@ -420,6 +421,7 @@ class PdfReportService {
   static List<String> _setRow({
     required String exerciseName,
     required ExerciseSet set,
+    required int number,
     required String weightUnit,
     LoadType loadType = LoadType.external,
   }) {
@@ -430,7 +432,7 @@ class PdfReportService {
     ];
     return [
       _ascii(exerciseName),
-      set.isWarmup ? 'W' : '${set.setNumber}',
+      set.isWarmup ? 'W' : set.continuesSet ? '+' : '$number',
       switch ((set.weight, set.duration)) {
         (null, null) => '-',
         (null, _) => set.formattedDuration,

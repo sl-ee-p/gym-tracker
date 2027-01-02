@@ -35,7 +35,8 @@ class SetInputForm extends StatefulWidget {
   /// [weight] is kilograms — this form converts out of the display unit
   /// before calling back, so callers never have to think about units.
   /// [partialReps] and [rpe] are null unless their Settings switch is on and
-  /// the user filled them in.
+  /// the user filled them in. [continuesSet] is never true of a warm-up, nor
+  /// without a [lastSet].
   final FutureOr<void> Function(
     double? weight,
     int? reps,
@@ -44,6 +45,7 @@ class SetInputForm extends StatefulWidget {
     bool isWarmup,
     int? partialReps,
     double? rpe,
+    bool continuesSet,
   ) onSetAdded;
 
   /// Asked once [onSetAdded] is done: what takes that set back, offered as
@@ -150,6 +152,9 @@ class _SetInputFormState extends State<SetInputForm>
   /// Where that left the list: anywhere else, the lifter has moved it.
   double? _openedAt;
   bool _isWarmup = false;
+
+  /// The set being added completes the last one (plan 15).
+  bool _continuesSet = false;
   bool _isSubmitting = false;
 
   /// The notes field takes its place once it is asked for: one set in
@@ -205,6 +210,7 @@ class _SetInputFormState extends State<SetInputForm>
         _durationSecondsController.text = '${duration.inSeconds % 60}';
       }
       _isWarmup = false;
+      _continuesSet = false;
     });
   }
 
@@ -368,7 +374,10 @@ class _SetInputFormState extends State<SetInputForm>
                     FilterChip(
                       label: Text(AppLocalizations.of(context).setWarmup),
                       selected: _isWarmup,
-                      onSelected: (value) => setState(() => _isWarmup = value),
+                      onSelected: (value) => setState(() {
+                        _isWarmup = value;
+                        if (value) _continuesSet = false;
+                      }),
                     ),
                 ],
               ),
@@ -705,7 +714,7 @@ class _SetInputFormState extends State<SetInputForm>
   }
 
   /// The weight (and reps) of the last set, or of last time before the first
-  /// one; the notes; the short rest of a superset. One tap each.
+  /// one; whether this one completes it; the notes; the short rest of a superset. One tap each.
   Widget _shortcuts(String unit, NoteField note) {
     final l10n = AppLocalizations.of(context);
     final copy = context.setting(WorkoutSettings.copyLast);
@@ -741,6 +750,16 @@ class _SetInputFormState extends State<SetInputForm>
               first ? l10n.setLastTime(copied) : l10n.setSameAsLast(copied),
             ),
             onPressed: () => _copyLast(lastKg, lastReps, unit),
+          ),
+        if (widget.lastSet != null &&
+            context.setting(WorkoutSettings.continuesSet))
+          FilterChip(
+            label: Text(l10n.setContinues),
+            selected: _continuesSet,
+            onSelected: (value) => setState(() {
+              _continuesSet = value;
+              if (value) _isWarmup = false;
+            }),
           ),
         if (note == NoteField.chip && !_notesOpen)
           ActionChip(
@@ -822,6 +841,7 @@ class _SetInputFormState extends State<SetInputForm>
     _notesController.clear();
     setState(() {
       _isWarmup = false;
+      _continuesSet = false;
       _notesOpen = false;
       _rpe = null;
     });
@@ -870,6 +890,10 @@ class _SetInputFormState extends State<SetInputForm>
         : _notesController.text.trim();
     final notes = notesText.isEmpty ? null : notesText;
     final isWarmup = _isWarmup && settings(WorkoutSettings.warmupButton);
+    // The last set may have been deleted since.
+    final continuesSet = _continuesSet &&
+        widget.lastSet != null &&
+        settings(WorkoutSettings.continuesSet);
     final typedPartials = int.tryParse(_partialRepsController.text);
     final partialReps = userProvider.partialRepsEnabled &&
             widget.exercise.isRepsBased &&
@@ -898,6 +922,7 @@ class _SetInputFormState extends State<SetInputForm>
         isWarmup,
         partialReps,
         rpe,
+        continuesSet,
       );
     } catch (e) {
       if (!mounted) return;

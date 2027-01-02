@@ -49,7 +49,7 @@ void main() {
 
   SetInputForm form() => SetInputForm(
     exercise: Exercise(id: 1, name: 'Bench Press', categoryId: 1),
-    onSetAdded: (_, _, _, _, _, _, _) {},
+    onSetAdded: (_, _, _, _, _, _, _, _) {},
     undoLastSet: () => () {},
     onRestTimerRequested: () {},
   );

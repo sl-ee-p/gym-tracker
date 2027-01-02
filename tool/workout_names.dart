@@ -39,7 +39,7 @@ void main(List<String> args) {
   );
   final setsByWorkout = <int, Map<int, int>>{};
   for (final s in rows('exercise_sets')) {
-    if (s['isWarmup'] == 1) continue;
+    if (s['isWarmup'] == 1 || s['continuesSet'] == 1) continue;
     final m = setsByWorkout.putIfAbsent(s['workoutSessionId'] as int, () => {});
     m[s['exerciseId'] as int] = (m[s['exerciseId'] as int] ?? 0) + 1;
   }

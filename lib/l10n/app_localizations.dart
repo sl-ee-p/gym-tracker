@@ -6300,6 +6300,48 @@ abstract class AppLocalizations {
   /// **'If off, it’s in the menu at the top'**
   String get settingElseInMenu;
 
+  /// Chip in the set form: the set being added finishes the one before it (a failed set finished with less weight, a drop set) and is not one more set.
+  ///
+  /// In en, this message translates to:
+  /// **'Completes last set'**
+  String get setContinues;
+
+  /// Chip in the dialog that edits a set: it finishes the one before it and is not one more set.
+  ///
+  /// In en, this message translates to:
+  /// **'Completes the set before'**
+  String get setContinuesBefore;
+
+  /// Under a logged set that finishes the one before it. {number} is that set.
+  ///
+  /// In en, this message translates to:
+  /// **'Completes set {number}'**
+  String setPartOf(int number);
+
+  /// As setPartOf, with the reps of the set and of what completes it up to here. Always two or more.
+  ///
+  /// In en, this message translates to:
+  /// **'Completes set {number} · {reps} reps in all'**
+  String setPartOfReps(int number, int reps);
+
+  /// Confirmation before deleting a set that finishes the one before it.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what completes set {number}? The set itself stays.'**
+  String setsDeletePartBody(int number);
+
+  /// Setting: shows the chip setContinues, which it quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'“Completes last set” button'**
+  String get settingContinues;
+
+  /// Under settingContinues.
+  ///
+  /// In en, this message translates to:
+  /// **'To finish a failed set with less weight, or for drop sets'**
+  String get settingContinuesBody;
+
   /// Heading on the page that sets the workout screen: the coach’s row in the set form.
   ///
   /// In en, this message translates to:

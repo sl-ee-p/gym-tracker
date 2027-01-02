@@ -220,6 +220,9 @@ abstract final class WorkoutSettings {
   static const coachRating = FlagSetting('workout.coachRating', true);
   static const deloadOffer = FlagSetting('workout.deloadOffer', true);
 
+  /// "Completes last set" (plan 15), once there is a set to complete.
+  static const continuesSet = FlagSetting('workout.continuesSet', true);
+
   static const List<Setting<Object?>> all = [
     stepButtons,
     weightStepKg,
@@ -242,5 +245,6 @@ abstract final class WorkoutSettings {
     coachRest,
     coachRating,
     deloadOffer,
+    continuesSet,
   ];
 }

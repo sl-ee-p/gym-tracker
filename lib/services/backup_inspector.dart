@@ -260,6 +260,7 @@ class BackupInspector {
       'notes': _textOrNull,
       'timestamp': _date,
       'isWarmup': _intDefault,
+      'continuesSet': _intDefault,
       'isPersonalRecord': _intDefault,
       'partialReps': _intOrNull,
       'rpe': _realOrNull,

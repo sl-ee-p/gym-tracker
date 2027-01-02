@@ -93,7 +93,7 @@ void main() {
     tester,
     (_) => SetInputForm(
       exercise: lift ?? bench,
-      onSetAdded: (weight, reps, _, _, _, _, _) => logged.add((weight, reps)),
+      onSetAdded: (weight, reps, _, _, _, _, _, _) => logged.add((weight, reps)),
     ),
     unit: unit,
     language: language,
@@ -212,6 +212,7 @@ void main() {
             context,
             exercise: bench,
             set: set,
+            among: [set],
           ),
           child: const Text('open'),
         ),

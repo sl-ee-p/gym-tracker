@@ -64,11 +64,11 @@ WorkoutNamer workoutNamerOf(BuildContext context) {
   );
 }
 
-/// Exercise id → working sets (warm-ups excluded).
+/// Exercise id → working sets (warm-ups excluded, one with what completes it).
 Map<int, int> workingSetsOf(Iterable<ExerciseSet> sets) {
   final counts = <int, int>{};
   for (final set in sets) {
-    if (set.isWarmup) continue;
+    if (!set.countsAsSet) continue;
     counts[set.exerciseId] = (counts[set.exerciseId] ?? 0) + 1;
   }
   return counts;

@@ -130,7 +130,7 @@ class DatabaseHelper {
   ///  7. Bump pubspec.yaml's version build number.
   ///  8. Manually smoke-test upgrading a real pre-change install before
   ///     shipping.
-  static const int _databaseVersion = 20;
+  static const int _databaseVersion = 21;
 
   /// The schema version this build writes and understands. Exposed for the
   /// backup importer, which refuses files from a newer build.
@@ -433,7 +433,19 @@ class DatabaseHelper {
     if (oldVersion < 20) {
       await _upgradeToV20(db);
     }
+    if (oldVersion < 21) {
+      await _upgradeToV21(db);
+    }
     await upgradeFaultForTesting?.call(db);
+  }
+
+  /// Plan 15: a set that completes the one before it. Every set logged until
+  /// now is one of its own.
+  Future<void> _upgradeToV21(Database db) async {
+    await db.execute(
+      'ALTER TABLE exercise_sets ADD COLUMN '
+      'continuesSet INTEGER NOT NULL DEFAULT 0',
+    );
   }
 
   /// Plan 13, G1: the lifter's own rest, rep range and effort for an
@@ -1155,6 +1167,7 @@ class DatabaseHelper {
         isPersonalRecord INTEGER NOT NULL DEFAULT 0,
         partialReps INTEGER,
         rpe REAL,
+        continuesSet INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (workoutSessionId) REFERENCES workout_sessions (id) ON DELETE CASCADE,
         FOREIGN KEY (exerciseId) REFERENCES exercises (id)
       )
@@ -1523,7 +1536,7 @@ class DatabaseHelper {
         ws.date as workoutDate, ws.name as workoutName, e.name as exerciseName,
         es.setNumber, es.weight, es.reps, es.partialReps, es.rpe,
         es.duration as durationSeconds, es.isWarmup, es.isPersonalRecord, es.notes,
-        e.loadType
+        e.loadType, es.continuesSet
       FROM exercise_sets es
       INNER JOIN workout_sessions ws ON es.workoutSessionId = ws.id
       LEFT JOIN exercises e ON es.exerciseId = e.id
@@ -1537,7 +1550,8 @@ class DatabaseHelper {
     final buffer = StringBuffer();
     // loadType (v17, last so older column positions hold): what weight
     // means, the load, the added load (bodyweight) or the assistance.
-    buffer.writeln('date,workoutName,exerciseName,setNumber,weight,reps,partialReps,rpe,durationSeconds,isWarmup,isPersonalRecord,notes,loadType');
+    // continuesSet (v21) after it: this row completes the set before it.
+    buffer.writeln('date,workoutName,exerciseName,setNumber,weight,reps,partialReps,rpe,durationSeconds,isWarmup,isPersonalRecord,notes,loadType,continuesSet');
     for (final row in rows) {
       buffer.writeln([
         _csvField(row['workoutDate']), _csvField(row['workoutName']),
@@ -1549,6 +1563,7 @@ class DatabaseHelper {
         _csvField(row['isPersonalRecord'] == 1 ? 'true' : 'false'),
         _csvField(row['notes']),
         _csvField(row['loadType'] ?? LoadType.external.storedName),
+        _csvField(row['continuesSet'] == 1 ? 'true' : 'false'),
       ].join(','));
     }
     return buffer.toString();
@@ -1565,9 +1580,9 @@ class DatabaseHelper {
       SELECT
         ws.date, ws.name, ws.duration as durationMinutes, ws.notes,
         c.name as categoryName,
-        COUNT(CASE WHEN es.isWarmup = 0 THEN es.id END) as totalSets,
+        $setCountSql as totalSets,
         COUNT(CASE WHEN es.isWarmup = 1 THEN es.id END) as warmupSets,
-        COUNT(CASE WHEN es.isWarmup = 0
+        COUNT(CASE WHEN $countedSetSql
             AND COALESCE(e.loadType, 'external') != 'external' THEN es.id END)
             as bodyLoadSets,
         COUNT(DISTINCT es.exerciseId) as exerciseCount,

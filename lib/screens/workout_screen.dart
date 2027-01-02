@@ -313,7 +313,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           ),
                           const SizedBox(width: 4),
                           Selector<WorkoutProvider, int>(
-                            selector: (_, workout) => workout.currentSets.length,
+                            // Warm-ups too, but not what completes a set.
+                            selector: (_, workout) => workout.currentSets
+                                .where((set) => !set.continuesSet)
+                                .length,
                             builder: (context, count, _) => Text(
                               AppLocalizations.of(context).workoutSetCount(count),
                               style: Theme.of(context).textTheme.bodyMedium,
@@ -611,8 +614,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   Future<void> _editSet(Exercise exercise, ExerciseSet set) async {
-    final edited =
-        await showEditSetDialog(context, exercise: exercise, set: set);
+    final edited = await showEditSetDialog(
+      context,
+      exercise: exercise,
+      set: set,
+      among: context.read<WorkoutProvider>().getSetsForExercise(exercise.id!),
+    );
     if (edited == null || !mounted) return;
     final workoutProvider = context.read<WorkoutProvider>();
     final coach = context.read<CoachProvider>();
@@ -700,7 +707,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final workoutProvider = context.read<WorkoutProvider>();
     final lastWorking = workoutProvider
         .getSetsForExercise(exercise.id!)
-        .where((set) => !set.isWarmup && set.weight != null)
+        .where((set) => set.countsAsSet && set.weight != null)
         .lastOrNull;
 
     final sets = await showWarmupSheet(
@@ -1233,7 +1240,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 builder: (_, lastSessions) => SetInputForm(
                   exercise: exercise,
                   onSetAdded: (weight, reps, duration, notes, isWarmup,
-                      partialReps, rpe) async {
+                      partialReps, rpe, continuesSet) async {
                     // The record flag is persisted on the set itself, so
                     // there is nothing to hold onto here — the provider's
                     // notifyListeners repaints the badge.
@@ -1246,6 +1253,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       notes: notes,
                       partialReps: partialReps,
                       rpe: rpe,
+                      continuesSet: continuesSet,
                     );
                     // Logging the next set is the clearest possible "yes, I
                     // saw that the rest ended". No-op in any other phase.
@@ -1281,7 +1289,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         workoutId: workoutProvider.activeWorkout?.id,
                         workingSets: [
                           for (final set in sets)
-                            if (!set.isWarmup) set,
+                            if (set.countsAsSet) set,
                         ],
                         apply: fill,
                         onSetRpe: (set, rpe) async {
@@ -1313,13 +1321,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       LastSessionLine(
                         exercise: exercise,
                         sessions: lastSessions,
-                        nextSet: sets.where((set) => !set.isWarmup).length + 1,
+                        nextSet: sets.where((set) => set.countsAsSet).length + 1,
                         onUse: (set) =>
                             fill(set.weight, set.reps, duration: set.duration),
                       ),
                     ],
                   ),
-                  lastSet: sets.where((set) => !set.isWarmup).lastOrNull,
+                  lastSet: sets.where((set) => set.countsAsSet).lastOrNull,
                   lastTime: lastSessions.firstOrNull?.sets.firstOrNull,
                   weightStep: (context, unit) =>
                       context.select<CoachProvider, double?>((coach) {
@@ -1333,7 +1341,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   footer: CoachRatingRow(
                     exercise: exercise,
                     workoutId: workoutProvider.activeWorkout?.id,
-                    workingSetsLogged: sets.where((set) => !set.isWarmup).length,
+                    workingSetsLogged: sets.where((set) => set.countsAsSet).length,
                   ),
                   // The floating Rest Timer button, as in the list's padding.
                   // Read, not selected: this is another widget's build, and

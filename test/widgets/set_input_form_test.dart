@@ -52,7 +52,7 @@ void main() {
         host(
           SetInputForm(
             exercise: exercise,
-            onSetAdded: (weight, reps, _, _, _, _, _) =>
+            onSetAdded: (weight, reps, _, _, _, _, _, _) =>
                 logged.add((weight, reps)),
           ),
         ),
@@ -108,6 +108,7 @@ void main() {
                 isWarmup,
                 partialReps,
                 rpe,
+                _,
               ) {},
               onRestTimerRequested: () {},
             ),
@@ -133,7 +134,7 @@ void main() {
       final done = <String>[];
       final form = SetInputForm(
         exercise: exercise,
-        onSetAdded: (_, _, _, _, _, _, _) {},
+        onSetAdded: (_, _, _, _, _, _, _, _) {},
         undoLastSet: () =>
             () => done.add('undo'),
         onRestTimerRequested: rest ? () => done.add('rest') : null,
@@ -244,6 +245,7 @@ void main() {
               isWarmup,
               partialReps,
               rpe,
+              _,
             ) {},
             onRestTimerRequested: () {},
             isRestTimerActive: () => true,
@@ -268,7 +270,7 @@ void main() {
           host(
             SetInputForm(
               exercise: exercise,
-              onSetAdded: (_, _, _, _, _, _, _) {
+              onSetAdded: (_, _, _, _, _, _, _, _) {
                 added++;
               },
               undoLastSet: () {
@@ -313,6 +315,7 @@ void main() {
               isWarmup,
               partialReps,
               rpe,
+              _,
             ) {},
             onRestTimerRequested: () {},
             isRestTimerActive: () => false,
@@ -359,7 +362,7 @@ void main() {
                 lastTime: lastTime,
                 suggestionBuilder: suggestion,
                 weightStep: (_, _) => step,
-                onSetAdded: (weight, reps, _, notes, _, _, _) =>
+                onSetAdded: (weight, reps, _, notes, _, _, _, _) =>
                     logged.add((weight, reps, notes)),
               ),
             ),
@@ -615,6 +618,7 @@ void main() {
                   isWarmup,
                   partialReps,
                   rpe,
+                  _,
                 ) => onAdded(partialReps, rpe),
               ),
             ),
@@ -707,7 +711,7 @@ void main() {
         host(
           SetInputForm(
             exercise: exercise,
-            onSetAdded: (_, _, _, _, _, _, _) {
+            onSetAdded: (_, _, _, _, _, _, _, _) {
               calls++;
               return saving.future;
             },
@@ -734,7 +738,7 @@ void main() {
         host(
           SetInputForm(
             exercise: exercise,
-            onSetAdded: (_, _, _, _, _, _, _) async =>
+            onSetAdded: (_, _, _, _, _, _, _, _) async =>
                 throw StateError('disk full'),
           ),
         ),

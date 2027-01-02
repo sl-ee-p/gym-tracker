@@ -189,7 +189,7 @@ Future<void> _pump(
           body: SingleChildScrollView(
             child: SetInputForm(
               exercise: exercise ?? _exercise,
-              onSetAdded: (_, _, _, _, _, _, _) {},
+              onSetAdded: (_, _, _, _, _, _, _, _) {},
               suggestionBuilder: (apply) => CoachSuggestionRow(
                 exercise: exercise ?? _exercise,
                 workoutId: 1,

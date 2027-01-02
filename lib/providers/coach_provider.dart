@@ -159,7 +159,7 @@ class CoachProvider extends ChangeNotifier {
     _activeOrder = [
       for (final set in [
         for (final s in activeSets)
-          if (!s.isWarmup) s,
+          if (s.countsAsSet) s,
       ]..sort(_byLogged))
         set.exerciseId,
     ];

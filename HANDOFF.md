@@ -1,3 +1,26 @@
+# Handoff: PlateLog 1.48.0+96: a set that completes the one before it, schema v21 (2027-01-02)
+
+## Current state
+- **`main` is 1.46.0+94** (plan 14, M1, with the device pass 1.45.2), merged by fast-forward on the owner's word, 2 Jan 2027. **Production and beta are still 1.45.1+92.**
+- **Not merged, stacked:** `p14/m2-coach-in-workout` (1.47.0+95, no schema change), then `p15/joined-sets` (1.48.0+96, **schema v21**). Both wait for the owner's word; the second can't be taken back from a phone that has opened it.
+- **Plan 14, M2** (`docs/plans/14-customisation.md`): the card "Coach" on the page "Workout screen": the coach's row with details, target only or off; plates, reason, warm-up, rest; the question after a set; the deload offer.
+- **Plan 15** (`docs/plans/15-joined-sets.md`, asked for by the owner): "Completes last set" in the set form. 100 kg × 3, then 80 kg × 3 is one set in every count; volume and reps add up; the coach sees only the 100 kg × 3. Editable afterwards, with a switch of its own.
+- No coach change: engine 6, the guards identical.
+- **Checks:** analyze clean, the full suite (2,511 tests), 12 rules of M2 and 31 of plan 15 taken out one by one to see a test fail, a pass on the spare Redmi in IT (light, kg) and EN (dark, lbs) with debug builds of a separate copy, since removed: an old database upgraded with every set kept, a set completed, edited, finished, seen in the next workout, in the details and on the Body screen.
+- **Found on the phone, fixed:** a choice alone among switches was the whole card to a screen reader (`SettingChoice`).
+
+## Next
+1. The owner: `p14/m2` and `p15` to `main`? Then Play, on their word.
+2. Plan 14, M3, the rest timer (effort: **high**). Starting by itself after a set: an option, off (confirmed by the owner, 2 Jan 2027).
+3. Plan 14, M9 (a weight step for one exercise): explained to the owner, no answer yet; it would be schema v22.
+4. A real workout recorded (P4-M1). Then the coach's engine version 7 (`COACH.md` § 18, "The reason").
+
+## Not verified
+- The settings, and a set that completes another, in a backup taken to another phone: only in tests.
+- TalkBack on the new card and chip: only the pressable-buttons check. The PDF with such a set, seen. The owner's phone.
+
+---
+
 # Handoff: PlateLog 1.46.0+94: plan 14, M1 (2027-01-02)
 
 ## Current state

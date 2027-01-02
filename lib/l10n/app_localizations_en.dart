@@ -4351,6 +4351,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingElseInMenu => 'If off, it’s in the menu at the top';
 
   @override
+  String get setContinues => 'Completes last set';
+
+  @override
+  String get setContinuesBefore => 'Completes the set before';
+
+  @override
+  String setPartOf(int number) {
+    return 'Completes set $number';
+  }
+
+  @override
+  String setPartOfReps(int number, int reps) {
+    return 'Completes set $number · $reps reps in all';
+  }
+
+  @override
+  String setsDeletePartBody(int number) {
+    return 'Delete what completes set $number? The set itself stays.';
+  }
+
+  @override
+  String get settingContinues => '“Completes last set” button';
+
+  @override
+  String get settingContinuesBody =>
+      'To finish a failed set with less weight, or for drop sets';
+
+  @override
   String get customiseWorkoutCoach => 'Coach';
 
   @override

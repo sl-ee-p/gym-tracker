@@ -14,6 +14,9 @@ import 'odd_set_dialog.dart';
 
 /// Edits a logged set. Resolves to the edited copy, or null on cancel.
 ///
+/// [among] are the exercise's sets in this workout, [set] included, in the
+/// order of their numbers.
+///
 /// The copy keeps [set]'s id, workout, exercise, set number and timestamp —
 /// editing what was lifted must not move the set in history or change which
 /// sets it is compared against for records. The caller saves it (see
@@ -22,18 +25,29 @@ Future<ExerciseSet?> showEditSetDialog(
   BuildContext context, {
   required Exercise exercise,
   required ExerciseSet set,
+  required List<ExerciseSet> among,
 }) {
   return showDialog<ExerciseSet>(
     context: context,
-    builder: (_) => _EditSetDialog(exercise: exercise, set: set),
+    builder: (_) => _EditSetDialog(exercise: exercise, set: set, among: among),
   );
 }
 
 class _EditSetDialog extends StatefulWidget {
-  const _EditSetDialog({required this.exercise, required this.set});
+  const _EditSetDialog({
+    required this.exercise,
+    required this.set,
+    required this.among,
+  });
 
   final Exercise exercise;
   final ExerciseSet set;
+  final List<ExerciseSet> among;
+
+  /// Whether there is a set for this one to complete.
+  bool get canContinue => among
+      .takeWhile((other) => other.id != set.id)
+      .any((other) => !other.isWarmup);
 
   @override
   State<_EditSetDialog> createState() => _EditSetDialogState();
@@ -49,6 +63,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
   late final TextEditingController _notesController;
   late final String _initialWeightText;
   late bool _isWarmup;
+  late bool _continuesSet;
   double? _rpe;
 
   @override
@@ -71,6 +86,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
     );
     _notesController = TextEditingController(text: set.notes ?? '');
     _isWarmup = set.isWarmup;
+    _continuesSet = set.continuesSet;
     _rpe = set.rpe;
   }
 
@@ -97,7 +113,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
     final showRpe = userProvider.rpeEnabled || widget.set.rpe != null;
 
     return AlertDialog(
-      title: Text(AppLocalizations.of(context).editSetTitle(widget.set.setNumber)),
+      title: Text(AppLocalizations.of(context).editSetTitle(widget.among.numberOf(widget.set))),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -232,8 +248,22 @@ class _EditSetDialogState extends State<_EditSetDialog> {
                   FilterChip(
                     label: Text(AppLocalizations.of(context).setWarmup),
                     selected: _isWarmup,
-                    onSelected: (value) => setState(() => _isWarmup = value),
+                    onSelected: (value) => setState(() {
+                      _isWarmup = value;
+                      if (value) _continuesSet = false;
+                    }),
                   ),
+                  if (widget.canContinue)
+                    FilterChip(
+                      label: Text(
+                        AppLocalizations.of(context).setContinuesBefore,
+                      ),
+                      selected: _continuesSet,
+                      onSelected: (value) => setState(() {
+                        _continuesSet = value;
+                        if (value) _isWarmup = false;
+                      }),
+                    ),
                   if (showRpe)
                     ActionChip(
                       avatar: const Icon(Icons.speed, size: 18),
@@ -299,6 +329,7 @@ class _EditSetDialogState extends State<_EditSetDialog> {
       notes: notes.isEmpty ? null : notes,
       isWarmup: _isWarmup,
       rpe: _rpe,
+      continuesSet: _continuesSet,
       // Re-resolved by WorkoutProvider.updateSet.
       isPersonalRecord: widget.set.isPersonalRecord,
     );

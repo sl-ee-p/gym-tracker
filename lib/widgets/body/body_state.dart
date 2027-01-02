@@ -556,7 +556,7 @@ class BodyState {
       final counts = <int, int>{};
       if (!running) return counts;
       for (final set in workouts.currentSets) {
-        if (set.isWarmup) continue;
+        if (!set.countsAsSet) continue;
         if (!recent && daysBetween(set.timestamp, now) >= days) continue;
         counts[set.exerciseId] = (counts[set.exerciseId] ?? 0) + 1;
       }

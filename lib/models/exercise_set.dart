@@ -31,6 +31,12 @@ class ExerciseSet {
   /// Rate of perceived exertion, 6–10 in 0.5 steps. Null means not rated.
   double? rpe;
 
+  /// Finishes the working set of this exercise before it instead of being one
+  /// of its own (plan 15): 100 kg × 3 of a planned 6, then 80 kg × 3. Its
+  /// volume and reps count; the two are one set. Never a warm-up, and never
+  /// without a set before it: see `WorkoutRepository.deleteSet`.
+  bool continuesSet;
+
   ExerciseSet({
     this.id,
     required this.workoutSessionId,
@@ -45,6 +51,7 @@ class ExerciseSet {
     this.isPersonalRecord = false,
     this.partialReps,
     this.rpe,
+    this.continuesSet = false,
   });
 
   /// The order sets were done in; id breaks ties. Queries mostly return them
@@ -69,6 +76,7 @@ class ExerciseSet {
       'isPersonalRecord': isPersonalRecord ? 1 : 0,
       'partialReps': partialReps,
       'rpe': rpe,
+      'continuesSet': continuesSet ? 1 : 0,
     };
   }
 
@@ -87,6 +95,7 @@ class ExerciseSet {
       isPersonalRecord: map['isPersonalRecord'] == 1,
       partialReps: map['partialReps']?.toInt(),
       rpe: map['rpe']?.toDouble(),
+      continuesSet: map['continuesSet'] == 1,
     );
   }
 
@@ -106,6 +115,7 @@ class ExerciseSet {
     bool? isPersonalRecord,
     int? partialReps,
     double? rpe,
+    bool? continuesSet,
     bool clearNotes = false,
     bool clearPartialReps = false,
     bool clearRpe = false,
@@ -124,6 +134,7 @@ class ExerciseSet {
       isPersonalRecord: isPersonalRecord ?? this.isPersonalRecord,
       partialReps: clearPartialReps ? null : (partialReps ?? this.partialReps),
       rpe: clearRpe ? null : (rpe ?? this.rpe),
+      continuesSet: continuesSet ?? this.continuesSet,
     );
   }
 
@@ -142,6 +153,9 @@ class ExerciseSet {
   /// `volumeWeightSql` (lib/metrics/), so every total agrees.
   double volumeFor(LoadType type) => setVolume(type, weight, reps);
 
+  /// Whether this is one of the sets in a count of sets ([isCountedSet]).
+  bool get countsAsSet => isCountedSet(isWarmup, continuesSet);
+
   /// True when there are partial reps worth showing.
   bool get hasPartialReps => partialReps != null && partialReps! > 0;
 
@@ -150,6 +164,40 @@ class ExerciseSet {
     final minutes = duration!.inMinutes;
     final seconds = duration!.inSeconds % 60;
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+}
+
+/// The sets of one exercise in one workout, in the order of their numbers.
+extension JoinedSets on List<ExerciseSet> {
+  /// Each set with the ones that complete it after it.
+  List<List<ExerciseSet>> get joined {
+    final joined = <List<ExerciseSet>>[];
+    List<ExerciseSet>? last;
+    for (final set in this) {
+      if (set.continuesSet && last != null) {
+        last.add(set);
+      } else {
+        joined.add([set]);
+        if (!set.isWarmup) last = joined.last;
+      }
+    }
+    return joined;
+  }
+
+  /// The number [set] is shown with. Stored numbers count every row; here the
+  /// ones that complete a set have its number.
+  int numberOf(ExerciseSet set) {
+    var skipped = 0;
+    var number = set.setNumber;
+    for (final other in this) {
+      if (other.setNumber > set.setNumber) break;
+      if (other.continuesSet) {
+        skipped++;
+      } else if (!other.isWarmup || !set.continuesSet) {
+        number = other.setNumber - skipped;
+      }
+    }
+    return number;
   }
 }
 

@@ -110,7 +110,7 @@ class BacktestData {
     for (final s in sets) {
       final ex = s['exerciseId'] as int, ws = s['workoutSessionId'] as int;
       if (!exercises.containsKey(ex) || !sessions.containsKey(ws)) continue;
-      if (s['isWarmup'] == 1) continue;
+      if (s['isWarmup'] == 1 || s['continuesSet'] == 1) continue;
       grouped.putIfAbsent(ex, () => {}).putIfAbsent(ws, () => []).add(s);
     }
     final workoutOf = Map<CoachExposure, int>.identity();
@@ -209,7 +209,7 @@ class BacktestData {
   late final List<TrainedSession> sessions = () {
     final working = <int, Map<int, int>>{};
     for (final s in _table('exercise_sets')) {
-      if (s['isWarmup'] == 1) continue;
+      if (s['isWarmup'] == 1 || s['continuesSet'] == 1) continue;
       working
           .putIfAbsent(s['workoutSessionId'] as int, () => {})
           .update(s['exerciseId'] as int, (n) => n + 1, ifAbsent: () => 1);
@@ -256,7 +256,7 @@ class BacktestData {
     final sets =
         [
           for (final s in _table('exercise_sets'))
-            if (s['isWarmup'] != 1) s,
+            if (s['isWarmup'] != 1 && s['continuesSet'] != 1) s,
         ]..sort((a, b) {
           final byTime = (a['timestamp'] as String).compareTo(b['timestamp']);
           return byTime != 0
@@ -290,7 +290,7 @@ class BacktestData {
     final sets =
         [
           for (final s in _table('exercise_sets'))
-            if (s['isWarmup'] != 1) s,
+            if (s['isWarmup'] != 1 && s['continuesSet'] != 1) s,
         ]..sort((a, b) {
           final byTime = (a['timestamp'] as String).compareTo(b['timestamp']);
           return byTime != 0

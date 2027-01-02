@@ -76,6 +76,7 @@ void main() {
         'workout.coachRest',
         'workout.coachRating',
         'workout.deloadOffer',
+        'workout.continuesSet',
       ],
     );
   });

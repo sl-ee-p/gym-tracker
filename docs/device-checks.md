@@ -246,6 +246,13 @@ On the spare Redmi, 1 Jan 2027, on a separate copy with made-up data, IT (light,
 - The card Coach: with details, weight and reps only, off; the coach's row, the question after a set and the page follow. **IT** and EN, dark. *(Redmi, 2 Jan 2027)*
 - A backup carries them to another phone. *(pending: tests only)*
 
+## Plan 15: a set that completes the one before it
+
+- A failed set, then "Completes last set" with less weight: one set in the header, the card and on the Body screen; the row says what it completes and the reps in all. **IT** and EN, dark, lbs. *(Redmi, 2 Jan 2027)*
+- Edit shows it; the next workout shows the two as one under "Last time". *(Redmi, 2 Jan 2027)*
+- A database from v19 upgraded to v21: every set as it was. *(Redmi, 2 Jan 2027)*
+- The PDF with such a set; TalkBack. *(pending)*
+
 ## TalkBack (plan 13)
 
 On the spare Redmi, 1 Jan 2027, IT, in a release build. It has no TalkBack: Google's own was built from source (github.com/google/talkback), with a small speech engine that writes what it is told to say to the log. Every screen gone through by swiping on from item to item.

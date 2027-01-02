@@ -5,7 +5,7 @@ The coach reads an exercise's logged history and does four things. It estimates 
 Status: built on `feature/coach` (C0–C5) and extended on `feature/coach-feedback` (F1–F5: Settings switch, ratings, explanations; 1.2.0+17), merged into `main` on 2026-11-13 (1.2.1+18). Free (see Free vs Pro). Coach v2 (`docs/COACH_V2.md`) is in progress on `feature/coach-v2`; its in-workout layer is § 10.
 
 ## Progression rules (v1, tunable by the backtest)
-All maths works on **completed** workouts only. A **working set** is non-warm-up, weight > 0, reps ≥ 1; partial reps are ignored. Sessions with an exercise = "exposures". Weights are computed in kg and rounded in the **display unit**.
+All maths works on **completed** workouts only. A **working set** is non-warm-up, weight > 0, reps ≥ 1; partial reps are ignored, and so is a set that only completes the one before it (`continuesSet`, schema v21, `docs/plans/15-joined-sets.md`): the coach judges the set that was failed. Sessions with an exercise = "exposures". Weights are computed in kg and rounded in the **display unit**.
 
 ### 1. Rep range (learned per exercise)
 - **Top:** `hi` = the 75th percentile (nearest rank) of the top set's reps over the last 8 exposures.

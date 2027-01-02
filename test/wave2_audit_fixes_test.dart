@@ -143,7 +143,7 @@ void main() {
                       reps: 10,
                       timestamp: DateTime(2026, 12, 30, 12),
                     ),
-                    onSetAdded: (_, _, _, _, _, _, _) {},
+                    onSetAdded: (_, _, _, _, _, _, _, _) {},
                   ),
                   SetInputForm(
                     exercise: assisted,
@@ -155,7 +155,7 @@ void main() {
                       reps: 8,
                       timestamp: DateTime(2026, 12, 30, 12),
                     ),
-                    onSetAdded: (_, _, _, _, _, _, _) {},
+                    onSetAdded: (_, _, _, _, _, _, _, _) {},
                   ),
                 ],
               ),

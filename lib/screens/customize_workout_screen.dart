@@ -173,6 +173,12 @@ class CustomizeWorkoutScreen extends StatelessWidget {
                 title: l10n.settingWarmupButton,
               ),
               SettingSwitch(
+                WorkoutSettings.continuesSet,
+                icon: Icons.playlist_add,
+                title: l10n.settingContinues,
+                subtitle: l10n.settingContinuesBody,
+              ),
+              SettingSwitch(
                 WorkoutSettings.plateCalculator,
                 icon: Icons.calculate_outlined,
                 title: l10n.settingPlateCalculator,

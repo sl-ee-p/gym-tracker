@@ -4377,6 +4377,34 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingElseInMenu => 'Se spento, è nel menu in alto';
 
   @override
+  String get setContinues => 'Completa l’ultima serie';
+
+  @override
+  String get setContinuesBefore => 'Completa la serie prima';
+
+  @override
+  String setPartOf(int number) {
+    return 'Completa la serie $number';
+  }
+
+  @override
+  String setPartOfReps(int number, int reps) {
+    return 'Completa la serie $number · $reps rip. in tutto';
+  }
+
+  @override
+  String setsDeletePartBody(int number) {
+    return 'Vuoi eliminare ciò che completa la serie $number? La serie resta.';
+  }
+
+  @override
+  String get settingContinues => 'Pulsante “Completa l’ultima serie”';
+
+  @override
+  String get settingContinuesBody =>
+      'Per finire una serie fallita con meno peso, o per i drop set';
+
+  @override
   String get customiseWorkoutCoach => 'Coach';
 
   @override
